@@ -1,0 +1,65 @@
+{
+  "schema_version": 1,
+  "id": "editorial_classic_quote",
+  "name": "Quote",
+  "kind": "single_page",
+  "background": "dark",
+  "elements": [
+    {
+      "id": "photo",
+      "type": "image",
+      "slot": "photo",
+      "frame_mm": {
+        "x": 0,
+        "y": 150,
+        "w": 210,
+        "h": 147
+      },
+      "weight": 3,
+      "aspect_range": [
+        0.89,
+        2.5
+      ],
+      "bleed_edges": [
+        "left",
+        "right",
+        "bottom"
+      ]
+    },
+    {
+      "id": "quote",
+      "type": "text",
+      "slot": "quote",
+      "style": "quote",
+      "frame_mm": {
+        "x": 14,
+        "y": 24,
+        "w": 176,
+        "h": 96
+      },
+      "max_lines": 6,
+      "color": "on_dark",
+      "optional": false,
+      "capacity": 265
+    },
+    {
+      "id": "attribution",
+      "type": "text",
+      "slot": "attribution",
+      "style": "label",
+      "frame_mm": {
+        "x": 14,
+        "y": 124,
+        "w": 120,
+        "h": 6
+      },
+      "max_lines": 1,
+      "color": "on_dark",
+      "below": {
+        "id": "quote",
+        "gap_mm": 6
+      },
+      "capacity": 78
+    }
+  ]
+}

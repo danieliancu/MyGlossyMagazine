@@ -1,0 +1,106 @@
+{
+  "schema_version": 1,
+  "id": "editorial_classic_story_2_v",
+  "name": "Story 2, pictures",
+  "kind": "spread",
+  "background": "paper",
+  "elements": [
+    {
+      "id": "hero",
+      "type": "image",
+      "slot": "hero",
+      "frame_mm": {
+        "x": 210,
+        "y": 0,
+        "w": 210,
+        "h": 297
+      },
+      "weight": 3,
+      "aspect_range": [
+        0.44,
+        1.24
+      ],
+      "bleed_edges": [
+        "top",
+        "right",
+        "bottom"
+      ]
+    },
+    {
+      "id": "kicker",
+      "type": "text",
+      "slot": "kicker",
+      "style": "kicker",
+      "frame_mm": {
+        "x": 14,
+        "y": 20,
+        "w": 182,
+        "h": 6
+      },
+      "max_lines": 1,
+      "capacity": 116
+    },
+    {
+      "id": "headline",
+      "type": "text",
+      "slot": "headline",
+      "style": "feature_headline",
+      "frame_mm": {
+        "x": 14,
+        "y": 32,
+        "w": 182,
+        "h": 34
+      },
+      "max_lines": 2,
+      "capacity": 96
+    },
+    {
+      "id": "standfirst",
+      "type": "text",
+      "slot": "standfirst",
+      "style": "standfirst",
+      "frame_mm": {
+        "x": 14,
+        "y": 80,
+        "w": 150,
+        "h": 18
+      },
+      "max_lines": 3,
+      "below": {
+        "id": "headline",
+        "gap_mm": 4
+      },
+      "capacity": 242
+    },
+    {
+      "id": "b",
+      "type": "image",
+      "slot": "b",
+      "frame_mm": {
+        "x": 14,
+        "y": 112,
+        "w": 182,
+        "h": 156
+      },
+      "weight": 2,
+      "aspect_range": [
+        0.72,
+        2.04
+      ]
+    },
+    {
+      "id": "caption_b",
+      "type": "text",
+      "slot": "caption_b",
+      "style": "caption",
+      "frame_mm": {
+        "x": 14,
+        "y": 271,
+        "w": 120,
+        "h": 8
+      },
+      "max_lines": 2,
+      "capacity": 193
+    }
+  ]
+}

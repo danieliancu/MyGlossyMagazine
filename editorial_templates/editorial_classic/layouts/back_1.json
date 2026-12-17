@@ -1,0 +1,94 @@
+{
+  "schema_version": 1,
+  "id": "editorial_classic_back_1",
+  "name": "Back 1",
+  "kind": "single_page",
+  "background": "dark",
+  "elements": [
+    {
+      "id": "hero",
+      "type": "image",
+      "slot": "hero",
+      "frame_mm": {
+        "x": 0,
+        "y": 0,
+        "w": 210,
+        "h": 297
+      },
+      "weight": 3,
+      "aspect_range": [
+        0.44,
+        1.24
+      ],
+      "bleed_edges": [
+        "top",
+        "right",
+        "bottom",
+        "left"
+      ]
+    },
+    {
+      "id": "scrim",
+      "type": "gradient",
+      "frame_mm": {
+        "x": 0,
+        "y": 170,
+        "w": 210,
+        "h": 127
+      },
+      "top_opacity": 0,
+      "bottom_opacity": 0.8,
+      "bleed_edges": [
+        "left",
+        "right",
+        "bottom"
+      ]
+    },
+    {
+      "id": "line",
+      "type": "text",
+      "slot": "line",
+      "style": "cover_line",
+      "frame_mm": {
+        "x": 14,
+        "y": 266,
+        "w": 120,
+        "h": 17
+      },
+      "max_lines": 3,
+      "color": "on_dark",
+      "valign": "bottom",
+      "overlaps": [
+        "hero"
+      ],
+      "capacity": 229
+    },
+    {
+      "id": "masthead",
+      "type": "text",
+      "slot": "masthead",
+      "style": "masthead",
+      "frame_mm": {
+        "x": 14,
+        "y": 225,
+        "w": 120,
+        "h": 36
+      },
+      "max_lines": 1,
+      "color": "on_dark",
+      "size_pt": [
+        30,
+        64
+      ],
+      "valign": "bottom",
+      "above": {
+        "id": "line",
+        "gap_mm": 3
+      },
+      "overlaps": [
+        "hero"
+      ],
+      "capacity": 24
+    }
+  ]
+}

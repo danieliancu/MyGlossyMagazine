@@ -1,0 +1,69 @@
+{
+  "schema_version": 1,
+  "id": "editorial_classic_closing_0_v",
+  "name": "Closing title",
+  "kind": "single_page",
+  "background": "tint",
+  "elements": [
+    {
+      "id": "rule",
+      "type": "rule",
+      "frame_mm": {
+        "x": 14,
+        "y": 120,
+        "w": 40,
+        "h": 0.8
+      },
+      "color": "accent"
+    },
+    {
+      "id": "running_title",
+      "type": "text",
+      "slot": "running_title",
+      "style": "chapter_title",
+      "frame_mm": {
+        "x": 14,
+        "y": 128,
+        "w": 176,
+        "h": 80
+      },
+      "max_lines": 3,
+      "size_pt": [
+        28,
+        52
+      ]
+    },
+    {
+      "id": "standfirst",
+      "type": "text",
+      "slot": "standfirst",
+      "style": "standfirst",
+      "frame_mm": {
+        "x": 14,
+        "y": 212,
+        "w": 140,
+        "h": 24
+      },
+      "max_lines": 4,
+      "below": {
+        "id": "running_title",
+        "gap_mm": 6
+      },
+      "capacity": 296
+    },
+    {
+      "id": "folio",
+      "type": "text",
+      "slot": "folio",
+      "style": "folio",
+      "frame_mm": {
+        "x": 176,
+        "y": 279.5,
+        "w": 20,
+        "h": 5
+      },
+      "max_lines": 1,
+      "align": "right"
+    }
+  ]
+}

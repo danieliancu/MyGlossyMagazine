@@ -1,0 +1,166 @@
+"""Draws resolved instances. Makes no editorial decisions: what the instance says is what is drawn."""
+import hashlib
+import io
+import os
+import threading
+from pathlib import Path
+
+import numpy as np
+import pypdfium2
+from PIL import Image
+from reportlab import rl_config
+from reportlab.lib.colors import HexColor
+from reportlab.lib.utils import ImageReader
+from reportlab.pdfgen.canvas import Canvas
+
+from . import text as typography
+from .images import LibrarySource, contain_frame, cropped_jpeg, load_assets
+from .units import PageSpace, pt
+
+rl_config.useA85 = 0
+def renderer_version():
+    """Changes whenever drawing code changes, so cached previews can never disagree with an export."""
+    folder = Path(__file__).parent
+    return hashlib.sha256(b"".join((folder / f"{n}.py").read_bytes() for n in ("pdf", "text", "images", "units"))).hexdigest()[:12]
+
+
+RENDERER_VERSION = renderer_version()
+PDFIUM = threading.Lock()  # PDFium is not thread-safe
+
+
+class PdfRenderer:
+    """The replaceable rendering interface: render(instances, target)."""
+
+    def __init__(self, source=None, assets=None):
+        self.source = source or LibrarySource("proxy")
+        self.assets = assets
+        self.images = {}
+
+    def render(self, instances, target, metadata=None, on_page=lambda done, total: None):
+        instances = list(instances)
+        if self.assets is None:
+            self.assets = load_assets(e.asset_id for i in instances for e in i.elements if e.type == "image")
+        canvas = Canvas(str(target) if isinstance(target, Path) else target, pageCompression=1)
+        metadata = metadata or {}
+        canvas.setTitle(metadata.get("title", "MyGlossyMagazine"))
+        canvas.setAuthor(metadata.get("author", ""))
+        canvas.setSubject(metadata.get("subject", "Personal magazine"))
+        canvas.setCreator("MyGlossyMagazine")
+        total, done = sum(i.span for i in instances), 0
+        for instance in instances:
+            self.images = {}
+            for index in range(instance.span):
+                on_page(done, total)
+                self._page(canvas, instance, index)
+                done += 1
+        canvas.save()
+        on_page(done, total)
+
+    def _page(self, canvas, instance, index):
+        space = PageSpace(instance.trim_mm.width, instance.trim_mm.height, instance.bleed_mm, index)
+        canvas.setPageSize((space.width, space.height))
+        canvas.setTrimBox(space.trim_box)
+        canvas.setBleedBox(space.bleed_box)
+        canvas.saveState()
+        clip = canvas.beginPath()
+        clip.rect(0, 0, space.width, space.height)
+        canvas.clipPath(clip, stroke=0, fill=0)
+        canvas.setFillColor(HexColor(instance.background))
+        canvas.rect(0, 0, space.width, space.height, stroke=0, fill=1)
+        low, high = space.offset - space.bleed, space.offset + space.trim_w + space.bleed
+        for element in instance.elements:
+            # Text belongs to one page; only pictures and shapes continue across the fold.
+            if element.frame_mm.right <= low or element.frame_mm.x >= high:
+                continue
+            if element.type in ("text", "contents"):
+                centre = element.frame_mm.x + element.frame_mm.w / 2
+                if not space.offset <= centre < space.offset + space.trim_w:
+                    continue
+            canvas.saveState()
+            getattr(self, f"_{element.type}")(canvas, space, element)
+            canvas.restoreState()
+        canvas.restoreState()
+        canvas.showPage()
+
+    def _image(self, canvas, space, e):
+        if e.asset_id is None or e.asset_id not in self.assets:
+            canvas.setFillColor(HexColor("#D9D4CB"))
+            canvas.rect(*space.rect(e.frame_mm), stroke=0, fill=1)
+            return
+        asset = self.assets[e.asset_id]
+        if e.id not in self.images:
+            self.images[e.id] = ImageReader(cropped_jpeg(self.source.open(asset), e))
+        frame = contain_frame(e.frame_mm, asset.width / asset.height) if e.fit == "contain" else e.frame_mm
+        canvas.drawImage(self.images[e.id], *space.rect(frame))
+
+    def _text(self, canvas, space, e):
+        layout = typography.lay_out(
+            e.text, e.font, e.size_pt, e.leading_pt, e.tracking, e.frame_mm.w, e.frame_mm.h,
+            align=e.align, valign=e.valign, columns=e.columns, gap_mm=e.column_gap_mm, max_lines=e.max_lines,
+            ascent=e.ascent, descent=e.descent)
+        canvas.setFillColor(HexColor(e.color))
+        for line in layout.lines:
+            typography.draw_line(canvas, line.text, e.font, e.size_pt, e.tracking,
+                                 space.x(e.frame_mm.x + line.x_mm), space.y(e.frame_mm.y + line.baseline_mm))
+
+    def _contents(self, canvas, space, e):
+        f = e.frame_mm
+        for i, row in enumerate(e.rows):
+            top = f.y + i * e.row_mm
+            if top + e.row_mm > f.bottom + 0.01:
+                break
+            base = space.y(top + e.row_mm * 0.66)
+            canvas.setFillColor(HexColor(e.color))
+            typography.draw_line(canvas, row.title, e.font, e.size_pt, 0, space.x(f.x), base)
+            number = str(row.page)
+            typography.draw_line(canvas, number, e.font, e.size_pt, 0,
+                                 space.x(f.right) - typography.width_pt(number, e.font, e.size_pt), base)
+            canvas.setStrokeColor(HexColor(e.rule_color))
+            canvas.setLineWidth(0.4)
+            canvas.line(space.x(f.x), space.y(top + e.row_mm), space.x(f.right), space.y(top + e.row_mm))
+
+    def _rect(self, canvas, space, e):
+        canvas.setFillColor(HexColor(e.color))
+        canvas.setFillAlpha(e.opacity)
+        canvas.rect(*space.rect(e.frame_mm), stroke=0, fill=1)
+
+    def _rule(self, canvas, space, e):
+        canvas.setFillColor(HexColor(e.color))
+        canvas.rect(*space.rect(e.frame_mm), stroke=0, fill=1)
+
+    def _gradient(self, canvas, space, e):
+        """A one-pixel-wide alpha ramp. Stacked translucent strips would show seams."""
+        base = HexColor(e.color)
+        t = np.linspace(0, 1, 1024)
+        t = t * t * (3 - 2 * t)
+        ramp = np.empty((1024, 1, 4), dtype=np.uint8)
+        ramp[..., :3] = [round(v * 255) for v in base.rgb()]
+        ramp[:, 0, 3] = np.round((e.top_opacity + (e.bottom_opacity - e.top_opacity) * t) * 255)
+        canvas.drawImage(ImageReader(Image.fromarray(ramp, "RGBA")), *space.rect(e.frame_mm), mask="auto")
+
+
+def render_bytes(instances, source=None, assets=None, metadata=None):
+    buffer = io.BytesIO()
+    PdfRenderer(source, assets).render(instances, buffer, metadata)
+    return buffer.getvalue()
+
+
+def rasterise(pdf, page=0, dpi=72, trim=True):
+    """Render a finished PDF page to a Pillow image."""
+    with PDFIUM:
+        document = pypdfium2.PdfDocument(pdf if isinstance(pdf, bytes) else str(pdf))
+        try:
+            sheet = document[page]
+            if trim:
+                # PDFium renders the crop box; show the page as it looks after trimming.
+                sheet.set_cropbox(*sheet.get_trimbox())
+            return sheet.render(scale=dpi / 72).to_pil().convert("RGB")
+        finally:
+            document.close()
+
+
+def write_atomic(path, data):
+    path.parent.mkdir(parents=True, exist_ok=True)
+    temp = path.with_name(f"{path.name}.{threading.get_ident()}.{os.getpid()}.tmp")
+    temp.write_bytes(data)
+    os.replace(temp, path)

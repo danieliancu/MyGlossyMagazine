@@ -1,0 +1,90 @@
+{
+  "schema_version": 1,
+  "id": "editorial_classic_closing_0",
+  "name": "Closing 0",
+  "kind": "single_page",
+  "background": "paper",
+  "elements": [
+    {
+      "id": "kicker",
+      "type": "text",
+      "slot": "kicker",
+      "style": "kicker",
+      "frame_mm": {
+        "x": 14,
+        "y": 20,
+        "w": 100,
+        "h": 6
+      },
+      "max_lines": 1,
+      "capacity": 61
+    },
+    {
+      "id": "headline",
+      "type": "text",
+      "slot": "headline",
+      "style": "feature_headline",
+      "frame_mm": {
+        "x": 14,
+        "y": 30,
+        "w": 182,
+        "h": 34
+      },
+      "max_lines": 2,
+      "capacity": 96
+    },
+    {
+      "id": "standfirst",
+      "type": "text",
+      "slot": "standfirst",
+      "style": "standfirst",
+      "frame_mm": {
+        "x": 14,
+        "y": 50,
+        "w": 150,
+        "h": 36
+      },
+      "max_lines": 3,
+      "below": {
+        "id": "headline",
+        "gap_mm": 4
+      },
+      "capacity": 242
+    },
+    {
+      "id": "body",
+      "type": "text",
+      "slot": "body",
+      "style": "body",
+      "frame_mm": {
+        "x": 14,
+        "y": 72,
+        "w": 182,
+        "h": 199
+      },
+      "max_lines": 200,
+      "columns": 2,
+      "column_gap_mm": 7,
+      "optional": false,
+      "below": {
+        "id": "standfirst",
+        "gap_mm": 7
+      },
+      "capacity": 4899
+    },
+    {
+      "id": "folio",
+      "type": "text",
+      "slot": "folio",
+      "style": "folio",
+      "frame_mm": {
+        "x": 176,
+        "y": 279.5,
+        "w": 20,
+        "h": 5
+      },
+      "max_lines": 1,
+      "align": "right"
+    }
+  ]
+}

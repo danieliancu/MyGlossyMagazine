@@ -1,0 +1,101 @@
+{
+  "schema_version": 1,
+  "id": "modern_visual_breath_2_b",
+  "name": "Breathing space, two (mirrored)",
+  "kind": "spread",
+  "background": "paper",
+  "elements": [
+    {
+      "id": "a",
+      "type": "image",
+      "slot": "a",
+      "frame_mm": {
+        "x": 16,
+        "y": 40,
+        "w": 180,
+        "h": 222
+      },
+      "weight": 3,
+      "aspect_range": [
+        0.5,
+        1.42
+      ]
+    },
+    {
+      "id": "caption_a",
+      "type": "text",
+      "slot": "caption_a",
+      "style": "caption",
+      "frame_mm": {
+        "x": 16,
+        "y": 265,
+        "w": 120,
+        "h": 8
+      },
+      "max_lines": 2,
+      "capacity": 184
+    },
+    {
+      "id": "b",
+      "type": "image",
+      "slot": "b",
+      "frame_mm": {
+        "x": 284,
+        "y": 150,
+        "w": 120,
+        "h": 112
+      },
+      "weight": 1,
+      "aspect_range": [
+        0.66,
+        1.88
+      ]
+    },
+    {
+      "id": "caption_b",
+      "type": "text",
+      "slot": "caption_b",
+      "style": "caption",
+      "frame_mm": {
+        "x": 284,
+        "y": 265,
+        "w": 120,
+        "h": 8
+      },
+      "max_lines": 2,
+      "capacity": 184
+    },
+    {
+      "id": "headline",
+      "type": "text",
+      "slot": "headline",
+      "style": "feature_headline",
+      "frame_mm": {
+        "x": 284,
+        "y": 40,
+        "w": 120,
+        "h": 40
+      },
+      "max_lines": 3,
+      "capacity": 122
+    },
+    {
+      "id": "standfirst",
+      "type": "text",
+      "slot": "standfirst",
+      "style": "standfirst",
+      "frame_mm": {
+        "x": 284,
+        "y": 84,
+        "w": 120,
+        "h": 24
+      },
+      "max_lines": 4,
+      "below": {
+        "id": "headline",
+        "gap_mm": 5
+      },
+      "capacity": 270
+    }
+  ]
+}

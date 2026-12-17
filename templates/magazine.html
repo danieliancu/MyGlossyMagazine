@@ -1,0 +1,43 @@
+{% extends "base.html" %}{% load static %}
+{% block title %}{{ issue.title }}{% endblock %}
+{% block scripts %}<script type="module" src="{% static 'magazine.js' %}"></script>{% endblock %}
+{% block page %}reading{% endblock %}{% block foot %}{% endblock %}
+{% block bar %}
+<svg class="caret" viewBox="0 0 8 12" aria-hidden="true"><path d="M1.5 1l5 5-5 5"/></svg>
+<p class="facts"><b>{{ issue.title }}</b> {{ product.name }}, {{ issue.page_count }} pages, {{ used }} photos</p>
+{% include "controls.html" %}
+<form method="post" action="{% url 'undo' issue.pk %}">{% csrf_token %}<button id="undo" {% if not can_undo %}disabled{% endif %}><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M6 2.5L2.5 6 6 9.5M2.5 6h7a4 4 0 0 1 0 8H6"/></svg>Undo</button></form>
+{% if printable %}<form method="post" action="{% url 'make_pdf' issue.pk %}">{% csrf_token %}<button class="primary">Print PDF</button></form>
+{% elif payments %}<a class="button primary" href="{% url 'unlock' issue.pk %}">Unlock</a>{% endif %}
+{% endblock %}
+{% block content %}
+<div class="notes">{% if active %}<p class="notice">This magazine is being composed again. <a href="{% url 'job' active.pk %}">Show progress</a></p>{% endif %}
+{% if issue.problem %}<p class="notice error">{{ issue.problem }}{% if over %} <a href="{% url 'choose' issue.pk %}">Choose photos</a>{% endif %}</p>{% endif %}
+{% if record %}<div class="notice" id="ready"><p>The print PDF is ready: {{ record.report.facts.pages }} pages, {{ record.report.facts.file_mb }} MB. <a href="{% url 'pdf_file' record.pk %}" data-download>Download again</a></p>
+  {% if record.report.findings %}<details><summary>To check before printing: {{ record.report.findings|length }}</summary><ul>{% for f in record.report.findings %}<li>{% if f.page %}Page {{ f.page }}: {% endif %}{{ f.message }}</li>{% endfor %}</ul></details>{% endif %}</div>{% endif %}
+{% for note in issue.notes %}<p class="notice">{{ note }}</p>{% endfor %}
+{% if not ai %}<p class="notice">AI is switched off here, so photos are placed using local measurements.</p>{% endif %}
+</div>
+<div class="book"><button type="button" class="turn" data-turn="-1" aria-label="Previous pages">‹</button>
+  <div class="open" id="stage"><div class="live" id="pages" data-ppi="{{ target }}">{% for unit in units %}{% include "unit.html" %}{% endfor %}</div></div>
+  <button type="button" class="turn" data-turn="1" aria-label="Next pages">›</button></div>
+<p class="unseen" id="where" role="status"></p>
+<form class="editor" id="words" hidden>{% csrf_token %}
+  <label for="value" id="label"></label>
+  <textarea id="value" name="value"></textarea>
+  <p class="small" id="room"></p>
+  <p class="problem" id="error" role="alert"></p>
+  <div class="row"><button>Save</button><button type="button" id="cancel">Cancel</button>{% if ai %}<button type="button" id="rewrite">Rewrite with AI</button>{% endif %}<button type="button" id="shorten" hidden>Shorten</button></div>
+</form>
+<form class="editor" id="picture" hidden data-photos="{% url 'photos' issue.pk %}" data-large="{% url 'photo_image' issue.pk issue.pk %}">{% csrf_token %}
+  <p><b id="picture-name"></b></p>
+  <div class="frame" id="frame" tabindex="0" role="application" aria-label="Photo in its frame. Drag it, or use the arrow keys."><img alt="" draggable="false"></div>
+  <label for="photo-words">Your words for this photo (optional)</label>
+  <textarea id="photo-words" rows="3" maxlength="4000" placeholder="A few words become its caption, more become an article."></textarea>
+  <label for="zoom">Zoom</label><input type="range" id="zoom" min="1" max="4" step="0.01">
+  <p id="ppi" role="status"></p>
+  <p class="problem" id="picture-error" role="alert"></p>
+  <div class="row"><button>Save</button><button type="button" id="replace">Replace photo</button><button type="button" id="picture-cancel">Cancel</button></div>
+  <div class="tray" id="tray" hidden></div>
+</form>
+{% endblock %}

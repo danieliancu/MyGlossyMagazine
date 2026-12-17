@@ -1,0 +1,59 @@
+"""Lorem ipsum: shows in the preview where words can stand until somebody writes them. Never part of the print file."""
+
+HEADLINES = ["Lorem ipsum dolor sit amet", "Vestibulum ante ipsum", "Curabitur blandit tempus", "Aenean lacinia bibendum",
+             "Praesent commodo cursus", "Nullam quis risus eget", "Maecenas faucibus mollis", "Integer posuere erat",
+             "Donec sed odio dui", "Etiam porta sem malesuada", "Cras justo odio", "Morbi leo risus porta",
+             "Duis mollis est commodo", "Sed posuere consectetur", "Nulla vitae elit libero"]
+STANDFIRSTS = [
+    "Cras mattis consectetur purus sit amet fermentum. Donec ullamcorper nulla non metus auctor fringilla.",
+    "Vivamus sagittis lacus vel augue laoreet rutrum faucibus dolor auctor. Morbi leo risus porta.",
+    "Aenean eu leo quam, pellentesque ornare sem lacinia quam venenatis vestibulum."]
+CAPTIONS = ["Etiam porta sem malesuada magna.", "Nulla vitae elit libero, a pharetra augue.", "Donec id elit non mi porta gravida.",
+            "Sed posuere consectetur est at lobortis.", "Duis mollis, est non commodo luctus.", "Fusce dapibus tellus ac cursus."]
+QUOTES = ["Lorem ipsum dolor sit amet, consectetur adipiscing elit."]
+BODY = [
+    "Lorem ipsum dolor sit amet, consectetur adipiscing elit. Integer nec odio praesent libero, sed cursus ante dapibus "
+    "diam. Sed nisi nulla quis sem at nibh elementum imperdiet. Duis sagittis ipsum praesent mauris.",
+    "Fusce nec tellus sed augue semper porta. Mauris massa, vestibulum lacinia arcu eget nulla. Class aptent taciti "
+    "sociosqu ad litora torquent per conubia nostra, per inceptos himenaeos. Curabitur sodales ligula in libero.",
+    "Sed dignissim lacinia nunc. Curabitur tortor, pellentesque nibh. Aenean quam, in scelerisque sem at dolor. Maecenas "
+    "mattis, sed convallis tristique sem. Proin ut ligula vel nunc egestas porttitor.",
+    "Morbi lectus risus, iaculis vel, suscipit quis, luctus non, massa. Fusce ac turpis quis ligula lacinia aliquet. "
+    "Mauris ipsum, nulla metus metus, ullamcorper vel, tincidunt sed, euismod in, nibh.",
+    "Quisque volutpat condimentum velit. Class aptent taciti sociosqu ad litora torquent. Nam nec ante, sed lacinia urna "
+    "non tincidunt mattis. Tortor neque adipiscing diam, a cursus ipsum ante quis turpis.",
+    "Nulla facilisi. Ut fringilla, suspendisse potenti nunc feugiat mi a tellus consequat imperdiet. Vestibulum sapien, "
+    "proin quam, etiam ultrices. Suspendisse in justo eu magna luctus suscipit.",
+    "Sed lectus, integer euismod lacus luctus magna. Quisque cursus metus vitae pharetra auctor, sem massa mattis sem, at "
+    "interdum magna augue eget diam. Vestibulum ante ipsum primis in faucibus orci luctus.",
+    "Praesent blandit dolor. Sed non quam, in vel mi sit amet augue congue elementum. Morbi in ipsum sit amet pede "
+    "facilisis laoreet. Donec lacus nunc, viverra nec, blandit vel, egestas et, augue.",
+    "Vestibulum tincidunt malesuada tellus. Ut ultrices ultrices enim. Curabitur sit amet mauris morbi in dui quis est "
+    "pulvinar ullamcorper. Nulla facilisi, integer lacinia sollicitudin massa.",
+    "Cras metus. Sed aliquet risus a tortor, integer id quam. Morbi mi, quisque nisl felis, venenatis tristique, dignissim "
+    "in, ultrices sit amet, augue. Proin sodales libero eget ante."]
+COVER = {"headline": "Lorem ipsum dolor sit amet", "subtitle": "Consectetur adipiscing elit, sed do eiusmod tempor",
+         "teaser_one": "Vestibulum ante ipsum", "teaser_two": "Curabitur blandit tempus"}
+LINE = "Lorem ipsum dolor sit amet, consectetur adipiscing elit."
+
+
+class Filler:
+    """Hands out placeholder words so that neighbouring pages do not repeat each other."""
+
+    def __init__(self):
+        self.used = {}
+
+    def next(self, name, pool):
+        n = self.used[name] = self.used.get(name, -1) + 1
+        return pool[n % len(pool)]
+
+    def words_for(self, slot, role):
+        if role == "cover":
+            return COVER.get(slot, "")
+        if slot == "body":
+            start = self.used["body"] = self.used.get("body", -1) + 1
+            return "\n".join(BODY[(start + i) % len(BODY)] for i in range(len(BODY)))
+        if slot.startswith("caption_"):
+            return self.next("caption", CAPTIONS)
+        pools = {"headline": HEADLINES, "standfirst": STANDFIRSTS, "quote": QUOTES, "line": [LINE]}
+        return self.next(slot, pools[slot]) if slot in pools else ""

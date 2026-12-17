@@ -1,0 +1,106 @@
+{
+  "schema_version": 1,
+  "id": "editorial_classic_closing_1",
+  "name": "Closing 1",
+  "kind": "single_page",
+  "background": "paper",
+  "elements": [
+    {
+      "id": "a",
+      "type": "image",
+      "slot": "a",
+      "frame_mm": {
+        "x": 14,
+        "y": 14,
+        "w": 182,
+        "h": 118
+      },
+      "weight": 2,
+      "aspect_range": [
+        0.96,
+        2.7
+      ]
+    },
+    {
+      "id": "kicker",
+      "type": "text",
+      "slot": "kicker",
+      "style": "kicker",
+      "frame_mm": {
+        "x": 14,
+        "y": 142,
+        "w": 100,
+        "h": 6
+      },
+      "max_lines": 1,
+      "capacity": 61
+    },
+    {
+      "id": "headline",
+      "type": "text",
+      "slot": "headline",
+      "style": "feature_headline",
+      "frame_mm": {
+        "x": 14,
+        "y": 152,
+        "w": 182,
+        "h": 34
+      },
+      "max_lines": 1,
+      "capacity": 47
+    },
+    {
+      "id": "standfirst",
+      "type": "text",
+      "slot": "standfirst",
+      "style": "standfirst",
+      "frame_mm": {
+        "x": 14,
+        "y": 172,
+        "w": 150,
+        "h": 20
+      },
+      "max_lines": 3,
+      "below": {
+        "id": "headline",
+        "gap_mm": 4
+      },
+      "capacity": 242
+    },
+    {
+      "id": "body",
+      "type": "text",
+      "slot": "body",
+      "style": "body",
+      "frame_mm": {
+        "x": 14,
+        "y": 194,
+        "w": 182,
+        "h": 77
+      },
+      "max_lines": 200,
+      "columns": 2,
+      "column_gap_mm": 7,
+      "optional": false,
+      "below": {
+        "id": "standfirst",
+        "gap_mm": 7
+      },
+      "capacity": 1942
+    },
+    {
+      "id": "folio",
+      "type": "text",
+      "slot": "folio",
+      "style": "folio",
+      "frame_mm": {
+        "x": 176,
+        "y": 279.5,
+        "w": 20,
+        "h": 5
+      },
+      "max_lines": 1,
+      "align": "right"
+    }
+  ]
+}

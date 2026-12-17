@@ -1,0 +1,114 @@
+{
+  "schema_version": 1,
+  "id": "modern_visual_closing_3",
+  "name": "Closing three",
+  "kind": "single_page",
+  "background": "paper",
+  "elements": [
+    {
+      "id": "a",
+      "type": "image",
+      "slot": "a",
+      "frame_mm": {
+        "x": 0,
+        "y": 0,
+        "w": 210,
+        "h": 124
+      },
+      "weight": 2,
+      "aspect_range": [
+        1.05,
+        2.96
+      ],
+      "bleed_edges": [
+        "top",
+        "left",
+        "right"
+      ]
+    },
+    {
+      "id": "b",
+      "type": "image",
+      "slot": "b",
+      "frame_mm": {
+        "x": 0,
+        "y": 130,
+        "w": 102,
+        "h": 76
+      },
+      "weight": 1,
+      "aspect_range": [
+        0.83,
+        2.35
+      ],
+      "bleed_edges": [
+        "left"
+      ]
+    },
+    {
+      "id": "c",
+      "type": "image",
+      "slot": "c",
+      "frame_mm": {
+        "x": 108,
+        "y": 130,
+        "w": 102,
+        "h": 76
+      },
+      "weight": 1,
+      "aspect_range": [
+        0.83,
+        2.35
+      ],
+      "bleed_edges": [
+        "right"
+      ]
+    },
+    {
+      "id": "headline",
+      "type": "text",
+      "slot": "headline",
+      "style": "feature_headline",
+      "frame_mm": {
+        "x": 16,
+        "y": 216,
+        "w": 150,
+        "h": 26
+      },
+      "max_lines": 2,
+      "capacity": 101
+    },
+    {
+      "id": "standfirst",
+      "type": "text",
+      "slot": "standfirst",
+      "style": "standfirst",
+      "frame_mm": {
+        "x": 16,
+        "y": 245,
+        "w": 130,
+        "h": 20
+      },
+      "max_lines": 3,
+      "below": {
+        "id": "headline",
+        "gap_mm": 4
+      },
+      "capacity": 219
+    },
+    {
+      "id": "folio",
+      "type": "text",
+      "slot": "folio",
+      "style": "folio",
+      "frame_mm": {
+        "x": 174,
+        "y": 279.5,
+        "w": 20,
+        "h": 5
+      },
+      "max_lines": 1,
+      "align": "right"
+    }
+  ]
+}

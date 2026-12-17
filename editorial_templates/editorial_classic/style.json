@@ -1,0 +1,142 @@
+{
+ "schema_version": 1,
+ "id": "editorial_classic",
+ "name": "Editorial Classic",
+ "description": "Condensed capitals over clear photographs, classic serif headlines, one signal red.",
+ "palette": {
+  "paper": "#FBFCFC",
+  "ink": "#12212B",
+  "muted": "#5B6C76",
+  "accent": "#C42E1C",
+  "tint": "#E3EAEC",
+  "dark": "#0F2029",
+  "on_dark": "#FFFFFF"
+ },
+ "text_styles": {
+  "masthead": {
+   "font": "BarlowCondensed-ExtraBold",
+   "size_pt": [
+    40,
+    300
+   ],
+   "leading": 0.9,
+   "tracking": -0.012,
+   "uppercase": true,
+   "ascent": 0.71,
+   "descent": 0.03
+  },
+  "cover_line": {
+   "font": "Barlow-Medium",
+   "size_pt": [
+    9.5,
+    11.5
+   ],
+   "leading": 1.3,
+   "tracking": 0
+  },
+  "cover_name": {
+   "font": "DMSerifDisplay-Regular",
+   "size_pt": [
+    24,
+    42
+   ],
+   "leading": 1.04,
+   "tracking": -0.005
+  },
+  "kicker": {
+   "font": "Barlow-SemiBold",
+   "size_pt": [
+    9.5,
+    9.5
+   ],
+   "leading": 1.3,
+   "tracking": 0,
+   "color": "accent"
+  },
+  "feature_headline": {
+   "font": "DMSerifDisplay-Regular",
+   "size_pt": [
+    22,
+    44
+   ],
+   "leading": 1.05,
+   "tracking": -0.008,
+   "ascent": 0.76
+  },
+  "chapter_title": {
+   "font": "DMSerifDisplay-Regular",
+   "size_pt": [
+    30,
+    66
+   ],
+   "leading": 1.0,
+   "tracking": -0.012,
+   "ascent": 0.76
+  },
+  "standfirst": {
+   "font": "Barlow-Regular",
+   "size_pt": [
+    11.5,
+    13.5
+   ],
+   "leading": 1.38,
+   "tracking": 0
+  },
+  "body": {
+   "font": "IBMPlexSerif-Regular",
+   "size_pt": [
+    8.6,
+    9.2
+   ],
+   "leading": 1.5,
+   "tracking": 0
+  },
+  "caption": {
+   "font": "Barlow-Regular",
+   "size_pt": [
+    7.8,
+    8
+   ],
+   "leading": 1.3,
+   "tracking": 0,
+   "color": "muted"
+  },
+  "quote": {
+   "font": "DMSerifDisplay-Italic",
+   "size_pt": [
+    24,
+    54
+   ],
+   "leading": 1.12,
+   "tracking": 0,
+   "ascent": 0.78
+  },
+  "folio": {
+   "font": "Barlow-SemiBold",
+   "size_pt": [
+    8,
+    8
+   ],
+   "leading": 1.2,
+   "tracking": 0
+  },
+  "contents": {
+   "font": "DMSerifDisplay-Regular",
+   "size_pt": [
+    11,
+    15
+   ],
+   "leading": 1.2,
+   "tracking": 0
+  },
+  "label": {
+   "font": "Barlow-SemiBold",
+   "size_pt": [
+    9,
+    9.5
+   ],
+   "leading": 1.3,
+   "tracking": 0
+  }
+ }
+}

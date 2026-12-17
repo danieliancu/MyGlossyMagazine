@@ -1,0 +1,122 @@
+{
+  "schema_version": 1,
+  "id": "editorial_classic_letter_0",
+  "name": "Letter 0",
+  "kind": "single_page",
+  "background": "paper",
+  "elements": [
+    {
+      "id": "kicker",
+      "type": "text",
+      "slot": "kicker",
+      "style": "kicker",
+      "frame_mm": {
+        "x": 14,
+        "y": 20,
+        "w": 90,
+        "h": 6
+      },
+      "max_lines": 1,
+      "capacity": 56
+    },
+    {
+      "id": "headline",
+      "type": "text",
+      "slot": "headline",
+      "style": "chapter_title",
+      "frame_mm": {
+        "x": 14,
+        "y": 32,
+        "w": 176,
+        "h": 60
+      },
+      "max_lines": 2,
+      "capacity": 69
+    },
+    {
+      "id": "standfirst",
+      "type": "text",
+      "slot": "standfirst",
+      "style": "standfirst",
+      "frame_mm": {
+        "x": 14,
+        "y": 102,
+        "w": 56,
+        "h": 80
+      },
+      "max_lines": 9,
+      "capacity": 258
+    },
+    {
+      "id": "body",
+      "type": "text",
+      "slot": "body",
+      "style": "body",
+      "frame_mm": {
+        "x": 82,
+        "y": 101,
+        "w": 114,
+        "h": 90
+      },
+      "max_lines": 120,
+      "columns": 2,
+      "column_gap_mm": 6,
+      "optional": false,
+      "capacity": 1305
+    },
+    {
+      "id": "rule",
+      "type": "rule",
+      "frame_mm": {
+        "x": 14,
+        "y": 204,
+        "w": 182,
+        "h": 0.5
+      },
+      "color": "accent"
+    },
+    {
+      "id": "contents_title",
+      "type": "text",
+      "slot": "contents_title",
+      "style": "feature_headline",
+      "frame_mm": {
+        "x": 14,
+        "y": 210,
+        "w": 60,
+        "h": 16
+      },
+      "max_lines": 1,
+      "size_pt": [
+        20,
+        24
+      ],
+      "capacity": 16
+    },
+    {
+      "id": "contents",
+      "type": "contents",
+      "frame_mm": {
+        "x": 82,
+        "y": 207,
+        "w": 114,
+        "h": 64
+      },
+      "row_mm": 13
+    },
+    {
+      "id": "folio",
+      "type": "text",
+      "slot": "folio",
+      "style": "folio",
+      "frame_mm": {
+        "x": 176,
+        "y": 279.5,
+        "w": 20,
+        "h": 5
+      },
+      "max_lines": 1,
+      "align": "right"
+    }
+  ]
+}

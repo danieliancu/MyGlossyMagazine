@@ -1,0 +1,99 @@
+import uuid
+
+from django.conf import settings
+from django.db import models
+
+
+class Issue(models.Model):
+    """One magazine, from a folder in data/input or from uploaded photographs.
+
+    Three things are kept apart: the analyses of the photographs, what the user decided (`edits`), and the template.
+    The pages (Unit) follow from them and can be composed again at any time.
+    """
+    PREVIEW, CHECKOUT, UNLOCKED = "preview", "checkout_pending", "unlocked"
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    origin = models.CharField(max_length=6, default="folder")
+    source = models.CharField(max_length=20, default="browser")   # where uploaded photographs came from, see config/sources.json
+    owner = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.CASCADE, related_name="magazines")
+    owner_token = models.CharField(max_length=64, blank=True, db_index=True)
+    folder = models.CharField(max_length=200, default="", db_index=True)
+    signature = models.CharField(max_length=64, blank=True)   # state of the folder when it was last composed
+    problem = models.CharField(max_length=300, blank=True)    # why there is no magazine yet
+    title = models.CharField(max_length=60, default="My magazine")
+    page_count = models.PositiveSmallIntegerField(default=12)
+    style_id = models.CharField(max_length=60, default="editorial_classic")   # the design and its style pack share an id
+    product = models.CharField(max_length=20, default="standard")
+    access = models.CharField(max_length=20, default=PREVIEW)
+    unlocked_product = models.CharField(max_length=20, blank=True)
+    selection = models.JSONField(null=True, blank=True)      # photo ids chosen by the user; None: all of them
+    edits = models.JSONField(default=dict)                   # see apps/magazines/state.py
+    language = models.CharField(max_length=8, default="en")  # of everything printed, see config/languages.json
+    story = models.BooleanField(default=False)               # the user asked for generated words
+    copy = models.JSONField(default=dict)                    # generated words by place, see apps/magazines/story.py
+    bleed_mm = models.FloatField(default=3)
+    notes = models.JSONField(default=list)
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ["-updated_at"]
+
+    def __str__(self):
+        return self.title
+
+
+class Unit(models.Model):
+    """A page or a two-page spread. `content` is what was chosen, `instance` the resolved geometry."""
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    issue = models.ForeignKey(Issue, on_delete=models.CASCADE, related_name="units")
+    first_page = models.PositiveSmallIntegerField()
+    span = models.PositiveSmallIntegerField(default=1)
+    content = models.JSONField()
+    instance = models.JSONField()
+
+    class Meta:
+        ordering = ["first_page"]
+
+    @property
+    def last_page(self):
+        return self.first_page + self.span - 1
+
+    @property
+    def label(self):
+        return str(self.first_page) if self.span == 1 else f"{self.first_page}–{self.last_page}"
+
+
+class Revision(models.Model):
+    issue = models.ForeignKey(Issue, on_delete=models.CASCADE, related_name="revisions")
+    number = models.PositiveIntegerField()
+    label = models.CharField(max_length=160)
+    data = models.JSONField()
+    undo_to = models.PositiveIntegerField(null=True, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["-number"]
+        constraints = [models.UniqueConstraint(fields=["issue", "number"], name="unique_revision")]
+
+
+class Export(models.Model):
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    issue = models.ForeignKey(Issue, on_delete=models.CASCADE, related_name="exports")
+    revision = models.PositiveIntegerField()
+    filename = models.CharField(max_length=200)
+    report = models.JSONField(default=dict)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["-created_at"]
+
+
+class AdmittedPhoto(models.Model):
+    """Every distinct photograph this magazine has ever used. Removing one and adding another does not free a place."""
+    issue = models.ForeignKey(Issue, on_delete=models.CASCADE, related_name="admitted")
+    sha256 = models.CharField(max_length=64)
+
+    class Meta:
+        constraints = [models.UniqueConstraint(fields=["issue", "sha256"], name="admitted_once")]

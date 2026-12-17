@@ -1,0 +1,157 @@
+{
+  "schema_version": 1,
+  "id": "editorial_classic_story_3",
+  "name": "Story 3",
+  "kind": "spread",
+  "background": "paper",
+  "elements": [
+    {
+      "id": "hero",
+      "type": "image",
+      "slot": "hero",
+      "frame_mm": {
+        "x": 210,
+        "y": 0,
+        "w": 210,
+        "h": 297
+      },
+      "weight": 3,
+      "aspect_range": [
+        0.44,
+        1.24
+      ],
+      "bleed_edges": [
+        "top",
+        "right",
+        "bottom"
+      ]
+    },
+    {
+      "id": "kicker",
+      "type": "text",
+      "slot": "kicker",
+      "style": "kicker",
+      "frame_mm": {
+        "x": 14,
+        "y": 20,
+        "w": 182,
+        "h": 6
+      },
+      "max_lines": 1,
+      "capacity": 116
+    },
+    {
+      "id": "headline",
+      "type": "text",
+      "slot": "headline",
+      "style": "feature_headline",
+      "frame_mm": {
+        "x": 14,
+        "y": 32,
+        "w": 182,
+        "h": 44
+      },
+      "max_lines": 2,
+      "capacity": 96
+    },
+    {
+      "id": "standfirst",
+      "type": "text",
+      "slot": "standfirst",
+      "style": "standfirst",
+      "frame_mm": {
+        "x": 14,
+        "y": 80,
+        "w": 150,
+        "h": 18
+      },
+      "max_lines": 3,
+      "below": {
+        "id": "headline",
+        "gap_mm": 4
+      },
+      "capacity": 242
+    },
+    {
+      "id": "body",
+      "type": "text",
+      "slot": "body",
+      "style": "body",
+      "frame_mm": {
+        "x": 14,
+        "y": 98,
+        "w": 182,
+        "h": 104
+      },
+      "max_lines": 200,
+      "columns": 2,
+      "column_gap_mm": 7,
+      "optional": false,
+      "below": {
+        "id": "standfirst",
+        "gap_mm": 8
+      },
+      "capacity": 2622
+    },
+    {
+      "id": "b",
+      "type": "image",
+      "slot": "b",
+      "frame_mm": {
+        "x": 14,
+        "y": 208,
+        "w": 89,
+        "h": 60
+      },
+      "weight": 1,
+      "aspect_range": [
+        0.92,
+        2.6
+      ]
+    },
+    {
+      "id": "c",
+      "type": "image",
+      "slot": "c",
+      "frame_mm": {
+        "x": 107,
+        "y": 208,
+        "w": 89,
+        "h": 60
+      },
+      "weight": 1,
+      "aspect_range": [
+        0.92,
+        2.6
+      ]
+    },
+    {
+      "id": "caption_b",
+      "type": "text",
+      "slot": "caption_b",
+      "style": "caption",
+      "frame_mm": {
+        "x": 14,
+        "y": 271,
+        "w": 89,
+        "h": 8
+      },
+      "max_lines": 2,
+      "capacity": 138
+    },
+    {
+      "id": "caption_c",
+      "type": "text",
+      "slot": "caption_c",
+      "style": "caption",
+      "frame_mm": {
+        "x": 107,
+        "y": 271,
+        "w": 89,
+        "h": 8
+      },
+      "max_lines": 2,
+      "capacity": 138
+    }
+  ]
+}

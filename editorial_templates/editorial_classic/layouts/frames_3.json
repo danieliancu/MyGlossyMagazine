@@ -1,0 +1,130 @@
+{
+  "schema_version": 1,
+  "id": "editorial_classic_frames_3",
+  "name": "Three framed",
+  "kind": "spread",
+  "background": "paper",
+  "elements": [
+    {
+      "id": "headline",
+      "type": "text",
+      "slot": "headline",
+      "style": "feature_headline",
+      "frame_mm": {
+        "x": 14,
+        "y": 16,
+        "w": 182,
+        "h": 16
+      },
+      "max_lines": 1,
+      "size_pt": [
+        18,
+        30
+      ],
+      "capacity": 59
+    },
+    {
+      "id": "a",
+      "type": "image",
+      "slot": "a",
+      "frame_mm": {
+        "x": 14,
+        "y": 40,
+        "w": 182,
+        "h": 226
+      },
+      "weight": 3,
+      "aspect_range": [
+        0.5,
+        1.41
+      ]
+    },
+    {
+      "id": "b",
+      "type": "image",
+      "slot": "b",
+      "frame_mm": {
+        "x": 224,
+        "y": 40,
+        "w": 182,
+        "h": 111
+      },
+      "weight": 1,
+      "aspect_range": [
+        1.02,
+        2.87
+      ]
+    },
+    {
+      "id": "c",
+      "type": "image",
+      "slot": "c",
+      "frame_mm": {
+        "x": 224,
+        "y": 155,
+        "w": 182,
+        "h": 111
+      },
+      "weight": 1,
+      "aspect_range": [
+        1.02,
+        2.87
+      ]
+    },
+    {
+      "id": "caption_a",
+      "type": "text",
+      "slot": "caption_a",
+      "style": "caption",
+      "frame_mm": {
+        "x": 14,
+        "y": 269,
+        "w": 120,
+        "h": 8
+      },
+      "max_lines": 2,
+      "capacity": 193
+    },
+    {
+      "id": "caption_c",
+      "type": "text",
+      "slot": "caption_c",
+      "style": "caption",
+      "frame_mm": {
+        "x": 224,
+        "y": 269,
+        "w": 120,
+        "h": 8
+      },
+      "max_lines": 2,
+      "capacity": 193
+    },
+    {
+      "id": "folio_left",
+      "type": "text",
+      "slot": "folio_left",
+      "style": "folio",
+      "frame_mm": {
+        "x": 14,
+        "y": 279.5,
+        "w": 20,
+        "h": 5
+      },
+      "max_lines": 1
+    },
+    {
+      "id": "folio_right",
+      "type": "text",
+      "slot": "folio_right",
+      "style": "folio",
+      "frame_mm": {
+        "x": 386,
+        "y": 279.5,
+        "w": 20,
+        "h": 5
+      },
+      "max_lines": 1,
+      "align": "right"
+    }
+  ]
+}

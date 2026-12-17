@@ -1,0 +1,150 @@
+{
+  "schema_version": 1,
+  "id": "editorial_classic_feature_2_v",
+  "name": "Two pictures and title",
+  "kind": "spread",
+  "background": "paper",
+  "elements": [
+    {
+      "id": "a",
+      "type": "image",
+      "slot": "a",
+      "frame_mm": {
+        "x": 0,
+        "y": 0,
+        "w": 282,
+        "h": 200
+      },
+      "weight": 3,
+      "aspect_range": [
+        0.87,
+        2.47
+      ],
+      "bleed_edges": [
+        "top",
+        "left"
+      ]
+    },
+    {
+      "id": "b",
+      "type": "image",
+      "slot": "b",
+      "frame_mm": {
+        "x": 286,
+        "y": 0,
+        "w": 134,
+        "h": 200
+      },
+      "weight": 2,
+      "aspect_range": [
+        0.42,
+        1.17
+      ],
+      "bleed_edges": [
+        "top",
+        "right"
+      ]
+    },
+    {
+      "id": "kicker",
+      "type": "text",
+      "slot": "kicker",
+      "style": "kicker",
+      "frame_mm": {
+        "x": 14,
+        "y": 211,
+        "w": 100,
+        "h": 6
+      },
+      "max_lines": 1,
+      "capacity": 61
+    },
+    {
+      "id": "headline",
+      "type": "text",
+      "slot": "headline",
+      "style": "feature_headline",
+      "frame_mm": {
+        "x": 14,
+        "y": 220,
+        "w": 182,
+        "h": 34
+      },
+      "max_lines": 2,
+      "capacity": 96
+    },
+    {
+      "id": "standfirst",
+      "type": "text",
+      "slot": "standfirst",
+      "style": "standfirst",
+      "frame_mm": {
+        "x": 14,
+        "y": 254,
+        "w": 150,
+        "h": 18
+      },
+      "max_lines": 3,
+      "below": {
+        "id": "headline",
+        "gap_mm": 4
+      },
+      "capacity": 242
+    },
+    {
+      "id": "folio_left",
+      "type": "text",
+      "slot": "folio_left",
+      "style": "folio",
+      "frame_mm": {
+        "x": 14,
+        "y": 279.5,
+        "w": 20,
+        "h": 5
+      },
+      "max_lines": 1
+    },
+    {
+      "id": "caption_a",
+      "type": "text",
+      "slot": "caption_a",
+      "style": "caption",
+      "frame_mm": {
+        "x": 224,
+        "y": 211,
+        "w": 86,
+        "h": 8
+      },
+      "max_lines": 2,
+      "capacity": 136
+    },
+    {
+      "id": "caption_b",
+      "type": "text",
+      "slot": "caption_b",
+      "style": "caption",
+      "frame_mm": {
+        "x": 317,
+        "y": 211,
+        "w": 86,
+        "h": 8
+      },
+      "max_lines": 2,
+      "capacity": 136
+    },
+    {
+      "id": "folio_right",
+      "type": "text",
+      "slot": "folio_right",
+      "style": "folio",
+      "frame_mm": {
+        "x": 386,
+        "y": 279.5,
+        "w": 20,
+        "h": 5
+      },
+      "max_lines": 1,
+      "align": "right"
+    }
+  ]
+}

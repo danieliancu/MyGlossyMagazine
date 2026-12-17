@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% block title %}Technical information{% endblock %}
+{% block content %}
+<article class="help">
+  <h1>Technical information</h1>
+  <section id="photos"><h2>Photo formats and sizes</h2>
+    <p>JPEG, PNG and WebP photos of up to {{ max_mb }} MB each. The shortest side needs at least {{ min_px }} pixels. HEIC photos from an iPhone have to be saved as JPEG first.</p>
+    <p>For sharp print we recommend {{ ppi }} pixels per inch. A full page at that sharpness needs about 2550 × 3580 pixels.</p></section>
+  <section id="sources"><h2>Connecting your photos</h2>
+    <p>Your browser opens every source itself. MyGlossyMagazine never asks for your Dropbox, Microsoft, Google or Facebook password.</p>
+    <ul>{% for s in all_sources %}<li><b>{{ s.name }}.</b> {{ s.help }}</li>{% endfor %}</ul>
+    <p>Only the photos you tick are uploaded. Photos exported from Facebook are often smaller than the originals.</p></section>
+  <section id="print"><h2>Print PDF</h2>
+    <p>The pages are A4, 210 × 297 mm, with 3 mm of bleed on every side, so the file measures 216 × 303 mm.</p>
+    <ul>{% for p in products %}<li><b>{{ p.name }}.</b> {{ p.binding }}, {{ p.about_pages }}, up to {{ p.max_photos }} photos. Inside paper: {{ p.paper }}. Cover: {{ p.cover }}.</li>{% endfor %}</ul></section>
+  <section id="languages"><h2>Languages</h2><p>A magazine can be written in {% for l in languages %}{{ l.name }}{% if not forloop.last %}, {% endif %}{% endfor %}.</p></section>
+  <section id="ai"><h2>AI and your photos</h2>
+    {% if ai %}<p>A reduced copy of each photo, without location or other hidden data, is sent once to an AI service that describes it. The description helps to place the photo and to write your story. Trying another template does not send it again.</p>{% else %}<p>AI is switched off here. Photos are arranged using measurements made on this computer.</p>{% endif %}</section>
+  <section id="storage"><h2>Storage and deletion</h2>
+    <p>Uploaded magazines that are not unlocked are deleted after {{ days }} days without use. You can delete one yourself at any time, with its photos and print files.</p>
+    <p>Photos in folders on this computer are only read. They are never changed or deleted.</p></section>
+  <section id="cookies"><h2>Cookies</h2>
+    <p>Two cookies are needed: one remembers which magazines are yours, the other protects the forms. There are no advertising or tracking cookies.</p></section>
+</article>
+{% endblock %}

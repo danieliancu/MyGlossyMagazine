@@ -1,0 +1,100 @@
+"""The only module that talks to an external model. To change the service, write another class with `complete`."""
+import base64
+import json
+from dataclasses import dataclass
+
+from django.conf import settings
+
+from .schema import portable
+
+
+class ProviderError(Exception):
+    """`billed`: False when the service certainly did not charge for the request."""
+
+    def __init__(self, message, billed=True):
+        super().__init__(message)
+        self.billed = billed
+
+
+@dataclass
+class Reply:
+    text: str
+    input_tokens: int = 0
+    output_tokens: int = 0
+
+
+class OpenAIProvider:
+    name = "openai"
+
+    def __init__(self):
+        if not settings.AI["api_key"]:
+            raise ProviderError("OPENAI_API_KEY is not set in .env.", billed=False)
+        from openai import OpenAI
+
+        # Attempts are counted and budgeted by the caller, so the client must not repeat anything on its own.
+        self.client = OpenAI(api_key=settings.AI["api_key"], max_retries=0, timeout=150)
+
+    def complete(self, system, text, schema, max_output_tokens, image=None):
+        import openai
+
+        content = [{"type": "input_text", "text": text}]
+        if image:
+            url = "data:image/jpeg;base64," + base64.b64encode(image).decode()
+            content.append({"type": "input_image", "image_url": url, "detail": "high"})
+        effort = settings.AI["reasoning" if image else "reasoning_text"]
+        extra = {"reasoning": {"effort": effort}} if effort else {}
+        try:
+            response = self.client.responses.create(
+                model=settings.AI["model"], store=False, max_output_tokens=max_output_tokens,
+                input=[{"role": "developer", "content": system}, {"role": "user", "content": content}],
+                text={"format": {"type": "json_schema", "name": schema.__name__, "strict": True,
+                                 "schema": portable(schema.model_json_schema())}}, **extra)
+        except openai.APIStatusError as exc:
+            # Messages can echo the request, so only the kind of error is passed on.
+            raise ProviderError(f"The AI service answered {exc.status_code}.", billed=exc.status_code >= 500) from exc
+        except openai.OpenAIError as exc:
+            raise ProviderError(f"The AI service did not answer ({type(exc).__name__}).") from exc
+        usage = response.usage
+        return Reply(response.output_text or "", usage.input_tokens if usage else 0, usage.output_tokens if usage else 0)
+
+
+class SimulatedProvider:
+    """Plausible answers without any network, for tests and development. `calls` counts what would have been paid."""
+    name = "simulated"
+    calls = []
+
+    def complete(self, system, text, schema, max_output_tokens, image=None):
+        from .schema import PhotoReport, Rewrite, Story
+
+        SimulatedProvider.calls.append(schema.__name__)
+        n = sum(c == schema.__name__ for c in SimulatedProvider.calls)
+        if schema is PhotoReport:
+            reply = PhotoReport(
+                description=f"A simulated description of picture {'abcdefghij'[n % 10]}.", caption="A simulated caption",
+                subject="shapes", setting=("shore", "hills", "town")[n // 4 % 3], tags=["colour"], focus={"x": 500, "y": 450},
+                protect=[{"kind": "object", "x1": 400, "y1": 350, "x2": 600, "y2": 600}], relevance=5 + n % 4, cover_score=n % 10)
+        elif schema is Story:
+            def paragraph(p):                       # no sentence twice, and whole sentences only
+                name = lambda i: "".join("abcdefghij"[int(d)] for d in f"{n}{p['number']:03d}{i:02d}")
+                text = ""
+                while len(text) < p["shortest"]:
+                    text += f"The light changes slowly as we pass {name(text.count("."))} and stay. "
+                return text.strip()
+
+            reply = Story(texts=[{"number": p["number"], "text": paragraph(p) if "paragraph" in p["kind"]
+                                  else f"{'Colour and shape' if p['longest'] > 20 else 'Shape'} {'abcdefghijklmnopqrstuvwxyz'[p['number'] % 26]}"}
+                                 for p in json.loads(text)["places"]])
+        else:
+            reply = Rewrite(text="A simulated rewrite")
+        return Reply(reply.model_dump_json(), 1500, 300)
+
+
+PROVIDERS = {"openai": OpenAIProvider, "simulated": SimulatedProvider}
+
+
+def enabled():
+    return settings.AI["provider"] in PROVIDERS
+
+
+def get_provider():
+    return PROVIDERS[settings.AI["provider"]]()

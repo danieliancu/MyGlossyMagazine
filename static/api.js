@@ -1,0 +1,58 @@
+// Requests to this application. When it asks for a human check, the small puzzle is solved and the request repeated.
+const token = () => document.querySelector("[name=csrfmiddlewaretoken]").value;
+
+export async function solve({ nonce, bits }) {
+  const text = new TextEncoder();
+  for (let n = 0; ; n++) {
+    const hash = new DataView(await crypto.subtle.digest("SHA-256", text.encode(`${nonce}:${n}`)));
+    if (hash.getUint32(0) >>> (32 - bits) === 0) return String(n);
+  }
+}
+
+export async function prove(challenge) {
+  const body = new FormData();
+  body.set("answer", await solve(challenge));
+  const response = await fetch(document.body.dataset.human, { method: "POST", body, headers: { "X-CSRFToken": token() } });
+  return response.ok;
+}
+
+let checking = null;   // several uploads at once share one check
+
+export async function post(url, fields = {}, again = true) {
+  const body = new FormData();
+  for (const [name, value] of Object.entries(fields)) body.set(name, value);
+  let response;
+  try {
+    response = await fetch(url, { method: "POST", body, headers: { "X-CSRFToken": token(), Accept: "application/json" } });
+  } catch {
+    return { ok: false, status: 0, error: "The application does not answer. Check that its window is still open." };
+  }
+  const raw = await response.text();
+  let data = null;
+  try { data = JSON.parse(raw); } catch { /* a page fragment */ }
+  if (response.status === 403 && data?.challenge && again) {
+    checking ??= prove(data.challenge).finally(() => setTimeout(() => (checking = null), 500));
+    await checking;
+    return post(url, fields, data.challenge && again === true ? "last" : false);
+  }
+  const error = response.ok ? "" : data?.error || (response.status < 500 && response.status !== 403 && raw.length < 300 && raw) || "Something went wrong. Please try again.";
+  const note = response.headers.get("X-Note") || "";
+  return { note, ok: response.ok, status: response.status, data, text: raw, error };
+}
+
+// Send [{file, words}] a few at a time. Returns the messages of those that were refused.
+export async function upload(url, files, progress) {
+  const waiting = [...files], failed = [];
+  let done = 0;
+  const work = async () => {
+    for (let next; (next = waiting.shift());) {
+      const { file, words } = next;
+      const reply = await post(url, { photo: file, text: words });
+      if (!reply.ok) failed.push(`${file.name}: ${reply.error}`);
+      if (reply.data?.limit || reply.status === 429 || reply.status === 0) waiting.length = 0;
+      progress(++done, files.length);
+    }
+  };
+  await Promise.all([work(), work(), work()]);
+  return failed;
+}

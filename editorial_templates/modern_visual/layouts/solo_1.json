@@ -1,0 +1,62 @@
+{
+  "schema_version": 1,
+  "id": "modern_visual_solo_1",
+  "name": "Blank and full page",
+  "kind": "spread",
+  "background": "paper",
+  "elements": [
+    {
+      "id": "a",
+      "type": "image",
+      "slot": "a",
+      "frame_mm": {
+        "x": 210,
+        "y": 0,
+        "w": 210,
+        "h": 297
+      },
+      "weight": 3,
+      "aspect_range": [
+        0.44,
+        1.24
+      ],
+      "bleed_edges": [
+        "top",
+        "right",
+        "bottom"
+      ]
+    },
+    {
+      "id": "headline",
+      "type": "text",
+      "slot": "headline",
+      "style": "feature_headline",
+      "frame_mm": {
+        "x": 16,
+        "y": 232,
+        "w": 130,
+        "h": 38
+      },
+      "max_lines": 3,
+      "size_pt": [
+        17,
+        28
+      ],
+      "valign": "bottom",
+      "capacity": 136
+    },
+    {
+      "id": "folio_left",
+      "type": "text",
+      "slot": "folio_left",
+      "style": "folio",
+      "frame_mm": {
+        "x": 16,
+        "y": 279.5,
+        "w": 20,
+        "h": 5
+      },
+      "max_lines": 1
+    }
+  ]
+}

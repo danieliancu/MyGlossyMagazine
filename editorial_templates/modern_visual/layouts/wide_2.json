@@ -1,0 +1,92 @@
+{
+  "schema_version": 1,
+  "id": "modern_visual_wide_2",
+  "name": "Horizon and a detail",
+  "kind": "spread",
+  "background": "paper",
+  "elements": [
+    {
+      "id": "a",
+      "type": "image",
+      "slot": "a",
+      "frame_mm": {
+        "x": 0,
+        "y": 0,
+        "w": 420,
+        "h": 196
+      },
+      "weight": 3,
+      "aspect_range": [
+        1.33,
+        3.75
+      ],
+      "bleed_edges": [
+        "top",
+        "left",
+        "right"
+      ]
+    },
+    {
+      "id": "b",
+      "type": "image",
+      "slot": "b",
+      "frame_mm": {
+        "x": 290,
+        "y": 208,
+        "w": 114,
+        "h": 62
+      },
+      "weight": 1,
+      "aspect_range": [
+        1.14,
+        3.22
+      ]
+    },
+    {
+      "id": "caption_b",
+      "type": "text",
+      "slot": "caption_b",
+      "style": "caption",
+      "frame_mm": {
+        "x": 290,
+        "y": 273,
+        "w": 90,
+        "h": 8
+      },
+      "max_lines": 2,
+      "capacity": 138
+    },
+    {
+      "id": "headline",
+      "type": "text",
+      "slot": "headline",
+      "style": "feature_headline",
+      "frame_mm": {
+        "x": 16,
+        "y": 210,
+        "w": 150,
+        "h": 36
+      },
+      "max_lines": 2,
+      "capacity": 101
+    },
+    {
+      "id": "standfirst",
+      "type": "text",
+      "slot": "standfirst",
+      "style": "standfirst",
+      "frame_mm": {
+        "x": 16,
+        "y": 248,
+        "w": 130,
+        "h": 20
+      },
+      "max_lines": 3,
+      "below": {
+        "id": "headline",
+        "gap_mm": 4
+      },
+      "capacity": 219
+    }
+  ]
+}

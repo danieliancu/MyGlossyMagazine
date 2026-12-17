@@ -1,0 +1,73 @@
+{
+  "schema_version": 1,
+  "id": "modern_visual_opener_ink",
+  "name": "Across the fold, dark type",
+  "kind": "spread",
+  "background": "paper",
+  "elements": [
+    {
+      "id": "hero",
+      "type": "image",
+      "slot": "hero",
+      "frame_mm": {
+        "x": 0,
+        "y": 0,
+        "w": 420,
+        "h": 297
+      },
+      "weight": 3,
+      "aspect_range": [
+        0.88,
+        2.47
+      ],
+      "bleed_edges": [
+        "top",
+        "right",
+        "bottom",
+        "left"
+      ]
+    },
+    {
+      "id": "standfirst",
+      "type": "text",
+      "slot": "standfirst",
+      "style": "standfirst",
+      "frame_mm": {
+        "x": 16,
+        "y": 258,
+        "w": 150,
+        "h": 20
+      },
+      "max_lines": 3,
+      "valign": "bottom",
+      "color": "ink",
+      "overlaps": [
+        "hero"
+      ],
+      "capacity": 258
+    },
+    {
+      "id": "headline",
+      "type": "text",
+      "slot": "headline",
+      "style": "chapter_title",
+      "frame_mm": {
+        "x": 16,
+        "y": 196,
+        "w": 170,
+        "h": 58
+      },
+      "max_lines": 2,
+      "valign": "bottom",
+      "above": {
+        "id": "standfirst",
+        "gap_mm": 4
+      },
+      "color": "ink",
+      "overlaps": [
+        "hero"
+      ],
+      "capacity": 68
+    }
+  ]
+}

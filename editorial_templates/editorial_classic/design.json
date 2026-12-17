@@ -1,0 +1,285 @@
+{
+  "schema_version": 1,
+  "id": "editorial_classic",
+  "name": "Editorial Classic",
+  "order": 1,
+  "description": "Elegant and balanced: strong serif headlines, articles and photographs in many sizes.",
+  "grid": {
+    "columns": 12,
+    "margin_mm": 14,
+    "gap_mm": 4
+  },
+  "front": [
+    {
+      "role": "cover",
+      "layouts": [
+        "editorial_classic_cover_red",
+        "editorial_classic_cover_white",
+        "editorial_classic_cover_ink"
+      ],
+      "photos": 1
+    },
+    {
+      "role": "plate",
+      "layouts": [
+        "editorial_classic_plate"
+      ],
+      "photos": 1
+    },
+    {
+      "role": "letter",
+      "layouts": [
+        "editorial_classic_letter_0",
+        "editorial_classic_letter_1",
+        "editorial_classic_letter_0_v",
+        "editorial_classic_letter_1_v"
+      ],
+      "photos": 1,
+      "texts": {
+        "kicker": "Editorial",
+        "contents_title": "Contents"
+      }
+    },
+    {
+      "role": "opener",
+      "layouts": [
+        "editorial_classic_opener_ink",
+        "editorial_classic_opener_white",
+        "editorial_classic_opener_split"
+      ],
+      "photos": 1,
+      "chapter": true,
+      "texts": {
+        "kicker": "The main story"
+      }
+    },
+    {
+      "role": "story",
+      "layouts": [
+        "editorial_classic_story_1",
+        "editorial_classic_story_2",
+        "editorial_classic_story_3",
+        "editorial_classic_story_4",
+        "editorial_classic_story_1_v",
+        "editorial_classic_story_2_v",
+        "editorial_classic_story_3_v",
+        "editorial_classic_story_4_v"
+      ],
+      "photos": 2,
+      "chapter": true,
+      "texts": {
+        "kicker": "Feature"
+      }
+    },
+    {
+      "role": "gallery",
+      "layouts": [
+        "editorial_classic_gallery_2",
+        "editorial_classic_gallery_3",
+        "editorial_classic_gallery_4",
+        "editorial_classic_gallery_5",
+        "editorial_classic_gallery_6"
+      ],
+      "photos": 4,
+      "chapter": true
+    }
+  ],
+  "modules": [
+    [
+      {
+        "role": "opener",
+        "layouts": [
+          "editorial_classic_opener_split"
+        ],
+        "photos": 1,
+        "chapter": true,
+        "texts": {
+          "kicker": "New chapter"
+        }
+      },
+      {
+        "role": "gallery",
+        "layouts": [
+          "editorial_classic_gallery_2_b",
+          "editorial_classic_gallery_3_b",
+          "editorial_classic_gallery_4_b",
+          "editorial_classic_gallery_5_b",
+          "editorial_classic_gallery_6_b"
+        ],
+        "photos": 5
+      }
+    ],
+    [
+      {
+        "role": "story",
+        "layouts": [
+          "editorial_classic_story_1_b",
+          "editorial_classic_story_2_b",
+          "editorial_classic_story_3_b",
+          "editorial_classic_story_4_b",
+          "editorial_classic_story_1_b_v",
+          "editorial_classic_story_2_b_v",
+          "editorial_classic_story_3_b_v",
+          "editorial_classic_story_4_b_v"
+        ],
+        "photos": 2,
+        "chapter": true,
+        "texts": {
+          "kicker": "Feature"
+        }
+      },
+      {
+        "role": "frames",
+        "layouts": [
+          "editorial_classic_frames_2",
+          "editorial_classic_frames_3",
+          "editorial_classic_frames_4",
+          "editorial_classic_frames_5",
+          "editorial_classic_frames_6"
+        ],
+        "photos": 4
+      }
+    ],
+    [
+      {
+        "role": "duo",
+        "layouts": [
+          "editorial_classic_duo_2",
+          "editorial_classic_duo_3"
+        ],
+        "photos": 2
+      },
+      {
+        "role": "feature",
+        "layouts": [
+          "editorial_classic_feature_1",
+          "editorial_classic_feature_2",
+          "editorial_classic_feature_1_v",
+          "editorial_classic_feature_2_v"
+        ],
+        "photos": 1,
+        "chapter": true,
+        "texts": {
+          "kicker": "In focus"
+        }
+      }
+    ],
+    [
+      {
+        "role": "opener",
+        "layouts": [
+          "editorial_classic_opener_ink",
+          "editorial_classic_opener_white",
+          "editorial_classic_opener_split"
+        ],
+        "photos": 1,
+        "chapter": true,
+        "texts": {
+          "kicker": "New chapter"
+        }
+      },
+      {
+        "role": "gallery",
+        "layouts": [
+          "editorial_classic_gallery_2",
+          "editorial_classic_gallery_3",
+          "editorial_classic_gallery_4",
+          "editorial_classic_gallery_5",
+          "editorial_classic_gallery_6"
+        ],
+        "photos": 4
+      }
+    ],
+    [
+      {
+        "role": "essay",
+        "layouts": [
+          "editorial_classic_essay_1",
+          "editorial_classic_essay_2",
+          "editorial_classic_essay_1_v",
+          "editorial_classic_essay_2_v"
+        ],
+        "photos": 2,
+        "chapter": true,
+        "texts": {
+          "kicker": "Essay"
+        }
+      },
+      {
+        "role": "frames",
+        "layouts": [
+          "editorial_classic_frames_2",
+          "editorial_classic_frames_3",
+          "editorial_classic_frames_4",
+          "editorial_classic_frames_5",
+          "editorial_classic_frames_6"
+        ],
+        "photos": 5
+      }
+    ],
+    [
+      {
+        "role": "story",
+        "layouts": [
+          "editorial_classic_story_1",
+          "editorial_classic_story_2",
+          "editorial_classic_story_3",
+          "editorial_classic_story_4",
+          "editorial_classic_story_1_v",
+          "editorial_classic_story_2_v",
+          "editorial_classic_story_3_v",
+          "editorial_classic_story_4_v"
+        ],
+        "photos": 3,
+        "chapter": true,
+        "texts": {
+          "kicker": "Feature"
+        }
+      },
+      {
+        "role": "pano",
+        "layouts": [
+          "editorial_classic_pano_1",
+          "editorial_classic_pano_2"
+        ],
+        "photos": 1
+      }
+    ]
+  ],
+  "back": [
+    {
+      "role": "quote",
+      "layouts": [
+        "editorial_classic_quote",
+        "editorial_classic_quote_v"
+      ],
+      "photos": 1
+    },
+    {
+      "role": "closing",
+      "layouts": [
+        "editorial_classic_closing_0",
+        "editorial_classic_closing_1",
+        "editorial_classic_closing_2",
+        "editorial_classic_closing_3",
+        "editorial_classic_closing_0_v",
+        "editorial_classic_closing_1_v",
+        "editorial_classic_closing_2_v",
+        "editorial_classic_closing_3_v"
+      ],
+      "photos": 2,
+      "chapter": true,
+      "texts": {
+        "kicker": "Last pages"
+      }
+    },
+    {
+      "role": "back",
+      "layouts": [
+        "editorial_classic_back_0",
+        "editorial_classic_back_1"
+      ],
+      "photos": 1
+    }
+  ]
+}

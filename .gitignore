@@ -1,0 +1,14 @@
+__pycache__/
+*.pyc
+.venv/
+.env
+.pytest_cache/
+*.sqlite3*
+/staticfiles/
+# Private photographs, derivatives and generated magazines
+/data/input/*
+/data/uploads/*
+/data/working/*
+/data/output/*
+!/data/*/.gitkeep
+/backup/

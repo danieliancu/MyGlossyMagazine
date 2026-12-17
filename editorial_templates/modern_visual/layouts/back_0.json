@@ -1,0 +1,45 @@
+{
+  "schema_version": 1,
+  "id": "modern_visual_back_0",
+  "name": "Name only",
+  "kind": "single_page",
+  "background": "tint",
+  "elements": [
+    {
+      "id": "masthead",
+      "type": "text",
+      "slot": "masthead",
+      "style": "masthead",
+      "frame_mm": {
+        "x": 16,
+        "y": 120,
+        "w": 150,
+        "h": 34
+      },
+      "max_lines": 1,
+      "size_pt": [
+        24,
+        48
+      ],
+      "capacity": 37
+    },
+    {
+      "id": "line",
+      "type": "text",
+      "slot": "line",
+      "style": "cover_line",
+      "frame_mm": {
+        "x": 16,
+        "y": 158,
+        "w": 120,
+        "h": 16
+      },
+      "max_lines": 3,
+      "below": {
+        "id": "masthead",
+        "gap_mm": 3
+      },
+      "capacity": 218
+    }
+  ]
+}

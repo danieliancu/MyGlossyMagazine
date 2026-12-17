@@ -1,0 +1,44 @@
+from django.conf import settings
+from django.db import models
+
+
+class AICost(models.Model):
+    """One paid request. The estimate is reserved before the request is sent, the real cost replaces it afterwards."""
+    PHOTO, TEXT = "photo", "text"
+    RESERVED, SETTLED, RELEASED, UNCERTAIN = "reserved", "settled", "released", "uncertain"
+
+    issue = models.ForeignKey("magazines.Issue", null=True, on_delete=models.SET_NULL, related_name="ai_costs")
+    purpose = models.CharField(max_length=8)
+    paid = models.BooleanField(default=False)          # for an unlocked magazine: outside the free budget
+    state = models.CharField(max_length=10, default=RESERVED)
+    micro_usd = models.PositiveBigIntegerField()       # what counts towards the ceiling now
+    model = models.CharField(max_length=100)
+    input_tokens = models.PositiveIntegerField(default=0)
+    output_tokens = models.PositiveIntegerField(default=0)
+    created_at = models.DateTimeField(auto_now_add=True, db_index=True)
+
+
+class BudgetLock(models.Model):
+    """A single row that serialises reservations on databases with row locks."""
+
+
+class RateHit(models.Model):
+    key = models.CharField(max_length=100)
+    window = models.BigIntegerField()
+    count = models.PositiveIntegerField(default=0)
+
+    class Meta:
+        constraints = [models.UniqueConstraint(fields=["key", "window"], name="one_row_per_window")]
+
+
+class Payment(models.Model):
+    """A simulated checkout. No payment service is connected."""
+    PENDING, PAID, CANCELLED = "pending", "paid", "cancelled"
+
+    issue = models.ForeignKey("magazines.Issue", on_delete=models.CASCADE, related_name="payments")
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE)
+    product = models.CharField(max_length=20)
+    amount_pence = models.PositiveIntegerField(null=True)
+    state = models.CharField(max_length=10, default=PENDING)
+    simulated = models.BooleanField(default=True)
+    created_at = models.DateTimeField(auto_now_add=True)

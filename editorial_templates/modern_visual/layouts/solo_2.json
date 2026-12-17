@@ -1,0 +1,60 @@
+{
+  "schema_version": 1,
+  "id": "modern_visual_solo_2",
+  "name": "Framed and full page",
+  "kind": "spread",
+  "background": "paper",
+  "elements": [
+    {
+      "id": "b",
+      "type": "image",
+      "slot": "b",
+      "frame_mm": {
+        "x": 30,
+        "y": 46,
+        "w": 150,
+        "h": 205
+      },
+      "weight": 2,
+      "aspect_range": [
+        0.45,
+        1.28
+      ]
+    },
+    {
+      "id": "caption_b",
+      "type": "text",
+      "slot": "caption_b",
+      "style": "caption",
+      "frame_mm": {
+        "x": 30,
+        "y": 255,
+        "w": 120,
+        "h": 8
+      },
+      "max_lines": 2,
+      "capacity": 184
+    },
+    {
+      "id": "a",
+      "type": "image",
+      "slot": "a",
+      "frame_mm": {
+        "x": 210,
+        "y": 0,
+        "w": 210,
+        "h": 297
+      },
+      "weight": 3,
+      "aspect_range": [
+        0.44,
+        1.24
+      ],
+      "bleed_edges": [
+        "top",
+        "right",
+        "bottom"
+      ]
+    }
+  ]
+}

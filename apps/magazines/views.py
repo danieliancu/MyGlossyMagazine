@@ -1,0 +1,481 @@
+import uuid
+from datetime import timedelta
+
+from django.conf import settings
+from django.contrib import messages
+from django.http import FileResponse, Http404, HttpResponse, JsonResponse
+from django.shortcuts import get_object_or_404, redirect, render
+from django.urls import reverse
+from django.utils import timezone
+from django.views.decorators.http import require_POST
+
+from apps.access import limits
+from apps.access.owners import get_issue, is_local, own_issues, session_token
+from apps.analysis import writer
+from apps.analysis.photos import document
+from apps.analysis.providers import enabled
+from apps.jobs.models import Job
+from apps.jobs.runner import enqueue
+from apps.layouts import registry
+from apps.layouts.constraints import ERROR
+from apps.layouts.schema import Content, Instance
+from apps.library.expiry import delete_magazine
+from apps.library.importer import derived_path
+from apps.library.uploads import UploadError, receive
+from apps.library.watcher import loose_photos, magazine_folders
+from apps.rendering.images import load_assets
+from apps.rendering.text import clean
+
+from . import services
+from .models import Export, Issue, Unit
+from .languages import languages
+from .products import catalogue, get_product, may_print, photo_limit, product_ids
+from .sources import sources
+
+LABELS = {"masthead": "Magazine name", "headline": "Title", "subtitle": "Subtitle", "standfirst": "Introduction",
+          "body": "Text", "kicker": "Section name", "quote": "Quotation", "attribution": "Source of the quotation",
+          "issue_label": "Edition", "date_label": "Date", "teaser_one": "Cover line", "teaser_two": "Cover line",
+          "contents_title": "Contents title", "line": "Closing line"}
+
+
+def _designs():
+    """[(design, names of its example pictures)]"""
+    return [(d, [p.name for p in registry.examples(d.id)])
+            for d in sorted(registry.designs().values(), key=lambda d: (d.order, d.name))]
+
+
+def _shelves(boards=3, places=3):
+    """The templates as they stand on the shelves: three on each, at least three shelves."""
+    rows = _designs()
+    rows += [(None, [])] * (max(boards * places, -(-len(rows) // places) * places) - len(rows))
+    return [rows[i:i + places] for i in range(0, len(rows), places)]
+
+
+def example(request, design, name):
+    """A page of the finished example magazine that every template brings along."""
+    path = next((p for p in registry.examples(design) if p.name == name), None)
+    if path is None:
+        raise Http404
+    return FileResponse(open(path, "rb"), content_type="image/jpeg")
+
+
+# --- first page and creation -------------------------------------------------------
+
+def _card(issue, folder=""):
+    row = {"folder": folder, "issue": issue}
+    if issue:
+        row["job"] = issue.jobs.filter(kind="build", status__in=[Job.QUEUED, Job.RUNNING]).first()
+        cover = issue.units.first()
+        if cover:
+            row["cover"], row["key"] = cover, services.previews(cover)[0]
+    return row
+
+
+def home(request):
+    groups, local = {s: [] for s in sources()}, is_local(request)
+    for issue in own_issues(request):
+        groups[issue.source if issue.source in groups else "browser"].append(_card(issue))
+    if local:
+        issues = {i.folder: i for i in Issue.objects.filter(origin="folder").order_by("created_at")}
+        groups["folder"] += [_card(issues.get(f.name), f.name) for f in magazine_folders()]
+    return render(request, "home.html", {
+        "groups": [(source, groups[source["id"]]) for source in sources().values()], "local": local, "folder_root": settings.IMPORT_ROOT,
+        "loose": loose_photos() if local else 0, "free": catalogue().free_photos, "shelves": _shelves()})
+
+
+def new(request):
+    return render(request, "new.html", {
+        "designs": _designs(), "shelves": _shelves(), "products": catalogue().products, "languages": languages().values(), "free": catalogue().free_photos,
+        "max_mb": settings.MAX_PHOTO_BYTES // 2**20, "ai": enabled()})
+
+
+def help_page(request):
+    return render(request, "help.html", {
+        "max_mb": settings.MAX_PHOTO_BYTES // 2**20, "min_px": settings.MIN_PHOTO_PIXELS, "ppi": round(settings.PPI_TARGET),
+        "days": round(settings.FREE_PROJECT_DAYS), "free": catalogue().free_photos, "products": catalogue().products,
+        "languages": languages().values(), "ai": enabled()})
+
+
+def refusal(exc):
+    return JsonResponse({"error": str(exc), "challenge": exc.challenge}, status=exc.status)
+
+
+def _choice(value, allowed, message):
+    if value not in allowed:
+        raise ValueError(message)
+    return value
+
+
+@require_POST
+def create(request):
+    try:
+        limits.check(request, "create")
+    except limits.Refused as exc:
+        return refusal(exc)
+    title = " ".join(request.POST.get("title", "").split())
+    try:
+        if not 0 < len(title) <= 60:
+            raise ValueError("Give the magazine a title of at most 60 characters.")
+        design = _choice(request.POST.get("design"), registry.designs(), "Choose a template.")
+        product = _choice(request.POST.get("product", "standard"), product_ids(), "Choose Standard or Premium.")
+        source = _choice(request.POST.get("source", "browser"), sources(), "Choose where the photos come from.")
+        language = _choice(request.POST.get("language", "en"), languages(), "Choose a language from the list.")
+    except ValueError as exc:
+        return JsonResponse({"error": str(exc)}, status=422)
+    issue = Issue.objects.create(
+        origin="upload", source=source, title=title, style_id=design, product=product, language=language,
+        story=request.POST.get("story") == "1" and enabled(),
+        owner=request.user if request.user.is_authenticated else None, owner_token=session_token(request))
+    return JsonResponse({"id": str(issue.pk), "upload": reverse("upload", args=[issue.pk]),
+                         "build": reverse("build", args=[issue.pk]), "limit": photo_limit(issue)}, status=201)
+
+
+@require_POST
+def upload(request, pk):
+    issue = get_issue(request, pk)
+    try:
+        limits.check(request, "upload")
+        sent = request.FILES.get("photo")
+        if sent is None:
+            raise UploadError("No photo was sent.")
+        photo = receive(issue, sent, request.POST.get("text", ""))
+    except limits.Refused as exc:
+        return refusal(exc)
+    except UploadError as exc:
+        return JsonResponse({"error": str(exc), "limit": exc.limit}, status=409 if exc.limit else 422)
+    return JsonResponse({"id": str(photo.pk), "name": photo.name, "thumb": reverse("photo_image", args=[issue.pk, photo.pk])}, status=201)
+
+
+@require_POST
+def build(request, pk):
+    """Compose, in whichever template and product are chosen; the photographs decide the number of pages. Only new photographs go to the AI."""
+    issue = get_issue(request, pk)
+    quiet = request.headers.get("Accept", "").startswith("application/json")
+    try:
+        limits.check(request, "build")
+        fields = {}
+        if "design" in request.POST:
+            fields["style_id"] = _choice(request.POST["design"], registry.designs(), "This template does not exist.")
+        if "product" in request.POST:
+            fields["product"] = _choice(request.POST["product"], product_ids(), "This product does not exist.")
+        if "language" in request.POST:
+            fields["language"] = _choice(request.POST["language"], languages(), "Choose a language from the list.")
+        if fields:
+            Issue.objects.filter(pk=issue.pk).update(**fields)
+    except limits.Refused as exc:
+        if quiet:
+            return refusal(exc)
+        messages.error(request, str(exc))
+        return redirect("magazine", pk=pk)
+    except ValueError as exc:
+        if quiet:
+            return JsonResponse({"error": str(exc)}, status=422)
+        messages.error(request, str(exc))
+        return redirect("magazine", pk=pk)
+    job = enqueue("build", issue)
+    target = reverse("job", args=[job.pk])
+    return JsonResponse({"job": target}) if quiet else redirect(target)
+
+
+@require_POST
+def story(request, pk):
+    """Generate my story: the places that show lorem ipsum are written by the AI, from the saved analyses."""
+    issue = get_issue(request, pk)
+    try:
+        limits.check(request, "build")
+    except limits.Refused as exc:
+        messages.error(request, str(exc))
+        return redirect("magazine", pk=pk)
+    if not enabled():
+        messages.error(request, "AI is switched off here: no key is set in .env.")
+        return redirect("magazine", pk=pk)
+    again = {"again": True} if issue.story else {}
+    Issue.objects.filter(pk=issue.pk).update(story=True)
+    return redirect("job", pk=enqueue("build", issue, **again).pk)
+
+
+def choose(request, pk):
+    """More photographs in a folder than may be used: the user picks. Nothing has been sent to the AI yet."""
+    issue = get_issue(request, pk)
+    if request.method == "POST":
+        try:
+            services.choose_photos(issue, request.POST.getlist("photo"))
+        except services.EditError as exc:
+            messages.error(request, str(exc))
+            return redirect("choose", pk=pk)
+        return redirect("job", pk=enqueue("build", issue).pk)
+    photos = list({p.sha256: p for p in services.issue_photos(issue).order_by("rel_path")}.values())
+    limit, chosen = photo_limit(issue), set(issue.selection or [])
+    if not chosen:
+        chosen = {str(p.pk) for p in photos[:limit]}
+    return render(request, "choose.html", {"issue": issue, "limit": limit, "photos": [
+        {"photo": p, "id": str(p.pk), "chosen": str(p.pk) in chosen} for p in photos]})
+
+
+# --- the magazine --------------------------------------------------------------------
+
+def _percent(f, w, h, half, low=0.0):
+    return {"left": f"{(f.x - half * w) / w * 100:.2f}", "top": f"{f.y / h * 100:.2f}",
+            "width": f"{f.w / w * 100:.2f}", "height": f"{max(f.h, low) / h * 100:.2f}"}
+
+
+def _spots(unit, assets, spoken):
+    """Where words and photographs stand, as percentages of one page, so that they can be clicked in the preview."""
+    content, instance = Content.model_validate(unit.content), Instance.model_validate(unit.instance)
+    template = registry.get_template(content.template_id)
+    drawn = {e.slot: e for e in instance.elements if e.type == "text"}
+    w, h = instance.trim_mm.width, instance.trim_mm.height
+    pages = [{"half": i, "number": unit.first_page + i, "spots": [], "photos": []} for i in range(instance.span)]
+    for e in instance.elements:
+        if e.type != "image" or e.asset_id not in assets:
+            continue
+        asset, f = assets[e.asset_id], e.frame_mm
+        ppi, level = services.sharpness_of(e, asset)
+        shown = {"slot": e.slot, "asset": e.asset_id, "name": asset.label, "ppi": ppi, "level": level, "ratio": f.w / f.h,
+                 "width_px": asset.width, "height_px": asset.height, "width_mm": f.w, "x": e.crop.x, "y": e.crop.y, "zoom": e.zoom,
+                 "own": content.photos[e.slot].crop is not None, "words": spoken.get(e.asset_id, "")}
+        for page in pages:              # a photograph across the fold can be clicked on both pages
+            x1, x2 = max(f.x, page["half"] * w), min(f.right, (page["half"] + 1) * w)
+            if x2 - x1 > 1:
+                part = f.model_copy(update={"x": x1, "w": x2 - x1, "y": max(f.y, 0), "h": min(f.bottom, h) - max(f.y, 0)})
+                page["photos"].append(shown | {"at": _percent(part, w, h, page["half"])})
+    for e in template.texts:
+        if e.slot in services.AUTOMATIC:
+            continue
+        shown = drawn.get(e.slot)
+        f = (shown or e).frame_mm
+        half = int(f.x + f.w / 2 >= w) if instance.span == 2 else 0
+        value = content.texts.get(e.slot)
+        dummy = bool(shown) and not value and shown.text.lower() == clean(content.placeholder.get(e.slot, "")).strip().lower()
+        if not value:
+            value = shown.text if shown and not dummy else ""
+        pages[half]["spots"].append({
+            "slot": e.slot, "label": LABELS.get(e.slot, "Photo caption"), "value": value, "empty": shown is None, "dummy": dummy,
+            "bad": bool(shown and shown.overflow), "long": e.max_lines > 2, "room": e.capacity or "",
+            "at": _percent(f, w, h, half, 5)})
+    return pages
+
+
+def _prepare(issue, units):
+    spoken = services.words_of(issue)
+    assets = load_assets({p["asset_id"] for u in units for p in u.content["photos"].values()})
+    for unit in units:
+        unit.key = services.previews(unit)[0]
+        unit.pages = _spots(unit, assets, spoken)
+    return units
+
+
+def magazine(request, pk):
+    issue = get_issue(request, pk)
+    active = issue.jobs.filter(kind="build", status__in=[Job.QUEUED, Job.RUNNING]).first()
+    units = list(issue.units.all())
+    if not units:
+        if active:
+            return redirect("job", pk=active.pk)
+        return render(request, "problem.html", _controls(request, issue) | {"issue": issue})
+    if issue.updated_at < timezone.now() - timedelta(days=1):
+        issue.save(update_fields=["updated_at"])          # still wanted: the expiry starts again
+    _prepare(issue, units)
+    record = None
+    if may_print(issue):
+        try:
+            record = issue.exports.filter(pk=uuid.UUID(request.GET.get("pdf", ""))).first()
+        except ValueError:
+            pass
+    latest = issue.revisions.defer("data").first()
+    used = {p["asset_id"] for u in units for p in u.content["photos"].values()}
+    return render(request, "magazine.html", _controls(request, issue) | {
+        "issue": issue, "units": units, "record": record, "can_undo": bool(latest and latest.undo_to),
+        "used": len(used), "active": active, "target": round(settings.PPI_TARGET)})
+
+
+def _controls(request, issue):
+    product = get_product(issue.product)
+    return {"designs": _designs(), "design": registry.get_design(issue.style_id), "products": catalogue().products,
+            "product": product, "languages": languages().values(), "printable": may_print(issue), "limit": photo_limit(issue), "admitted": issue.admitted.count(),
+            "free": catalogue().free_photos, "ai": enabled(), "payments": settings.SIMULATED_PAYMENTS,
+            "over": issue.selection is None and issue.origin == "folder"
+            and services.issue_photos(issue).order_by().values("sha256").distinct().count() > photo_limit(issue)}
+
+
+def photos(request, pk):
+    """All photographs of this magazine, to choose a replacement from."""
+    issue = get_issue(request, pk)
+    used = {p["asset_id"] for u in issue.units.all() for p in u.content["photos"].values()}
+    admitted = set(issue.admitted.values_list("sha256", flat=True))
+    rows = {p.sha256: p for p in services.issue_photos(issue).order_by("rel_path") if p.sha256 in admitted or issue.origin == "upload"}
+    return JsonResponse({"photos": sorted(({
+        "id": str(p.pk), "name": p.name, "used": str(p.pk) in used, "thumb": reverse("photo_image", args=[issue.pk, p.pk])}
+        for p in rows.values()), key=lambda r: r["used"])})
+
+
+def photo_image(request, pk, photo_pk):
+    issue = get_issue(request, pk)
+    photo = get_object_or_404(services.issue_photos(issue), pk=photo_pk)
+    return _picture(derived_path(photo.pk, "proxy" if request.GET.get("size") == "large" else "thumb"))
+
+
+def _picture(path):
+    if not path.exists():
+        raise Http404
+    response = FileResponse(open(path, "rb"), content_type="image/jpeg")
+    response["Cache-Control"] = "private, max-age=31536000, immutable"
+    return response
+
+
+def page_image(request, pk, unit_pk, half, key):
+    """The key names the exact content, so the browser may keep the picture."""
+    issue = get_issue(request, pk)
+    unit = get_object_or_404(Unit, pk=unit_pk, issue=issue)
+    _, paths = services.previews(unit)
+    if half >= len(paths):
+        raise Http404
+    return _picture(paths[half])
+
+
+def analysis(request, pk):
+    """The saved analysis of the photographs as JSON."""
+    issue = get_issue(request, pk)
+    admitted = set(issue.admitted.values_list("sha256", flat=True))
+    return JsonResponse(document(issue, [p for p in services.issue_photos(issue) if p.sha256 in admitted]),
+                        json_dumps_params={"indent": 2, "ensure_ascii": False})
+
+
+# --- changes ----------------------------------------------------------------------------
+
+def _unit(issue, unit_pk):
+    return Unit.objects.filter(pk=unit_pk, issue=issue).first()
+
+
+GONE = "The magazine was composed again in the meantime. Reload the page."
+
+
+def _changed(request, issue, unit, changed, note=""):
+    """Every page that looks different because of the change."""
+    issue.refresh_from_db()
+    ids = {u.pk for u in changed} | {unit.pk}
+    response = render(request, "units.html", {"issue": issue, "units": _prepare(issue, list(issue.units.filter(pk__in=ids)))})
+    if note:
+        response["X-Note"] = note
+    return response
+
+
+@require_POST
+def text(request, pk, unit_pk):
+    issue = get_issue(request, pk)
+    unit = _unit(issue, unit_pk)
+    if unit is None:
+        return HttpResponse(GONE, status=409)
+    try:
+        changed = services.set_text(issue, unit, request.POST.get("slot", ""), request.POST.get("value", ""))
+    except services.EditError as exc:
+        return HttpResponse(str(exc), status=422)
+    return _changed(request, issue, unit, changed)
+
+
+@require_POST
+def rewrite(request, pk, unit_pk):
+    """Propose other words. Nothing is saved until the user accepts them."""
+    issue = get_issue(request, pk)
+    unit = _unit(issue, unit_pk)
+    if unit is None:
+        return JsonResponse({"error": GONE}, status=409)
+    slot, value = request.POST.get("slot", ""), request.POST.get("value", "").strip()[:8000]
+    shorter = request.POST.get("shorter") == "1"
+    try:
+        limits.check(request, "rewrite")
+        kind, room, seen = services.about_text(issue, unit, slot)
+        if shorter and not enabled():
+            return JsonResponse({"text": services.shortened(issue, unit, slot, value)})
+        found = writer.rewrite(issue, kind, value, room, seen, shorter)
+        return JsonResponse({"text": services.shortened(issue, unit, slot, found)})
+    except limits.Refused as exc:
+        return refusal(exc)
+    except (services.EditError, writer.WritingError) as exc:
+        return JsonResponse({"error": str(exc)}, status=422)
+
+
+@require_POST
+def photo(request, pk, unit_pk):
+    """Replace a photograph, or move and enlarge it inside its frame."""
+    issue = get_issue(request, pk)
+    unit = _unit(issue, unit_pk)
+    if unit is None:
+        return HttpResponse(GONE, status=409)
+    slot, note = request.POST.get("slot", ""), ""
+    try:
+        if "words" in request.POST:
+            changed, placed = services.set_words(issue, unit, slot, request.POST["words"])
+            if not placed:
+                note = "Saved. This page has no free place for these words, but a generated story can use them."
+        elif "asset" in request.POST:
+            try:
+                new = services.issue_photos(issue).filter(pk=uuid.UUID(request.POST["asset"])).first()
+            except ValueError:
+                new = None
+            if new is None:
+                raise services.EditError("This photo does not belong to the magazine.")
+            changed = services.replace_photo(issue, unit, slot, new)
+        else:
+            try:
+                x, y, zoom = (float(request.POST[k]) for k in ("x", "y", "zoom"))
+            except (KeyError, ValueError) as exc:
+                raise services.EditError("This position is not possible.") from exc
+            changed = services.set_crop(issue, unit, slot, x, y, zoom)
+    except services.EditError as exc:
+        return HttpResponse(str(exc), status=422)
+    return _changed(request, issue, unit, changed, note)
+
+
+@require_POST
+def undo(request, pk):
+    issue = get_issue(request, pk)
+    try:
+        services.undo(issue)
+    except services.EditError as exc:
+        messages.info(request, str(exc))
+    return redirect("magazine", pk=pk)
+
+
+@require_POST
+def delete(request, pk):
+    """For good, after a question in the browser. Folders on this computer are not deleted from here."""
+    issue = get_issue(request, pk)
+    if issue.origin != "upload":
+        raise Http404
+    if issue.jobs.filter(status__in=[Job.QUEUED, Job.RUNNING]).exists():
+        messages.info(request, f"“{issue.title}” is being composed. Delete it when it is ready.")
+    else:
+        delete_magazine(issue)
+        messages.success(request, f"“{issue.title}” was deleted.")
+    return redirect("home")
+
+
+# --- the print file ------------------------------------------------------------------------
+
+@require_POST
+def make_pdf(request, pk):
+    """Reuse the file if nothing has changed since it was made."""
+    issue = get_issue(request, pk)
+    if not may_print(issue):
+        messages.info(request, "The preview is free. The print file comes with the unlocked magazine.")
+        return redirect("unlock", pk=pk)
+    revision = services.current_revision(issue)
+    ready = issue.exports.filter(revision=revision).first()
+    if ready and (settings.OUTPUT_DIR / ready.filename).exists():
+        return redirect(f"{reverse('magazine', args=[pk])}?pdf={ready.pk}")
+    errors = [f for f in services.check_issue(issue) if f.severity == ERROR]
+    if errors:
+        for f in errors[:3]:
+            messages.error(request, f"Page {f.page}: {f.message}" if f.page else f.message)
+        return redirect("magazine", pk=pk)
+    return redirect("job", pk=enqueue("export", issue, revision=revision).pk)
+
+
+def pdf_file(request, pk):
+    record = get_object_or_404(Export.objects.select_related("issue"), pk=pk)
+    issue = get_issue(request, record.issue_id)
+    path = settings.OUTPUT_DIR / record.filename
+    if not may_print(issue) or not path.exists():
+        raise Http404
+    return FileResponse(open(path, "rb"), as_attachment=True, filename=record.filename, content_type="application/pdf")

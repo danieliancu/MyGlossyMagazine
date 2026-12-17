@@ -1,0 +1,147 @@
+{
+  "schema_version": 1,
+  "id": "modern_visual_cover_white",
+  "name": "Full photograph, white type",
+  "kind": "cover",
+  "background": "dark",
+  "elements": [
+    {
+      "id": "hero",
+      "type": "image",
+      "slot": "hero",
+      "frame_mm": {
+        "x": 0,
+        "y": 0,
+        "w": 210,
+        "h": 297
+      },
+      "weight": 3,
+      "aspect_range": [
+        0.44,
+        1.24
+      ],
+      "bleed_edges": [
+        "top",
+        "right",
+        "bottom",
+        "left"
+      ]
+    },
+    {
+      "id": "scrim_top",
+      "type": "gradient",
+      "frame_mm": {
+        "x": 0,
+        "y": 0,
+        "w": 210,
+        "h": 110
+      },
+      "color": "dark",
+      "top_opacity": 0.55,
+      "bottom_opacity": 0,
+      "bleed_edges": [
+        "top",
+        "left",
+        "right"
+      ]
+    },
+    {
+      "id": "scrim_bottom",
+      "type": "gradient",
+      "frame_mm": {
+        "x": 0,
+        "y": 190,
+        "w": 210,
+        "h": 107
+      },
+      "color": "dark",
+      "top_opacity": 0,
+      "bottom_opacity": 0.65,
+      "bleed_edges": [
+        "left",
+        "right",
+        "bottom"
+      ]
+    },
+    {
+      "id": "masthead",
+      "type": "text",
+      "slot": "masthead",
+      "style": "masthead",
+      "frame_mm": {
+        "x": 16,
+        "y": 16,
+        "w": 178,
+        "h": 58
+      },
+      "max_lines": 1,
+      "optional": false,
+      "color": "on_dark",
+      "overlaps": [
+        "hero"
+      ],
+      "capacity": 36
+    },
+    {
+      "id": "date_label",
+      "type": "text",
+      "slot": "date_label",
+      "style": "label",
+      "frame_mm": {
+        "x": 134,
+        "y": 277,
+        "w": 60,
+        "h": 6
+      },
+      "max_lines": 1,
+      "align": "right",
+      "color": "on_dark",
+      "overlaps": [
+        "hero"
+      ],
+      "capacity": 38
+    },
+    {
+      "id": "subtitle",
+      "type": "text",
+      "slot": "subtitle",
+      "style": "cover_line",
+      "frame_mm": {
+        "x": 16,
+        "y": 268,
+        "w": 112,
+        "h": 15
+      },
+      "max_lines": 2,
+      "valign": "bottom",
+      "color": "on_dark",
+      "overlaps": [
+        "hero"
+      ],
+      "capacity": 136
+    },
+    {
+      "id": "headline",
+      "type": "text",
+      "slot": "headline",
+      "style": "cover_name",
+      "frame_mm": {
+        "x": 16,
+        "y": 228,
+        "w": 140,
+        "h": 38
+      },
+      "max_lines": 2,
+      "valign": "bottom",
+      "above": {
+        "id": "subtitle",
+        "gap_mm": 3
+      },
+      "color": "on_dark",
+      "overlaps": [
+        "hero"
+      ],
+      "capacity": 78
+    }
+  ]
+}

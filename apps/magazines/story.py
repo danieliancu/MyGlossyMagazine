@@ -1,0 +1,144 @@
+"""✨ Generate my story: words for exactly those places that show lorem ipsum, as long as the lorem ipsum is.
+
+The pages are composed first, so every text is written for the photographs beside it and for the room it has. What has
+been written is kept with the magazine: the same place with the same photographs is never paid for twice.
+"""
+import hashlib
+import re
+
+from apps.analysis import writer
+from apps.layouts import registry
+from apps.rendering.text import split_to_fit
+
+from .composer import caption_key, own_words, trimmed
+
+KEPT = 900          # texts remembered per magazine, enough for several templates and sizes
+ENOUGH = 0.85       # of the room: a shorter article is asked for once more
+PARAGRAPH = 360     # characters. Articles are written in paragraphs, whose length a model can keep to
+ATTEMPTS = 3
+CALL = 11000         # characters written in one request, so that a long magazine does not run into the time limit
+
+
+def note(pic, spoken, text):
+    """What is known about a photograph, for the writer."""
+    return {k: v for k, v in (("shows", text), ("owner_says", spoken.get(pic.id, ""))) if v}
+
+
+def places(pages, design, pics, spoken, language):
+    """[(page, text element, requests)] for every lorem ipsum on these pages, apart from captions. An article is several
+    requests, one for each paragraph."""
+    by_id, found = {p.id: p for p in pics}, []
+    for page in pages:
+        content = page.content
+        shown = [by_id[p.asset_id] for p in content.photos.values() if p.asset_id in by_id]
+        for e in registry.get_template(content.template_id).texts:
+            filler = content.placeholder.get(e.slot)
+            if not filler or e.slot.startswith("caption_") or e.slot in content.edited or content.texts.get(e.slot):
+                continue
+            size, kind = len(filler), f"{content.role.split('_')[-1]} {e.slot.replace('_', ' ')}"
+            key = hashlib.sha256("|".join([design, content.role, e.slot, str(size), "drama", language, *(
+                f"{p.sha}{spoken.get(p.id, '')}" for p in shown)]).encode()).hexdigest()[:24]
+            common = {"pictures": [n for p in shown if (n := note(p, spoken, p.description))]}
+            if e.slot == "body":
+                parts = max(round(size / PARAGRAPH), 1)
+                seen = common["pictures"]           # each paragraph has its own picture, so they do not circle around one
+                requests = [{"pictures": seen[i * len(seen) // parts:][:1]} | {"key": f"{key}:{i}", "kind": f"{kind}, paragraph {i + 1} of {parts}",
+                                      "shortest": round(size / parts), "longest": round(size / parts * 1.25)} for i in range(parts)]
+            else:
+                longest = max(min(round(size * 1.3), e.capacity or 10**6), 12)
+                requests = [common | {"key": key, "kind": kind, "shortest": round(longest * 0.5), "longest": longest}]
+            found.append((page, e, requests))
+    return found
+
+
+def portions(requests):
+    """The requests in portions of at most CALL characters; an article is never divided."""
+    portion, size, article = [], 0, None
+    for r in requests:
+        mine = r["key"].rpartition(":")[0] if "paragraph" in r["kind"] else None
+        if portion and size + r["longest"] > CALL and (mine is None or mine != article):
+            yield portion
+            portion, size = [], 0
+        portion.append(r)
+        size, article = size + r["longest"], mine
+    if portion:
+        yield portion
+
+
+def captions_for(pics, spoken, language):
+    return [{"key": caption_key(p, language), "kind": "caption", "shortest": 15, "longest": 55, "pictures": [note(p, {}, p.description)]}
+            for p in pics if p.description and p.id not in spoken]
+
+
+def without_echoes(known, requests):
+    """Paragraphs of one article: each near its length, without the sentences that an earlier one has already said."""
+    said = set()
+    for r in requests:
+        kept = []
+        for sentence in re.split(r"(?<=[.!?…])\s+", known.get(r["key"], "")):
+            if sentence and (plain := sentence.lower().strip()) not in said:
+                said.add(plain)
+                kept.append(sentence)
+        if r["key"] in known:
+            text, most = " ".join(kept), 1.1 * r["longest"]
+            known[r["key"]] = split_to_fit(text, lambda t: len(t) <= most, whole_sentences=True)[0] if len(text) > most else text
+
+
+def tell(issue, pages, design, pics, setting, captions, again=False):
+    """Put the story into the pages. Returns a note for the user, or ''."""
+    spoken = own_words(captions, issue.edits)
+    wanted, lines = places(pages, design, pics, spoken, issue.language), captions_for(pics, spoken, issue.language)
+    asked = [r for _, _, requests in wanted for r in requests] + lines
+    known = {} if again else {r["key"]: issue.copy[r["key"]] for r in asked if r["key"] in issue.copy}
+    everything = [n for p in pics if (n := note(p, spoken, p.caption))]
+    by_id, spare, problem = {p.id: p for p in pics}, {}, ""
+
+    def put(page, e, requests):
+        """Whether the place is filled well."""
+        page.content.texts.pop(e.slot, None)
+        whole = "\n".join(known[r["key"]] for r in requests if known.get(r["key"]))
+        text = trimmed(registry.get_template(page.content.template_id), page.content, setting, page.first_page, e, whole)
+        if text:
+            page.content.texts[e.slot] = text
+        if e.slot == "body":
+            return len(whole) >= ENOUGH * len(page.content.placeholder[e.slot])
+        return 0 < len(text) <= 1.25 * requests[0]["longest"]
+
+    for attempt in range(ATTEMPTS):
+        missing = [r for r in asked if r["key"] not in known]
+        if missing:
+            try:
+                for portion in portions(missing):
+                    known |= writer.write_story(issue, portion, everything, list(known.values()))
+            except (writer.budget.BudgetExhausted, writer.ProviderError):
+                problem = "The story could not be written completely just now. You can generate the story again."
+        for key, text in spare.items():             # the longer of two short paragraphs
+            if len(text) > len(known.get(key, "")):
+                known[key] = text
+        spare = {}
+        for _, e, requests in wanted:
+            if e.slot == "body":
+                without_echoes(known, requests)
+            elif known.get(requests[0]["key"], "").strip(" .").lower() == issue.title.strip().lower():
+                del known[requests[0]["key"]]       # the title stands there already
+        poor = [(e, requests) for page, e, requests in wanted if not put(page, e, requests)]
+        if problem or attempt == ATTEMPTS - 1:
+            break
+        for e, requests in poor:
+            for r in requests:
+                if e.slot != "body":                # it was too long for its place
+                    known.pop(r["key"], None)
+                    r["longest"] = max(round(r["longest"] * 0.75), 12)
+                    r["shortest"] = round(r["longest"] * 0.4)
+                elif len(known.get(r["key"], "")) < r["shortest"]:
+                    spare[r["key"]] = known.pop(r["key"], "")
+    for page, e, requests in wanted:                # a headline that failed three times: the caption of the first picture
+        if e.slot == "headline" and not page.content.texts.get(e.slot):
+            first = next((by_id[p.asset_id] for p in page.content.photos.values() if p.asset_id in by_id), None)
+            if first and (text := known.get(caption_key(first, issue.language))):
+                known[requests[0]["key"]] = text
+                put(page, e, requests)
+    setting.suggested.update({p.id: known[key] for p in pics if (key := caption_key(p, issue.language)) in known})
+    issue.copy = dict([*(i for i in issue.copy.items() if i[0] not in known), *known.items()][-KEPT:])
+    type(issue).objects.filter(pk=issue.pk).update(copy=issue.copy)
+    return problem

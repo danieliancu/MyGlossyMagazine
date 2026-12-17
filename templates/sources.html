@@ -1,0 +1,4 @@
+{# The same row on the first page, where each opens the form, and in the form, where it chooses. #}
+{% load static %}<ul class="sources">{% for s in all_sources %}<li>{% if pick %}
+  <button type="button" class="source" data-source="{{ s.id }}" data-ways="{{ s.ways|join:' ' }}" data-help="{{ s.help }}" aria-pressed="false">{% else %}
+  <a class="source" href="{% url 'new' %}?from={{ s.id }}#photos">{% endif %}<img src="{% static 'sources/' %}{{ s.logo }}" alt="" width="72" height="72"><span>{{ s.name }}</span>{% if pick %}</button>{% else %}</a>{% endif %}</li>{% endfor %}</ul>

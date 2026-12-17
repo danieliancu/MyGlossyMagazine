@@ -1,0 +1,91 @@
+{
+  "schema_version": 1,
+  "id": "editorial_classic_letter_0_v",
+  "name": "Contents",
+  "kind": "single_page",
+  "background": "paper",
+  "elements": [
+    {
+      "id": "kicker",
+      "type": "text",
+      "slot": "kicker",
+      "style": "kicker",
+      "frame_mm": {
+        "x": 14,
+        "y": 20,
+        "w": 90,
+        "h": 6
+      },
+      "max_lines": 1,
+      "capacity": 56
+    },
+    {
+      "id": "headline",
+      "type": "text",
+      "slot": "headline",
+      "style": "chapter_title",
+      "frame_mm": {
+        "x": 14,
+        "y": 32,
+        "w": 176,
+        "h": 60
+      },
+      "max_lines": 2,
+      "capacity": 69
+    },
+    {
+      "id": "rule",
+      "type": "rule",
+      "frame_mm": {
+        "x": 14,
+        "y": 116,
+        "w": 182,
+        "h": 0.5
+      },
+      "color": "accent"
+    },
+    {
+      "id": "contents_title",
+      "type": "text",
+      "slot": "contents_title",
+      "style": "feature_headline",
+      "frame_mm": {
+        "x": 14,
+        "y": 122,
+        "w": 60,
+        "h": 16
+      },
+      "max_lines": 1,
+      "size_pt": [
+        20,
+        24
+      ],
+      "capacity": 16
+    },
+    {
+      "id": "contents",
+      "type": "contents",
+      "frame_mm": {
+        "x": 82,
+        "y": 119,
+        "w": 114,
+        "h": 152
+      },
+      "row_mm": 15
+    },
+    {
+      "id": "folio",
+      "type": "text",
+      "slot": "folio",
+      "style": "folio",
+      "frame_mm": {
+        "x": 176,
+        "y": 279.5,
+        "w": 20,
+        "h": 5
+      },
+      "max_lines": 1,
+      "align": "right"
+    }
+  ]
+}

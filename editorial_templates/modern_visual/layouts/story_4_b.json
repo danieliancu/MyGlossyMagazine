@@ -1,0 +1,148 @@
+{
+  "schema_version": 1,
+  "id": "modern_visual_story_4_b",
+  "name": "Three and a detail (mirrored)",
+  "kind": "spread",
+  "background": "paper",
+  "elements": [
+    {
+      "id": "hero",
+      "type": "image",
+      "slot": "hero",
+      "frame_mm": {
+        "x": 0,
+        "y": 0,
+        "w": 210,
+        "h": 190
+      },
+      "weight": 3,
+      "aspect_range": [
+        0.69,
+        1.93
+      ],
+      "bleed_edges": [
+        "top",
+        "left"
+      ]
+    },
+    {
+      "id": "c",
+      "type": "image",
+      "slot": "c",
+      "frame_mm": {
+        "x": 108,
+        "y": 196,
+        "w": 102,
+        "h": 101
+      },
+      "weight": 1,
+      "aspect_range": [
+        0.63,
+        1.77
+      ],
+      "bleed_edges": [
+        "bottom"
+      ]
+    },
+    {
+      "id": "d",
+      "type": "image",
+      "slot": "d",
+      "frame_mm": {
+        "x": 0,
+        "y": 196,
+        "w": 102,
+        "h": 101
+      },
+      "weight": 1,
+      "aspect_range": [
+        0.63,
+        1.77
+      ],
+      "bleed_edges": [
+        "left",
+        "bottom"
+      ]
+    },
+    {
+      "id": "headline",
+      "type": "text",
+      "slot": "headline",
+      "style": "feature_headline",
+      "frame_mm": {
+        "x": 284,
+        "y": 40,
+        "w": 120,
+        "h": 40
+      },
+      "max_lines": 3,
+      "capacity": 122
+    },
+    {
+      "id": "standfirst",
+      "type": "text",
+      "slot": "standfirst",
+      "style": "standfirst",
+      "frame_mm": {
+        "x": 284,
+        "y": 84,
+        "w": 120,
+        "h": 20
+      },
+      "max_lines": 3,
+      "below": {
+        "id": "headline",
+        "gap_mm": 5
+      },
+      "capacity": 205
+    },
+    {
+      "id": "body",
+      "type": "text",
+      "slot": "body",
+      "style": "body",
+      "frame_mm": {
+        "x": 284,
+        "y": 106,
+        "w": 120,
+        "h": 48
+      },
+      "max_lines": 40,
+      "below": {
+        "id": "standfirst",
+        "gap_mm": 6
+      },
+      "capacity": 800
+    },
+    {
+      "id": "b",
+      "type": "image",
+      "slot": "b",
+      "frame_mm": {
+        "x": 284,
+        "y": 168,
+        "w": 120,
+        "h": 100
+      },
+      "weight": 2,
+      "aspect_range": [
+        0.74,
+        2.1
+      ]
+    },
+    {
+      "id": "caption_b",
+      "type": "text",
+      "slot": "caption_b",
+      "style": "caption",
+      "frame_mm": {
+        "x": 284,
+        "y": 271,
+        "w": 120,
+        "h": 8
+      },
+      "max_lines": 2,
+      "capacity": 184
+    }
+  ]
+}

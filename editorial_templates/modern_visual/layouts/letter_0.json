@@ -1,0 +1,81 @@
+{
+  "schema_version": 1,
+  "id": "modern_visual_letter_0",
+  "name": "Words and contents",
+  "kind": "single_page",
+  "background": "paper",
+  "elements": [
+    {
+      "id": "headline",
+      "type": "text",
+      "slot": "headline",
+      "style": "chapter_title",
+      "frame_mm": {
+        "x": 16,
+        "y": 24,
+        "w": 178,
+        "h": 44
+      },
+      "max_lines": 2,
+      "size_pt": [
+        26,
+        44
+      ],
+      "capacity": 78
+    },
+    {
+      "id": "body",
+      "type": "text",
+      "slot": "body",
+      "style": "body",
+      "frame_mm": {
+        "x": 78,
+        "y": 82,
+        "w": 116,
+        "h": 74
+      },
+      "max_lines": 60,
+      "capacity": 1166
+    },
+    {
+      "id": "contents_title",
+      "type": "text",
+      "slot": "contents_title",
+      "style": "label",
+      "frame_mm": {
+        "x": 16,
+        "y": 173,
+        "w": 50,
+        "h": 6
+      },
+      "max_lines": 1,
+      "capacity": 33
+    },
+    {
+      "id": "contents",
+      "type": "contents",
+      "frame_mm": {
+        "x": 78,
+        "y": 170,
+        "w": 116,
+        "h": 98
+      },
+      "row_mm": 11,
+      "rule_color": "tint"
+    },
+    {
+      "id": "folio",
+      "type": "text",
+      "slot": "folio",
+      "style": "folio",
+      "frame_mm": {
+        "x": 174,
+        "y": 279.5,
+        "w": 20,
+        "h": 5
+      },
+      "max_lines": 1,
+      "align": "right"
+    }
+  ]
+}

@@ -1,0 +1,151 @@
+"""What each kind of job does. Both can be run again safely after an interruption."""
+import os
+import re
+import unicodedata
+
+from django.conf import settings
+from django.utils import timezone
+
+from apps.analysis.photos import ai_reports, analyse
+from apps.analysis.providers import enabled
+from apps.layouts import registry
+from apps.layouts.constraints import ERROR, WARNING, Finding
+from apps.layouts.schema import Content, Instance
+from apps.library import importer
+from apps.magazines import services
+from apps.magazines import story
+from apps.magazines.languages import get_language
+from apps.magazines.composer import ComposeError, Order, compose, pics_from, setting_from
+from apps.magazines.models import Export, Issue
+from apps.magazines.products import get_product, may_print, photo_limit
+from apps.rendering.images import LibrarySource, MissingSource, load_assets
+from apps.rendering.pdf import PdfRenderer
+from apps.rendering.preflight import contrast_findings, inspect, summarise
+
+from .runner import UserFacingError
+
+
+def build(ctx):
+    """Read, analyse what is new, find words and compose. Everything already known is reused, so running it again
+    for another template, size or text costs nothing."""
+    issue = ctx.job.issue
+    if issue.origin == "folder":
+        # Recorded first: a folder that cannot be composed is not tried again until something in it changes.
+        signature = ctx.job.params.get("signature")
+        Issue.objects.filter(pk=issue.pk).update(problem="", **({"signature": signature} if signature else {}))
+    issue.refresh_from_db()
+    try:
+        if issue.origin == "folder":
+            importer.scan(lambda fraction, message: ctx.stage("Reading the photos", fraction * 0.2, message))
+        photos = services.admitted_photos(issue)
+        if photos is None:
+            raise ComposeError(f"This folder has more than {photo_limit(issue)} photos. Choose which ones to use.")
+        outcome = analyse(issue, photos, lambda done, total: ctx.stage(
+            "Looking at the photos", 0.2 + 0.3 * done / total, f"{done + 1} of {total}"))
+        pics = pics_from(photos, ai_reports(issue))
+        captions = {str(p.pk): p.caption for p in photos if p.caption}
+        notes = []
+        if outcome["budget"] or outcome["refused"] or outcome["failed"]:
+            notes.append("Some photos could not be analysed by the AI just now. They were placed using local measurements.")
+
+        ctx.stage("Choosing the cover and arranging the pages", 0.58)
+        pages, more = compose(registry.get_design(issue.style_id), pics, Order(
+            title=issue.title, date=get_language(issue.language).month(timezone.localtime(issue.created_at)), pages=get_product(issue.product).pages,
+            bleed=issue.bleed_mm, language=issue.language, captions=captions,
+            edits=issue.edits),
+            progress=lambda f: ctx.stage("Choosing the cover and arranging the pages", 0.58 + f * 0.07))
+        if issue.story and enabled():
+            ctx.stage("Writing your story", 0.65)
+            setting = setting_from(issue.style_id, issue.bleed_mm, issue.title, pics, captions, issue.edits, copy=issue.copy, language=issue.language)
+            more.append(story.tell(issue, pages, issue.style_id, pics, setting, captions, again=bool(ctx.job.params.get("again"))))
+        if issue.origin == "folder":
+            broken = [p.name for p in importer.Photo.objects.filter(
+                origin="folder", folder__startswith=issue.folder, missing=False).exclude(error="")]
+            if broken:
+                notes.append(f"These files could not be read: {', '.join(broken[:5])}{'…' if len(broken) > 5 else ''}")
+        services.save_pages(issue, pages, [n for n in notes + more if n])
+    except ComposeError as exc:
+        Issue.objects.filter(pk=issue.pk).update(problem=str(exc))
+        return {"problem": str(exc)}
+    except Exception:
+        Issue.objects.filter(pk=issue.pk).update(problem="The magazine could not be composed. Details are in the application window.")
+        raise
+    units = list(issue.units.all())
+    for i, unit in enumerate(units):
+        ctx.stage("Drawing the pages", 0.72 + 0.28 * i / len(units), f"Page {unit.label}")
+        services.previews(unit)
+    return {"pages": sum(p.span for p in pages), "analysed": outcome}
+
+
+def _verify_sources(assets):
+    """The originals must still be the files that were imported."""
+    found = []
+    for asset in assets.values():
+        try:
+            path = importer.safe_path(asset.rel_path, asset.origin)
+            stat = path.stat()
+            same = stat.st_size == asset.file_size and stat.st_mtime == asset.file_mtime
+            if not same and importer.sha256_of(path) != asset.sha256:
+                found.append(Finding("source_changed", ERROR, f"{asset.rel_path} has changed. Wait until the magazine is composed again."))
+        except (OSError, importer.UnsafePath):
+            found.append(Finding("source_missing", ERROR, f"{asset.rel_path} is no longer in the folder."))
+    return found
+
+
+def slug(text):
+    plain = unicodedata.normalize("NFKD", text).encode("ascii", "ignore").decode()
+    return re.sub(r"[^A-Za-z0-9]+", "-", plain).strip("-")[:50] or "magazine"
+
+
+def export(ctx):
+    """Make the print PDF from the original files, then read it back to check it."""
+    issue = ctx.job.issue
+    if not may_print(issue):
+        raise UserFacingError("The print file is available after unlocking this magazine.")
+    revision = services.current_revision(issue)
+    units = list(issue.units.all())
+    if not units:
+        raise UserFacingError("The magazine has no pages yet.")
+    ctx.stage("Checking the pages", 0.02)
+    blank = services.without_placeholders(issue, units)
+    instances = [Instance.model_validate(u.instance) for u in units]
+    assets = load_assets(e.asset_id for i in instances for e in i.elements if e.type == "image")
+    findings = services.check_issue(issue, units) + _verify_sources(assets)
+    for unit, instance in zip(units, instances):
+        ctx.check()
+        findings += contrast_findings(instance, assets, unit.first_page)
+    if blank:
+        findings.append(Finding("placeholder", WARNING, f"Lorem ipsum was left out of the print file, so some places on "
+                                f"{'page' if len(blank) == 1 else 'pages'} {', '.join(blank)} are empty."))
+
+    def stop_on_errors(found):
+        errors = [f for f in found if f.severity == ERROR]
+        if errors:
+            raise UserFacingError("The PDF was not made. " + " ".join(
+                dict.fromkeys(f"{f'Page {f.page}: ' if f.page else ''}{f.message}" for f in errors[:4])))
+
+    stop_on_errors(findings)
+    name = f"{slug(issue.title)}-{timezone.localtime():%Y-%m-%d-%H%M%S}"
+    settings.OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
+    partial = settings.OUTPUT_DIR / f"{ctx.job.pk}.partial"
+    try:
+        try:
+            PdfRenderer(LibrarySource("source"), assets).render(
+                instances, partial, {"title": issue.title},
+                lambda done, total: ctx.stage("Making the print PDF", 0.1 + 0.7 * done / total,
+                                              f"Page {min(done + 1, total)} of {total}"))
+        except MissingSource as exc:
+            raise UserFacingError("A photo can no longer be read.") from exc
+        ctx.stage("Checking the PDF", 0.85)
+        extra, facts = inspect(partial, instances)
+        stop_on_errors(extra)
+        ctx.check()
+        os.replace(partial, settings.OUTPUT_DIR / f"{name}.pdf")
+    finally:
+        partial.unlink(missing_ok=True)
+    record = Export.objects.create(issue=issue, revision=revision, filename=f"{name}.pdf",
+                                   report=summarise(findings + extra) | {"facts": facts})
+    return {"export": str(record.pk)}
+
+
+HANDLERS = {"build": build, "export": export}

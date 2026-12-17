@@ -1,0 +1,114 @@
+{
+  "schema_version": 1,
+  "id": "editorial_classic_opener_white",
+  "name": "Opener white",
+  "kind": "spread",
+  "background": "dark",
+  "elements": [
+    {
+      "id": "hero",
+      "type": "image",
+      "slot": "hero",
+      "frame_mm": {
+        "x": 0,
+        "y": 0,
+        "w": 420,
+        "h": 297
+      },
+      "weight": 3,
+      "aspect_range": [
+        0.88,
+        2.47
+      ],
+      "bleed_edges": [
+        "top",
+        "right",
+        "bottom",
+        "left"
+      ]
+    },
+    {
+      "id": "scrim",
+      "type": "gradient",
+      "frame_mm": {
+        "x": 0,
+        "y": 0,
+        "w": 420,
+        "h": 190
+      },
+      "top_opacity": 0.62,
+      "bottom_opacity": 0,
+      "bleed_edges": [
+        "top",
+        "left",
+        "right"
+      ]
+    },
+    {
+      "id": "kicker",
+      "type": "text",
+      "slot": "kicker",
+      "style": "kicker",
+      "frame_mm": {
+        "x": 16,
+        "y": 20,
+        "w": 120,
+        "h": 6
+      },
+      "max_lines": 1,
+      "color": "on_dark",
+      "overlaps": [
+        "hero"
+      ],
+      "capacity": 74
+    },
+    {
+      "id": "headline",
+      "type": "text",
+      "slot": "headline",
+      "style": "chapter_title",
+      "frame_mm": {
+        "x": 16,
+        "y": 30,
+        "w": 178,
+        "h": 110
+      },
+      "max_lines": 2,
+      "color": "on_dark",
+      "size_pt": [
+        40,
+        92
+      ],
+      "below": {
+        "id": "kicker",
+        "gap_mm": 4
+      },
+      "overlaps": [
+        "hero"
+      ],
+      "capacity": 48
+    },
+    {
+      "id": "standfirst",
+      "type": "text",
+      "slot": "standfirst",
+      "style": "standfirst",
+      "frame_mm": {
+        "x": 16,
+        "y": 120,
+        "w": 120,
+        "h": 40
+      },
+      "max_lines": 4,
+      "color": "on_dark",
+      "below": {
+        "id": "headline",
+        "gap_mm": 6
+      },
+      "overlaps": [
+        "hero"
+      ],
+      "capacity": 253
+    }
+  ]
+}

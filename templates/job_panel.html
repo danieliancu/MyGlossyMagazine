@@ -1,0 +1,11 @@
+<section class="job" {% if job.active %}hx-get="{% url 'job' job.pk %}" hx-trigger="load delay:1s" hx-swap="outerHTML"{% endif %}>
+  {% if job.active %}
+  <h1>{% if job.kind == "export" %}Making the print PDF{% else %}Making “{{ issue.title }}”{% endif %}</h1>
+  <progress max="100" value="{{ job.percent }}" aria-label="Progress">{{ job.percent }}%</progress>
+  <p role="status">{{ job.stage|default:"Starting" }}{% if job.message %}. {{ job.message }}{% endif %}</p>
+  {% else %}
+  <h1>{% if job.kind == "export" %}The PDF was not made{% else %}The magazine was not finished{% endif %}</h1>
+  <p class="problem" role="alert">{{ job.error }}</p>
+  <a class="button" href="{{ magazine }}">Back to the magazine</a>
+  {% endif %}
+</section>

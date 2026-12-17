@@ -1,0 +1,122 @@
+{
+  "schema_version": 1,
+  "id": "editorial_classic_gallery_3_b",
+  "name": "Gallery 3 b",
+  "kind": "spread",
+  "background": "paper",
+  "elements": [
+    {
+      "id": "a",
+      "type": "image",
+      "slot": "a",
+      "frame_mm": {
+        "x": 210,
+        "y": 0,
+        "w": 210,
+        "h": 297
+      },
+      "weight": 3,
+      "aspect_range": [
+        0.44,
+        1.24
+      ],
+      "bleed_edges": [
+        "top",
+        "bottom",
+        "right"
+      ]
+    },
+    {
+      "id": "headline",
+      "type": "text",
+      "slot": "headline",
+      "style": "feature_headline",
+      "frame_mm": {
+        "x": 14,
+        "y": 18,
+        "w": 182,
+        "h": 22
+      },
+      "max_lines": 1,
+      "size_pt": [
+        18,
+        34
+      ],
+      "capacity": 59
+    },
+    {
+      "id": "b",
+      "type": "image",
+      "slot": "b",
+      "frame_mm": {
+        "x": 14,
+        "y": 42,
+        "w": 182,
+        "h": 110
+      },
+      "weight": 2,
+      "aspect_range": [
+        1.03,
+        2.9
+      ]
+    },
+    {
+      "id": "c",
+      "type": "image",
+      "slot": "c",
+      "frame_mm": {
+        "x": 14,
+        "y": 156,
+        "w": 182,
+        "h": 110
+      },
+      "weight": 1,
+      "aspect_range": [
+        1.03,
+        2.9
+      ]
+    },
+    {
+      "id": "caption_b",
+      "type": "text",
+      "slot": "caption_b",
+      "style": "caption",
+      "frame_mm": {
+        "x": 14,
+        "y": 269,
+        "w": 86,
+        "h": 8
+      },
+      "max_lines": 2,
+      "capacity": 136
+    },
+    {
+      "id": "caption_c",
+      "type": "text",
+      "slot": "caption_c",
+      "style": "caption",
+      "frame_mm": {
+        "x": 104,
+        "y": 269,
+        "w": 70,
+        "h": 8
+      },
+      "max_lines": 2,
+      "capacity": 110
+    },
+    {
+      "id": "folio_left",
+      "type": "text",
+      "slot": "folio_left",
+      "style": "folio",
+      "frame_mm": {
+        "x": 14,
+        "y": 279.5,
+        "w": 20,
+        "h": 5
+      },
+      "max_lines": 1,
+      "align": "left"
+    }
+  ]
+}

@@ -1,0 +1,117 @@
+{
+  "schema_version": 1,
+  "id": "editorial_classic_closing_3_v",
+  "name": "Closing 3, pictures",
+  "kind": "single_page",
+  "background": "paper",
+  "elements": [
+    {
+      "id": "a",
+      "type": "image",
+      "slot": "a",
+      "frame_mm": {
+        "x": 14,
+        "y": 14,
+        "w": 182,
+        "h": 112
+      },
+      "weight": 2,
+      "aspect_range": [
+        1.01,
+        2.84
+      ]
+    },
+    {
+      "id": "b",
+      "type": "image",
+      "slot": "b",
+      "frame_mm": {
+        "x": 14,
+        "y": 130,
+        "w": 89,
+        "h": 80
+      },
+      "weight": 1,
+      "aspect_range": [
+        0.69,
+        1.95
+      ]
+    },
+    {
+      "id": "c",
+      "type": "image",
+      "slot": "c",
+      "frame_mm": {
+        "x": 107,
+        "y": 130,
+        "w": 89,
+        "h": 80
+      },
+      "weight": 1,
+      "aspect_range": [
+        0.69,
+        1.95
+      ]
+    },
+    {
+      "id": "kicker",
+      "type": "text",
+      "slot": "kicker",
+      "style": "kicker",
+      "frame_mm": {
+        "x": 14,
+        "y": 220,
+        "w": 100,
+        "h": 6
+      },
+      "max_lines": 1,
+      "capacity": 61
+    },
+    {
+      "id": "headline",
+      "type": "text",
+      "slot": "headline",
+      "style": "feature_headline",
+      "frame_mm": {
+        "x": 14,
+        "y": 229,
+        "w": 182,
+        "h": 18
+      },
+      "max_lines": 1,
+      "capacity": 47
+    },
+    {
+      "id": "standfirst",
+      "type": "text",
+      "slot": "standfirst",
+      "style": "standfirst",
+      "frame_mm": {
+        "x": 14,
+        "y": 250,
+        "w": 150,
+        "h": 20
+      },
+      "max_lines": 3,
+      "below": {
+        "id": "headline",
+        "gap_mm": 3
+      },
+      "capacity": 242
+    },
+    {
+      "id": "folio",
+      "type": "text",
+      "slot": "folio",
+      "style": "folio",
+      "frame_mm": {
+        "x": 176,
+        "y": 279.5,
+        "w": 20,
+        "h": 5
+      },
+      "max_lines": 1,
+      "align": "right"
+    }
+  ]
+}

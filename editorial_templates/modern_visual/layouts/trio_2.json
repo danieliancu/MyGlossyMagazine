@@ -1,0 +1,96 @@
+{
+  "schema_version": 1,
+  "id": "modern_visual_trio_2",
+  "name": "Two prints",
+  "kind": "spread",
+  "background": "paper",
+  "elements": [
+    {
+      "id": "a",
+      "type": "image",
+      "slot": "a",
+      "frame_mm": {
+        "x": 36,
+        "y": 48,
+        "w": 138,
+        "h": 190
+      },
+      "weight": 3,
+      "aspect_range": [
+        0.45,
+        1.27
+      ]
+    },
+    {
+      "id": "b",
+      "type": "image",
+      "slot": "b",
+      "frame_mm": {
+        "x": 246,
+        "y": 48,
+        "w": 138,
+        "h": 190
+      },
+      "weight": 3,
+      "aspect_range": [
+        0.45,
+        1.27
+      ]
+    },
+    {
+      "id": "caption_a",
+      "type": "text",
+      "slot": "caption_a",
+      "style": "caption",
+      "frame_mm": {
+        "x": 36,
+        "y": 242,
+        "w": 138,
+        "h": 8
+      },
+      "max_lines": 2,
+      "capacity": 217
+    },
+    {
+      "id": "caption_b",
+      "type": "text",
+      "slot": "caption_b",
+      "style": "caption",
+      "frame_mm": {
+        "x": 246,
+        "y": 242,
+        "w": 138,
+        "h": 8
+      },
+      "max_lines": 2,
+      "capacity": 217
+    },
+    {
+      "id": "folio_left",
+      "type": "text",
+      "slot": "folio_left",
+      "style": "folio",
+      "frame_mm": {
+        "x": 16,
+        "y": 279.5,
+        "w": 20,
+        "h": 5
+      },
+      "max_lines": 1
+    },
+    {
+      "id": "folio_right",
+      "type": "text",
+      "slot": "folio_right",
+      "style": "folio",
+      "frame_mm": {
+        "x": 384,
+        "y": 279.5,
+        "w": 20,
+        "h": 5
+      },
+      "max_lines": 1,
+      "align": "right"
+    }
+  ]
+}

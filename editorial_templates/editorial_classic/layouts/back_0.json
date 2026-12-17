@@ -1,0 +1,49 @@
+{
+  "schema_version": 1,
+  "id": "editorial_classic_back_0",
+  "name": "Back 0",
+  "kind": "single_page",
+  "background": "accent",
+  "elements": [
+    {
+      "id": "masthead",
+      "type": "text",
+      "slot": "masthead",
+      "style": "masthead",
+      "frame_mm": {
+        "x": 14,
+        "y": 112,
+        "w": 182,
+        "h": 60
+      },
+      "max_lines": 1,
+      "color": "on_dark",
+      "align": "center",
+      "size_pt": [
+        40,
+        120
+      ],
+      "capacity": 28
+    },
+    {
+      "id": "line",
+      "type": "text",
+      "slot": "line",
+      "style": "cover_line",
+      "frame_mm": {
+        "x": 35,
+        "y": 190,
+        "w": 140,
+        "h": 20
+      },
+      "max_lines": 3,
+      "color": "on_dark",
+      "align": "center",
+      "below": {
+        "id": "masthead",
+        "gap_mm": 11
+      },
+      "capacity": 270
+    }
+  ]
+}

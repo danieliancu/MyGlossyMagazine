@@ -1,0 +1,110 @@
+{
+  "schema_version": 1,
+  "id": "editorial_classic_essay_2_v",
+  "name": "Essay, two pictures",
+  "kind": "spread",
+  "background": "tint",
+  "elements": [
+    {
+      "id": "kicker",
+      "type": "text",
+      "slot": "kicker",
+      "style": "kicker",
+      "frame_mm": {
+        "x": 14,
+        "y": 20,
+        "w": 100,
+        "h": 6
+      },
+      "max_lines": 1,
+      "capacity": 61
+    },
+    {
+      "id": "headline",
+      "type": "text",
+      "slot": "headline",
+      "style": "chapter_title",
+      "frame_mm": {
+        "x": 14,
+        "y": 32,
+        "w": 176,
+        "h": 78
+      },
+      "max_lines": 3,
+      "size_pt": [
+        28,
+        56
+      ],
+      "capacity": 112
+    },
+    {
+      "id": "standfirst",
+      "type": "text",
+      "slot": "standfirst",
+      "style": "standfirst",
+      "frame_mm": {
+        "x": 14,
+        "y": 114,
+        "w": 130,
+        "h": 26
+      },
+      "max_lines": 4,
+      "below": {
+        "id": "headline",
+        "gap_mm": 6
+      },
+      "capacity": 276
+    },
+    {
+      "id": "a",
+      "type": "image",
+      "slot": "a",
+      "frame_mm": {
+        "x": 14,
+        "y": 160,
+        "w": 182,
+        "h": 108
+      },
+      "weight": 2,
+      "aspect_range": [
+        1.04,
+        2.95
+      ]
+    },
+    {
+      "id": "caption_a",
+      "type": "text",
+      "slot": "caption_a",
+      "style": "caption",
+      "frame_mm": {
+        "x": 14,
+        "y": 271,
+        "w": 120,
+        "h": 8
+      },
+      "max_lines": 2,
+      "capacity": 193
+    },
+    {
+      "id": "b",
+      "type": "image",
+      "slot": "b",
+      "frame_mm": {
+        "x": 210,
+        "y": 0,
+        "w": 210,
+        "h": 297
+      },
+      "weight": 3,
+      "aspect_range": [
+        0.44,
+        1.24
+      ],
+      "bleed_edges": [
+        "top",
+        "right",
+        "bottom"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,532 @@
+"""Turns analysed photographs into a complete magazine.
+
+The design offers pages, the product offers page counts, the photographs decide which of both are used. Only saved
+facts are read here: composing again, or in another design, never asks the AI for anything.
+"""
+from dataclasses import dataclass
+from functools import lru_cache
+
+import numpy as np
+from django.conf import settings
+from PIL import Image
+
+from apps.layouts import registry
+from apps.layouts.resolver import Facts, Setting, resolve
+from apps.layouts.schema import Anchor, Content, PhotoPlacement
+from apps.library.importer import derived_path
+from apps.rendering.images import best_anchor, crop_box, cut_away, effective_ppi, load_assets
+from apps.rendering.preflight import contrast_findings
+from apps.rendering.text import split_to_fit
+
+from . import grouping, state
+from .languages import get_language
+from .placeholder import QUOTES, Filler
+
+COVER_NAMES = ("coperta", "cover")
+COVER_CANDIDATES = 40
+UNREST_LIMIT = 0.75      # above this, words on the photograph would cross a face or an edge
+ORDER_WEIGHT = 0.045     # cost of moving a photograph one place away from its turn
+AUTOMATIC = {"folio", "folio_left", "folio_right", "running_title"}
+
+
+class ComposeError(Exception):
+    """The magazine cannot be made; the message says what is missing."""
+
+
+@dataclass(frozen=True)
+class Pic:
+    id: str
+    width: int
+    height: int
+    name: str
+    focus: tuple = (0.5, 0.45)
+    sharpness: float = 100
+    sha: str = ""
+    taken: float | None = None       # moment of capture, only when the camera recorded it
+    dhash: str = ""
+    keep: tuple = ()
+    relevance: float | None = None   # None: not analysed by the AI
+    cover_score: float | None = None
+    setting: str = ""
+    tags: tuple = ()
+    caption: str = ""
+    description: str = ""
+
+    @property
+    def aspect(self):
+        return self.width / self.height
+
+    @property
+    def facts(self):
+        return Facts(self.width, self.height, self.focus, self.keep)
+
+
+@dataclass
+class Page:
+    first_page: int
+    span: int
+    content: Content
+
+
+def pics_from(photos, reports=None):
+    """Photographs with everything known about them, by file name. Identical files count once."""
+    reports, unique = reports or {}, {}
+    for p in sorted(photos, key=lambda p: (p.name.lower(), p.rel_path)):
+        if p.sha256 in unique:
+            continue
+        ai = reports.get(p.sha256) or {}
+        margin = 25         # the boxes are estimates, so a little room is kept around them
+        keep = tuple((z["kind"], max(z["x1"] - margin, 0) / 1000, max(z["y1"] - margin, 0) / 1000,
+                      min(z["x2"] + margin, 1000) / 1000, min(z["y2"] + margin, 1000) / 1000) for z in ai.get("protect", []))
+        focus = (ai["focus"]["x"] / 1000, ai["focus"]["y"] / 1000) if ai.get("focus") else (p.focus_x, p.focus_y)
+        unique[p.sha256] = Pic(
+            str(p.pk), p.width, p.height, p.name, focus, p.sharpness, p.sha256,
+            p.captured_at.timestamp() if p.captured_at else None, p.dhash, keep, ai.get("relevance"),
+            ai.get("cover_score"), ai.get("setting", "").lower(), tuple(ai.get("tags", ())), ai.get("caption", ""),
+            ai.get("description", ""))
+    return list(unique.values())
+
+
+# --- how many pages, and how many photographs on each ----------------------------
+
+def counts(position):
+    return sorted({registry.get_template(i).photo_slots for i in position.layouts})
+
+
+def running_order(design, modules):
+    """[(role, position)] for a magazine with this many added groups of four pages."""
+    rows = [(p.role, p) for p in design.front]
+    for n in range(modules):
+        rows += [(f"more{n + 1}_{p.role}", p) for p in design.modules[n % len(design.modules)]]
+    return rows + [(p.role, p) for p in design.back]
+
+
+def share_out(positions, total):
+    """Photographs per position adding up to `total`, as close as possible to what the designer prefers."""
+    best = {0: (0, [])}
+    for position in positions:
+        options, step = counts(position), {}
+        home = options.index(position.photos)
+        for used, (cost, chosen) in best.items():
+            for i, n in enumerate(options):
+                row = (cost + (i - home) ** 2, chosen + [n])
+                if used + n <= total and (used + n not in step or row[0] < step[used + n][0]):
+                    step[used + n] = row
+        best = step
+    return best[total][1] if total in best else None
+
+
+def sizes(design, pages):
+    """[(pages, running order, fewest, preferred, most photographs)] for the page counts this design can make."""
+    base = sum(registry.get_template(p.layouts[0]).span for p in design.front + design.back)
+    found = []
+    for n in pages:
+        if n >= base and (n - base) % 4 == 0:
+            rows = running_order(design, (n - base) // 4)
+            found.append((n, rows, sum(counts(p)[0] for _, p in rows), sum(p.photos for _, p in rows),
+                          sum(counts(p)[-1] for _, p in rows)))
+    return found
+
+
+def plan_size(design, photos, pages):
+    """(running order, photographs per position). Grows as far as the photographs allow, within the product's sizes."""
+    options = sizes(design, pages)
+    possible = [o for o in options if o[2] <= photos]
+    if not possible:
+        fewest = min(o[2] for o in options)
+        raise ComposeError(f"{fewest - photos} more photo{' is' if fewest - photos == 1 else 's are'} needed: {min(o[0] for o in options)} pages "
+                           f"take at least {fewest}.")
+    index = max([i for i, o in enumerate(possible) if o[3] <= photos], default=0)
+    while possible[index][4] < photos and index + 1 < len(possible):
+        index += 1
+    _, rows, fewest, _, most = possible[index]
+    for total in range(min(photos, most), fewest - 1, -1):
+        shares = share_out([p for _, p in rows], total)
+        if shares is not None:
+            return rows, shares
+
+
+# --- which photograph goes where -------------------------------------------------
+
+def slot_cost(pic, element):
+    """How badly a photograph suits a place: lost area, unsuitable shape, too few pixels, a subject cut in two."""
+    f = element.frame_mm
+    wanted, (low, high) = f.w / f.h, element.aspect_range
+    loss = 1 - min(pic.aspect, wanted) / max(pic.aspect, wanted)
+    cost = loss
+    if not low <= pic.aspect <= high:
+        cost += 0.35
+    if loss > element.crop.max_loss:
+        cost += 0.6
+    ppi = effective_ppi(pic.width, pic.height, f)
+    if ppi < settings.PPI_TARGET:
+        cost += (settings.PPI_TARGET - ppi) / 400
+    if pic.keep and element.crop.protect:
+        anchor = best_anchor(pic.width, pic.height, wanted, pic.focus, pic.keep)
+        cost += 1.6 * cut_away(pic.width, pic.height, wanted, anchor, pic.keep)
+    if pic.relevance is not None and element.weight > 1:
+        cost += (element.weight - 1) * max(7 - pic.relevance, 0) * 0.05      # the best pictures get the large places
+    return cost * (0.6 + 0.4 * element.weight)
+
+
+@lru_cache(maxsize=512)
+def _grey(asset_id):
+    """A small grey copy, or None when the working copy is missing."""
+    try:
+        with Image.open(derived_path(asset_id, "thumb")) as image:
+            return image.convert("L")
+    except OSError:
+        return None
+
+
+def _box(pic, w, h, size):
+    return crop_box(*size, w / h, *best_anchor(pic.width, pic.height, w / h, pic.focus, pic.keep))
+
+
+def _cropped(pic, w, h, size=150):
+    """Brightness of the photograph as it will be cropped, `size` rows high."""
+    image = _grey(pic.id)
+    if image is None:
+        return None
+    box = _box(pic, w, h, image.size)
+    return np.asarray(image.crop(tuple(round(v) for v in box)).resize((round(size * w / h), size)), dtype=np.float32)
+
+
+def faces_covered(pic, f, words):
+    """Whether any of the text frames `words` would stand on a face. All frames in millimetres."""
+    left, top, right, bottom = _box(pic, f.w, f.h, (1, 1 / pic.aspect))
+    for kind, x1, y1, x2, y2 in pic.keep:
+        if kind != "face":
+            continue
+        fx1, fx2 = (f.x + (x - left) / (right - left) * f.w for x in (x1, x2))
+        fy1, fy2 = (f.y + (y / pic.aspect - top) / (bottom - top) * f.h for y in (y1, y2))
+        if any(min(fx2, t.right) > max(fx1, t.x) and min(fy2, t.bottom) > max(fy1, t.y) for t in words):
+            return True
+    return False
+
+
+def unrest(pic, template, element):
+    """How uneven the photograph is under the words printed on it: 0 is a clear sky, a face is far above the limit."""
+    f, words = element.frame_mm, [e for e in template.texts if element.id in e.overlaps]
+    if words and faces_covered(pic, f, [e.frame_mm for e in words]):
+        return 2
+    grey = _cropped(pic, f.w, f.h) if words else None
+    if grey is None:
+        return 0
+    rows, columns = grey.shape
+    cost = 0
+    for e in words:
+        t = e.frame_mm
+        area = grey[int((t.y - f.y) / f.h * rows):int((t.bottom - f.y) / f.h * rows) + 1,
+                    int((t.x - f.x) / f.w * columns):int((t.right - f.x) / f.w * columns) + 1]
+        cost = max(cost, float(area.std()) / 45)
+    return cost
+
+
+def cover_cost(pic, template, element):
+    """A good cover is upright and sharp, and is calm where the title and the cover lines stand."""
+    cost = slot_cost(pic, element)
+    if pic.cover_score is not None:
+        cost += (10 - pic.cover_score) * 0.08
+    f = element.frame_mm
+    if faces_covered(pic, f, [e.frame_mm for e in template.texts if element.id in e.overlaps]):
+        cost += 1.2
+    grey = _cropped(pic, f.w, f.h)
+    if grey is None:
+        return cost + 9
+    rows = len(grey)
+    detail = np.abs(np.diff(grey, axis=0))[:, 1:] + np.abs(np.diff(grey, axis=1))[1:]
+    title, middle, lines = (detail[int(a * rows):int(b * rows)].mean() for a, b in ((0.04, 0.33), (0.33, 0.7), (0.75, 1)))
+    flat = max(0, 12 - float(grey.std())) / 12     # an empty picture is calm, but it is not a cover
+    soft = max(0, 60 - pic.sharpness) / 60
+    return cost + title / 14 + lines / 45 - min(middle, 14) / 45 + flat + 0.4 * soft
+
+
+def choose_cover(pics, template, spoken=()):
+    """`spoken`: photographs with words of their own, for which a cover has no place."""
+    named = [p for p in pics if p.name.lower().startswith(COVER_NAMES)]
+    if named:
+        return named[0]
+    element = template.images[0]
+    ranked = sorted(pics, key=lambda p: slot_cost(p, element))[:COVER_CANDIDATES]
+    return min(ranked, key=lambda p: cover_cost(p, template, element) + 5 * (p.id in spoken))
+
+
+def match_tales(tales, pages):
+    """`tales`: ids of photographs with a longer text of their own. `pages`: the ids on each page with room for an article,
+    in reading order. Returns one tale or None for each page; tales keep their order and stay near their photograph."""
+    best = {(0, 0): (0, [])}                    # (pages, tales) looked at -> (score, tales given out)
+    for i in range(len(pages) + 1):
+        for j in range(len(tales) + 1):
+            if (i, j) not in best:
+                continue
+            score, given = best[i, j]
+            steps = []
+            if i < len(pages):
+                steps.append(((i + 1, j), score, given + [None]))
+            if j < len(tales):
+                steps.append(((i, j + 1), score, given))
+            if i < len(pages) and j < len(tales):
+                steps.append(((i + 1, j + 1), score + 20 + 3 * (tales[j] in pages[i]), given + [tales[j]]))
+            for key, value, row in steps:
+                if key not in best or value > best[key][0]:
+                    best[key] = (value, row)
+    return best[len(pages), len(tales)][1]
+
+
+def assign(places, pics, tales=None, spoken=()):
+    """`places`: (layouts to choose from, image element of the first). One photograph each: in reading order, then
+    exchanged while that gives better shapes. `tales`: for each place, the photograph whose text its page tells.
+    `spoken`: photographs with a few words, which like to stand where there is a caption."""
+    n = len(places)
+    cost = np.array([[slot_cost(p, e) + 1.5 * min(unrest(p, t, own) for t in group for own in t.images if own.slot == e.slot)
+                      + ORDER_WEIGHT * abs(i - j) for j, p in enumerate(pics)]
+                     for i, (group, e) in enumerate(places)])
+    silent = np.array([f"caption_{e.slot}" not in group[0].text_slots for group, e in places])
+    cost += 2.5 * np.outer(silent, [p.id in spoken for p in pics])
+    if tales:
+        cost -= 3 * np.array([[p.id == t for p in pics] for t in tales])
+    chosen = np.arange(n)
+    for _ in range(40):
+        moved = False
+        for i in range(n):
+            now = cost[i, chosen[i]] + cost[np.arange(n), chosen]
+            swap = cost[i, chosen] + cost[np.arange(n), chosen[i]]
+            j = int(np.argmax(now - swap))
+            if j != i and now[j] - swap[j] > 1e-9:
+                chosen[i], chosen[j] = chosen[j], chosen[i]
+                moved = True
+        if not moved:
+            break
+    return [pics[j] for j in chosen]
+
+
+# --- words ----------------------------------------------------------------------------
+
+SHORT = 120         # characters: the words of a photograph up to here are its caption, longer ones an article
+
+
+def caption_key(pic, language):
+    return f"caption:{language}:{pic.sha[:24]}"
+
+
+def own_words(captions, edits):
+    """photo id -> what the user wrote for it, in captions.json, when uploading it or in the magazine."""
+    changed = {a: row["text"] for a, row in (edits or {}).get("photos", {}).items() if "text" in row}
+    return {k: v.strip() for k, v in ((captions or {}) | changed).items() if v and v.strip()}
+
+
+def trimmed(template, content, setting, first_page, element, value):
+    """Generated words, shortened by whole sentences until they fit. Nothing when not even one sentence does."""
+    def fits(text):
+        trial = content.model_copy(update={"texts": content.texts | {element.slot: text}})
+        return not any(getattr(d, "overflow", False) and d.id == element.id
+                       for d in resolve(trial, setting, first_page).elements)
+
+    if not value or fits(value):
+        return value
+    part = split_to_fit(value, fits, whole_sentences=True)[0]
+    return part
+
+
+def wants_text(position):
+    return any("body" in registry.get_template(i).needs for i in position.layouts)
+
+
+def variants(position, photos, available):
+    """Layouts for this number of photographs, whose required texts exist; those that use the most text."""
+    usable = [t for t in map(registry.get_template, position.layouts) if t.photo_slots == photos and t.needs <= available]
+    most = max(len(t.needs) for t in usable)
+    return [t for t in usable if len(t.needs) == most]
+
+
+# --- the whole magazine -----------------------------------------------------------
+
+@dataclass
+class Order:
+    """Everything a magazine is composed from."""
+    title: str
+    date: str
+    pages: list                       # page counts of the product
+    bleed: float = 3
+    captions: dict | None = None      # photo id -> words from captions.json, or written when it was uploaded
+    language: str = "en"
+    edits: dict | None = None
+
+
+def setting_from(design_id, bleed, title, pics, captions, edits, contents=(), copy=None, language="en"):
+    """`copy`: what was written with the story. Photographs without words of the user get their caption from there."""
+    own = {a: row["caption"] for a, row in (edits or {}).get("photos", {}).items() if "caption" in row}
+    spoken = {k: v for k, v in own_words(captions, edits).items() if len(v) <= SHORT}
+    return Setting(style_id=design_id, bleed_mm=bleed, title=title, contents=list(contents),
+                   facts={p.id: p.facts for p in pics}, captions=spoken | own,
+                   suggested={p.id: text for p in pics if (text := (copy or {}).get(caption_key(p, language)))})
+
+
+def compose(design, pics, order, progress=lambda fraction: None):
+    """Returns ([Page], notes)."""
+    edits = order.edits or {}
+    by_id = {p.id: p for p in pics}
+    pinned = {p["asset"] for p in edits.get("pins", []) if p["asset"] in by_id}
+    good, spare = grouping.set_aside(pics, pinned | {p.id for p in pics if p.name.lower().startswith(COVER_NAMES)})
+    fewest = min((o[2] for o in sizes(design, order.pages)), default=0)
+    if len(good) < fewest:                          # weak pictures are better than no magazine
+        good, spare = good + spare[:fewest - len(good)], spare[fewest - len(good):]
+    rows, shares = plan_size(design, len(good), order.pages)
+    if len(good) > sum(shares):
+        ranked = sorted(good, key=lambda p: (p.id not in pinned, -grouping.quality(p)))
+        good, spare = ranked[:sum(shares)], ranked[sum(shares):] + spare
+    pics = grouping.reading_order([p for p in pics if p in set(good)])
+    notes = []
+    if spare:
+        notes.append(f"{len(spare)} photo{'s were' if len(spare) > 1 else ' was'} left out because the pages are full or similar, "
+                     "clearer ones are already in. You can still place them by hand.")
+
+    filler = Filler()
+    setting = setting_from(design.id, order.bleed, order.title, pics, order.captions, edits)
+    spoken = own_words(order.captions, edits)
+
+    # Which pages carry text has to be known before photographs are placed on them.
+    role_texts = {}
+    for e in edits.get("texts", []):
+        if e["design"] == design.id:
+            role_texts.setdefault(e["role"], {})[e["slot"]] = e["value"]
+    options, quote = [], True                   # one quotation for the whole magazine
+    for (role, position), n in zip(rows, shares):
+        own, available = role_texts.get(role, {}), set()
+        if own.get("body") or own.get("body") != "" and wants_text(position):
+            available.add("body")
+        if own.get("quote") or ("quote" not in own and quote):
+            available.add("quote")
+        group = variants(position, n, available)
+        if "quote" in group[0].needs and not own.get("quote"):
+            quote = False
+        options.append(group)
+
+    tales = [p.id for p in pics if len(spoken.get(p.id, "")) > SHORT]
+    articles = [i for i, (role, _) in enumerate(rows) if role not in ("cover", "back", "letter")
+                and "body" in options[i][0].text_slots and "body" not in role_texts.get(role, {})]
+    cover = choose_cover(pics, options[0][0], spoken)
+    rest = [p for p in pics if p is not cover]
+    places = [(role, group, e) for (role, _), group in zip(rows[1:], options[1:]) for e in group[0].images]
+    at_row = [i for i, group in enumerate(options[1:], 1) for _ in group[0].images]
+    found = assign([(t, e) for _, t, e in places], rest, spoken=spoken)
+    for _ in range(2 if tales else 0):          # photographs and their texts are brought together
+        pages = [{p.id for p, row in zip(found, at_row) if row == i} for i in articles]
+        told = dict(zip(articles, match_tales([t for t in tales if t != cover.id], pages)))
+        found = assign([(t, e) for _, t, e in places], rest, [told.get(row) for row in at_row], spoken)
+    queue = [cover] + found
+    slots = [(rows[0][0], options[0][0].images[0].slot)] + [(role, e.slot) for role, _, e in places]
+    for place, asset in state.pins_for(edits, design.id, slots).items():
+        if asset in by_id and by_id[asset] in queue:
+            i, j = slots.index(place), queue.index(by_id[asset])
+            queue[i], queue[j] = queue[j], queue[i]
+
+    placed, at = [], 0
+    for group in options:
+        images = group[0].images
+        placed.append({e.slot: queue[at + i] for i, e in enumerate(images)})
+        at += len(images)
+    saved = state.texts_for(edits, design.id, [
+        (role, group[0].text_slots, [p.id for p in photos.values()]) for (role, _), group, photos in zip(rows, options, placed)])
+
+    assets = load_assets(by_id)
+    pages, page = [], 1
+    for i, ((role, position), group) in enumerate(zip(rows, options)):
+        progress(i / len(rows))
+        template, photos = group[0], {}
+        for slot, pic in placed[i].items():
+            row = edits.get("photos", {}).get(pic.id, {})
+            photos[slot] = PhotoPlacement(asset_id=pic.id, crop=Anchor(**row["crop"]) if row.get("crop") else None,
+                                          zoom=row.get("zoom", 1))
+        mine = {slot: e for (r, slot), e in saved.items() if r == role}
+        content = Content(template_id=template.id, photos=photos, role=role, chapter=position.chapter,
+                          texts={s: e["value"] for s, e in mine.items()}, edited=sorted(mine),
+                          applied={s: e["id"] for s, e in mine.items()})
+        say(template, content, setting, page, spoken)
+        write(template, content, setting, page, order, position)
+        fill(template, content, setting, page, filler)
+        if len(group) > 1:
+            content.template_id = clearest(group, content, setting, page, assets, by_id)
+        pages.append(Page(page, template.span, content))
+        page += template.span
+    return pages, notes
+
+
+def fits_in(template, content, setting, page, slot, text):
+    """Whether these words fit into their place."""
+    edited = [s for s in content.edited if s != slot]
+    trial = content.model_copy(update={"texts": content.texts | {slot: text}, "edited": edited})
+    return not any(d.type == "text" and d.slot == slot and d.overflow for d in resolve(trial, setting, page).elements)
+
+
+def say(template, content, setting, page, spoken):
+    """Put the words of the photographs on their page: a few as the caption, more as the article, otherwise into the next
+    best place that is free. Returns the photographs whose words found none. Can be repeated after a change."""
+    for slot in content.said:
+        content.texts.pop(slot, None)
+        if slot.startswith("caption_"):
+            content.edited.remove(slot)
+    content.said, silent = [], []
+    for name, placed in content.photos.items():
+        text, caption = spoken.get(placed.asset_id), f"caption_{name}"
+        if not text or len(text) <= SHORT and setting.captions.get(placed.asset_id) != text:
+            continue                                # none, or the user has written another caption here
+        short, captioned = len(text) <= SHORT, caption in template.text_slots
+        if short and captioned and fits_in(template, content, setting, page, caption, text):
+            continue                                # the resolver shows it
+        order = ("standfirst", "headline", "body") if short else ("body", "standfirst")
+        free = [s for s in order if s in template.text_slots and s not in content.edited and s not in content.said
+                and content.role != "cover"]
+        slot = next((s for s in free if s == "body" or fits_in(template, content, setting, page, s, text)), None)
+        if slot:
+            content.texts[slot] = text
+            content.said.append(slot)
+            if short and captioned:                 # moved away from a caption that is too small for it
+                content.texts[caption] = ""
+                content.edited.append(caption)
+                content.said.append(caption)
+        elif "body" in content.said and not short:
+            content.texts["body"] += "\n" + text
+        elif not (short and captioned):
+            silent.append(placed.asset_id)
+    return silent
+
+
+def write(template, content, setting, page, order, position):
+    """What stands on every magazine."""
+    proposed = {"masthead": order.title, "date_label": order.date, "issue_label": "Personal edition"} | position.texts
+    label = get_language(order.language).label
+    for e in template.texts:
+        if e.slot in content.texts or e.slot in AUTOMATIC or e.slot.startswith("caption_"):
+            continue
+        value = proposed.get(e.slot, "") if e.slot == "masthead" else label(proposed.get(e.slot, ""))
+        if value:
+            content.texts[e.slot] = value if e.slot == "masthead" else trimmed(template, content, setting, page, e, value)
+
+
+def fill(template, content, setting, page, filler):
+    """Lorem ipsum for every place that is still without words, cut to what fits there."""
+    for e in template.texts:
+        if e.slot in AUTOMATIC or e.slot == "masthead" or e.slot in content.edited or content.texts.get(e.slot):
+            continue
+        value = filler.words_for(e.slot, content.role)
+
+        def fits(text):
+            trial = content.model_copy(update={"placeholder": content.placeholder | {e.slot: text}})
+            return not any(getattr(d, "overflow", False) and d.id == e.id for d in resolve(trial, setting, page).elements)
+
+        if value and not fits(value):
+            value = split_to_fit(value, fits)[0]
+        if value:
+            content.placeholder[e.slot] = value
+
+
+def clearest(group, content, setting, page, assets, pics):
+    """Layouts for the same photographs: take the first one whose words stand clear and read well."""
+    def problems(template):
+        busy = any(unrest(pics[content.photos[e.slot].asset_id], template, e) > UNREST_LIMIT for e in template.images)
+        instance = resolve(content.model_copy(update={"template_id": template.id}), setting, page)
+        return busy, len(contrast_findings(instance, assets, page))
+
+    return min(group, key=problems).id

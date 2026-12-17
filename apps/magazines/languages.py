@@ -1,0 +1,32 @@
+"""The languages a magazine can be printed in, read from config/languages.json: what the AI is asked to write in, the month
+on the cover and the fixed labels of the templates. A label without a translation stays as the template has it."""
+import json
+from functools import lru_cache
+
+from django.conf import settings
+from pydantic import BaseModel, ConfigDict, Field
+
+
+class Language(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    id: str
+    name: str
+    write_in: str
+    date: str
+    months: list[str] = Field(min_length=12, max_length=12)
+    labels: dict[str, str]
+
+    def month(self, day):
+        return self.date.format(month=self.months[day.month - 1], year=day.year)
+
+    def label(self, text):
+        return self.labels.get(text, text)
+
+
+@lru_cache(maxsize=1)
+def languages():
+    return {row["id"]: Language.model_validate(row) for row in json.loads(settings.LANGUAGES_FILE.read_text("utf-8"))}
+
+
+def get_language(language_id):
+    return languages().get(language_id) or languages()["en"]

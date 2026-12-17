@@ -1,0 +1,92 @@
+{
+  "schema_version": 1,
+  "id": "editorial_classic_gallery_2_b",
+  "name": "Gallery 2 b",
+  "kind": "spread",
+  "background": "paper",
+  "elements": [
+    {
+      "id": "a",
+      "type": "image",
+      "slot": "a",
+      "frame_mm": {
+        "x": 210,
+        "y": 0,
+        "w": 210,
+        "h": 297
+      },
+      "weight": 3,
+      "aspect_range": [
+        0.44,
+        1.24
+      ],
+      "bleed_edges": [
+        "top",
+        "bottom",
+        "right"
+      ]
+    },
+    {
+      "id": "headline",
+      "type": "text",
+      "slot": "headline",
+      "style": "feature_headline",
+      "frame_mm": {
+        "x": 22,
+        "y": 20,
+        "w": 164,
+        "h": 40
+      },
+      "max_lines": 2,
+      "size_pt": [
+        18,
+        34
+      ],
+      "capacity": 110
+    },
+    {
+      "id": "b",
+      "type": "image",
+      "slot": "b",
+      "frame_mm": {
+        "x": 22,
+        "y": 96,
+        "w": 174,
+        "h": 116
+      },
+      "weight": 2,
+      "aspect_range": [
+        0.93,
+        2.62
+      ]
+    },
+    {
+      "id": "caption_b",
+      "type": "text",
+      "slot": "caption_b",
+      "style": "caption",
+      "frame_mm": {
+        "x": 22,
+        "y": 215,
+        "w": 110,
+        "h": 9
+      },
+      "max_lines": 2,
+      "capacity": 172
+    },
+    {
+      "id": "folio_left",
+      "type": "text",
+      "slot": "folio_left",
+      "style": "folio",
+      "frame_mm": {
+        "x": 14,
+        "y": 279.5,
+        "w": 20,
+        "h": 5
+      },
+      "max_lines": 1,
+      "align": "left"
+    }
+  ]
+}

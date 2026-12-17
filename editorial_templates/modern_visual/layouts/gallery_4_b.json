@@ -1,0 +1,146 @@
+{
+  "schema_version": 1,
+  "id": "modern_visual_gallery_4_b",
+  "name": "Framed four (mirrored)",
+  "kind": "spread",
+  "background": "paper",
+  "elements": [
+    {
+      "id": "a",
+      "type": "image",
+      "slot": "a",
+      "frame_mm": {
+        "x": 224,
+        "y": 38,
+        "w": 180,
+        "h": 230
+      },
+      "weight": 3,
+      "aspect_range": [
+        0.49,
+        1.37
+      ]
+    },
+    {
+      "id": "b",
+      "type": "image",
+      "slot": "b",
+      "frame_mm": {
+        "x": 16,
+        "y": 38,
+        "w": 180,
+        "h": 112
+      },
+      "weight": 2,
+      "aspect_range": [
+        1.0,
+        2.81
+      ]
+    },
+    {
+      "id": "c",
+      "type": "image",
+      "slot": "c",
+      "frame_mm": {
+        "x": 109,
+        "y": 156,
+        "w": 87,
+        "h": 112
+      },
+      "weight": 1,
+      "aspect_range": [
+        0.48,
+        1.36
+      ]
+    },
+    {
+      "id": "d",
+      "type": "image",
+      "slot": "d",
+      "frame_mm": {
+        "x": 16,
+        "y": 156,
+        "w": 87,
+        "h": 112
+      },
+      "weight": 1,
+      "aspect_range": [
+        0.48,
+        1.36
+      ]
+    },
+    {
+      "id": "headline",
+      "type": "text",
+      "slot": "headline",
+      "style": "feature_headline",
+      "frame_mm": {
+        "x": 224,
+        "y": 18,
+        "w": 180,
+        "h": 14
+      },
+      "max_lines": 1,
+      "size_pt": [
+        15,
+        24
+      ],
+      "capacity": 71
+    },
+    {
+      "id": "caption_a",
+      "type": "text",
+      "slot": "caption_a",
+      "style": "caption",
+      "frame_mm": {
+        "x": 224,
+        "y": 271,
+        "w": 120,
+        "h": 8
+      },
+      "max_lines": 2,
+      "capacity": 184
+    },
+    {
+      "id": "caption_c",
+      "type": "text",
+      "slot": "caption_c",
+      "style": "caption",
+      "frame_mm": {
+        "x": 109,
+        "y": 271,
+        "w": 84,
+        "h": 8
+      },
+      "max_lines": 2,
+      "capacity": 126
+    },
+    {
+      "id": "caption_d",
+      "type": "text",
+      "slot": "caption_d",
+      "style": "caption",
+      "frame_mm": {
+        "x": 16,
+        "y": 271,
+        "w": 60,
+        "h": 8
+      },
+      "max_lines": 2,
+      "capacity": 92
+    },
+    {
+      "id": "folio_left",
+      "type": "text",
+      "slot": "folio_left",
+      "style": "folio",
+      "frame_mm": {
+        "x": 16,
+        "y": 279.5,
+        "w": 20,
+        "h": 5
+      },
+      "max_lines": 1
+    }
+  ]
+}

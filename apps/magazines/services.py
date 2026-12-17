@@ -1,0 +1,417 @@
+"""Everything that changes a magazine. Each change is validated and versioned, so it can be undone."""
+import hashlib
+import io
+import json
+
+from django.conf import settings
+from django.db import transaction
+from django.db.models import Max, Q
+from pydantic import ValidationError
+
+from apps.analysis.photos import ai_reports
+from apps.layouts import registry
+from apps.layouts.constraints import check, check_sequence
+from apps.layouts.resolver import resolve
+from apps.layouts.schema import Anchor, Content, Instance, PhotoPlacement
+from apps.library.models import Photo
+from apps.library.uploads import admit, limit_message
+from apps.rendering.images import LibrarySource, effective_ppi, load_assets
+from apps.rendering.pdf import RENDERER_VERSION, rasterise, render_bytes, write_atomic
+
+from . import state
+from .composer import AUTOMATIC, fill, own_words, pics_from, say, setting_from
+from .models import Issue, Revision, Unit
+from .placeholder import Filler
+
+ISSUE_FIELDS = ("title", "style_id", "bleed_mm", "page_count", "product", "edits", "story", "language")
+PREVIEW_DPI = 110            # for the screen only; the print file is made from the originals
+KEPT_REVISIONS = 60
+
+
+class EditError(Exception):
+    """A change that cannot be made; the message explains why."""
+
+
+# --- photographs ----------------------------------------------------------------
+
+def issue_photos(issue):
+    """Every readable photograph of this magazine, from its folder and from the browser."""
+    mine = Q(origin=Photo.UPLOAD, folder=str(issue.pk))
+    if issue.origin == "folder" and issue.folder:
+        mine |= Q(origin=Photo.FOLDER) & (Q(folder=issue.folder) | Q(folder__startswith=issue.folder + "/"))
+    return Photo.objects.filter(mine, error="", missing=False)
+
+
+def admitted_photos(issue):
+    """The photographs that may be used now: the user's choice, within the limit.
+
+    None: there are more than the limit and the user has to choose first.
+    """
+    photos = list(issue_photos(issue))
+    if issue.selection is not None:
+        chosen = set(issue.selection)
+        photos = [p for p in photos if str(p.pk) in chosen or p.origin == Photo.UPLOAD]
+    digests = list(dict.fromkeys(p.sha256 for p in sorted(photos, key=lambda p: p.rel_path)))
+    from .products import photo_limit
+
+    if issue.selection is None and len(digests) > photo_limit(issue):
+        return None
+    allowed = admit(issue, digests)
+    return [p for p in photos if p.sha256 in allowed]
+
+
+def choose_photos(issue, ids):
+    """Remember which photographs of a large folder to use."""
+    from .products import photo_limit
+
+    photos = {str(p.pk): p for p in issue_photos(issue)}
+    chosen = [i for i in dict.fromkeys(ids) if i in photos]
+    digests = {photos[i].sha256 for i in chosen}
+    known = set(issue.admitted.values_list("sha256", flat=True))
+    if len(known | digests) > photo_limit(issue):
+        raise EditError(f"{limit_message(issue)} This magazine has already used {len(known)}."
+                        if known - digests else limit_message(issue))
+    if not chosen:
+        raise EditError("Choose at least one photo.")
+    issue.selection = chosen
+    issue.save(update_fields=["selection"])
+
+
+# --- resolving ----------------------------------------------------------------
+
+def setting_for(issue, contents):
+    """`contents`: iterable of (first_page, Content) for the whole issue."""
+    contents = list(contents)
+    ids = {p.asset_id for _, c in contents for p in c.photos.values()}
+    photos = list(Photo.objects.filter(pk__in=ids))
+    return setting_from(
+        issue.style_id, issue.bleed_mm, issue.title, pics_from(photos, ai_reports(issue)),
+        {str(p.pk): p.caption for p in photos if p.caption}, issue.edits,
+        [(" ".join(title.split()), page) for page, c in contents if c.chapter and (title := _headline(c))],
+        issue.copy if issue.story else None, issue.language)
+
+
+def _headline(content):
+    return content.texts.get("headline") or ("" if "headline" in content.edited else content.placeholder.get("headline", ""))
+
+
+def without_placeholders(issue, units):
+    """Resolve the units as they are printed: without lorem ipsum. Nothing is saved. Returns the labels of the pages concerned."""
+    parsed, pages = [], []
+    for unit in units:
+        content = Content.model_validate(unit.content)
+        dummy = [s for s in content.placeholder if not content.texts.get(s) and s not in content.edited]
+        if dummy:
+            texts = dict(content.texts)
+            if "headline" in dummy and "kicker" not in content.edited:
+                texts["kicker"] = ""                # nothing is announced without a title
+            content = content.model_copy(update={"placeholder": {}, "texts": texts, "edited": [*content.edited, *(
+                s for s in dummy if not s.startswith("caption_"))]})
+        parsed.append((unit, content, dummy))
+    if any(dummy for _, _, dummy in parsed):
+        setting = setting_for(issue, [(u.first_page, c) for u, c, _ in parsed])
+        for unit, content, dummy in parsed:
+            printed = resolve(content, setting, unit.first_page).model_dump(mode="json")
+            if dummy and printed != unit.instance:
+                pages.append(str(unit.label))
+            unit.instance = printed
+    return pages
+
+
+def refresh(issue):
+    """Resolve all pages again; the contents follow the headlines. Returns the units that look different."""
+    parsed = [(u, Content.model_validate(u.content)) for u in issue.units.all()]
+    setting = setting_for(issue, [(u.first_page, c) for u, c in parsed])
+    changed = []
+    for unit, content in parsed:
+        instance = resolve(content, setting, unit.first_page).model_dump(mode="json")
+        if instance != unit.instance:
+            unit.instance = instance
+            changed.append(unit)
+    Unit.objects.bulk_update(changed, ["instance"])
+    return changed
+
+
+# --- versions -----------------------------------------------------------------
+
+def current_revision(issue):
+    return issue.revisions.aggregate(n=Max("number"))["n"] or 0
+
+
+def snapshot(issue, label, undo_to=None):
+    number = current_revision(issue) + 1
+    data = {"issue": {f: getattr(issue, f) for f in ISSUE_FIELDS},
+            "units": [{"first_page": u.first_page, "span": u.span, "content": u.content, "instance": u.instance}
+                      for u in issue.units.all()]}
+    if undo_to is None and number > 1:
+        undo_to = number - 1
+    issue.save(update_fields=["updated_at"])
+    issue.revisions.filter(number__lte=number - KEPT_REVISIONS).delete()
+    return Revision.objects.create(issue=issue, number=number, label=label[:160], data=data, undo_to=undo_to)
+
+
+def lock_issue(issue):
+    """Serialise writers on databases with row locks; SQLite already locks on write."""
+    return Issue.objects.select_for_update().get(pk=issue.pk)
+
+
+@transaction.atomic
+def undo(issue):
+    issue = lock_issue(issue)
+    latest = issue.revisions.first()
+    target = issue.revisions.filter(number=latest.undo_to).first() if latest and latest.undo_to else None
+    if target is None:
+        raise EditError("There is nothing left to undo.")
+    for name, value in target.data["issue"].items():
+        setattr(issue, name, value)
+    issue.save()
+    issue.units.all().delete()
+    Unit.objects.bulk_create([Unit(issue=issue, **u) for u in target.data["units"]])
+    return snapshot(issue, target.label, undo_to=target.undo_to or 0)
+
+
+@transaction.atomic
+def save_pages(issue, pages, notes):
+    issue = lock_issue(issue)
+    issue.units.all().delete()
+    Unit.objects.bulk_create([Unit(issue=issue, first_page=p.first_page, span=p.span, instance={},
+                                   content=p.content.model_dump(mode="json")) for p in pages])
+    issue.page_count, issue.notes, issue.problem = sum(p.span for p in pages), notes, ""
+    issue.save()
+    refresh(issue)
+    return snapshot(issue, "Magazine composed")
+
+
+# --- words ----------------------------------------------------------------------
+
+def _main_photo(content):
+    """The photograph a page is about, so that its words can follow it into another design."""
+    images = registry.get_template(content.template_id).images
+    best = max((e for e in images if e.slot in content.photos), key=lambda e: e.weight, default=None)
+    return content.photos[best.slot].asset_id if best else None
+
+
+@transaction.atomic
+def set_text(issue, unit, slot, value):
+    """Change the words in one place. Returns the units that look different."""
+    issue = lock_issue(issue)
+    content = Content.model_validate(unit.content)
+    if slot not in registry.get_template(content.template_id).text_slots - AUTOMATIC:
+        raise EditError("This text cannot be changed.")
+    value = value.replace("\r\n", "\n").strip()
+    if len(value) > 20000:
+        raise EditError("This text is too long.")
+    if slot == "masthead":
+        value = " ".join(value.split())
+        if not value or len(value) > 60:
+            raise EditError("The name of the magazine must have between 1 and 60 characters.")
+        _rename(issue, value)
+    elif slot.startswith("caption_"):
+        photo = content.photos.get(slot.removeprefix("caption_"))
+        if photo is None:
+            raise EditError("There is no photo here.")
+        issue.edits = state.set_photo(issue.edits, photo.asset_id, caption=value)
+        issue.save(update_fields=["edits"])
+        if slot in content.edited:                  # emptied because the words of the photo stand elsewhere on the page
+            content.edited.remove(slot)
+            content.said.remove(slot)
+            content.texts.pop(slot, None)
+            unit.content = content.model_dump(mode="json")
+            unit.save(update_fields=["content"])
+    else:
+        issue.edits, entry = state.set_text(issue.edits, issue.style_id, content.role, slot, value, _main_photo(content),
+                                            content.applied.get(slot))
+        issue.save(update_fields=["edits"])
+        content = Content.model_validate(content.model_dump() | {
+            "texts": content.texts | {slot: value}, "edited": sorted({*content.edited, slot}),
+            "applied": content.applied | {slot: entry}, "said": [s for s in content.said if s != slot]})
+        if not value:
+            content.template_id = _without(issue, content, slot)
+        unit.content = content.model_dump(mode="json")
+        unit.save(update_fields=["content"])
+    changed = refresh(issue)
+    snapshot(issue, f"Text changed on page {unit.label}")
+    return changed
+
+
+def _without(issue, content, slot):
+    """When a required text is removed, use the version of the page that was drawn without it."""
+    template = registry.get_template(content.template_id)
+    if slot not in template.needs:
+        return template.id
+    position = registry.position_of(registry.get_design(issue.style_id), content.role)
+    for other in map(registry.get_template, position.layouts if position else ()):
+        if {e.slot for e in other.images} == set(content.photos) and not other.needs:
+            return other.id
+    return template.id
+
+
+def _rename(issue, title):
+    """The name of the magazine is the same wherever it stands."""
+    issue.title = title
+    issue.save(update_fields=["title"])
+    for unit in issue.units.all():
+        if "masthead" in unit.content["texts"]:
+            unit.content["texts"]["masthead"] = title
+            unit.save(update_fields=["content"])
+
+
+def about_text(issue, unit, slot):
+    """(kind, room in characters, saved descriptions of the photographs on the page), for a rewrite."""
+    content = Content.model_validate(unit.content)
+    element = next((e for e in registry.get_template(content.template_id).texts if e.slot == slot), None)
+    if element is None or slot in AUTOMATIC:
+        raise EditError("This text cannot be changed.")
+    names = [slot.removeprefix("caption_")] if slot.startswith("caption_") else list(content.photos)
+    photos = Photo.objects.filter(pk__in=[content.photos[n].asset_id for n in names if n in content.photos])
+    reports = ai_reports(issue)
+    return ("photo caption" if slot.startswith("caption_") else slot.replace("_", " "), element.capacity or 200,
+            [reports[p.sha256]["description"] for p in photos if p.sha256 in reports])
+
+
+def shortened(issue, unit, slot, value):
+    """The user's text cut at the last sentence, or else word, that fits. Only when asked for; nothing is saved."""
+    from apps.rendering.text import split_to_fit
+
+    content = Content.model_validate(unit.content)
+    setting = setting_for(issue, [(unit.first_page, content)])
+    if slot.startswith("caption_"):
+        content.texts.pop(slot, None)
+
+    def fits(text):
+        trial = content.model_copy(update={"texts": content.texts | {slot: text}})
+        return not any(getattr(d, "overflow", False) and getattr(d, "slot", "") == slot
+                       for d in resolve(trial, setting, unit.first_page).elements)
+
+    return value if fits(value) else split_to_fit(value, fits)[0]
+
+
+@transaction.atomic
+def set_words(issue, unit, slot, value):
+    """Change what the user tells about a photograph. Returns (units that look different, whether the words have a place)."""
+    issue = lock_issue(issue)
+    content = Content.model_validate(unit.content)
+    photo = content.photos.get(slot)
+    if photo is None:
+        raise EditError("There is no photo here.")
+    value = value.replace("\r\n", "\n").strip()
+    if len(value) > 4000:
+        raise EditError("This text is too long.")
+    issue.edits = state.set_photo(issue.edits, photo.asset_id, text=value, caption=None)
+    issue.save(update_fields=["edits"])
+    silent = _retell(issue, unit, content)
+    unit.content = content.model_dump(mode="json")
+    unit.save(update_fields=["content"])
+    changed = refresh(issue)
+    snapshot(issue, f"Words for a photo on page {unit.label}")
+    return changed, photo.asset_id not in silent
+
+
+def _retell(issue, unit, content):
+    """Place the words of the photographs on this page again. Returns the photographs whose words found no place."""
+    template, setting = registry.get_template(content.template_id), setting_for(issue, [(unit.first_page, content)])
+    silent = say(template, content, setting, unit.first_page, words_of(issue))
+    fill(template, content, setting, unit.first_page, Filler())
+    return silent
+
+
+def words_of(issue):
+    """photo id -> what the user wrote for it."""
+    return own_words({str(p.pk): p.caption for p in issue_photos(issue) if p.caption}, issue.edits)
+
+
+# --- photographs on the pages ------------------------------------------------------
+
+def _placement(issue, asset_id):
+    row = issue.edits.get("photos", {}).get(asset_id, {})
+    return PhotoPlacement(asset_id=asset_id, crop=Anchor(**row["crop"]) if row.get("crop") else None, zoom=row.get("zoom", 1))
+
+
+@transaction.atomic
+def replace_photo(issue, unit, slot, photo):
+    """Put another photograph of this magazine into a place. If it already stands elsewhere, the two change places."""
+    issue = lock_issue(issue)
+    content = Content.model_validate(unit.content)
+    old = content.photos.get(slot)
+    if old is None:
+        raise EditError("There is no photo here.")
+    new = str(photo.pk)
+    if new == old.asset_id:
+        return []
+    if photo.sha256 not in admit(issue, [photo.sha256]):
+        raise EditError(limit_message(issue))
+    for other in issue.units.all():
+        moved = Content.model_validate(other.content)
+        for name, placed in moved.photos.items():
+            if placed.asset_id == new:
+                moved.photos[name] = _placement(issue, old.asset_id)
+                issue.edits = state.pin(issue.edits, issue.style_id, moved.role, name, old.asset_id)
+                if other.pk == unit.pk:
+                    content = moved
+                else:
+                    _retell(issue, other, moved)
+                    other.content = moved.model_dump(mode="json")
+                    other.save(update_fields=["content"])
+    content.photos[slot] = _placement(issue, new)
+    issue.edits = state.pin(issue.edits, issue.style_id, content.role, slot, new)
+    issue.save(update_fields=["edits"])
+    _retell(issue, unit, content)
+    unit.content = content.model_dump(mode="json")
+    unit.save(update_fields=["content"])
+    changed = refresh(issue)
+    snapshot(issue, f"Photo replaced on page {unit.label}")
+    return changed
+
+
+@transaction.atomic
+def set_crop(issue, unit, slot, x, y, zoom):
+    """Move or enlarge a photograph inside its frame. The frame itself never changes."""
+    issue = lock_issue(issue)
+    content = Content.model_validate(unit.content)
+    old = content.photos.get(slot)
+    if old is None:
+        raise EditError("There is no photo here.")
+    crop = None if x is None else {"x": x, "y": y}
+    try:
+        content.photos[slot] = PhotoPlacement(asset_id=old.asset_id, crop=crop, zoom=zoom)
+    except ValidationError as exc:
+        raise EditError("This position is not possible.") from exc
+    issue.edits = state.set_photo(issue.edits, old.asset_id, crop=crop, zoom=zoom if crop else None)
+    issue.save(update_fields=["edits"])
+    unit.content = content.model_dump(mode="json")
+    unit.save(update_fields=["content"])
+    changed = refresh(issue)
+    snapshot(issue, f"Photo moved on page {unit.label}")
+    return changed
+
+
+def sharpness_of(drawn, asset):
+    """(effective PPI at the printed size, '', 'warning' or 'serious')."""
+    ppi = effective_ppi(asset.width, asset.height, drawn.frame_mm, (drawn.crop.x, drawn.crop.y), drawn.zoom, drawn.fit)
+    return round(ppi), "serious" if ppi < settings.PPI_SERIOUS else "warning" if ppi < settings.PPI_TARGET else ""
+
+
+# --- checks and previews ------------------------------------------------------
+
+def check_issue(issue, units=None):
+    units = list(issue.units.all()) if units is None else units
+    instances = [Instance.model_validate(u.instance) for u in units]
+    assets = load_assets(e.asset_id for i in instances for e in i.elements if e.type == "image")
+    found = [f for u, i in zip(units, instances) for f in check(i, assets, u.first_page)]
+    return found + check_sequence([(u.first_page, u.span, i.kind) for u, i in zip(units, instances)], issue.page_count)
+
+
+def previews(unit):
+    """(key, [image path per page]), drawn by the same renderer as the print file and cached."""
+    instance = Instance.model_validate(unit.instance)
+    assets = load_assets(e.asset_id for e in instance.elements if e.type == "image")
+    stamp = json.dumps(unit.instance, sort_keys=True) + "".join(sorted(a.sha256 for a in assets.values())) + RENDERER_VERSION
+    key = hashlib.sha256(stamp.encode()).hexdigest()[:24]
+    paths = [settings.WORKING_DIR / "previews" / key[:2] / f"{key}_{i}.jpg" for i in range(instance.span)]
+    if not all(p.exists() for p in paths):
+        pdf = render_bytes([instance], LibrarySource("proxy"), assets)
+        for i, path in enumerate(paths):
+            buffer = io.BytesIO()
+            rasterise(pdf, i, PREVIEW_DPI).save(buffer, "JPEG", quality=86)
+            write_atomic(path, buffer.getvalue())
+    return key, paths

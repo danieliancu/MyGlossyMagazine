@@ -1,0 +1,82 @@
+{
+  "schema_version": 1,
+  "id": "modern_visual_breath_1_b",
+  "name": "Breathing space (mirrored)",
+  "kind": "spread",
+  "background": "paper",
+  "elements": [
+    {
+      "id": "a",
+      "type": "image",
+      "slot": "a",
+      "frame_mm": {
+        "x": 32,
+        "y": 58,
+        "w": 148,
+        "h": 180
+      },
+      "weight": 3,
+      "aspect_range": [
+        0.51,
+        1.44
+      ]
+    },
+    {
+      "id": "caption_a",
+      "type": "text",
+      "slot": "caption_a",
+      "style": "caption",
+      "frame_mm": {
+        "x": 32,
+        "y": 242,
+        "w": 120,
+        "h": 8
+      },
+      "max_lines": 2,
+      "capacity": 184
+    },
+    {
+      "id": "headline",
+      "type": "text",
+      "slot": "headline",
+      "style": "feature_headline",
+      "frame_mm": {
+        "x": 284,
+        "y": 180,
+        "w": 120,
+        "h": 40
+      },
+      "max_lines": 3,
+      "valign": "bottom",
+      "capacity": 122
+    },
+    {
+      "id": "standfirst",
+      "type": "text",
+      "slot": "standfirst",
+      "style": "standfirst",
+      "frame_mm": {
+        "x": 284,
+        "y": 224,
+        "w": 120,
+        "h": 24
+      },
+      "max_lines": 4,
+      "capacity": 270
+    },
+    {
+      "id": "folio_right",
+      "type": "text",
+      "slot": "folio_right",
+      "style": "folio",
+      "frame_mm": {
+        "x": 384,
+        "y": 279.5,
+        "w": 20,
+        "h": 5
+      },
+      "max_lines": 1,
+      "align": "right"
+    }
+  ]
+}

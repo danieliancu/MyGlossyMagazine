@@ -1,0 +1,200 @@
+{
+  "schema_version": 1,
+  "id": "editorial_classic_story_4_b",
+  "name": "Story 4 b",
+  "kind": "spread",
+  "background": "paper",
+  "elements": [
+    {
+      "id": "hero",
+      "type": "image",
+      "slot": "hero",
+      "frame_mm": {
+        "x": 0,
+        "y": 0,
+        "w": 210,
+        "h": 200
+      },
+      "weight": 3,
+      "aspect_range": [
+        0.65,
+        1.84
+      ],
+      "bleed_edges": [
+        "top",
+        "left"
+      ]
+    },
+    {
+      "id": "kicker",
+      "type": "text",
+      "slot": "kicker",
+      "style": "kicker",
+      "frame_mm": {
+        "x": 224,
+        "y": 20,
+        "w": 182,
+        "h": 6
+      },
+      "max_lines": 1,
+      "capacity": 116
+    },
+    {
+      "id": "headline",
+      "type": "text",
+      "slot": "headline",
+      "style": "feature_headline",
+      "frame_mm": {
+        "x": 224,
+        "y": 32,
+        "w": 182,
+        "h": 44
+      },
+      "max_lines": 2,
+      "capacity": 96
+    },
+    {
+      "id": "standfirst",
+      "type": "text",
+      "slot": "standfirst",
+      "style": "standfirst",
+      "frame_mm": {
+        "x": 224,
+        "y": 80,
+        "w": 150,
+        "h": 18
+      },
+      "max_lines": 3,
+      "below": {
+        "id": "headline",
+        "gap_mm": 4
+      },
+      "capacity": 242
+    },
+    {
+      "id": "body",
+      "type": "text",
+      "slot": "body",
+      "style": "body",
+      "frame_mm": {
+        "x": 224,
+        "y": 98,
+        "w": 182,
+        "h": 72
+      },
+      "max_lines": 200,
+      "columns": 2,
+      "column_gap_mm": 7,
+      "optional": false,
+      "below": {
+        "id": "standfirst",
+        "gap_mm": 8
+      },
+      "capacity": 1828
+    },
+    {
+      "id": "b",
+      "type": "image",
+      "slot": "b",
+      "frame_mm": {
+        "x": 224,
+        "y": 176,
+        "w": 182,
+        "h": 92
+      },
+      "weight": 1,
+      "aspect_range": [
+        1.23,
+        3.46
+      ]
+    },
+    {
+      "id": "caption_b",
+      "type": "text",
+      "slot": "caption_b",
+      "style": "caption",
+      "frame_mm": {
+        "x": 224,
+        "y": 271,
+        "w": 120,
+        "h": 8
+      },
+      "max_lines": 2,
+      "capacity": 193
+    },
+    {
+      "id": "c",
+      "type": "image",
+      "slot": "c",
+      "frame_mm": {
+        "x": 14,
+        "y": 207,
+        "w": 88.5,
+        "h": 60
+      },
+      "weight": 1,
+      "aspect_range": [
+        0.91,
+        2.58
+      ]
+    },
+    {
+      "id": "d",
+      "type": "image",
+      "slot": "d",
+      "frame_mm": {
+        "x": 107.5,
+        "y": 207,
+        "w": 88.5,
+        "h": 60
+      },
+      "weight": 1,
+      "aspect_range": [
+        0.91,
+        2.58
+      ]
+    },
+    {
+      "id": "caption_c",
+      "type": "text",
+      "slot": "caption_c",
+      "style": "caption",
+      "frame_mm": {
+        "x": 14,
+        "y": 270,
+        "w": 88,
+        "h": 8
+      },
+      "max_lines": 2,
+      "capacity": 137
+    },
+    {
+      "id": "caption_d",
+      "type": "text",
+      "slot": "caption_d",
+      "style": "caption",
+      "frame_mm": {
+        "x": 107.5,
+        "y": 270,
+        "w": 66,
+        "h": 8
+      },
+      "max_lines": 2,
+      "capacity": 98
+    },
+    {
+      "id": "folio_left",
+      "type": "text",
+      "slot": "folio_left",
+      "style": "folio",
+      "frame_mm": {
+        "x": 14,
+        "y": 279.5,
+        "w": 20,
+        "h": 5
+      },
+      "max_lines": 1,
+      "align": "left"
+    }
+  ]
+}

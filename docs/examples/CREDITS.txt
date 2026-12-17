@@ -1,0 +1,19 @@
+Photographs in the example pages. From Unsplash, through picsum.photos, under the Unsplash licence.
+The words on the pages were written by hand.
+
+01_1038.jpg: Marcelo Quinan, https://unsplash.com/photos/upywS5QFwr8
+02_512.jpg: Jeff Sheldon, https://unsplash.com/photos/jTeQavJjBDs
+03_755.jpg: Padurariu Alexandru, https://unsplash.com/photos/k0SwnevO_wk
+04_1052.jpg: Annie Spratt, https://unsplash.com/photos/x8R2oSWZRSE
+05_514.jpg: Jeff Sheldon, https://unsplash.com/photos/ICfoiW1d_90
+06_510.jpg: Jeff Sheldon, https://unsplash.com/photos/4IPe3tnBKK0
+07_515.jpg: Jeff Sheldon, https://unsplash.com/photos/uWwN03Mg4Wg
+08_509.jpg: Jeff Sheldon, https://unsplash.com/photos/SdSc4sWVMRU
+09_702.jpg: Dominik Schröder, https://unsplash.com/photos/9PCmMdc4Crw
+10_964.jpg: Jon Ottosson, https://unsplash.com/photos/YD1uvthZwg4
+11_1018.jpg: Andrew Ridley, https://unsplash.com/photos/Kt5hRENuotI
+12_1035.jpg: Jared Erondu, https://unsplash.com/photos/j4PaE7E2_Ws
+13_538.jpg: Julia Revitt, https://unsplash.com/photos/yypv2Tu-mxU
+14_1051.jpg: Ales Krivec, https://unsplash.com/photos/HkTMcmlMOUQ
+15_901.jpg: Marcelo Quinan, https://unsplash.com/photos/R3pUGn5YiTg
+16_873.jpg: Daniel Roe, https://unsplash.com/photos/lpjb_UMOyx8

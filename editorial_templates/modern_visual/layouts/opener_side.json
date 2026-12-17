@@ -1,0 +1,81 @@
+{
+  "schema_version": 1,
+  "id": "modern_visual_opener_side",
+  "name": "White page and photograph",
+  "kind": "spread",
+  "background": "paper",
+  "elements": [
+    {
+      "id": "hero",
+      "type": "image",
+      "slot": "hero",
+      "frame_mm": {
+        "x": 176,
+        "y": 0,
+        "w": 244,
+        "h": 297
+      },
+      "weight": 3,
+      "aspect_range": [
+        0.51,
+        1.44
+      ],
+      "bleed_edges": [
+        "top",
+        "right",
+        "bottom"
+      ]
+    },
+    {
+      "id": "standfirst",
+      "type": "text",
+      "slot": "standfirst",
+      "style": "standfirst",
+      "frame_mm": {
+        "x": 16,
+        "y": 236,
+        "w": 130,
+        "h": 34
+      },
+      "max_lines": 5,
+      "valign": "bottom",
+      "capacity": 362
+    },
+    {
+      "id": "headline",
+      "type": "text",
+      "slot": "headline",
+      "style": "chapter_title",
+      "frame_mm": {
+        "x": 16,
+        "y": 150,
+        "w": 140,
+        "h": 80
+      },
+      "max_lines": 4,
+      "valign": "bottom",
+      "size_pt": [
+        26,
+        44
+      ],
+      "above": {
+        "id": "standfirst",
+        "gap_mm": 6
+      },
+      "capacity": 129
+    },
+    {
+      "id": "folio_left",
+      "type": "text",
+      "slot": "folio_left",
+      "style": "folio",
+      "frame_mm": {
+        "x": 16,
+        "y": 279.5,
+        "w": 20,
+        "h": 5
+      },
+      "max_lines": 1
+    }
+  ]
+}

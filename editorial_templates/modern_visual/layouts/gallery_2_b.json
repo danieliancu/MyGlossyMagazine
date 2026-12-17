@@ -1,0 +1,78 @@
+{
+  "schema_version": 1,
+  "id": "modern_visual_gallery_2_b",
+  "name": "Large and small (mirrored)",
+  "kind": "spread",
+  "background": "paper",
+  "elements": [
+    {
+      "id": "a",
+      "type": "image",
+      "slot": "a",
+      "frame_mm": {
+        "x": 158,
+        "y": 0,
+        "w": 262,
+        "h": 297
+      },
+      "weight": 3,
+      "aspect_range": [
+        0.55,
+        1.54
+      ],
+      "bleed_edges": [
+        "top",
+        "right",
+        "bottom"
+      ]
+    },
+    {
+      "id": "b",
+      "type": "image",
+      "slot": "b",
+      "frame_mm": {
+        "x": 16,
+        "y": 118,
+        "w": 114,
+        "h": 150
+      },
+      "weight": 2,
+      "aspect_range": [
+        0.47,
+        1.33
+      ]
+    },
+    {
+      "id": "headline",
+      "type": "text",
+      "slot": "headline",
+      "style": "feature_headline",
+      "frame_mm": {
+        "x": 16,
+        "y": 30,
+        "w": 114,
+        "h": 40
+      },
+      "max_lines": 3,
+      "size_pt": [
+        15,
+        24
+      ],
+      "capacity": 136
+    },
+    {
+      "id": "caption_b",
+      "type": "text",
+      "slot": "caption_b",
+      "style": "caption",
+      "frame_mm": {
+        "x": 16,
+        "y": 271,
+        "w": 90,
+        "h": 8
+      },
+      "max_lines": 2,
+      "capacity": 138
+    }
+  ]
+}

@@ -1,0 +1,11 @@
+<li>
+  {% if row.issue.origin == "upload" %}<button type="button" class="bin" data-delete="{% url 'delete' row.issue.pk %}" data-title="{{ row.issue.title }}" aria-label="Delete {{ row.issue.title }}" title="Delete"><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M2 2l8 8M10 2l-8 8"/></svg></button>{% endif %}
+  {% if row.cover %}<a href="{% url 'magazine' row.issue.pk %}"><img src="{% url 'page_image' row.issue.pk row.cover.pk 0 row.key %}" alt="Cover of {{ row.issue.title }}" width="210" height="297"></a>
+  {% elif row.issue %}<a class="blank" href="{% url 'magazine' row.issue.pk %}">{{ row.issue.title }}</a>
+  {% else %}<div class="blank">{{ row.folder }}</div>{% endif %}
+  <h3>{% if row.issue %}<a href="{% url 'magazine' row.issue.pk %}">{{ row.issue.title }}</a>{% else %}{{ row.folder }}{% endif %}</h3>
+  {% if row.job %}<progress max="100" value="{{ row.job.percent }}" aria-label="Composing"></progress><p>{{ row.job.stage|default:"Starting" }}</p>
+  {% elif row.issue.problem %}<p class="problem">{{ row.issue.problem }}</p>
+  {% elif row.cover %}<p>{{ row.issue.page_count }} pages{% if row.issue.access == "unlocked" %}, unlocked{% endif %}</p>
+  {% else %}<p>Waiting for photos</p>{% endif %}
+</li>

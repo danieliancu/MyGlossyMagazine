@@ -1,0 +1,63 @@
+{
+  "schema_version": 1,
+  "id": "modern_visual_back_1",
+  "name": "Small print",
+  "kind": "single_page",
+  "background": "paper",
+  "elements": [
+    {
+      "id": "hero",
+      "type": "image",
+      "slot": "hero",
+      "frame_mm": {
+        "x": 55,
+        "y": 60,
+        "w": 100,
+        "h": 130
+      },
+      "weight": 2,
+      "aspect_range": [
+        0.48,
+        1.35
+      ]
+    },
+    {
+      "id": "masthead",
+      "type": "text",
+      "slot": "masthead",
+      "style": "masthead",
+      "frame_mm": {
+        "x": 35,
+        "y": 204,
+        "w": 140,
+        "h": 16
+      },
+      "max_lines": 1,
+      "size_pt": [
+        16,
+        26
+      ],
+      "align": "center",
+      "capacity": 54
+    },
+    {
+      "id": "line",
+      "type": "text",
+      "slot": "line",
+      "style": "cover_line",
+      "frame_mm": {
+        "x": 35,
+        "y": 222,
+        "w": 140,
+        "h": 14
+      },
+      "max_lines": 2,
+      "align": "center",
+      "below": {
+        "id": "masthead",
+        "gap_mm": 3
+      },
+      "capacity": 172
+    }
+  ]
+}

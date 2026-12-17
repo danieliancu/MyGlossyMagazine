@@ -1,0 +1,424 @@
+"""Versioned JSON contracts.
+
+Units: millimetres, origin at the top-left corner of the trimmed page (or of the
+420 mm wide canvas for a spread), y pointing down. Type sizes are in points.
+
+Template  -> the fixed layout of one page or spread
+Design    -> the running order of a whole magazine
+StylePack -> fonts, palette and text styles
+Content   -> what was chosen for one page or spread
+Instance  -> the fully resolved drawing; the renderer needs nothing else
+"""
+from typing import Annotated, Literal, Union
+
+from pydantic import BaseModel, ConfigDict, Field, model_validator
+
+SCHEMA_VERSION = 1
+Id = Annotated[str, Field(pattern=r"^[a-z][a-z0-9_]{0,59}$")]
+Hex = Annotated[str, Field(pattern=r"^#[0-9A-Fa-f]{6}$")]
+PALETTE = ("paper", "ink", "muted", "accent", "tint", "dark", "on_dark")
+Token = Literal["paper", "ink", "muted", "accent", "tint", "dark", "on_dark"]
+Colour = Union[Token, Hex]
+Unit01 = Annotated[float, Field(ge=0, le=1)]
+Mm = Annotated[float, Field(ge=-50, le=1000)]
+Edge = Literal["top", "right", "bottom", "left"]
+
+
+class Strict(BaseModel):
+    model_config = ConfigDict(extra="forbid", allow_inf_nan=False)
+
+
+class Frame(Strict):
+    x: Mm
+    y: Mm
+    w: Annotated[float, Field(gt=0, le=1000)]
+    h: Annotated[float, Field(gt=0, le=1000)]
+
+    @property
+    def right(self):
+        return self.x + self.w
+
+    @property
+    def bottom(self):
+        return self.y + self.h
+
+
+class Anchor(Strict):
+    x: Unit01 = 0.5
+    y: Unit01 = 0.5
+
+
+class Size(Strict):
+    width: Annotated[float, Field(gt=0, le=1000)]
+    height: Annotated[float, Field(gt=0, le=1000)]
+
+
+class Link(Strict):
+    """Attach to another text block so spacing follows its real height."""
+    id: Id
+    gap_mm: Annotated[float, Field(ge=0, le=80)] = 4
+
+
+class Element(Strict):
+    id: Id
+    frame_mm: Frame
+    overlaps: list[Id] = []          # intentional overlaps, by element id
+    shown_with: Id | None = None     # draw only when this slot has content
+    outer: bool = False              # mirror horizontally on left-hand pages
+
+
+class CropRule(Strict):
+    """How a photograph may be cropped into this place."""
+    max_loss: Unit01 = 0.55        # share of the picture that may be cut away before another place is preferred
+    protect: bool = True           # keep faces and main subjects inside the frame
+
+
+class ImageElement(Element):
+    type: Literal["image"]
+    slot: Id
+    fit: Literal["cover", "contain"] = "cover"
+    crop_anchor: Anchor | None = None            # None: follow the photograph's focus point and protected parts
+    crop: CropRule = CropRule()
+    bleed_edges: list[Edge] = []
+    aspect_range: tuple[float, float] = (0.2, 5)  # width / height of suitable photographs
+    optional: bool = False
+    weight: Annotated[int, Field(ge=1, le=3)] = 1  # 3 marks the hero
+
+
+class TextElement(Element):
+    type: Literal["text"]
+    slot: Id
+    style: Id
+    max_lines: Annotated[int, Field(ge=1, le=200)] = 1
+    columns: Annotated[int, Field(ge=1, le=4)] = 1
+    column_gap_mm: Annotated[float, Field(ge=0, le=20)] = 5
+    align: Literal["left", "center", "right"] | None = None
+    valign: Literal["top", "bottom"] = "top"
+    color: Colour | None = None
+    size_pt: tuple[float, float] | None = None     # overrides the style pack's range
+    optional: bool = True
+    capacity: Annotated[int, Field(ge=1, le=20000)] | None = None   # characters of ordinary English that surely fit
+    default_text: Annotated[str, Field(max_length=60)] = ""
+    below: Link | None = None
+    above: Link | None = None
+
+    @model_validator(mode="after")
+    def check(self):
+        if self.below and self.above:
+            raise ValueError("use either below or above, not both")
+        if self.size_pt and not 4 <= self.size_pt[0] <= self.size_pt[1] <= 200:
+            raise ValueError("size_pt must be an ascending range between 4 and 200")
+        return self
+
+
+class ContentsElement(Element):
+    type: Literal["contents"]
+    style: Id = "contents"
+    row_mm: Annotated[float, Field(ge=6, le=40)] = 14
+    color: Colour = "ink"
+    rule_color: Colour = "muted"
+
+
+class RectElement(Element):
+    type: Literal["rect"]
+    color: Colour
+    opacity: Unit01 = 1
+    bleed_edges: list[Edge] = []
+
+
+class GradientElement(Element):
+    """A vertical scrim that keeps type readable over a photograph."""
+    type: Literal["gradient"]
+    color: Colour = "dark"
+    top_opacity: Unit01 = 0
+    bottom_opacity: Unit01 = 0.7
+    bleed_edges: list[Edge] = []
+
+
+class RuleElement(Element):
+    type: Literal["rule"]
+    color: Colour = "ink"
+    below: Link | None = None
+
+
+AnyElement = Annotated[
+    Union[ImageElement, TextElement, ContentsElement, RectElement, GradientElement, RuleElement],
+    Field(discriminator="type")]
+
+class Template(Strict):
+    schema_version: Literal[1]
+    id: Id
+    version: Annotated[int, Field(ge=1)] = 1
+    name: Annotated[str, Field(min_length=1, max_length=80)]
+    description: Annotated[str, Field(max_length=300)] = ""
+    kind: Literal["cover", "single_page", "spread"]
+    trim_mm: Size = Size(width=210, height=297)
+    bleed_mm: Annotated[float, Field(ge=0, le=10)] = 3
+    safe_margin_mm: Annotated[float, Field(ge=3, le=40)] = 12
+    gutter_mm: Annotated[float, Field(ge=0, le=40)] = 12   # kept free of type, each side of the fold
+    background: Colour = "paper"
+    elements: Annotated[list[AnyElement], Field(min_length=1, max_length=60)]
+
+    @property
+    def span(self):
+        return 2 if self.kind == "spread" else 1
+
+    @property
+    def canvas_width(self):
+        return self.trim_mm.width * self.span
+
+    @property
+    def images(self):
+        return [e for e in self.elements if e.type == "image"]
+
+    @property
+    def texts(self):
+        return [e for e in self.elements if e.type == "text"]
+
+    @property
+    def photo_slots(self):
+        return len(self.images)
+
+    @property
+    def required_photos(self):
+        return sum(not e.optional for e in self.images)
+
+    @property
+    def needs(self):
+        """Texts without which this layout would look unfinished. The name of the magazine always exists."""
+        return {e.slot for e in self.texts if not e.optional} - {"masthead"}
+
+    @property
+    def text_slots(self):
+        return {e.slot for e in self.texts}
+
+    def element(self, element_id):
+        return next((e for e in self.elements if e.id == element_id), None)
+
+    @model_validator(mode="after")
+    def check(self):
+        ids = [e.id for e in self.elements]
+        if len(set(ids)) != len(ids):
+            raise ValueError("element ids must be unique")
+        slots = [e.slot for e in self.elements if e.type in ("image", "text")]
+        if len(set(slots)) != len(slots):
+            raise ValueError("slots must be unique")
+        order = {name: i for i, name in enumerate(ids)}
+        for e in self.elements:
+            for other in e.overlaps:
+                if other not in order:
+                    raise ValueError(f"{e.id}: overlaps unknown element {other}")
+            if e.shown_with and e.shown_with not in slots:
+                raise ValueError(f"{e.id}: shown_with names unknown slot {e.shown_with}")
+            for link in (getattr(e, "below", None), getattr(e, "above", None)):
+                if link and order.get(link.id, len(ids)) >= order[e.id]:
+                    raise ValueError(f"{e.id}: below/above must name an earlier element")
+            f, W, H = e.frame_mm, self.canvas_width, self.trim_mm.height
+            if f.x < -0.01 or f.y < -0.01 or f.right > W + 0.01 or f.bottom > H + 0.01:
+                raise ValueError(f"{e.id}: frame leaves the page; use bleed_edges to bleed")
+            if e.type in ("text", "contents"):
+                m = self.safe_margin_mm - 0.01
+                if f.x < m or f.y < m or f.right > W - m or f.bottom > H - m:
+                    raise ValueError(f"{e.id}: text must stay inside the safe margin")
+                if self.kind == "spread":
+                    fold = self.trim_mm.width
+                    if f.x < fold + self.gutter_mm - 0.01 and f.right > fold - self.gutter_mm + 0.01:
+                        raise ValueError(f"{e.id}: text must stay clear of the gutter")
+        return self
+
+
+class TextStyle(Strict):
+    font: Annotated[str, Field(pattern=r"^[A-Za-z0-9-]{1,60}$")]
+    size_pt: tuple[float, float]
+    leading: Annotated[float, Field(ge=0.7, le=2.5)] = 1.2
+    tracking: Annotated[float, Field(ge=-0.1, le=0.6)] = 0   # em
+    ascent: Annotated[float, Field(ge=0.5, le=1.2)] = 0.95     # room above the first baseline, em
+    descent: Annotated[float, Field(ge=0, le=0.5)] = 0.27      # room below the last one, em
+    uppercase: bool = False
+    align: Literal["left", "center", "right"] = "left"
+    color: Colour = "ink"
+
+    @model_validator(mode="after")
+    def check(self):
+        if not 4 <= self.size_pt[0] <= self.size_pt[1] <= 320:
+            raise ValueError("size_pt must be an ascending range between 4 and 320")
+        return self
+
+
+TEXT_STYLES = ("masthead", "cover_line", "cover_name", "kicker", "feature_headline", "chapter_title",
+               "standfirst", "body", "caption", "quote", "folio", "contents", "label")
+
+
+class StylePack(Strict):
+    schema_version: Literal[1]
+    id: Id
+    version: Annotated[int, Field(ge=1)] = 1
+    name: Annotated[str, Field(min_length=1, max_length=60)]
+    description: Annotated[str, Field(max_length=300)] = ""
+    palette: dict[Token, Hex]
+    rule_pt: Annotated[float, Field(ge=0.2, le=12)] = 0.5
+    text_styles: dict[str, TextStyle]
+
+    @model_validator(mode="after")
+    def check(self):
+        missing = set(PALETTE) - set(self.palette)
+        if missing:
+            raise ValueError(f"palette is missing {sorted(missing)}")
+        missing = set(TEXT_STYLES) - set(self.text_styles)
+        if missing:
+            raise ValueError(f"text_styles is missing {sorted(missing)}")
+        return self
+
+    def colour(self, value):
+        return self.palette.get(value, value)
+
+
+# --- Content -----------------------------------------------------------------
+
+class PhotoPlacement(Strict):
+    asset_id: Annotated[str, Field(max_length=64)]
+    crop: Anchor | None = None
+    zoom: Annotated[float, Field(ge=1, le=4)] = 1
+
+
+class Content(Strict):
+    template_id: Id
+    photos: dict[Id, PhotoPlacement] = {}
+    texts: dict[Id, Annotated[str, Field(max_length=20000)]] = {}
+    role: str = ""                    # place in the running order; stays the same when pages are added
+    chapter: bool = False             # listed in the contents
+    edited: list[Id] = []             # texts written or removed by the user
+    applied: dict[Id, str] = {}       # slot -> id of the saved edit it comes from
+    said: list[Id] = []               # texts that are the words of a photograph on this page
+    placeholder: dict[Id, str] = {}   # lorem ipsum, shown in the preview while a text is missing; never printed
+
+
+# --- Instance ----------------------------------------------------------------
+
+class Drawn(Strict):
+    id: Id
+    frame_mm: Frame
+    overlaps: list[Id] = []
+
+
+class DrawnImage(Drawn):
+    type: Literal["image"]
+    slot: Id
+    asset_id: str | None             # None: an unfilled required slot, reported by preflight
+    fit: Literal["cover", "contain"]
+    crop: Anchor
+    zoom: Annotated[float, Field(ge=1, le=4)] = 1
+
+
+class DrawnText(Drawn):
+    type: Literal["text"]
+    slot: Id
+    text: str
+    font: str
+    size_pt: Annotated[float, Field(gt=0, le=320)]
+    leading_pt: Annotated[float, Field(gt=0, le=640)]
+    tracking: float
+    color: Hex
+    align: Literal["left", "center", "right"]
+    valign: Literal["top", "bottom"]
+    columns: Annotated[int, Field(ge=1, le=4)]
+    column_gap_mm: float
+    max_lines: int
+    ascent: float = 0.95
+    descent: float = 0.27
+    overflow: bool = False
+
+
+class ContentsRow(Strict):
+    title: str
+    page: int
+
+
+class DrawnContents(Drawn):
+    type: Literal["contents"]
+    rows: list[ContentsRow]
+    font: str
+    size_pt: float
+    row_mm: float
+    color: Hex
+    rule_color: Hex
+    overflow: bool = False
+
+
+class DrawnRect(Drawn):
+    type: Literal["rect"]
+    color: Hex
+    opacity: Unit01
+
+
+class DrawnGradient(Drawn):
+    type: Literal["gradient"]
+    color: Hex
+    top_opacity: Unit01
+    bottom_opacity: Unit01
+
+
+class DrawnRule(Drawn):
+    type: Literal["rule"]
+    color: Hex
+
+
+AnyDrawn = Annotated[
+    Union[DrawnImage, DrawnText, DrawnContents, DrawnRect, DrawnGradient, DrawnRule], Field(discriminator="type")]
+
+
+class Instance(Strict):
+    schema_version: Literal[1] = 1
+    template_id: Id
+    template_version: int
+    style_id: Id
+    kind: Literal["cover", "single_page", "spread"]
+    trim_mm: Size
+    bleed_mm: Annotated[float, Field(ge=0, le=10)]
+    safe_margin_mm: float
+    gutter_mm: float
+    background: Hex
+    missing_text: list[Id] = []
+    elements: list[AnyDrawn]
+
+    @property
+    def span(self):
+        return 2 if self.kind == "spread" else 1
+
+    @property
+    def canvas_width(self):
+        return self.trim_mm.width * self.span
+
+
+# --- Design --------------------------------------------------------------------
+
+class Position(Strict):
+    """One place in the running order. All its layouts look alike and differ in how many photographs they hold."""
+    role: Id
+    layouts: Annotated[list[Id], Field(min_length=1)]
+    photos: Annotated[int, Field(ge=0, le=20)]     # the number the designer prefers here
+    chapter: bool = False                          # listed in the contents
+    texts: dict[Id, str] = {}                      # standing words, such as a kicker
+
+
+class Grid(Strict):
+    """The grid every layout of the design is drawn on. Photographs either bleed or stand on it."""
+    columns: Annotated[int, Field(ge=1, le=24)]
+    margin_mm: Annotated[float, Field(ge=3, le=40)]
+    gap_mm: Annotated[float, Field(ge=0, le=20)]
+
+
+class Design(Strict):
+    """A complete magazine: fixed pages, plus groups of four pages that are added when there are more photographs.
+
+    The number of pages is not decided here: it comes from the product (config/products.json).
+    """
+    schema_version: Literal[1]
+    id: Id                                         # the style pack has the same id
+    name: Annotated[str, Field(min_length=1, max_length=60)]
+    order: int = 100                               # place in the list of designs
+    description: Annotated[str, Field(max_length=300)] = ""
+    grid: Grid
+    front: Annotated[list[Position], Field(min_length=1)]
+    modules: Annotated[list[list[Position]], Field(min_length=1)]
+    back: Annotated[list[Position], Field(min_length=1)]

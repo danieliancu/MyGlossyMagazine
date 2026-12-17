@@ -1,0 +1,138 @@
+{
+  "schema_version": 1,
+  "id": "editorial_classic_closing_3",
+  "name": "Closing 3",
+  "kind": "single_page",
+  "background": "paper",
+  "elements": [
+    {
+      "id": "a",
+      "type": "image",
+      "slot": "a",
+      "frame_mm": {
+        "x": 14,
+        "y": 14,
+        "w": 58,
+        "h": 86
+      },
+      "weight": 2,
+      "aspect_range": [
+        0.42,
+        1.18
+      ]
+    },
+    {
+      "id": "b",
+      "type": "image",
+      "slot": "b",
+      "frame_mm": {
+        "x": 76,
+        "y": 14,
+        "w": 58,
+        "h": 86
+      },
+      "weight": 1,
+      "aspect_range": [
+        0.42,
+        1.18
+      ]
+    },
+    {
+      "id": "c",
+      "type": "image",
+      "slot": "c",
+      "frame_mm": {
+        "x": 138,
+        "y": 14,
+        "w": 58,
+        "h": 86
+      },
+      "weight": 1,
+      "aspect_range": [
+        0.42,
+        1.18
+      ]
+    },
+    {
+      "id": "kicker",
+      "type": "text",
+      "slot": "kicker",
+      "style": "kicker",
+      "frame_mm": {
+        "x": 14,
+        "y": 110,
+        "w": 100,
+        "h": 6
+      },
+      "max_lines": 1,
+      "capacity": 61
+    },
+    {
+      "id": "headline",
+      "type": "text",
+      "slot": "headline",
+      "style": "feature_headline",
+      "frame_mm": {
+        "x": 14,
+        "y": 120,
+        "w": 182,
+        "h": 34
+      },
+      "max_lines": 1,
+      "capacity": 47
+    },
+    {
+      "id": "standfirst",
+      "type": "text",
+      "slot": "standfirst",
+      "style": "standfirst",
+      "frame_mm": {
+        "x": 14,
+        "y": 140,
+        "w": 150,
+        "h": 20
+      },
+      "max_lines": 3,
+      "below": {
+        "id": "headline",
+        "gap_mm": 4
+      },
+      "capacity": 242
+    },
+    {
+      "id": "body",
+      "type": "text",
+      "slot": "body",
+      "style": "body",
+      "frame_mm": {
+        "x": 14,
+        "y": 162,
+        "w": 182,
+        "h": 109
+      },
+      "max_lines": 200,
+      "columns": 2,
+      "column_gap_mm": 7,
+      "optional": false,
+      "below": {
+        "id": "standfirst",
+        "gap_mm": 7
+      },
+      "capacity": 2737
+    },
+    {
+      "id": "folio",
+      "type": "text",
+      "slot": "folio",
+      "style": "folio",
+      "frame_mm": {
+        "x": 176,
+        "y": 279.5,
+        "w": 20,
+        "h": 5
+      },
+      "max_lines": 1,
+      "align": "right"
+    }
+  ]
+}

@@ -1,0 +1,87 @@
+{
+  "schema_version": 1,
+  "id": "modern_visual_closing_2",
+  "name": "Closing pair",
+  "kind": "single_page",
+  "background": "paper",
+  "elements": [
+    {
+      "id": "a",
+      "type": "image",
+      "slot": "a",
+      "frame_mm": {
+        "x": 16,
+        "y": 40,
+        "w": 87,
+        "h": 160
+      },
+      "weight": 2,
+      "aspect_range": [
+        0.34,
+        0.95
+      ]
+    },
+    {
+      "id": "b",
+      "type": "image",
+      "slot": "b",
+      "frame_mm": {
+        "x": 109,
+        "y": 40,
+        "w": 87,
+        "h": 160
+      },
+      "weight": 2,
+      "aspect_range": [
+        0.34,
+        0.95
+      ]
+    },
+    {
+      "id": "headline",
+      "type": "text",
+      "slot": "headline",
+      "style": "feature_headline",
+      "frame_mm": {
+        "x": 16,
+        "y": 212,
+        "w": 150,
+        "h": 26
+      },
+      "max_lines": 2,
+      "capacity": 101
+    },
+    {
+      "id": "standfirst",
+      "type": "text",
+      "slot": "standfirst",
+      "style": "standfirst",
+      "frame_mm": {
+        "x": 16,
+        "y": 241,
+        "w": 130,
+        "h": 20
+      },
+      "max_lines": 3,
+      "below": {
+        "id": "headline",
+        "gap_mm": 4
+      },
+      "capacity": 219
+    },
+    {
+      "id": "folio",
+      "type": "text",
+      "slot": "folio",
+      "style": "folio",
+      "frame_mm": {
+        "x": 174,
+        "y": 279.5,
+        "w": 20,
+        "h": 5
+      },
+      "max_lines": 1,
+      "align": "right"
+    }
+  ]
+}

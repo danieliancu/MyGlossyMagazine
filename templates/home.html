@@ -1,0 +1,33 @@
+{% extends "base.html" %}{% load static %}
+{% block scripts %}<script type="module" src="{% static 'home.js' %}"></script>{% endblock %}
+{% block content %}
+<div class="home">
+  <section class="lead">
+    <div>
+      <h1>Your photos, made into a magazine.</h1>
+      <p>Choose a template, give it a title and add your photos. You get a finished magazine to look through and correct.</p>
+      <p><a class="button primary" href="{% url 'new' %}">Make a magazine</a></p>
+      <p class="small">The preview is free with up to {{ free }} photos. You do not need an account.</p>
+    </div>
+    {% include "rack.html" %}
+  </section>
+  <h2>Bring your photos</h2>
+  {% include "sources.html" %}
+  {% for source, rows in groups %}{% if source.id == "folder" and local %}
+  <h2 class="from" id="magazines-{{ source.id }}"><img src="{% static 'sources/' %}{{ source.logo }}" alt="" width="48" height="48">{{ source.heading }}</h2>
+  <p>Choose any folder of photos on this computer. Its name becomes the title of the magazine.</p>
+  <p><a class="button" href="{% url 'new' %}?from=folder#photos">Choose a folder</a></p>
+  {% if loose %}<p class="problem">{{ loose }} photos lie loose in <code>{{ folder_root }}</code> and are not used. Move them into a folder of their own.</p>{% endif %}
+  <ul class="shelf" id="folders" hx-get="{% url 'home' %}" hx-select="#folders" hx-swap="outerHTML" hx-trigger="every 4s">
+    {% for row in rows %}{% include "card.html" %}{% empty %}<li class="none">You have not chosen a folder yet.</li>{% endfor %}
+  </ul>{% elif rows %}
+  <h2 class="from" id="magazines-{{ source.id }}"><img src="{% static 'sources/' %}{{ source.logo }}" alt="" width="48" height="48">{{ source.heading }}</h2>
+  {% if source.id == "browser" and not user.is_authenticated %}<p>You can see these magazines only on this device. <a href="{% url 'sign_up' %}">Create an account</a> to open them anywhere.</p>{% endif %}
+  <ul class="shelf">{% for row in rows %}{% include "card.html" %}{% endfor %}</ul>{% endif %}{% endfor %}
+</div>
+<dialog id="deleting" aria-labelledby="deleting-title"><form method="post">{% csrf_token %}
+  <h2 id="deleting-title"></h2>
+  <p>The magazine, the photos you uploaded for it and its print PDFs are deleted for good. This cannot be undone.</p>
+  <div class="row"><button class="danger">Delete</button><button type="button" id="keep" autofocus>Keep it</button></div>
+</form></dialog>
+{% endblock %}

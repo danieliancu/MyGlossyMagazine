@@ -1,0 +1,242 @@
+import copy
+import io
+import json
+import shutil
+
+import numpy as np
+import pytest
+from django.conf import settings
+from PIL import Image
+from pypdf import PdfReader
+
+from apps.layouts import registry
+from apps.layouts.constraints import check, check_sequence
+from apps.layouts.resolver import Setting, resolve
+from apps.layouts.schema import Content, Frame, PhotoPlacement
+from apps.rendering import text as type_
+from apps.rendering.images import Asset, best_anchor, crop_box, cut_away, effective_ppi
+from apps.rendering.pdf import rasterise, render_bytes
+from apps.rendering.units import PageSpace, pt
+
+
+class Source:
+    """One picture with a smooth horizontal and vertical ramp, so position can be read from colour."""
+
+    def open(self, asset):
+        x = np.linspace(0, 255, 840)[None, :] * np.ones((594, 1))
+        y = np.linspace(0, 255, 594)[:, None] * np.ones((1, 840))
+        return Image.fromarray(np.dstack([x, y, np.full_like(x, 90)]).astype(np.uint8))
+
+
+ASSET = {"a": Asset("a", 8400, 5940, "a.jpg")}
+TEMPLATES = sorted(registry.templates())
+
+
+def test_design_is_complete():
+    for design in registry.designs().values():
+        used = {i for p in design.front + sum(design.modules, []) + design.back for i in p.layouts}
+        assert used == {t for t in TEMPLATES if t.startswith(design.id + "_")}
+
+
+PROSE = ("The morning light comes slowly over the roofs and settles on the water, where every small wave takes a little of "
+         "its colour. Nothing hurries here. The path follows the edge of the field and then turns towards the hills. ") * 60
+
+
+def filled(template, page=4):
+    """The layout with a photograph in every place and every text as long as its declared capacity."""
+    t = registry.get_template(template)
+    design = next(d for d in registry.designs() if template.startswith(d + "_"))
+    texts = {e.slot: PROSE[:e.capacity].strip() for e in t.texts if e.capacity}
+    content = Content(template_id=t.id, photos={e.slot: PhotoPlacement(asset_id="a") for e in t.images}, texts=texts)
+    return t, resolve(content, Setting(design, title="Țărm", contents=[("First", 4), ("Second", 8)]), page)
+
+
+@pytest.mark.parametrize("template", TEMPLATES)
+def test_every_layout_is_clean_when_filled_to_capacity(template):
+    """No overlaps, nothing in the trim or the fold, and the declared capacity is real for the actual font."""
+    for page in (4, 5):
+        t, instance = filled(template, page)
+        assert [f.message for f in check(instance, ASSET, page)] == []
+    assert all(e.capacity for e in t.texts if e.slot not in ("folio", "folio_left", "folio_right", "running_title"))
+
+
+@pytest.mark.parametrize("template", TEMPLATES)
+def test_photographs_on_the_edge_run_into_the_bleed(template):
+    t, instance = filled(template, 5)
+    assert instance.bleed_mm == 3 and (t.trim_mm.width, t.trim_mm.height) == (210, 297)
+    width = t.canvas_width
+    for e in instance.elements:
+        if e.type == "image":
+            f = e.frame_mm
+            assert f.x >= 3 or f.x == -3
+            assert f.y >= 3 or f.y == -3
+            assert f.right <= width - 3 or f.right == pytest.approx(width + 3)
+            assert f.bottom <= 294 or f.bottom == pytest.approx(300)
+
+
+@pytest.mark.parametrize("design", sorted(registry.designs()))
+def test_words_stand_on_the_grid_margins(design):
+    d = registry.get_design(design)
+    for t in (t for i, t in registry.templates().items() if i.startswith(design + "_")):
+        for e in t.texts:
+            assert e.frame_mm.x >= min(d.grid.margin_mm, 12) and e.frame_mm.right <= t.canvas_width - 12
+
+
+def test_a_new_template_needs_only_a_folder(settings, tmp_path):
+    """Copy a design under another name: it is loaded, validated and can compose, without any change in the code."""
+    library = tmp_path / "library"
+    shutil.copytree(settings.TEMPLATE_LIBRARY, library)
+    shutil.copytree(library / "modern_visual", library / "third")
+    for path in (library / "third").rglob("*.json"):
+        path.write_text(path.read_text("utf-8").replace("modern_visual", "third"), "utf-8")
+    settings.TEMPLATE_LIBRARY = library
+    registry._cache.clear()
+    try:
+        assert set(registry.designs()) == {"editorial_classic", "modern_visual", "third"}
+    finally:
+        registry._cache.clear()
+
+
+def test_crops_keep_faces_inside():
+    face = ("face", 0.8, 0.1, 0.95, 0.3)
+    anchor = best_anchor(3000, 2000, 0.7, (0.3, 0.5), (face,))
+    assert cut_away(3000, 2000, 0.7, anchor, (face,)) == pytest.approx(0)
+    assert cut_away(3000, 2000, 0.7, (0.3, 0.5), (face,)) == pytest.approx(1)
+    both = (face, ("object", 0.0, 0.4, 0.1, 0.6))                    # impossible together: the face wins
+    assert cut_away(3000, 2000, 0.7, best_anchor(3000, 2000, 0.7, (0.5, 0.5), both), (face,)) == pytest.approx(0)
+
+
+def test_units_and_flipped_axis():
+    assert pt(25.4) == pytest.approx(72)
+    left, right = PageSpace(210, 297, 3), PageSpace(210, 297, 3, 1)
+    assert left.y(-3) == pytest.approx(left.height) and left.y(300) == pytest.approx(0)
+    assert left.x(0) == pytest.approx(pt(3)) and right.x(210) == pytest.approx(pt(3))
+    assert left.rect(Frame(x=0, y=0, w=10, h=20)) == pytest.approx((pt(3), left.height - pt(23), pt(10), pt(20)))
+
+
+BASE = json.loads((settings.TEMPLATE_LIBRARY / "editorial_classic/layouts/quote.json").read_text("utf-8"))
+
+
+@pytest.mark.parametrize("change", [
+    lambda t: t["elements"][0].update(type="script"),
+    lambda t: t["elements"][0].update(onclick="alert(1)"),
+    lambda t: t["elements"][0]["frame_mm"].update(w=-5),
+    lambda t: t["elements"][0]["frame_mm"].update(x=190),
+    lambda t: t["elements"][1]["frame_mm"].update(x=4),
+    lambda t: t["elements"][1].update(style="nope"),
+    lambda t: t["elements"][0].update(overlaps=["ghost"]),
+    lambda t: t.update(background="url(file:///c:/x)"),
+    lambda t: t.update(id="../evil"),
+    lambda t: t.update(schema_version=2),
+    lambda t: t["elements"][0]["frame_mm"].update(h=float("nan")),
+])
+def test_unsafe_templates_are_rejected(change):
+    data = copy.deepcopy(BASE)
+    change(data)
+    with pytest.raises(registry.TemplateError):
+        registry.parse_template(json.dumps(data))
+
+
+def test_crop_arithmetic():
+    assert crop_box(3000, 2000, 1.0) == (500, 0, 2500, 2000)
+    assert crop_box(3000, 2000, 1.0, anchor_x=0) == (0, 0, 2000, 2000)       # clamped at the edge
+    assert crop_box(3000, 2000, 1.0, 1, 1, zoom=2) == (2000, 1000, 3000, 2000)
+    left, top, right, bottom = crop_box(1234, 987, 0.71, 0.2, 0.9, 1.7)
+    assert (right - left) / (bottom - top) == pytest.approx(0.71)
+
+
+def test_effective_ppi_after_crop():
+    frame = Frame(x=0, y=0, w=254, h=254)
+    assert effective_ppi(3000, 3000, frame) == pytest.approx(300)
+    assert effective_ppi(6000, 3000, frame) == pytest.approx(300)            # the cropped width does not count
+    assert effective_ppi(3000, 3000, frame, zoom=2) == pytest.approx(150)
+
+
+def place(template="editorial_classic_plate", **content):
+    slots = {e.slot: PhotoPlacement(asset_id="a") for e in registry.get_template(template).images}
+    return resolve(Content(template_id=template, photos=slots, **content), Setting(style_id="editorial_classic"), 5)
+
+
+@pytest.mark.parametrize("width,severity", [(2600, None), (2000, "warning"), (1200, "serious")])
+def test_ppi_findings(width, severity):
+    found = [f.severity for f in check(place(), {"a": Asset("a", width, round(width * 303 / 216), "a.jpg")}, 5)]
+    assert found == ([severity] if severity else [])
+
+
+def test_headline_shrinks_then_reports_overflow():
+    short = place("editorial_classic_opener_split", texts={"headline": "Vara"})
+    long = place("editorial_classic_opener_split", texts={"headline": "O vară lungă la marginea satului"})
+    sizes = [next(e.size_pt for e in i.elements if e.id == "headline") for i in (short, long)]
+    assert sizes[0] >= sizes[1] and not check(long, ASSET, 5)
+    flood = place("editorial_classic_opener_split", texts={"headline": "Nesfârșit " * 60})
+    assert "overflow" in [f.code for f in check(flood, ASSET, 5)]
+    word = place("editorial_classic_opener_split", texts={"headline": "Supercalifragilistic" * 5})
+    assert "overflow" in [f.code for f in check(word, ASSET, 5)]
+
+
+def test_body_flows_through_columns_without_losing_words():
+    words = " ".join(f"cuvânt{i}" for i in range(240))
+    font, size = "Spectral-Regular", 10
+    layout = type_.lay_out(words, font, size, 14, 0, 182, 126, columns=2, gap_mm=8, max_lines=200)
+    assert layout.fits and " ".join(line.text for line in layout.lines) == words
+    assert {line.x_mm for line in layout.lines} == {0, 95}
+    assert all(type_.width_pt(line.text, font, size) <= pt(87) + 0.1 for line in layout.lines)
+    part, rest = type_.split_to_fit(words, lambda t: len(t) < 500)
+    assert f"{part} {rest}" == words
+
+
+def test_missing_glyph_is_reported():
+    assert "missing_glyph" in [f.code for f in check(place("editorial_classic_opener_split", texts={"headline": "山"}), ASSET, 5)]
+    for font in type_.font_files():
+        assert type_.missing_glyphs("ăâîșțĂÂÎȘȚ„”–—’", font) == []
+
+
+def test_text_closes_up_when_optional_parts_are_absent():
+    with_kicker = place("editorial_classic_opener_ink", texts={"headline": "Vara", "kicker": "Capitol"})
+    without = place("editorial_classic_opener_ink", texts={"headline": "Vara"})
+    y = [next(e.frame_mm.y for e in i.elements if e.id == "headline") for i in (with_kicker, without)]
+    assert y[1] < y[0]
+
+
+def test_overlap_and_bounds_are_detected():
+    instance = place("editorial_classic_closing_2")
+    a, b = [e for e in instance.elements if e.type == "image"]
+    b.frame_mm = a.frame_mm.model_copy(update={"y": 20})
+    assert "overlap" in [f.code for f in check(instance, ASSET, 5)]
+    a.frame_mm = Frame(x=-20, y=0, w=100, h=100)
+    assert "out_of_bounds" in [f.code for f in check(instance, ASSET, 5)]
+
+
+def test_sequence_rules():
+    good = [(1, 1, "cover"), (2, 1, "single_page"), (3, 1, "single_page"), (4, 2, "spread"),
+            (6, 1, "single_page"), (7, 1, "single_page"), (8, 1, "single_page")]
+    assert check_sequence(good, 8) == []
+    codes = lambda units: {f.code for f in check_sequence(units, 8)}
+    assert "spread_parity" in codes(good[:2] + [(3, 2, "spread")] + good[4:])
+    assert "sequence" in codes(good[:1] + good[2:])
+    assert "page_count" in codes(good[:-1])
+
+
+def test_pdf_pages_boxes_fonts_and_text():
+    data = render_bytes([place("editorial_classic_opener_split", texts={"headline": "Țărm și înălțime"}), place("editorial_classic_opener_ink")], Source(), ASSET)
+    pages = PdfReader(io.BytesIO(data)).pages
+    assert len(pages) == 4
+    for page in pages:
+        assert [float(v) for v in page.trimbox] == pytest.approx([pt(3), pt(3), pt(213), pt(300)], abs=0.01)
+        assert [float(v) for v in page.bleedbox] == pytest.approx([0, 0, pt(216), pt(303)], abs=0.01)
+    assert "Țărm și înălțime" in " ".join(pages[0].extract_text().split())
+
+
+def test_spread_is_continuous_across_the_fold():
+    data = render_bytes([place("editorial_classic_opener_ink")], Source(), ASSET)
+    left, right = (np.asarray(rasterise(data, i, 72), dtype=int) for i in (0, 1))
+    assert left.shape == right.shape
+    assert abs(left[:, -2] - right[:, 1]).max() <= 8             # the same picture on both sides of the fold
+    ramp = np.concatenate([left[400, ::40, 0], right[400, ::40, 0]])
+    assert (np.diff(ramp) > 0).all()                              # nothing repeated or missing
+
+
+def test_masthead_stands_on_its_capitals_unless_one_has_an_accent():
+    tops = {t: next(e.ascent for e in place("editorial_classic_cover_red", texts={"masthead": t}).elements if e.id == "masthead")
+            for t in ("Nord", "Țara", "Înalt")}
+    assert tops["Nord"] == tops["Țara"] < tops["Înalt"]

@@ -1,0 +1,58 @@
+{
+  "schema_version": 1,
+  "id": "modern_visual_closing_0",
+  "name": "Closing title",
+  "kind": "single_page",
+  "background": "paper",
+  "elements": [
+    {
+      "id": "running_title",
+      "type": "text",
+      "slot": "running_title",
+      "style": "chapter_title",
+      "frame_mm": {
+        "x": 16,
+        "y": 130,
+        "w": 178,
+        "h": 60
+      },
+      "max_lines": 2,
+      "size_pt": [
+        26,
+        44
+      ]
+    },
+    {
+      "id": "standfirst",
+      "type": "text",
+      "slot": "standfirst",
+      "style": "standfirst",
+      "frame_mm": {
+        "x": 16,
+        "y": 196,
+        "w": 130,
+        "h": 24
+      },
+      "max_lines": 4,
+      "below": {
+        "id": "running_title",
+        "gap_mm": 6
+      },
+      "capacity": 290
+    },
+    {
+      "id": "folio",
+      "type": "text",
+      "slot": "folio",
+      "style": "folio",
+      "frame_mm": {
+        "x": 174,
+        "y": 279.5,
+        "w": 20,
+        "h": 5
+      },
+      "max_lines": 1,
+      "align": "right"
+    }
+  ]
+}

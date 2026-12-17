@@ -1,0 +1,14 @@
+{% extends "base.html" %}{% load static %}
+{% block title %}{% if creating %}Create an account{% else %}Sign in{% endif %}{% endblock %}
+{% block scripts %}{% if challenge %}<script type="module" src="{% static 'human.js' %}"></script>{% endif %}{% endblock %}
+{% block content %}
+<form class="job account" method="post" {% if challenge %}data-nonce="{{ challenge.nonce }}" data-bits="{{ challenge.bits }}"{% endif %}>{% csrf_token %}<input type="hidden" name="next" value="{{ next }}">
+  <h1>{% if creating %}Create an account{% else %}Sign in{% endif %}</h1>
+  <p>The magazines you have made in this browser move into your account.</p>
+  {% for error in errors %}<p class="problem" role="alert">{{ error }}</p>{% endfor %}
+  <label for="email">Email address</label><input id="email" type="email" name="email" value="{{ email }}" required autocomplete="email">
+  <label for="password">Password</label><input id="password" type="password" name="password" required autocomplete="{% if creating %}new-password{% else %}current-password{% endif %}">
+  <button class="primary">{% if creating %}Create account{% else %}Sign in{% endif %}</button>
+  <p>{% if creating %}Already have one? <a href="{% url 'sign_in' %}?next={{ next|urlencode }}">Sign in</a>{% else %}New here? <a href="{% url 'sign_up' %}?next={{ next|urlencode }}">Create an account</a>{% endif %}</p>
+</form>
+{% endblock %}

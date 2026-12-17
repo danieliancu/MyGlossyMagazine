@@ -1,0 +1,18 @@
+from django.conf import settings
+from django.http import JsonResponse
+
+
+class BodyLimit:
+    """Refuse oversized requests before anything reads them."""
+
+    def __init__(self, get_response):
+        self.get_response = get_response
+
+    def __call__(self, request):
+        try:
+            size = int(request.META.get("CONTENT_LENGTH") or 0)
+        except ValueError:
+            size = 0
+        if size > settings.MAX_PHOTO_BYTES + 100_000:
+            return JsonResponse({"error": f"A photo can have at most {settings.MAX_PHOTO_BYTES // 2**20} MB."}, status=413)
+        return self.get_response(request)

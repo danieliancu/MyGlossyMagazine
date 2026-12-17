@@ -1,0 +1,126 @@
+{
+  "schema_version": 1,
+  "id": "modern_visual_gallery_5_b",
+  "name": "Edge to edge (mirrored)",
+  "kind": "spread",
+  "background": "paper",
+  "elements": [
+    {
+      "id": "a",
+      "type": "image",
+      "slot": "a",
+      "frame_mm": {
+        "x": 158,
+        "y": 0,
+        "w": 262,
+        "h": 180
+      },
+      "weight": 3,
+      "aspect_range": [
+        0.9,
+        2.55
+      ],
+      "bleed_edges": [
+        "top",
+        "right"
+      ]
+    },
+    {
+      "id": "b",
+      "type": "image",
+      "slot": "b",
+      "frame_mm": {
+        "x": 0,
+        "y": 0,
+        "w": 152,
+        "h": 180
+      },
+      "weight": 2,
+      "aspect_range": [
+        0.52,
+        1.48
+      ],
+      "bleed_edges": [
+        "top",
+        "left"
+      ]
+    },
+    {
+      "id": "c",
+      "type": "image",
+      "slot": "c",
+      "frame_mm": {
+        "x": 319,
+        "y": 186,
+        "w": 101,
+        "h": 111
+      },
+      "weight": 1,
+      "aspect_range": [
+        0.56,
+        1.59
+      ],
+      "bleed_edges": [
+        "right",
+        "bottom"
+      ]
+    },
+    {
+      "id": "d",
+      "type": "image",
+      "slot": "d",
+      "frame_mm": {
+        "x": 212,
+        "y": 186,
+        "w": 101,
+        "h": 111
+      },
+      "weight": 1,
+      "aspect_range": [
+        0.56,
+        1.59
+      ],
+      "bleed_edges": [
+        "bottom"
+      ]
+    },
+    {
+      "id": "e",
+      "type": "image",
+      "slot": "e",
+      "frame_mm": {
+        "x": 0,
+        "y": 186,
+        "w": 152,
+        "h": 111
+      },
+      "weight": 1,
+      "aspect_range": [
+        0.85,
+        2.4
+      ],
+      "bleed_edges": [
+        "left",
+        "bottom"
+      ]
+    },
+    {
+      "id": "headline",
+      "type": "text",
+      "slot": "headline",
+      "style": "feature_headline",
+      "frame_mm": {
+        "x": 158,
+        "y": 190,
+        "w": 40,
+        "h": 34
+      },
+      "max_lines": 4,
+      "size_pt": [
+        12,
+        15
+      ],
+      "capacity": 72
+    }
+  ]
+}

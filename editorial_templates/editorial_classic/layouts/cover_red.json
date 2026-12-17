@@ -1,0 +1,188 @@
+{
+  "schema_version": 1,
+  "id": "editorial_classic_cover_red",
+  "name": "Cover red",
+  "kind": "cover",
+  "background": "dark",
+  "elements": [
+    {
+      "id": "hero",
+      "type": "image",
+      "slot": "hero",
+      "frame_mm": {
+        "x": 0,
+        "y": 0,
+        "w": 210,
+        "h": 297
+      },
+      "weight": 3,
+      "aspect_range": [
+        0.44,
+        1.24
+      ],
+      "bleed_edges": [
+        "top",
+        "right",
+        "bottom",
+        "left"
+      ]
+    },
+    {
+      "id": "scrim_bottom",
+      "type": "gradient",
+      "frame_mm": {
+        "x": 0,
+        "y": 150,
+        "w": 210,
+        "h": 147
+      },
+      "top_opacity": 0,
+      "bottom_opacity": 0.82,
+      "bleed_edges": [
+        "left",
+        "right",
+        "bottom"
+      ]
+    },
+    {
+      "id": "masthead",
+      "type": "text",
+      "slot": "masthead",
+      "style": "masthead",
+      "frame_mm": {
+        "x": 12,
+        "y": 21,
+        "w": 186,
+        "h": 84
+      },
+      "max_lines": 1,
+      "color": "accent",
+      "optional": false,
+      "overlaps": [
+        "hero"
+      ],
+      "capacity": 28
+    },
+    {
+      "id": "issue_label",
+      "type": "text",
+      "slot": "issue_label",
+      "style": "label",
+      "frame_mm": {
+        "x": 14,
+        "y": 12.5,
+        "w": 90,
+        "h": 6
+      },
+      "max_lines": 1,
+      "color": "ink",
+      "overlaps": [
+        "hero"
+      ],
+      "capacity": 59
+    },
+    {
+      "id": "date_label",
+      "type": "text",
+      "slot": "date_label",
+      "style": "label",
+      "frame_mm": {
+        "x": 106,
+        "y": 12.5,
+        "w": 90,
+        "h": 6
+      },
+      "max_lines": 1,
+      "color": "ink",
+      "align": "right",
+      "overlaps": [
+        "hero"
+      ],
+      "capacity": 59
+    },
+    {
+      "id": "subtitle",
+      "type": "text",
+      "slot": "subtitle",
+      "style": "cover_line",
+      "frame_mm": {
+        "x": 14,
+        "y": 262,
+        "w": 112,
+        "h": 21
+      },
+      "max_lines": 3,
+      "color": "on_dark",
+      "valign": "bottom",
+      "overlaps": [
+        "hero"
+      ],
+      "capacity": 213
+    },
+    {
+      "id": "headline",
+      "type": "text",
+      "slot": "headline",
+      "style": "cover_name",
+      "frame_mm": {
+        "x": 14,
+        "y": 190,
+        "w": 116,
+        "h": 70
+      },
+      "max_lines": 3,
+      "color": "on_dark",
+      "valign": "bottom",
+      "above": {
+        "id": "subtitle",
+        "gap_mm": 3
+      },
+      "overlaps": [
+        "hero"
+      ],
+      "capacity": 74
+    },
+    {
+      "id": "teaser_two",
+      "type": "text",
+      "slot": "teaser_two",
+      "style": "cover_line",
+      "frame_mm": {
+        "x": 146,
+        "y": 266,
+        "w": 50,
+        "h": 17
+      },
+      "max_lines": 3,
+      "color": "on_dark",
+      "valign": "bottom",
+      "overlaps": [
+        "hero"
+      ],
+      "capacity": 90
+    },
+    {
+      "id": "teaser_one",
+      "type": "text",
+      "slot": "teaser_one",
+      "style": "cover_line",
+      "frame_mm": {
+        "x": 146,
+        "y": 240,
+        "w": 50,
+        "h": 20
+      },
+      "max_lines": 3,
+      "color": "on_dark",
+      "valign": "bottom",
+      "above": {
+        "id": "teaser_two",
+        "gap_mm": 5
+      },
+      "overlaps": [
+        "hero"
+      ],
+      "capacity": 90
+    }
+  ]
+}

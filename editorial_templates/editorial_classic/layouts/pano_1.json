@@ -1,0 +1,31 @@
+{
+  "schema_version": 1,
+  "id": "editorial_classic_pano_1",
+  "name": "Across the fold",
+  "kind": "spread",
+  "background": "paper",
+  "elements": [
+    {
+      "id": "a",
+      "type": "image",
+      "slot": "a",
+      "frame_mm": {
+        "x": 0,
+        "y": 0,
+        "w": 420,
+        "h": 297
+      },
+      "weight": 3,
+      "aspect_range": [
+        0.88,
+        2.47
+      ],
+      "bleed_edges": [
+        "top",
+        "left",
+        "right",
+        "bottom"
+      ]
+    }
+  ]
+}

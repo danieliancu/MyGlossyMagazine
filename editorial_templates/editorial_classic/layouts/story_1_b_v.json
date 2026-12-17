@@ -1,0 +1,94 @@
+{
+  "schema_version": 1,
+  "id": "editorial_classic_story_1_b_v",
+  "name": "Story 1, pictures (mirrored)",
+  "kind": "spread",
+  "background": "paper",
+  "elements": [
+    {
+      "id": "hero",
+      "type": "image",
+      "slot": "hero",
+      "frame_mm": {
+        "x": 0,
+        "y": 0,
+        "w": 210,
+        "h": 297
+      },
+      "weight": 3,
+      "aspect_range": [
+        0.44,
+        1.24
+      ],
+      "bleed_edges": [
+        "top",
+        "left",
+        "bottom"
+      ]
+    },
+    {
+      "id": "kicker",
+      "type": "text",
+      "slot": "kicker",
+      "style": "kicker",
+      "frame_mm": {
+        "x": 224,
+        "y": 20,
+        "w": 182,
+        "h": 6
+      },
+      "max_lines": 1,
+      "capacity": 116
+    },
+    {
+      "id": "headline",
+      "type": "text",
+      "slot": "headline",
+      "style": "chapter_title",
+      "frame_mm": {
+        "x": 224,
+        "y": 32,
+        "w": 176,
+        "h": 66
+      },
+      "max_lines": 3,
+      "size_pt": [
+        28,
+        52
+      ],
+      "capacity": 112
+    },
+    {
+      "id": "standfirst",
+      "type": "text",
+      "slot": "standfirst",
+      "style": "standfirst",
+      "frame_mm": {
+        "x": 224,
+        "y": 100,
+        "w": 140,
+        "h": 24
+      },
+      "max_lines": 4,
+      "below": {
+        "id": "headline",
+        "gap_mm": 5
+      },
+      "capacity": 296
+    },
+    {
+      "id": "folio_right",
+      "type": "text",
+      "slot": "folio_right",
+      "style": "folio",
+      "frame_mm": {
+        "x": 386,
+        "y": 279.5,
+        "w": 20,
+        "h": 5
+      },
+      "max_lines": 1,
+      "align": "right"
+    }
+  ]
+}

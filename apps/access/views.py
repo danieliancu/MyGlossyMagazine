@@ -1,0 +1,121 @@
+"""Accounts, the human check and the simulated payment."""
+from django.conf import settings
+from django.contrib import messages
+from django.contrib.auth import authenticate, login, logout
+from django.contrib.auth.models import User
+from django.contrib.auth.password_validation import validate_password
+from django.core.exceptions import ValidationError
+from django.core.validators import validate_email
+from django.db import IntegrityError, transaction
+from django.http import Http404, JsonResponse
+from django.shortcuts import redirect, render
+from django.urls import reverse
+from django.utils.http import url_has_allowed_host_and_scheme
+from django.views.decorators.http import require_POST
+
+from apps.jobs.runner import enqueue
+from apps.magazines.models import Issue
+from apps.magazines.products import catalogue, get_product, may_print, product_ids
+
+from . import limits
+from .models import Payment
+from .owners import adopt, get_issue
+
+
+def _next(request):
+    target = request.POST.get("next") or request.GET.get("next") or ""
+    safe = url_has_allowed_host_and_scheme(target, {request.get_host()}, require_https=request.is_secure())
+    return target if safe else reverse("home")
+
+
+def account(request, creating):
+    """Sign in, or create an account. Magazines made before in this browser move into it."""
+    context = {"creating": creating, "next": _next(request), "email": ""}
+    if request.method != "POST":
+        return render(request, "account.html", context)
+    email, password = request.POST.get("email", "").strip().lower()[:150], request.POST.get("password", "")
+    context["email"] = email
+    try:
+        limits.check(request, "account")
+        if creating:
+            validate_email(email)
+            validate_password(password, User(username=email, email=email))
+            with transaction.atomic():
+                user = User.objects.create_user(email, email, password)
+        else:
+            user = authenticate(request, username=email, password=password)
+            if user is None:
+                raise ValidationError("The email address or the password is not right.")
+    except limits.Refused as exc:
+        return render(request, "account.html", context | {"errors": [str(exc)], "challenge": exc.challenge}, status=exc.status)
+    except IntegrityError:
+        return render(request, "account.html", context | {"errors": ["This address cannot be used. Sign in if you have an account."]}, status=422)
+    except ValidationError as exc:
+        return render(request, "account.html", context | {"errors": exc.messages}, status=422)
+    adopt(request, user)            # before login() renews the session
+    login(request, user)
+    return redirect(context["next"])
+
+
+def sign_in(request):
+    return account(request, False)
+
+
+def sign_up(request):
+    return account(request, True)
+
+
+@require_POST
+def sign_out(request):
+    logout(request)
+    return redirect("home")
+
+
+@require_POST
+def human(request):
+    if limits.solve_challenge(request, request.POST.get("answer", "")):
+        return JsonResponse({"ok": True})
+    return JsonResponse({"error": "The check did not succeed. Please try again."}, status=403)
+
+
+def unlock(request, pk):
+    """preview -> checkout_pending -> unlocked. One payment for one magazine; simulated, nothing leaves this computer."""
+    issue = get_issue(request, pk)
+    if not settings.SIMULATED_PAYMENTS:
+        raise Http404
+    if not request.user.is_authenticated:
+        return redirect(f"{reverse('sign_up')}?next={request.path}")
+    if request.method != "POST":
+        return render(request, "unlock.html", {"issue": issue, "products": catalogue().products, "unlocked": may_print(issue),
+                                               "pending": issue.payments.filter(state=Payment.PENDING, user=request.user).first()})
+    action = request.POST.get("action")
+    with transaction.atomic():
+        issue = Issue.objects.select_for_update().get(pk=issue.pk)
+        pending = issue.payments.filter(state=Payment.PENDING, user=request.user)
+        if action == "start" and request.POST.get("product") in product_ids():
+            product = get_product(request.POST["product"])
+            pending.update(state=Payment.CANCELLED)
+            Payment.objects.create(issue=issue, user=request.user, product=product.id, amount_pence=product.price_pence)
+            if issue.access != Issue.UNLOCKED:
+                issue.access = Issue.CHECKOUT
+                issue.save(update_fields=["access"])
+            return redirect("unlock", pk=pk)
+        payment = pending.first()
+        if action == "cancel" and payment:
+            pending.update(state=Payment.CANCELLED)
+            if issue.access != Issue.UNLOCKED:
+                issue.access = Issue.PREVIEW
+                issue.save(update_fields=["access"])
+            return redirect("magazine", pk=pk)
+        if action != "pay" or not payment:
+            return redirect("unlock", pk=pk)
+        pending.update(state=Payment.PAID)
+        order = product_ids()
+        better = max([payment.product, issue.unlocked_product or order[0]], key=order.index)
+        changed = issue.product != payment.product
+        issue.access, issue.unlocked_product, issue.product = Issue.UNLOCKED, better, payment.product
+        issue.save(update_fields=["access", "unlocked_product", "product"])
+    messages.success(request, f"{get_product(payment.product).name} is unlocked. Your pages, texts and analyses are kept.")
+    if changed and issue.units.exists():
+        return redirect("job", pk=enqueue("build", issue).pk)
+    return redirect("magazine", pk=pk)

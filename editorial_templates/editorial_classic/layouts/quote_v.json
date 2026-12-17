@@ -1,0 +1,31 @@
+{
+  "schema_version": 1,
+  "id": "editorial_classic_quote_v",
+  "name": "Full page",
+  "kind": "single_page",
+  "background": "paper",
+  "elements": [
+    {
+      "id": "photo",
+      "type": "image",
+      "slot": "photo",
+      "frame_mm": {
+        "x": 0,
+        "y": 0,
+        "w": 210,
+        "h": 297
+      },
+      "weight": 3,
+      "aspect_range": [
+        0.44,
+        1.24
+      ],
+      "bleed_edges": [
+        "top",
+        "right",
+        "bottom",
+        "left"
+      ]
+    }
+  ]
+}

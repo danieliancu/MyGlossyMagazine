@@ -1,0 +1,302 @@
+[
+  {
+    "id": "en",
+    "name": "English",
+    "write_in": "British English",
+    "date": "{month} {year}",
+    "months": [
+      "January",
+      "February",
+      "March",
+      "April",
+      "May",
+      "June",
+      "July",
+      "August",
+      "September",
+      "October",
+      "November",
+      "December"
+    ],
+    "labels": {}
+  },
+  {
+    "id": "ro",
+    "name": "Română",
+    "write_in": "Romanian, with all its diacritics",
+    "date": "{month} {year}",
+    "months": [
+      "Ianuarie",
+      "Februarie",
+      "Martie",
+      "Aprilie",
+      "Mai",
+      "Iunie",
+      "Iulie",
+      "August",
+      "Septembrie",
+      "Octombrie",
+      "Noiembrie",
+      "Decembrie"
+    ],
+    "labels": {
+      "Personal edition": "Ediție personală",
+      "Contents": "Cuprins",
+      "Editorial": "Editorial",
+      "Essay": "Eseu",
+      "Feature": "Reportaj",
+      "In focus": "În prim-plan",
+      "Last pages": "Ultimele pagini",
+      "New chapter": "Capitol nou",
+      "The main story": "Povestea principală"
+    }
+  },
+  {
+    "id": "fr",
+    "name": "Français",
+    "write_in": "French",
+    "date": "{month} {year}",
+    "months": [
+      "Janvier",
+      "Février",
+      "Mars",
+      "Avril",
+      "Mai",
+      "Juin",
+      "Juillet",
+      "Août",
+      "Septembre",
+      "Octobre",
+      "Novembre",
+      "Décembre"
+    ],
+    "labels": {
+      "Personal edition": "Édition personnelle",
+      "Contents": "Sommaire",
+      "Editorial": "Éditorial",
+      "Essay": "Essai",
+      "Feature": "Reportage",
+      "In focus": "Gros plan",
+      "Last pages": "Dernières pages",
+      "New chapter": "Nouveau chapitre",
+      "The main story": "Le grand récit"
+    }
+  },
+  {
+    "id": "de",
+    "name": "Deutsch",
+    "write_in": "German",
+    "date": "{month} {year}",
+    "months": [
+      "Januar",
+      "Februar",
+      "März",
+      "April",
+      "Mai",
+      "Juni",
+      "Juli",
+      "August",
+      "September",
+      "Oktober",
+      "November",
+      "Dezember"
+    ],
+    "labels": {
+      "Personal edition": "Persönliche Ausgabe",
+      "Contents": "Inhalt",
+      "Editorial": "Editorial",
+      "Essay": "Essay",
+      "Feature": "Reportage",
+      "In focus": "Im Fokus",
+      "Last pages": "Letzte Seiten",
+      "New chapter": "Neues Kapitel",
+      "The main story": "Die Titelgeschichte"
+    }
+  },
+  {
+    "id": "es",
+    "name": "Español",
+    "write_in": "Spanish from Spain",
+    "date": "{month} {year}",
+    "months": [
+      "Enero",
+      "Febrero",
+      "Marzo",
+      "Abril",
+      "Mayo",
+      "Junio",
+      "Julio",
+      "Agosto",
+      "Septiembre",
+      "Octubre",
+      "Noviembre",
+      "Diciembre"
+    ],
+    "labels": {
+      "Personal edition": "Edición personal",
+      "Contents": "Sumario",
+      "Editorial": "Editorial",
+      "Essay": "Ensayo",
+      "Feature": "Reportaje",
+      "In focus": "En primer plano",
+      "Last pages": "Últimas páginas",
+      "New chapter": "Nuevo capítulo",
+      "The main story": "La historia principal"
+    }
+  },
+  {
+    "id": "it",
+    "name": "Italiano",
+    "write_in": "Italian",
+    "date": "{month} {year}",
+    "months": [
+      "Gennaio",
+      "Febbraio",
+      "Marzo",
+      "Aprile",
+      "Maggio",
+      "Giugno",
+      "Luglio",
+      "Agosto",
+      "Settembre",
+      "Ottobre",
+      "Novembre",
+      "Dicembre"
+    ],
+    "labels": {
+      "Personal edition": "Edizione personale",
+      "Contents": "Sommario",
+      "Editorial": "Editoriale",
+      "Essay": "Saggio",
+      "Feature": "Reportage",
+      "In focus": "In primo piano",
+      "Last pages": "Ultime pagine",
+      "New chapter": "Nuovo capitolo",
+      "The main story": "La storia principale"
+    }
+  },
+  {
+    "id": "pt",
+    "name": "Português",
+    "write_in": "European Portuguese",
+    "date": "{month} {year}",
+    "months": [
+      "Janeiro",
+      "Fevereiro",
+      "Março",
+      "Abril",
+      "Maio",
+      "Junho",
+      "Julho",
+      "Agosto",
+      "Setembro",
+      "Outubro",
+      "Novembro",
+      "Dezembro"
+    ],
+    "labels": {
+      "Personal edition": "Edição pessoal",
+      "Contents": "Sumário",
+      "Editorial": "Editorial",
+      "Essay": "Ensaio",
+      "Feature": "Reportagem",
+      "In focus": "Em foco",
+      "Last pages": "Últimas páginas",
+      "New chapter": "Novo capítulo",
+      "The main story": "A história principal"
+    }
+  },
+  {
+    "id": "nl",
+    "name": "Nederlands",
+    "write_in": "Dutch",
+    "date": "{month} {year}",
+    "months": [
+      "Januari",
+      "Februari",
+      "Maart",
+      "April",
+      "Mei",
+      "Juni",
+      "Juli",
+      "Augustus",
+      "September",
+      "Oktober",
+      "November",
+      "December"
+    ],
+    "labels": {
+      "Personal edition": "Persoonlijke editie",
+      "Contents": "Inhoud",
+      "Editorial": "Redactioneel",
+      "Essay": "Essay",
+      "Feature": "Reportage",
+      "In focus": "In beeld",
+      "Last pages": "Laatste pagina's",
+      "New chapter": "Nieuw hoofdstuk",
+      "The main story": "Het hoofdverhaal"
+    }
+  },
+  {
+    "id": "pl",
+    "name": "Polski",
+    "write_in": "Polish",
+    "date": "{month} {year}",
+    "months": [
+      "Styczeń",
+      "Luty",
+      "Marzec",
+      "Kwiecień",
+      "Maj",
+      "Czerwiec",
+      "Lipiec",
+      "Sierpień",
+      "Wrzesień",
+      "Październik",
+      "Listopad",
+      "Grudzień"
+    ],
+    "labels": {
+      "Personal edition": "Wydanie osobiste",
+      "Contents": "Spis treści",
+      "Editorial": "Od redakcji",
+      "Essay": "Esej",
+      "Feature": "Reportaż",
+      "In focus": "Zbliżenie",
+      "Last pages": "Ostatnie strony",
+      "New chapter": "Nowy rozdział",
+      "The main story": "Główna historia"
+    }
+  },
+  {
+    "id": "hu",
+    "name": "Magyar",
+    "write_in": "Hungarian",
+    "date": "{year}. {month}",
+    "months": [
+      "január",
+      "február",
+      "március",
+      "április",
+      "május",
+      "június",
+      "július",
+      "augusztus",
+      "szeptember",
+      "október",
+      "november",
+      "december"
+    ],
+    "labels": {
+      "Personal edition": "Személyes kiadás",
+      "Contents": "Tartalom",
+      "Editorial": "Köszöntő",
+      "Essay": "Esszé",
+      "Feature": "Riport",
+      "In focus": "Fókuszban",
+      "Last pages": "Utolsó oldalak",
+      "New chapter": "Új fejezet",
+      "The main story": "A fő történet"
+    }
+  }
+]

@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% block title %}Unlock {{ issue.title }}{% endblock %}
+{% block content %}
+<section class="job wide">
+  <h1>Unlock “{{ issue.title }}”</h1>
+  {% if pending %}
+  <p class="simulated"><b>Simulated payment.</b> No payment service is connected and no money is taken.</p>
+  <p>Product: <b>{% for p in products %}{% if p.id == pending.product %}{{ p.name }}{% endif %}{% endfor %}</b>. One payment for this magazine, no subscription.</p>
+  <form method="post" class="row">{% csrf_token %}<button class="primary" name="action" value="pay">Simulate payment</button><button name="action" value="cancel">Cancel</button></form>
+  {% else %}
+  <p>One payment for this magazine, no subscription. Your pages, texts and photo analyses stay as they are.</p>
+  <div class="products">{% for p in products %}<form method="post" class="product">{% csrf_token %}<input type="hidden" name="product" value="{{ p.id }}">
+    <b>{{ p.name }}</b><span>{{ p.binding }}. {{ p.about_pages }}, up to {{ p.max_photos }} photos, with the print PDF.</span>
+    <span>{{ p.price }}</span>
+    {% if issue.unlocked_product == p.id %}<b>Unlocked</b>{% else %}<button class="{% if p.id == issue.product %}primary{% endif %}" name="action" value="start">Unlock {{ p.name }}</button>{% endif %}</form>{% endfor %}</div>
+  <p><a href="{% url 'magazine' issue.pk %}">Back to the magazine</a></p>
+  {% endif %}
+</section>
+{% endblock %}
