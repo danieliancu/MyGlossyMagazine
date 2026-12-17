@@ -11,10 +11,9 @@
     <img src="{% static 'covers/' %}{{ design.id }}/{{ page.slug }}.webp" alt="Example cover for a {{ page.name|lower }} magazine" width="720" height="1018">
   </header>
   <section class="words">{% for text in page.text %}<p>{{ text }}</p>{% endfor %}</section>
-  <section class="white"><h2>Inside the magazine</h2>{% for names, title, text in spreads %}
+  <section class="pages"><h2>Inside the magazine</h2>{% for names, title, text in spreads %}
     <div class="inside"><div class="sheets-two">{% for name in names %}<img src="{% url 'example' design.id name %}" alt="" width="909" height="1286" loading="lazy">{% endfor %}</div>
       <div><h3>{{ title }}</h3><p>{{ text }}</p></div></div>{% endfor %}</section>
-  <nav class="others" aria-label="{{ group.name }}"><h2>{{ group.name }}</h2>
-    <ul>{% for other in group.pages %}{% if other.slug != page.slug %}<li><a href="{% url 'collection' other.slug %}">{{ other.name }}</a></li>{% endif %}{% endfor %}</ul></nav>
 </article>
+{% include "every.html" with open=group.id %}
 {% endblock %}

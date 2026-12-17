@@ -64,6 +64,8 @@ def text_for(element, content, setting, first_page):
         photo = content.photos.get(slot.removeprefix("caption_"))
         if photo and photo.asset_id in setting.captions:
             return setting.captions[photo.asset_id]
+        if element.own_only:
+            return ""
         return setting.suggested.get(photo.asset_id) or content.placeholder.get(slot, "") if photo else ""
     if slot in ("folio", "folio_left"):
         return str(first_page)

@@ -1,3 +1,5 @@
+document.getElementById("toasts").addEventListener("click", e => e.target.closest(".toast")?.remove());
+
 // --- the menu: a click elsewhere or Escape closes it
 const menus = [...document.querySelectorAll(".menu details")];
 document.addEventListener("click", e => menus.forEach(m => { if (!m.contains(e.target)) m.open = false; }));
@@ -21,7 +23,7 @@ const burger = document.querySelector(".burger"), menu = document.getElementById
 const unfold = open => { menu.classList.toggle("unfolded", open); burger.setAttribute("aria-expanded", open); };
 burger?.addEventListener("click", () => unfold(burger.getAttribute("aria-expanded") !== "true"));
 if (burger) {
-  document.addEventListener("click", e => { if (!e.target.closest(".menu, .burger")) unfold(false); });
+  document.addEventListener("click", e => { if (!e.target.closest(".menu, .burger") || e.target.closest(".menu .mine")) unfold(false); });
   document.addEventListener("keydown", e => { if (e.key === "Escape" && menu.classList.contains("unfolded")) { unfold(false); burger.focus(); } });
 }
 

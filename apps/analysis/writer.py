@@ -145,7 +145,7 @@ def write_story(issue, places, everything, written=()):
 def rewrite(issue, kind, text, limit, descriptions, shorter=False):
     """Another version of one text, from words and saved descriptions only."""
     if not enabled():
-        raise WritingError("AI is switched off here: no key is set in .env.")
+        raise WritingError("Story writing is switched off here: no key is set in .env.")
     data = {"language": get_language(issue.language).write_in, "kind": kind, "text": text, "longest_allowed_characters": limit, "magazine_title": issue.title, **_about(issue),
             "pictures_on_the_page": descriptions,
             "task": "Make it shorter and keep what matters." if shorter else "Write a fresh version of similar length."
@@ -153,7 +153,7 @@ def rewrite(issue, kind, text, limit, descriptions, shorter=False):
     try:
         found = _ask(issue, REWRITE, data, Rewrite, min(limit // 2 + 1200, 4000)).text
     except budget.BudgetExhausted as exc:
-        raise WritingError("The AI budget for now is used up. Please try again later.") from exc
+        raise WritingError("Our writing budget for now is used up. Please try again later.") from exc
     except ProviderError as exc:
         raise WritingError(f"{exc} Your text was not changed.") from exc
     found = verified(found.strip().strip('"“”'), " ".join([issue.title, text, *issue.brief.values(), *descriptions]), issue.language)

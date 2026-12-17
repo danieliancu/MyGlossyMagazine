@@ -24,6 +24,7 @@ from apps.analysis.photos import analyse, picture
 from apps.analysis.providers import ProviderError, SimulatedProvider
 from apps.analysis.schema import PhotoReport
 from apps.jobs.models import Job
+from apps.layouts import registry
 from apps.library.expiry import purge
 from apps.library.models import Photo
 from apps.library.uploads import UploadError, receive
@@ -701,14 +702,23 @@ def test_words_written_for_a_photo_at_upload_stand_beside_it(client, settings, d
 def test_words_for_a_photo_can_be_written_changed_and_removed_in_the_magazine(client, issue):
     unit, url = unit_of(issue, "story"), None
     url = f"/magazine/{issue.pk}/photo/{unit.pk}/"
-    lorem = shown_texts(issue)["story", "body"]
-    assert client.post(url, {"slot": "hero", "words": LONG}).status_code == 200
-    assert shown_texts(issue)["story", "body"] == LONG.strip()
+    before = shown_texts(issue)
+    assert client.post(url, {"slot": "hero", "words": LONG}).status_code == 422                   # a caption is short
+    assert client.post(url, {"slot": "hero", "words": "The gate at noon"}).status_code == 200
+    after = shown_texts(issue)
+    assert {k: v for k, v in after.items() if before.get(k) != v} == {("story", "caption_hero"): "The gate at noon"}
+    assert 'data-caption="The gate at noon"' in client.get(f"/magazine/{issue.pk}/").content.decode()
     switch(client, issue)
-    assert LONG.strip() in shown_texts(issue).values()
+    assert [slot for (_, slot), text in shown_texts(issue).items() if text == "The gate at noon"][0].startswith("caption_")
     unit, slot = next((u, s) for u in issue.units.all() for s, p in u.content["photos"].items() if p["asset_id"] in issue.edits["photos"])
     client.post(f"/magazine/{issue.pk}/photo/{unit.pk}/", {"slot": slot, "words": ""})
-    assert LONG.strip() not in shown_texts(issue).values() and lorem[:11] in " ".join(shown_texts(issue).values())
+    assert "The gate at noon" not in shown_texts(issue).values()
+
+
+def test_every_photo_inside_has_a_place_for_its_caption():
+    for template in registry.templates().values():
+        if template.kind != "cover":
+            assert {f"caption_{e.slot}" for e in template.images} <= template.text_slots, template.id
 
 
 def test_the_pages_show_no_ppi_number(client, issue):
@@ -718,7 +728,6 @@ def test_the_pages_show_no_ppi_number(client, issue):
 
 
 def test_every_cover_fills_the_page():
-    from apps.layouts import registry
     for design in registry.designs():
         for name in registry.position_of(registry.get_design(design), "cover").layouts:
             frame = registry.get_template(name).images[0].frame_mm
@@ -754,6 +763,7 @@ def test_a_long_story_is_written_in_portions_without_dividing_an_article():
 
 def test_the_language_is_for_everything_printed(client):
     assert client.post("/new/create/", {"title": "x", "design": "modern_visual", "product": "standard", "language": "xx"}).status_code == 422
+    assert client.post("/new/create/", {"title": "Seventeen letters", "design": "modern_visual", "product": "standard"}).status_code == 422
     issue = make(client, 9, language="ro")
     looked = paid()
     assert shown_texts(issue)["letter", "contents_title"] == "Cuprins" and issue.language == "ro"
@@ -784,7 +794,15 @@ def test_deleting_a_magazine_removes_everything_that_belongs_to_it(client, issue
 def test_the_magazine_page_has_no_notices_and_no_template_or_product_switch(client, issue):
     page = client.get(f"/magazine/{issue.pk}/").content.decode()
     assert 'name="design"' not in page and 'name="product"' not in page and 'class="notice"' not in page
-    assert 'id="language"' in page and 'id="add"' in page
+    assert 'id="language"' not in page and 'id="add"' in page
+
+
+def test_lorem_ipsum_stands_in_the_field_as_on_the_page(client, issue):
+    import re
+
+    page = client.get(f"/magazine/{issue.pk}/").content.decode()
+    shown = re.findall(r'data-value="([^"]*)" data-dummy="1"', page)
+    assert shown and all(shown)
 
 
 def test_every_page_has_the_footer_and_its_links_work(client, issue):
@@ -811,14 +829,14 @@ def test_the_first_page_shows_the_templates_and_all_magazines(client):
         return client.post("/new/create/", {"title": title, "design": "editorial_classic"} | more)
 
     page = client.get("/").content.decode()
-    assert "<h2>Your magazines</h2>" in page and "Nothing here yet" in page and "data-source" not in page and page.count('class="cover"') == 9
+    assert "<h2>Your photos deserve more than a phone</h2>" in page and "data-source" not in page and page.count('class="cover"') == 9
     assert page.count('<dialog class="look"') == 2 and "/new/?design=modern_visual" in page
     assert 'name="design" value="modern_visual"' in client.get("/new/?design=modern_visual").content.decode()
+    assert 'name="title" value="Birthday"' in client.get("/new/?design=modern_visual&look=birthday").content.decode()
     assert 'name="design" value="editorial_classic"' in client.get("/new/?design=unknown").content.decode()
     assert "£9.99" in page and "£34.99" in page
     from django.conf import settings
 
-    from apps.layouts import registry
     from apps.magazines.collections import collections
 
     entries = [p for group in collections() for p in group["pages"]]
@@ -835,7 +853,7 @@ def test_the_first_page_shows_the_templates_and_all_magazines(client):
     assert make("Plain").status_code == make("Wall", source="facebook").status_code == 201
     assert make("Nowhere", source="elsewhere").status_code == 422
     page = client.get("/").content.decode()
-    assert all(t in page for t in ("<h2>Your magazines</h2>", "Delete Plain", "Delete Wall"))
+    assert all(t in page for t in ("<h2>My Magazines</h2>", "Delete Plain", "Delete Wall"))
 
 
 # --- in the page, and what the AI is told -------------------------------------------------------------------
@@ -877,5 +895,5 @@ def test_a_magazine_from_a_folder_only_leaves_the_list(client, issue, settings):
     assert f"Delete {issue.title}" in client.get("/").content.decode()
     client.post(f"/magazine/{issue.pk}/delete/")
     page = client.get("/").content.decode()
-    assert f"Delete {issue.title}" not in page and "Nothing here yet" in page
+    assert f"Delete {issue.title}" not in page and "Your photos deserve more than a phone" in page
     assert Issue.objects.filter(pk=issue.pk).exists() and sorted(p.name for p in folder.rglob("*")) == photos

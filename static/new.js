@@ -8,6 +8,7 @@ const form = document.getElementById("new"), free = +form.dataset.free;
 const picker = new Picker(form.querySelector("[data-picker]"), free, +form.dataset.mb, `The free preview uses ${free}.`);
 const error = document.getElementById("error"), status = document.getElementById("status");
 const progress = document.getElementById("progress"), go = document.getElementById("go");
+const stay = document.getElementById("stay");
 let busy = false;
 let made = null;     // after a failed upload the same magazine is continued, not started again
 
@@ -25,17 +26,19 @@ form.addEventListener("submit", async event => {
       if (!reply.ok) { error.textContent = reply.error; return; }
       made = reply.data;
     }
-    progress.hidden = false;
+    progress.hidden = stay.hidden = false;
     const failed = await upload(made.upload, files, (done, total) => {
       progress.value = 100 * done / total;
       status.textContent = `${done} of ${total} photos uploaded`;
     });
     if (failed.length === files.length) { error.textContent = failed.slice(0, 3).join(" "); return; }
+    stay.hidden = true;
     const reply = await post(made.build);
     if (!reply.ok) { error.textContent = reply.error; return; }
     location.href = reply.data.job;
-  } finally { busy = go.disabled = false; }
+  } finally { busy = go.disabled = false; stay.hidden = true; }
 });
+addEventListener("beforeunload", e => { if (!stay.hidden) e.preventDefault(); });      // the browser asks before the upload is lost
 
 // --- the chosen magazine can be leafed through. Open it is twice as wide, so it moves aside, away from the form.
 let sample = "";                                  // the cover as it stands in the rows below
@@ -63,12 +66,13 @@ function fill(design, cover) {
   name_();
 }
 // The title appears on the cover while it is typed. The newest one wins, and the page changes only when it is drawn.
-const typed = form.elements.title, blanks = {}, sheet = document.createElement("canvas");
+const typed = form.elements.title; let own = typed.defaultValue;      // the title the chosen magazine comes with
+const blanks = {}, sheet = document.createElement("canvas");
 let writing = 0;
 async function name_() {
   const turn = ++writing, design = form.elements.design.value, title = typed.value.trim();
   let cover = sample;
-  if (title) {
+  if (title && title !== own) {                    // its own title already stands on the cover
     const blank = blanks[design] ??= Object.assign(new Image(), { src: sample.replace(/[^/]+$/, "blank.webp") });
     await blank.decode().catch(() => {});
     if (turn !== writing) return;
@@ -80,12 +84,16 @@ async function name_() {
   flip.pages[0] = cover;
   if (flip.at === 0 && !flip.finish) flip.show(0);
 }
+typed.addEventListener("focus", () => { if (typed.value === own) typed.select(); });      // typing replaces it
 typed.addEventListener("input", () => {
   if (flip.at) { flip.finish?.(); flip.show(0); }
   name_();
   preview();
 });
 leaves.forEach(b => b.addEventListener("click", () => flip.turn(+b.dataset.turn)));
+document.getElementById("continue").addEventListener("click", () => {
+  if (typed.reportValidity()) document.getElementById("edition").scrollIntoView({ behavior: calm(), block: "start" });
+});
 addEventListener("resize", () => aside(flip.at));
 queueMicrotask(() => fill(form.elements.design.value, front.dataset.cover));
 
@@ -96,6 +104,8 @@ document.querySelector(".every").addEventListener("click", e => {
   e.preventDefault();
   const { look, name, template, intro } = cover.dataset, src = cover.querySelector("img").src;
   form.elements.design.value = look;
+  if (!typed.value.trim() || typed.value === own) typed.value = name;       // a title of one's own stays
+  own = name;
   fill(look, src);
   document.getElementById("chosen").textContent = `${name}, ${template}`;
   document.getElementById("intro").textContent = intro;
@@ -129,7 +139,7 @@ there.addEventListener("click", e => { if (e.target.dataset.way) {
   if (e.target.dataset.way === "connect") document.getElementById("there-note").textContent = "Connecting to Facebook does not work yet. Please use the ZIP file for now.";
   else inputs[e.target.dataset.way].click();
 } });
-function name(text) { if (!form.elements.title.value.trim()) form.elements.title.value = text.slice(0, 60); }
+function name(text) { if (!form.elements.title.value.trim()) form.elements.title.value = text.slice(0, typed.maxLength).trim(); }
 inputs.folder.addEventListener("change", () => {
   const files = [...inputs.folder.files].filter(f => !f.name.startsWith("."));
   if (!files.length) return say("This folder is empty.");

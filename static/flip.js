@@ -6,7 +6,7 @@ const part = (name, ...children) => { const node = document.createElement("div")
 
 export class Flip {
   constructor(stage, pages, changed, clicks = true) {   // pages: addresses of the pictures, in order
-    Object.assign(this, { stage, pages, changed, at: 0, finish: null });
+    Object.assign(this, { stage, pages, changed, at: 0, finish: null, locked: false });
     this.left = part("half left"); this.right = part("half right");
     this.book = part("sheets", this.left, this.right);
     stage.append(this.book);
@@ -20,7 +20,7 @@ export class Flip {
     stage.addEventListener("pointerdown", e => { this.from = e.clientX; this.swiped = false; });
     stage.addEventListener("pointerup", e => {
       const moved = e.clientX - (this.from ?? e.clientX);
-      if (Math.abs(moved) > 35) { this.swiped = true; this.turn(moved < 0 ? 1 : -1); setTimeout(() => { this.swiped = false; }, 0); }
+      if (Math.abs(moved) > 35 && !this.locked) { this.swiped = true; this.turn(moved < 0 ? 1 : -1); setTimeout(() => { this.swiped = false; }, 0); }
     });
     narrow.addEventListener("change", () => {   // the same page stays in view
       const page = this.first;
@@ -53,6 +53,7 @@ export class Flip {
   }
 
   async turn(step) {
+    if (this.locked) return;
     this.finish?.();
     const from = this.at, to = from + step;
     if (to < 0 || to > this.last) return;
@@ -60,7 +61,7 @@ export class Flip {
     const turning = this.turning = {};
     await Promise.race([Promise.all(this.sides(to).filter(Boolean).map(src => { const i = new Image(); i.src = src; return i.decode().catch(() => {}); })),
                         new Promise(done => setTimeout(done, 1500))]);
-    if (this.turning !== turning || this.at !== from) return;
+    if (this.turning !== turning || this.at !== from || this.locked) return;
 
     const on = step > 0, [lower, upper] = on ? [from, to] : [to, from];
     const w = this.right.offsetWidth, h = this.right.offsetHeight, s = w / STRIPS;

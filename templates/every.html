@@ -1,8 +1,8 @@
 {% load static %}<section class="every" aria-labelledby="every">
-  <h2 id="every">Every magazine</h2>
-  <div class="tabs" role="tablist" aria-labelledby="every">{% for group, covers in covers %}<button type="button" role="tab" id="tab-{{ group.id }}" aria-controls="by-{{ group.id }}" aria-selected="{{ forloop.first|yesno:'true,false' }}"{% if not forloop.first %} tabindex="-1"{% endif %}>{{ group.name }}</button>{% endfor %}</div>
+  <h2 id="every">Choose one of our templates</h2>
+  <div class="tabs" role="tablist" aria-labelledby="every">{% for group, covers in covers %}<button type="button" role="tab" id="tab-{{ group.id }}" aria-controls="by-{{ group.id }}" {% if group.id == open or not open and forloop.first %}aria-selected="true"{% else %}aria-selected="false" tabindex="-1"{% endif %}>{{ group.name }}</button>{% endfor %}</div>
   {# The links lead to the pages of their own; a click looks inside the magazine on the first page, and puts the cover into the form where a magazine is made. #}
-  {% for group, covers in covers %}<div class="slider" role="tabpanel" id="by-{{ group.id }}" aria-labelledby="tab-{{ group.id }}"{% if not forloop.first %} hidden{% endif %}>{% include "arrow.html" with way="-1" %}
+  {% for group, covers in covers %}<div class="slider" role="tabpanel" id="by-{{ group.id }}" aria-labelledby="tab-{{ group.id }}"{% if group.id == open or not open and forloop.first %}{% else %} hidden{% endif %}>{% include "arrow.html" with way="-1" %}
     <ul class="covers track">{% for page, design in covers %}<li><a href="{% url 'collection' page.slug %}" data-look="{{ design.id }}" data-intro="{{ page.intro }}" data-template="{{ design.name }}" data-name="{{ page.name }}"><img src="{% static 'covers/' %}{{ design.id }}/{{ page.slug }}.webp" alt="" width="720" height="1018" loading="lazy"><b>{{ page.name }}</b></a></li>{% endfor %}</ul>
     {% include "arrow.html" with way="1" %}</div>{% endfor %}
 </section>

@@ -1,11 +1,11 @@
 {% extends "base.html" %}{% load static %}
-{% block title %}Make a magazine{% endblock %}
+{% block title %}Make this magazine{% endblock %}
 {% block scripts %}<script type="module" src="{% static 'new.js' %}"></script>{% endblock %}
 {% block content %}
 <form class="new" id="new" method="post" action="{% url 'create' %}" data-free="{{ free }}" data-mb="{{ max_mb }}">{% csrf_token %}
-  <section class="start" id="details"><div class="naming"><h1>Make a magazine</h1><p id="intro" aria-live="polite">{{ look.intro }}</p>
-      <label for="title">Title</label><input id="title" name="title" maxlength="60" required autocomplete="off">
-      <label for="language">Language of the magazine</label><select id="language" name="language">{% for l in languages %}<option value="{{ l.id }}">{{ l.name }}</option>{% endfor %}</select></div>
+  <section class="start" id="details"><div class="naming"><h1>Make this magazine</h1><p id="intro" aria-live="polite">{{ look.intro }}</p>
+      <label for="title">Title</label><input id="title" name="title" value="{{ look.name }}" maxlength="16" required autocomplete="off">
+      <label for="language">Language<span class="wider"> of the magazine</span></label><select id="language" name="language">{% for l in languages %}<option value="{{ l.id }}">{{ l.name }}</option>{% endfor %}</select><button type="button" class="primary" id="continue">Continue</button></div>
     <figure><div class="open" id="front" role="img" data-cover="{% static 'covers/' %}{{ design.id }}/{{ look.slug }}.webp"></div>
       <figcaption><span><span id="chosen">{{ look.name }}, {{ design.name }}</span>. <a href="#every">Change</a></span>
         <span class="leafing">{% include "arrow.html" with way="-1" turn=True %}{% include "arrow.html" with way="1" turn=True %}</span></figcaption></figure>{{ inside|json_script:"inside" }}{{ mastheads|json_script:"mastheads" }}
@@ -15,8 +15,7 @@
       <label class="product"><input type="radio" name="product" value="{{ p.id }}" {% if forloop.first %}checked{% endif %}>
         <img src="{% static 'products/' %}{{ p.id }}.webp" alt="" width="725" height="469"><div><b>{{ p.name }} <svg class="tick" viewBox="0 0 16 16" aria-hidden="true"><path d="M2 8.500l4 4 8-9"/></svg></b>
         <ul class="specs"><li>{{ p.size }}</li><li>{{ p.about_pages }}, {{ p.binding|lower }}</li><li>Inside paper: {{ p.paper }}</li><li>Cover: {{ p.cover }}</li>
-        <li>{% if p.id == "premium" %}Best with {{ p.recommended_photos.0 }} to {{ p.recommended_photos.1 }} photos, at most {{ p.max_photos }}{% else %}Up to {{ p.max_photos }} photos{% endif %}</li></ul></div></label>{% endfor %}</div>
-    <p class="small">The number of pages follows from your photos.</p>
+        <li>{% if p.id == "premium" %}Best with {{ p.recommended_photos.0 }} to {{ p.recommended_photos.1 }} photos, at most {{ p.max_photos }}{% else %}Up to {{ p.max_photos }} photos{% endif %}</li><li>The number of pages follows from your photos</li></ul></div></label>{% endfor %}</div>
   </fieldset>
   <fieldset id="photos"><legend>Bring Your Photos</legend>
     {% include "sources.html" %}<input type="hidden" name="source" value="browser">
@@ -28,9 +27,9 @@
   <fieldset id="texts"><legend>Words</legend>
     <p>What you write under a photo above is always used. Choose what stands in the other places.</p>
     <div class="either">
-      <label><input type="radio" name="story" value="1"{% if not ai %} disabled{% endif %}><span><b>Generate my story</b> {% if ai %}The AI writes the headlines, articles and captions as if you told them, from what the photos show and from your own words. You can change every text afterwards.{% else %}The AI is switched off here, so this is not available yet.{% endif %}</span></label>
+      <label><input type="radio" name="story" value="1"{% if not ai %} disabled{% endif %}><span><b>Generate my story</b> {% if ai %}We write the headlines, articles and captions as if you told them, from what the photos show and from your own words. You can change every text afterwards.{% else %}Story writing is switched off here, so this is not available yet.{% endif %}</span></label>
       <label><input type="radio" name="story" value="" checked><span><b>Lorem ipsum text</b> Sample text shows where headlines, articles and captions can stand. Click any of it in the magazine to write your own. Places you leave as they are stay empty in print.</span></label></div>
-    <div class="brief" id="brief" hidden><h3>Help the AI tell it right</h3>
+    <div class="brief" id="brief" hidden><h3>Help us tell it right</h3>
       <p>It only uses names, places and dates that you give it. Skip whatever you like.</p>
       <ol>{% for q in questions %}<li data-ask><button type="button" class="asked" hidden><b>{{ q.ask }}</b><span></span></button>
         <div class="asking"><h4 id="ask-{{ q.id }}">{{ q.ask }}</h4>
@@ -40,10 +39,10 @@
         <li data-ask="cover"><button type="button" class="asked" hidden><b>Which photo goes on the cover?</b><span></span></button>
         <div class="asking choosing"><div><h4>Which photo goes on the cover?</h4><p>Tap one, or leave it to us.</p><div class="fronts"></div>
           <div class="row"><button type="button" data-next>Done</button><button type="button" class="skip" data-skip>Leave it to you</button></div></div><canvas id="preview" width="720" height="1018" role="img" aria-label="Your cover" hidden></canvas></div></li></ol></div>
-    <p class="small">{% if ai %}Reduced copies of your photos, without location or other hidden data, are sent once to an AI service that describes them, so that the pages can be arranged.{% else %}AI is switched off here. Photos are arranged using measurements made on this computer, and nothing leaves it.{% endif %}</p>
+    <p class="small">{% if ai %}Reduced copies of your photos, without location or other hidden data, are sent once to an automated outside service that describes them, so that the pages can be arranged.{% else %}Photo descriptions are switched off here. Photos are arranged using measurements made on this computer, and nothing leaves it.{% endif %}</p>
   </fieldset>
   <p class="problem" id="error" role="alert"></p>
-  <div class="go"><button class="primary" id="go">Make my magazine</button><span class="small" id="first" hidden>Add your photos first.</span><progress id="progress" max="100" value="0" hidden aria-label="Upload"></progress><span id="status" role="status"></span></div>
+  <div class="go"><button class="primary" id="go">Make my magazine</button><span class="small" id="first" hidden>Add your photos first.</span><progress id="progress" max="100" value="0" hidden aria-label="Upload"></progress><span id="status" role="status"></span><strong id="stay" hidden>Don’t close this page until your photos are uploaded.</strong></div>
 </form>
 {% include "every.html" %}
 {% endblock %}

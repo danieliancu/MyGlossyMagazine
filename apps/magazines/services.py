@@ -19,8 +19,8 @@ from apps.rendering.images import LibrarySource, effective_ppi, load_assets
 from apps.rendering.pdf import RENDERER_VERSION, rasterise, render_bytes, write_atomic
 
 from . import state
-from .composer import AUTOMATIC, fill, own_words, pics_from, say, setting_from
-from .models import Issue, Revision, Unit
+from .composer import AUTOMATIC, SHORT, fill, own_words, pics_from, say, setting_from
+from .models import TITLE_LENGTH, Issue, Revision, Unit
 from .placeholder import Filler
 
 ISSUE_FIELDS = ("title", "style_id", "bleed_mm", "page_count", "product", "edits", "story", "language")
@@ -203,21 +203,20 @@ def set_text(issue, unit, slot, value):
         raise EditError("This text is too long.")
     if slot == "masthead":
         value = " ".join(value.split())
-        if not value or len(value) > 60:
-            raise EditError("The name of the magazine must have between 1 and 60 characters.")
+        if not value or len(value) > TITLE_LENGTH:
+            raise EditError(f"The name of the magazine must have between 1 and {TITLE_LENGTH} characters.")
         _rename(issue, value)
     elif slot.startswith("caption_"):
         photo = content.photos.get(slot.removeprefix("caption_"))
         if photo is None:
             raise EditError("There is no photo here.")
-        issue.edits = state.set_photo(issue.edits, photo.asset_id, caption=value)
+        # An article told about the photograph stays; a few words are the caption itself, in every place and template.
+        few = len(words_of(issue).get(photo.asset_id, "")) <= SHORT
+        issue.edits = state.set_photo(issue.edits, photo.asset_id, caption=value, **({"text": value} if few else {}))
         issue.save(update_fields=["edits"])
-        if slot in content.edited:                  # emptied because the words of the photo stand elsewhere on the page
-            content.edited.remove(slot)
-            content.said.remove(slot)
-            content.texts.pop(slot, None)
-            unit.content = content.model_dump(mode="json")
-            unit.save(update_fields=["content"])
+        _retell(issue, unit, content)
+        unit.content = content.model_dump(mode="json")
+        unit.save(update_fields=["content"])
     else:
         issue.edits, entry = state.set_text(issue.edits, issue.style_id, content.role, slot, value, _main_photo(content),
                                             content.applied.get(slot))
@@ -288,30 +287,24 @@ def shortened(issue, unit, slot, value):
 
 @transaction.atomic
 def set_words(issue, unit, slot, value):
-    """Change what the user tells about a photograph. Returns (units that look different, whether the words have a place)."""
-    issue = lock_issue(issue)
+    """Change the caption of a photograph. Returns the units that look different."""
     content = Content.model_validate(unit.content)
-    photo = content.photos.get(slot)
-    if photo is None:
+    if slot not in content.photos:
         raise EditError("There is no photo here.")
-    value = value.replace("\r\n", "\n").strip()
-    if len(value) > 4000:
-        raise EditError("This text is too long.")
-    issue.edits = state.set_photo(issue.edits, photo.asset_id, text=value, caption=None)
-    issue.save(update_fields=["edits"])
-    silent = _retell(issue, unit, content)
-    unit.content = content.model_dump(mode="json")
-    unit.save(update_fields=["content"])
-    changed = refresh(issue)
-    snapshot(issue, f"Words for a photo on page {unit.label}")
-    return changed, photo.asset_id not in silent
+    if f"caption_{slot}" not in registry.get_template(content.template_id).text_slots:
+        raise EditError("The photo on the cover has no caption.")
+    if len(value.strip()) > SHORT:
+        raise EditError(f"A caption has at most {SHORT} characters.")
+    return set_text(issue, unit, f"caption_{slot}", value)
 
 
 def _retell(issue, unit, content):
     """Place the words of the photographs on this page again. Returns the photographs whose words found no place."""
     template, setting = registry.get_template(content.template_id), setting_for(issue, [(unit.first_page, content)])
     silent = say(template, content, setting, unit.first_page, words_of(issue))
+    kept = dict(content.placeholder)                # the lorem ipsum that is already there does not change
     fill(template, content, setting, unit.first_page, Filler())
+    content.placeholder |= kept
     return silent
 
 

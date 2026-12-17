@@ -97,6 +97,7 @@ class TextElement(Element):
     color: Colour | None = None
     size_pt: tuple[float, float] | None = None     # overrides the style pack's range
     optional: bool = True
+    own_only: bool = False           # shows what the user wrote and is otherwise left out: no lorem ipsum, nothing generated
     capacity: Annotated[int, Field(ge=1, le=20000)] | None = None   # characters of ordinary English that surely fit
     default_text: Annotated[str, Field(max_length=60)] = ""
     below: Link | None = None

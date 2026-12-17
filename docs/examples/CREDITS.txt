@@ -25,5 +25,5 @@ static/landscape-sport.webp: CC0, https://commons.wikimedia.org/wiki/File:Snowbo
 static/step-1.webp to step-4.webp, the four steps on the first page, are cut out and put together from:
 the magnifying glass: CC0, https://www.rawpixel.com (px943093)
 the tape: CC0, https://www.rawpixel.com (px765313)
-the wedding photo: as landscape-wedding.webp
-the paint of the tick: Fons Heijnsbroek, "Spiral Mandala 1.", CC0, Wikimedia Commons
+the wedding photo: as landscape-wedding.webp; the photo beneath it: as landscape-travel.webp
+the pile of magazines: drawn for this site, with the wedding photo on the cover

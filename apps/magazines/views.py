@@ -30,7 +30,7 @@ from apps.rendering.text import clean, font_files
 
 from . import brief, services
 from .collections import collections, find
-from .models import Export, Issue, Unit
+from .models import TITLE_LENGTH, Export, Issue, Unit
 from .languages import languages
 from .products import catalogue, get_product, may_print, photo_limit, product_ids
 from .sources import sources
@@ -148,7 +148,7 @@ def collection(request, slug):
     design = registry.get_design(page["design"])
     inside = [p.name for p in registry.examples(design.id)][1:-1]           # without the cover and the back
     spreads = [(inside[i:i + 2], *BLIND[i // 2 % len(BLIND)]) for i in range(0, len(inside), 2)]
-    return render(request, "collection.html", {"group": group, "page": page, "design": design, "spreads": spreads})
+    return render(request, "collection.html", {"group": group, "page": page, "design": design, "spreads": spreads, "covers": _covers()})
 
 
 def help_page(request):
@@ -176,8 +176,8 @@ def create(request):
         return refusal(exc)
     title = " ".join(request.POST.get("title", "").split())
     try:
-        if not 0 < len(title) <= 60:
-            raise ValueError("Give the magazine a title of at most 60 characters.")
+        if not 0 < len(title) <= TITLE_LENGTH:
+            raise ValueError(f"Give the magazine a title of at most {TITLE_LENGTH} characters.")
         design = _choice(request.POST.get("design"), registry.designs(), "Choose a template.")
         product = _choice(request.POST.get("product", "standard"), product_ids(), "Choose Standard or Premium.")
         source = _choice(request.POST.get("source", "browser"), sources(), "Choose where the photos come from.")
@@ -251,7 +251,7 @@ def story(request, pk):
         messages.error(request, str(exc))
         return redirect("magazine", pk=pk)
     if not enabled():
-        messages.error(request, "AI is switched off here: no key is set in .env.")
+        messages.error(request, "Story writing is switched off here: no key is set in .env.")
         return redirect("magazine", pk=pk)
     again = {"again": True} if issue.story else {}
     Issue.objects.filter(pk=issue.pk).update(story=True)
@@ -280,10 +280,10 @@ def choose(request, pk):
 
 def _percent(f, w, h, half, low=0.0):
     return {"left": f"{(f.x - half * w) / w * 100:.2f}", "top": f"{f.y / h * 100:.2f}",
-            "width": f"{f.w / w * 100:.2f}", "height": f"{max(f.h, low) / h * 100:.2f}"}
+            "width": f"{f.w / w * 100:.2f}", "height": f"{min(max(f.h, low), h - f.y) / h * 100:.2f}"}
 
 
-def _spots(unit, assets, spoken):
+def _spots(unit, assets):
     """Where words and photographs stand, as percentages of one page, so that they can be clicked in the preview."""
     content, instance = Content.model_validate(unit.content), Instance.model_validate(unit.instance)
     template = registry.get_template(content.template_id)
@@ -298,7 +298,7 @@ def _spots(unit, assets, spoken):
         shown = {"slot": e.slot, "asset": e.asset_id, "name": asset.label, "ppi": ppi, "level": level, "ratio": f.w / f.h,
                  "box": " ".join(f"{v:.5f}" for v in (f.x / w, f.y / h, f.w / w, f.h / h)),     # all of it, also beyond the edge
                  "width_px": asset.width, "height_px": asset.height, "width_mm": f.w, "x": e.crop.x, "y": e.crop.y, "zoom": e.zoom,
-                 "own": content.photos[e.slot].crop is not None, "words": spoken.get(e.asset_id, "")}
+                 "own": content.photos[e.slot].crop is not None}
         for page in pages:              # a photograph across the fold can be clicked on both pages
             x1, x2 = max(f.x, page["half"] * w), min(f.right, (page["half"] + 1) * w)
             if x2 - x1 > 1:
@@ -313,20 +313,21 @@ def _spots(unit, assets, spoken):
         value = content.texts.get(e.slot)
         dummy = bool(shown) and not value and shown.text.lower() == clean(content.placeholder.get(e.slot, "")).strip().lower()
         if not value:
-            value = shown.text if shown and not dummy else ""
+            value = shown.text if shown else ""             # lorem ipsum too: what stands on the page stands in the field
+        for p in (p for page in pages for p in page["photos"] if e.slot == f"caption_{p['slot']}"):
+            p["caption"], p["dummy"] = value, dummy
         pages[half]["spots"].append({
             "slot": e.slot, "label": LABELS.get(e.slot, "Photo caption"), "value": value, "empty": shown is None, "dummy": dummy,
-            "bad": bool(shown and shown.overflow), "long": e.max_lines > 2, "room": e.capacity or "",
+            "bad": bool(shown and shown.overflow), "long": e.max_lines > 2, "room": TITLE_LENGTH if e.slot == "masthead" else e.capacity or "",
             "at": _percent(f, w, h, half, 5)})
     return pages
 
 
 def _prepare(issue, units):
-    spoken = services.words_of(issue)
     assets = load_assets({p["asset_id"] for u in units for p in u.content["photos"].values()})
     for unit in units:
         unit.key = services.previews(unit)[0]
-        unit.pages = _spots(unit, assets, spoken)
+        unit.pages = _spots(unit, assets)
     return units
 
 
@@ -351,13 +352,13 @@ def magazine(request, pk):
     used = {p["asset_id"] for u in units for p in u.content["photos"].values()}
     return render(request, "magazine.html", _controls(request, issue) | {
         "issue": issue, "units": units, "record": record, "can_undo": bool(latest and latest.undo_to),
-        "used": len(used), "active": active, "target": round(settings.PPI_TARGET)})
+        "used": len(used), "active": active, "target": round(settings.PPI_TARGET), "soft": round(settings.PPI_SERIOUS)})
 
 
 def _controls(request, issue):
     product = get_product(issue.product)
     return {"designs": _designs(), "design": registry.get_design(issue.style_id), "products": catalogue().products,
-            "product": product, "languages": languages().values(), "printable": may_print(issue), "limit": photo_limit(issue), "admitted": issue.admitted.count(),
+            "product": product, "printable": may_print(issue), "limit": photo_limit(issue), "admitted": issue.admitted.count(),
             "free": catalogue().free_photos, "ai": enabled(), "payments": settings.SIMULATED_PAYMENTS,
             "over": issue.selection is None and issue.origin == "folder"
             and services.issue_photos(issue).order_by().values("sha256").distinct().count() > photo_limit(issue)}
@@ -478,12 +479,10 @@ def photo(request, pk, unit_pk):
     unit = _unit(issue, unit_pk)
     if unit is None:
         return HttpResponse(GONE, status=409)
-    slot, note = request.POST.get("slot", ""), ""
+    slot = request.POST.get("slot", "")
     try:
         if "words" in request.POST:
-            changed, placed = services.set_words(issue, unit, slot, request.POST["words"])
-            if not placed:
-                note = "Saved. This page has no free place for these words, but a generated story can use them."
+            changed = services.set_words(issue, unit, slot, request.POST["words"])
         elif "asset" in request.POST:
             try:
                 new = services.issue_photos(issue).filter(pk=uuid.UUID(request.POST["asset"])).first()
@@ -500,7 +499,7 @@ def photo(request, pk, unit_pk):
             changed = services.set_crop(issue, unit, slot, x, y, zoom)
     except services.EditError as exc:
         return HttpResponse(str(exc), status=422)
-    return _changed(request, issue, unit, changed, note)
+    return _changed(request, issue, unit, changed)
 
 
 @require_POST

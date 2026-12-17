@@ -15,12 +15,12 @@
     {% include "rack.html" %}
   </section>
   <section id="magazines"{% if local %} hx-get="{% url 'home' %}" hx-select="#magazines" hx-swap="outerHTML" hx-trigger="every 4s"{% endif %}>
-  <h2>Your magazines</h2>
+  <h2>{% if rows %}My Magazines{% else %}Your photos deserve more than a phone{% endif %}</h2>
   {% if uploaded and not user.is_authenticated %}<p>You can see the magazines you uploaded only on this device. <a href="{% url 'sign_up' %}">Create an account</a> to open them anywhere.</p>{% endif %}
   {% if loose %}<p class="problem">{{ loose }} photos lie loose in <code>{{ folder_root }}</code> and are not used. Move them into a folder of their own.</p>{% endif %}
   {% if rows %}<ul class="shelf">{% for row in rows %}{% include "card.html" %}{% endfor %}</ul>
-  {% else %}<div class="none"><h3>Nothing here yet</h3>
-    <p>Choose a cover, give it a title and add your photos.<br>Your magazine then waits here for you to open, change or print.</p></div>{% endif %}
+  {% else %}<div class="none"><p>Turn them into something you can hold, give or keep.<br>Choose a cover, add your photos and see every page for free.</p>
+    <a class="button primary" href="{% url 'new' %}">Start with my photos</a></div>{% endif %}
   </section>
 </div>
 {% include "every.html" %}
@@ -32,11 +32,12 @@
     </ul></section>
 </div>
 <section class="onwhite" aria-labelledby="steps"><div class="home band"><h2 id="steps">From your photos to print</h2>
+    <p class="under">Pick a cover, then add your photos.<br>Change what you like and take it to print.</p>
     <ol class="steps">
       <li><div class="sign"><img src="{% static 'step-1.webp' %}" alt="" width="440" height="353" loading="lazy"><b>01</b></div><h3>Choose a cover</h3><p>Browse by occasion, theme or style, then add a title.</p></li>
-      <li><div class="sign"><img src="{% static 'step-2.webp' %}" alt="" width="400" height="463" loading="lazy"><b>02</b></div><h3>Bring your photos</h3><p>From your browser, a folder or Facebook. Up to {{ free }} are free to preview.</p></li>
-      <li><div class="sign"><img src="{% static 'step-3.webp' %}" alt="" width="486" height="589" loading="lazy"><b>03</b></div><h3>Make it yours</h3><p>The pages are arranged for you. Click any text or photo to change it.</p></li>
-      <li><div class="sign"><img src="{% static 'step-4.webp' %}" alt="" width="400" height="393" loading="lazy"><b>04</b></div><h3>Print it</h3><p>Download an A4 PDF, ready for the print shop of your choice.</p></li>
+      <li><div class="sign"><img src="{% static 'step-2.webp' %}" alt="" width="413" height="452" loading="lazy"><b>02</b></div><h3>Bring your photos</h3><p>From your browser, a folder or Facebook. Up to {{ free }} are free to preview.</p></li>
+      <li><div class="sign"><img src="{% static 'step-3.webp' %}" alt="" width="485" height="598" loading="lazy"><b>03</b></div><h3>Make it yours</h3><p>The pages are arranged for you. Click any text or photo to change it.</p></li>
+      <li><div class="sign"><img src="{% static 'step-4.webp' %}" alt="" width="520" height="500" loading="lazy"><b>04</b></div><h3>Print it</h3><p>Download an A4 PDF, ready for the print shop of your choice.</p></li>
     </ol></div></section>
 <div class="home band">
   <section aria-labelledby="questions"><h2 id="questions">Questions and answers</h2>
@@ -44,9 +45,9 @@
       <details><summary>Can I see my magazine before I pay?</summary><p>Yes. The preview is free with up to {{ free }} photos, and you do not need an account for it.</p></details>
       <details><summary>Which photos can I use?</summary><p>JPEG, PNG and WebP photos of up to {{ max_mb }} MB each. Save HEIC photos from an iPhone as JPEG first. <a href="{% url 'help' %}#photos">More about formats and sizes</a></p></details>
       <details><summary>Do I have to arrange the pages myself?</summary><p>No. The cover, the order and the number of pages follow from your photos. You can then click any text or photo to change it.</p></details>
-      <details><summary>Who writes the texts?</summary><p>You can write them yourself{% if ai %}, or let the AI write a story from your photos and your own words{% endif %}. Every text can be changed afterwards.</p></details>
+      <details><summary>Who writes the texts?</summary><p>You can write them yourself{% if ai %}, or let us write a story from your photos and your own words{% endif %}. Every text can be changed afterwards.</p></details>
       <details><summary>What is a print-ready file?</summary><p>An A4 PDF with 3 mm of bleed on every side and embedded fonts. It is in RGB, so ask your print shop about its requirements and for a proof. <a href="{% url 'help' %}#print">More about the print PDF</a></p></details>
-      <details><summary>What happens to my photos?</summary><p>{% if ai %}Reduced copies, without location or other hidden data, are sent once to an AI service that describes them. {% endif %}Uploaded magazines that are not unlocked are deleted after {{ days }} days without use, and you can delete one yourself at any time.</p></details>
+      <details><summary>What happens to my photos?</summary><p>{% if ai %}Reduced copies, without location or other hidden data, are sent once to an automated outside service that describes them. {% endif %}Uploaded magazines that are not unlocked are deleted after {{ days }} days without use, and you can delete one yourself at any time.</p></details>
     </div></section>
 </div>
 {% if reviews %}<section class="onwhite said" aria-labelledby="reviews"><h2 id="reviews">What people say</h2>

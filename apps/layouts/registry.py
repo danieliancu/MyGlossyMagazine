@@ -6,7 +6,7 @@ from pydantic import ValidationError
 
 from apps.rendering.text import font_files
 
-from .schema import Design, StylePack, Template
+from .schema import Design, Frame, GradientElement, StylePack, Template, TextElement
 
 MAX_TEMPLATE_BYTES = 200_000
 
@@ -46,6 +46,46 @@ def readable(error: ValidationError):
     return "; ".join(f"{'.'.join(map(str, e['loc'])) or 'template'}: {e['msg']}" for e in error.errors()[:8])
 
 
+CORNER_MM, CAPTION_MM, LINES = 6, 17, 4
+
+
+def captioned(template):
+    """A photograph without a place for its caption gets one: inside the picture, in a free corner, over a soft shade.
+    It shows only what the user writes there. On the cover the photograph speaks for itself."""
+    if template.kind == "cover":
+        return template
+    elements, fold = list(template.elements), template.trim_mm.width
+    safe, height = template.safe_margin_mm, template.trim_mm.height
+    for image in template.images:
+        slot = f"caption_{image.slot}"
+        if slot in template.text_slots:
+            continue
+        f, taken = image.frame_mm, [e.frame_mm for e in elements if e.type in ("text", "contents")]
+        halves = [(safe, template.canvas_width - safe)] if template.span == 1 else [
+            (safe, fold - template.gutter_mm), (fold + template.gutter_mm, template.canvas_width - safe)]
+        halves = [(max(low, f.x + CORNER_MM), min(high, f.right - CORNER_MM)) for low, high in halves]
+        halves = sorted((h for h in halves if h[1] - h[0] > 25), key=lambda h: h[0] - h[1])
+        top, bottom = max(safe, f.y + CORNER_MM), min(height - safe, f.bottom - CORNER_MM)
+        options = [(low, Frame(x=x, y=y, w=w, h=CAPTION_MM), side)
+                   for low, y in ((True, bottom - CAPTION_MM), (False, top)) for width in (110, 58) for left, right in halves
+                   for w in [min(width, right - left)] for x, side in ((left, "left"), (right - w, "right"))]
+        found = next((o for o in options if not any(
+            o[1].x < t.right and t.x < o[1].right and o[1].y < t.bottom and t.y < o[1].bottom for t in taken)), None)
+        if not found:
+            continue
+        low, place, side = found
+        deep = min(48, f.h * 0.55)
+        shade = GradientElement(id=f"shade_{image.slot}", type="gradient", shown_with=slot, overlaps=[image.id], outer=image.outer,
+                                frame_mm=Frame(x=f.x, y=f.bottom - deep if low else f.y, w=f.w, h=deep),
+                                top_opacity=0 if low else 0.75, bottom_opacity=0.75 if low else 0,
+                                bleed_edges=[e for e in image.bleed_edges if e != ("top" if low else "bottom")])
+        elements.insert(elements.index(image) + 1, shade)
+        elements.append(TextElement(id=slot, type="text", slot=slot, style="caption", frame_mm=place, max_lines=LINES, align=side,
+                                    valign="bottom" if low else "top", color="on_dark", size_pt=(7.5, 10), own_only=True, capacity=120,
+                                    overlaps=[image.id], outer=image.outer))
+    return Template.model_validate(template.model_dump() | {"elements": [e.model_dump() for e in elements]})
+
+
 def parse_template(raw):
     if len(raw.encode() if isinstance(raw, str) else raw) > MAX_TEMPLATE_BYTES:
         raise TemplateError("The file is too large to be a template.")
@@ -58,7 +98,7 @@ def parse_template(raw):
         style = getattr(element, "style", None)
         if style and style not in known:
             raise TemplateError(f"{element.id}: unknown text style {style}")
-    return template
+    return captioned(template)
 
 
 def parse_style(raw):

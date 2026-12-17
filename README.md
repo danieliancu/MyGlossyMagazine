@@ -15,7 +15,7 @@ Dacă Windows blochează scriptul: `powershell -ExecutionPolicy Bypass -File .\s
 ### Cheia pentru AI
 
 Copiază `.env.example` ca `.env`, pune cheia după `OPENAI_API_KEY=` și repornește aplicația. Fără cheie totul merge, mai
-puțin analiza AI a pozelor, „Generate my story” și „Rewrite with AI”. Celelalte setări sunt explicate în `.env.example`.
+puțin analiza AI a pozelor, „Generate my story” și „Let us rewrite it”. Celelalte setări sunt explicate în `.env.example`.
 
 ## Cum se folosește
 

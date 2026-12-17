@@ -46,7 +46,7 @@ def build(ctx):
         captions = {str(p.pk): p.caption for p in photos if p.caption}
         notes = []
         if outcome["budget"] or outcome["refused"] or outcome["failed"]:
-            notes.append("Some photos could not be analysed by the AI just now. They were placed using local measurements.")
+            notes.append("We could not analyse some photos just now. They were placed using local measurements.")
 
         ctx.stage("Choosing the cover and arranging the pages", 0.58)
         pages, more = compose(registry.get_design(issue.style_id), pics, Order(

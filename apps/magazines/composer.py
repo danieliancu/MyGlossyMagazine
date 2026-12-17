@@ -207,7 +207,7 @@ def faces_covered(pic, f, words):
 
 def unrest(pic, template, element):
     """How uneven the photograph is under the words printed on it: 0 is a clear sky, a face is far above the limit."""
-    f, words = element.frame_mm, [e for e in template.texts if element.id in e.overlaps]
+    f, words = element.frame_mm, [e for e in template.texts if element.id in e.overlaps and not e.own_only]
     if words and faces_covered(pic, f, [e.frame_mm for e in words]):
         return 2
     grey = _cropped(pic, f.w, f.h) if words else None
@@ -282,7 +282,7 @@ def assign(places, pics, tales=None, spoken=()):
     cost = np.array([[slot_cost(p, e) + 1.5 * min(unrest(p, t, own) for t in group for own in t.images if own.slot == e.slot)
                       + ORDER_WEIGHT * abs(i - j) for j, p in enumerate(pics)]
                      for i, (group, e) in enumerate(places)])
-    silent = np.array([f"caption_{e.slot}" not in group[0].text_slots for group, e in places])
+    silent = np.array([f"caption_{e.slot}" not in {t.slot for t in group[0].texts if not t.own_only} for group, e in places])
     cost += 2.5 * np.outer(silent, [p.id in spoken for p in pics])
     if tales:
         cost -= 3 * np.array([[p.id == t for p in pics] for t in tales])
@@ -462,34 +462,31 @@ def fits_in(template, content, setting, page, slot, text):
 
 
 def say(template, content, setting, page, spoken):
-    """Put the words of the photographs on their page: a few as the caption, more as the article, otherwise into the next
-    best place that is free. Returns the photographs whose words found none. Can be repeated after a change."""
+    """Put the words of the photographs on their page: a few are always the caption of that photograph, which the resolver
+    shows; more are the article, or else the introduction. Returns the photographs whose words found no place. Can be
+    repeated after a change."""
     for slot in content.said:
         content.texts.pop(slot, None)
         if slot.startswith("caption_"):
             content.edited.remove(slot)
     content.said, silent = [], []
     for name, placed in content.photos.items():
-        text, caption = spoken.get(placed.asset_id), f"caption_{name}"
-        if not text or len(text) <= SHORT and setting.captions.get(placed.asset_id) != text:
-            continue                                # none, or the user has written another caption here
-        short, captioned = len(text) <= SHORT, caption in template.text_slots
-        if short and captioned and fits_in(template, content, setting, page, caption, text):
-            continue                                # the resolver shows it
-        order = ("standfirst", "headline", "body") if short else ("body", "standfirst")
-        free = [s for s in order if s in template.text_slots and s not in content.edited and s not in content.said
+        text = spoken.get(placed.asset_id)
+        if not text:
+            continue
+        if len(text) <= SHORT:
+            if f"caption_{name}" not in template.text_slots:
+                silent.append(placed.asset_id)      # the cover
+            continue
+        free = [s for s in ("body", "standfirst") if s in template.text_slots and s not in content.edited and s not in content.said
                 and content.role != "cover"]
         slot = next((s for s in free if s == "body" or fits_in(template, content, setting, page, s, text)), None)
         if slot:
             content.texts[slot] = text
             content.said.append(slot)
-            if short and captioned:                 # moved away from a caption that is too small for it
-                content.texts[caption] = ""
-                content.edited.append(caption)
-                content.said.append(caption)
-        elif "body" in content.said and not short:
+        elif "body" in content.said:
             content.texts["body"] += "\n" + text
-        elif not (short and captioned):
+        else:
             silent.append(placed.asset_id)
     return silent
 
@@ -509,7 +506,7 @@ def write(template, content, setting, page, order, position):
 def fill(template, content, setting, page, filler):
     """Lorem ipsum for every place that is still without words, cut to what fits there."""
     for e in template.texts:
-        if e.slot in AUTOMATIC or e.slot == "masthead" or e.slot in content.edited or content.texts.get(e.slot):
+        if e.own_only or e.slot in AUTOMATIC or e.slot == "masthead" or e.slot in content.edited or content.texts.get(e.slot):
             continue
         value = filler.words_for(e.slot, content.role)
 

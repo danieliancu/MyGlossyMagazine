@@ -51,9 +51,9 @@ class OpenAIProvider:
                                  "schema": portable(schema.model_json_schema())}}, **extra)
         except openai.APIStatusError as exc:
             # Messages can echo the request, so only the kind of error is passed on.
-            raise ProviderError(f"The AI service answered {exc.status_code}.", billed=exc.status_code >= 500) from exc
+            raise ProviderError(f"The outside service answered {exc.status_code}.", billed=exc.status_code >= 500) from exc
         except openai.OpenAIError as exc:
-            raise ProviderError(f"The AI service did not answer ({type(exc).__name__}).") from exc
+            raise ProviderError(f"The outside service did not answer ({type(exc).__name__}).") from exc
         usage = response.usage
         return Reply(response.output_text or "", usage.input_tokens if usage else 0, usage.output_tokens if usage else 0)
 

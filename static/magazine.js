@@ -5,7 +5,6 @@ import { Picker } from "./picker.js";
 const $ = id => document.getElementById(id);
 
 // --- more photographs
-$("language")?.addEventListener("change", e => e.currentTarget.submit());
 
 const adding = $("adding");
 if (adding) {
@@ -38,6 +37,8 @@ function editing() {
 
   const find = o => document.querySelector(`#${CSS.escape(o.unit)} .spot.${o.kind}[data-slot="${o.slot}"]`);
   const mark = () => {
+    flip.locked = !!open;                   // no leafing while a text or a photograph is being changed
+    document.querySelectorAll(".turn").forEach(b => { b.inert = flip.locked; });
     document.querySelectorAll(".spot.active").forEach(s => s.classList.remove("active"));
     if (open) document.querySelectorAll(`#${CSS.escape(open.unit)} .spot.${open.kind}[data-slot="${open.slot}"]`).forEach(s => s.classList.add("active"));
   };
@@ -95,9 +96,15 @@ function editing() {
   // --- the panels stand beside what they change, on the side with room for them
   const GAP = 14, EDGE = 8;
   function attach(panel, at, sides) {
-    const view = window.visualViewport, w = panel.offsetWidth, h = panel.offsetHeight;
-    const left = (view?.offsetLeft ?? 0) + EDGE, top = (view?.offsetTop ?? 0) + EDGE;
-    const right = left + (view?.width ?? innerWidth) - 2 * EDGE, bottom = top + (view?.height ?? innerHeight) - 2 * EDGE;
+    const view = window.visualViewport, w = panel.offsetWidth;
+    let left = (view?.offsetLeft ?? 0) + EDGE, right = left + (view?.width ?? innerWidth) - 2 * EDGE;
+    const top = (view?.offsetTop ?? 0) + EDGE;
+    let bottom = top + (view?.height ?? innerHeight) - 2 * EDGE;
+    const [back, on] = [...document.querySelectorAll(".turn")].map(b => b.getBoundingClientRect());     // never over the arrows:
+    if (flip.wide) { left = Math.max(left, back.right); right = Math.min(right, on.left); }              // they stand at the sides,
+    else bottom = Math.min(bottom, back.top - EDGE);                                                     // on a phone below the page
+    if (panel === picture) panel.style.maxHeight = `${bottom - top}px`;
+    const h = panel.offsetHeight;
     const within = (v, low, high) => Math.max(low, Math.min(v, high));
     const x = within((at.left + at.right - w) / 2, left, right - w), y = within((at.top + at.bottom - h) / 2, top, bottom - h);
     const spots = { right: [at.right + GAP, y], left: [at.left - GAP - w, y], below: [x, at.bottom + GAP], above: [x, at.top - GAP - h] };
@@ -131,7 +138,7 @@ function editing() {
   // --- words
   const measure = () => {
     const limit = +open.room;
-    room.textContent = limit ? `${field.value.length} characters. About ${limit} fit here.` : "";
+    room.textContent = limit ? open.slot === "masthead" ? `${field.value.length} of at most ${limit} characters` : `${field.value.length} characters. About ${limit} fit here.` : "";
   };
   async function saveWords() {
     if (!open || open.kind !== "words" || field.value === open.before) return true;
@@ -139,6 +146,7 @@ function editing() {
     const reply = await post(url(target, "text"), { slot: target.slot, value });
     if (!reply.ok) { error.textContent = reply.error; return false; }
     target.before = value;
+    target.dummy = false;
     redraw(reply.text);
     if (open !== target) return true;
     const bad = find(target)?.classList.contains("bad");
@@ -150,7 +158,7 @@ function editing() {
     const target = open;
     button.disabled = true;
     error.textContent = "";
-    const reply = await post(url(target, "rewrite"), { slot: target.slot, value: field.value, shorter: shorter ? "1" : "" });
+    const reply = await post(url(target, "rewrite"), { slot: target.slot, value: target.dummy && field.value === target.before ? "" : field.value, shorter: shorter ? "1" : "" });
     button.disabled = false;
     if (open !== target) return;
     if (!reply.ok) { error.textContent = reply.error; return; }
@@ -160,8 +168,9 @@ function editing() {
     room.textContent += " Save to keep this version.";
   }
   function openWords(spot) {
-    open = { kind: "words", unit: spot.closest(".unit").id, slot: spot.dataset.slot, before: spot.dataset.value, room: spot.dataset.room };
+    open = { kind: "words", unit: spot.closest(".unit").id, slot: spot.dataset.slot, before: spot.dataset.value, dummy: !!spot.dataset.dummy, room: spot.dataset.room };
     $("label").textContent = spot.dataset.label;
+    if (open.slot === "masthead") field.maxLength = open.room; else field.removeAttribute("maxlength");
     field.value = open.before;
     field.placeholder = spot.dataset.dummy ? "Saved empty, this place stays empty." : "";
     field.rows = open.slot === "body" ? 12 : spot.dataset.long ? 4 : 2;
@@ -174,9 +183,10 @@ function editing() {
     mark();
     arrange();
     field.focus({ preventScroll: true });
+    if (open.dummy) field.select();         // lorem ipsum: the first letter typed takes its place
   }
   field.addEventListener("input", measure);
-  words.addEventListener("submit", async e => { e.preventDefault(); if (open.before === "" && !field.value) open.before = null; if (await queue(saveWords)) close(); });
+  words.addEventListener("submit", async e => { e.preventDefault(); if (await queue(saveWords)) close(); });
   $("shorten").addEventListener("click", e => propose(e.target, true));
   $("rewrite")?.addEventListener("click", e => propose(e.target, false));
 
@@ -207,9 +217,9 @@ function editing() {
       over.className = flip.wide && !shown[i].classList.contains("right") ? "left" : "right";
       over.style.cssText = `left:${from + i * W - left}px;top:${-top}px;width:${W}px;height:${H}px;--above:url("${above(shown[i])}")`;
     });
-    const ppi = Math.round(cut.cw / (open.mm / 25.4)), target = +pages.dataset.ppi;
-    $("ppi").textContent = ppi < target ? `${ppi} pixels per inch at this size. ${target} are recommended for print.` : `${ppi} pixels per inch at this size: sharp in print.`;
-    $("ppi").classList.toggle("problem", ppi < target);
+    const ppi = Math.round(cut.cw / (open.mm / 25.4)), target = +pages.dataset.ppi, poor = ppi < pages.dataset.soft;
+    $("ppi").textContent = `${ppi} pixels per inch at this size.\n${poor ? `${target} are recommended for print.` : ppi < target ? "Good for print." : "Sharp in print."}`;
+    $("ppi").className = poor ? "small poor" : "small fine";
   }
   const above = sheet => `${sheet.dataset.above}?slot=${encodeURIComponent(open.slot)}`;
   function move(dx, dy) {                    // in pixels on the screen
@@ -222,9 +232,9 @@ function editing() {
   function openPhoto(spot) {
     const d = spot.dataset;
     const photo = open = { kind: "photo", unit: spot.closest(".unit").id, slot: d.slot, asset: d.asset, ratio: +d.ratio, w: +d.w, h: +d.h, mm: +d.mm,
-             box: d.box.split(" ").map(Number), x: +d.x, y: +d.y, zoom: +d.zoom, moved: false, told: d.words, ready: false };
-    $("photo-words").value = d.words;
-    $("telling").open = false;
+             box: d.box.split(" ").map(Number), x: +d.x, y: +d.y, zoom: +d.zoom, moved: false, told: d.caption ?? "", dummy: !!d.dummy, ready: false };
+    $("photo-words").value = d.caption ?? "";
+    $("telling").hidden = d.caption === undefined;             // the photo on the cover
     $("picture-error").textContent = "";
     tray.hidden = true;
     words.hidden = frame.hidden = true;
@@ -282,6 +292,7 @@ function editing() {
     if (step) { e.preventDefault(); move(...step); }
     if (e.key === "+" || e.key === "-") enlarge(open.zoom * (e.key === "+" ? 1.1 : 1 / 1.1));
   });
+  $("photo-words").addEventListener("focus", e => { if (open?.dummy && e.target.value === open.told) e.target.select(); });
   zoom.addEventListener("input", () => enlarge(+zoom.value));
   const sendPhoto = fields => queue(async () => {
     if (!open) return false;
@@ -320,12 +331,25 @@ function editing() {
     if (!tray.children.length) tray.textContent = "There are no other photos. Use Add photos above.";
   });
 
+  const keep = () => open.kind === "words" ? queue(saveWords) : savePhoto();
+  // A click beside the panel puts it away and keeps what was changed. Text selected with the mouse may end out there: the
+  // press counts, not only where it is let go. The buttons at the top that lead elsewhere do their own work.
+  const INSIDE = ".editor, .frame, dialog, .bar form, .bar a";
+  let pressed = null;
+  document.addEventListener("pointerdown", e => { pressed = e.target.closest(INSIDE); }, true);
+  async function leave(event) {
+    if (!open || pressed || event.target.closest(INSIDE) || !event.target.isConnected) return;
+    const target = open;
+    if (changed() && !await keep()) return;  // not saved, or it does not fit: the panel stays and says so
+    if (open === target) close();
+  }
+
   document.addEventListener("click", async event => {
     const found = event.target.closest(".spot");
-    if (!found) return;
+    if (!found) return leave(event);
     const next = { kind: found.classList.contains("words") ? "words" : "photo", unit: found.closest(".unit").id, slot: found.dataset.slot };
     if (changed()) {                        // keep what was being changed before going on
-      const ok = open.kind === "words" ? await queue(saveWords) : await savePhoto();
+      const ok = await keep();
       if (!ok && changed()) return;
     }
     const spot = find(next);

@@ -4,6 +4,9 @@ from django.conf import settings
 from django.db import models
 
 
+TITLE_LENGTH = 16      # characters: what still stands large on a cover
+
+
 class Issue(models.Model):
     """One magazine, from a folder in data/input or from uploaded photographs.
 

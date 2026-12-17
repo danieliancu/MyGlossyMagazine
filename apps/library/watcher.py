@@ -39,7 +39,7 @@ class Watcher:
     def look(self):
         """Queue a magazine for each folder that differs from its last version and has stopped changing."""
         from apps.jobs.runner import enqueue
-        from apps.magazines.models import Issue
+        from apps.magazines.models import TITLE_LENGTH, Issue
 
         if not settings.LOCAL_FOLDERS:
             return
@@ -60,7 +60,9 @@ class Watcher:
                     issue.folder = folder.name
                     issue.save(update_fields=["folder"])
                 else:
-                    title = " ".join(folder.name.replace("_", " ").replace("-", " ").split())[:60]
+                    title = " ".join(folder.name.replace("_", " ").replace("-", " ").split())
+                    if len(title) > TITLE_LENGTH:      # whole words, when the first one is not too long by itself
+                        title = title[:TITLE_LENGTH + 1].rpartition(" ")[0] or title[:TITLE_LENGTH]
                     issue = Issue.objects.create(folder=folder.name, title=title)
             if issue.hidden:                        # something new in it: back on the first page
                 Issue.objects.filter(pk=issue.pk).update(hidden=False)
