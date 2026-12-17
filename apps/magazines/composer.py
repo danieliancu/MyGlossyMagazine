@@ -242,9 +242,9 @@ def cover_cost(pic, template, element):
     return cost + title / 14 + lines / 45 - min(middle, 14) / 45 + flat + 0.4 * soft
 
 
-def choose_cover(pics, template, spoken=()):
-    """`spoken`: photographs with words of their own, for which a cover has no place."""
-    named = [p for p in pics if p.name.lower().startswith(COVER_NAMES)]
+def choose_cover(pics, template, spoken=(), wanted=""):
+    """`spoken`: photographs with words of their own, for which a cover has no place. `wanted`: the user's choice."""
+    named = [p for p in pics if p.id == wanted] or [p for p in pics if p.name.lower().startswith(COVER_NAMES)]
     if named:
         return named[0]
     element = template.images[0]
@@ -352,6 +352,7 @@ class Order:
     captions: dict | None = None      # photo id -> words from captions.json, or written when it was uploaded
     language: str = "en"
     edits: dict | None = None
+    cover: str = ""                   # id of the photograph the user wants there
 
 
 def setting_from(design_id, bleed, title, pics, captions, edits, contents=(), copy=None, language="en"):
@@ -367,7 +368,7 @@ def compose(design, pics, order, progress=lambda fraction: None):
     """Returns ([Page], notes)."""
     edits = order.edits or {}
     by_id = {p.id: p for p in pics}
-    pinned = {p["asset"] for p in edits.get("pins", []) if p["asset"] in by_id}
+    pinned = {p["asset"] for p in edits.get("pins", []) if p["asset"] in by_id} | {order.cover} & set(by_id)
     good, spare = grouping.set_aside(pics, pinned | {p.id for p in pics if p.name.lower().startswith(COVER_NAMES)})
     fewest = min((o[2] for o in sizes(design, order.pages)), default=0)
     if len(good) < fewest:                          # weak pictures are better than no magazine
@@ -406,7 +407,7 @@ def compose(design, pics, order, progress=lambda fraction: None):
     tales = [p.id for p in pics if len(spoken.get(p.id, "")) > SHORT]
     articles = [i for i, (role, _) in enumerate(rows) if role not in ("cover", "back", "letter")
                 and "body" in options[i][0].text_slots and "body" not in role_texts.get(role, {})]
-    cover = choose_cover(pics, options[0][0], spoken)
+    cover = choose_cover(pics, options[0][0], spoken, order.cover)
     rest = [p for p in pics if p is not cover]
     places = [(role, group, e) for (role, _), group in zip(rows[1:], options[1:]) for e in group[0].images]
     at_row = [i for i, group in enumerate(options[1:], 1) for _ in group[0].images]

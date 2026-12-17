@@ -1,5 +1,5 @@
 <li>
-  {% if row.issue.origin == "upload" %}<button type="button" class="bin" data-delete="{% url 'delete' row.issue.pk %}" data-title="{{ row.issue.title }}" aria-label="Delete {{ row.issue.title }}" title="Delete"><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M2 2l8 8M10 2l-8 8"/></svg></button>{% endif %}
+  {% if row.issue %}<button type="button" class="bin" data-delete="{% url 'delete' row.issue.pk %}" data-title="{{ row.issue.title }}"{% if row.issue.origin == "folder" %} data-folder{% endif %} aria-label="Delete {{ row.issue.title }}" title="Delete"><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M2 2l8 8M10 2l-8 8"/></svg></button>{% endif %}
   {% if row.cover %}<a href="{% url 'magazine' row.issue.pk %}"><img src="{% url 'page_image' row.issue.pk row.cover.pk 0 row.key %}" alt="Cover of {{ row.issue.title }}" width="210" height="297"></a>
   {% elif row.issue %}<a class="blank" href="{% url 'magazine' row.issue.pk %}">{{ row.issue.title }}</a>
   {% else %}<div class="blank">{{ row.folder }}</div>{% endif %}

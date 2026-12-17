@@ -31,9 +31,10 @@ PDFIUM = threading.Lock()  # PDFium is not thread-safe
 class PdfRenderer:
     """The replaceable rendering interface: render(instances, target)."""
 
-    def __init__(self, source=None, assets=None):
+    def __init__(self, source=None, assets=None, paper=True):
         self.source = source or LibrarySource("proxy")
         self.assets = assets
+        self.paper = paper          # without it only the elements themselves are drawn, on nothing
         self.images = {}
 
     def render(self, instances, target, metadata=None, on_page=lambda done, total: None):
@@ -65,8 +66,9 @@ class PdfRenderer:
         clip = canvas.beginPath()
         clip.rect(0, 0, space.width, space.height)
         canvas.clipPath(clip, stroke=0, fill=0)
-        canvas.setFillColor(HexColor(instance.background))
-        canvas.rect(0, 0, space.width, space.height, stroke=0, fill=1)
+        if self.paper:
+            canvas.setFillColor(HexColor(instance.background))
+            canvas.rect(0, 0, space.width, space.height, stroke=0, fill=1)
         low, high = space.offset - space.bleed, space.offset + space.trim_w + space.bleed
         for element in instance.elements:
             # Text belongs to one page; only pictures and shapes continue across the fold.
@@ -139,13 +141,13 @@ class PdfRenderer:
         canvas.drawImage(ImageReader(Image.fromarray(ramp, "RGBA")), *space.rect(e.frame_mm), mask="auto")
 
 
-def render_bytes(instances, source=None, assets=None, metadata=None):
+def render_bytes(instances, source=None, assets=None, metadata=None, paper=True):
     buffer = io.BytesIO()
-    PdfRenderer(source, assets).render(instances, buffer, metadata)
+    PdfRenderer(source, assets, paper).render(instances, buffer, metadata)
     return buffer.getvalue()
 
 
-def rasterise(pdf, page=0, dpi=72, trim=True):
+def rasterise(pdf, page=0, dpi=72, trim=True, paper=True):
     """Render a finished PDF page to a Pillow image."""
     with PDFIUM:
         document = pypdfium2.PdfDocument(pdf if isinstance(pdf, bytes) else str(pdf))
@@ -154,6 +156,8 @@ def rasterise(pdf, page=0, dpi=72, trim=True):
             if trim:
                 # PDFium renders the crop box; show the page as it looks after trimming.
                 sheet.set_cropbox(*sheet.get_trimbox())
+            if not paper:
+                return sheet.render(scale=dpi / 72, fill_color=(0, 0, 0, 0)).to_pil().convert("RGBA")
             return sheet.render(scale=dpi / 72).to_pil().convert("RGB")
         finally:
             document.close()

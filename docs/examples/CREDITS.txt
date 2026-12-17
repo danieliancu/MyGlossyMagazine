@@ -17,3 +17,13 @@ The words on the pages were written by hand.
 14_1051.jpg: Ales Krivec, https://unsplash.com/photos/HkTMcmlMOUQ
 15_901.jpg: Marcelo Quinan, https://unsplash.com/photos/R3pUGn5YiTg
 16_873.jpg: Daniel Roe, https://unsplash.com/photos/lpjb_UMOyx8
+
+static/landscape-travel.webp, on the first page, is cut from 09_702.jpg.
+static/landscape-wedding.webp: Brian Hartley, CC0, https://commons.wikimedia.org/wiki/File:Wedding_couple_hug_on_cliff_(Unsplash).jpg
+static/landscape-sport.webp: CC0, https://commons.wikimedia.org/wiki/File:Snowboarder_in_Davos_(Unsplash).jpg
+
+static/step-1.webp to step-4.webp, the four steps on the first page, are cut out and put together from:
+the magnifying glass: CC0, https://www.rawpixel.com (px943093)
+the tape: CC0, https://www.rawpixel.com (px765313)
+the wedding photo: as landscape-wedding.webp
+the paint of the tick: Fons Heijnsbroek, "Spiral Mandala 1.", CC0, Wikimedia Commons

@@ -18,6 +18,7 @@ class Issue(models.Model):
     owner = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.CASCADE, related_name="magazines")
     owner_token = models.CharField(max_length=64, blank=True, db_index=True)
     folder = models.CharField(max_length=200, default="", db_index=True)
+    hidden = models.BooleanField(default=False)              # taken off the first page; its folder and photographs stay
     signature = models.CharField(max_length=64, blank=True)   # state of the folder when it was last composed
     problem = models.CharField(max_length=300, blank=True)    # why there is no magazine yet
     title = models.CharField(max_length=60, default="My magazine")
@@ -31,6 +32,8 @@ class Issue(models.Model):
     language = models.CharField(max_length=8, default="en")  # of everything printed, see config/languages.json
     story = models.BooleanField(default=False)               # the user asked for generated words
     copy = models.JSONField(default=dict)                    # generated words by place, see apps/magazines/story.py
+    brief = models.JSONField(default=dict)                   # what the user told the AI, see apps/magazines/brief.py
+    cover = models.CharField(max_length=36, blank=True)      # id of the photograph the user wants on the cover
     bleed_mm = models.FloatField(default=3)
     notes = models.JSONField(default=list)
     created_at = models.DateTimeField(auto_now_add=True)

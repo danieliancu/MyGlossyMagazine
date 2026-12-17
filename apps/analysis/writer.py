@@ -29,7 +29,10 @@ concrete moments of the pictures at hand, with one thread through each article a
 Wrong: "Two children in dark winter clothing sit inside a vehicle, looking out through large windows."
 Right: "We pressed against the window as if the city might leave without us. One of us pointed. I have forgotten at what; I
 have not forgotten the hand."
-"owner_says" are the owner's own words: the main source, to be followed faithfully."""
+"owner_says" are the owner's own words: the main source, to be followed faithfully.
+"about", if it is there, holds the owner's answers about the whole magazine. They are facts you may use: the occasion, who
+is in it, where and when. Write names and places exactly as the owner does. "must_tell" is told once, where it fits the
+pictures best. "mood" sets the tone of everything and comes before the mood of the pictures."""
 
 WRITE = f"""You write the texts of a personal printed magazine, without exclamation marks or emoji. Headlines are in
 sentence case. Write everything in the language given as "language", as a native author would, whatever language the data
@@ -114,16 +117,20 @@ def own_voice(text, notes):
         for paragraph in text.split("\n"))))
 
 
+def _about(issue):
+    return {"about": issue.brief} if issue.brief else {}
+
+
 def write_story(issue, places, everything, written=()):
     """`places`: [{"key", "kind", "shortest", "longest", "pictures"}]; `everything`: a note about each photograph.
     Returns {key: text}, only for texts whose facts are supported."""
-    data = {"language": get_language(issue.language).write_in, "title": issue.title, "all_pictures": everything, "already_written": list(written), "places": [
+    data = {"language": get_language(issue.language).write_in, "title": issue.title, **_about(issue), "all_pictures": everything, "already_written": list(written), "places": [
         {"number": i + 1, "words": max(round((p["shortest"] + p["longest"]) / 2 / 5.8), 2)}
         | {k: v for k, v in p.items() if k != "key"} for i, p in enumerate(places)]}
     room = sum(p["longest"] for p in places)
     answer = _ask(issue, WRITE, data, Story, min(room // 2 + 40 * len(places) + 2000, 30000))
     seen = [*everything, *(s for p in places for s in p["pictures"])]
-    sources, notes, found = " ".join([issue.title, *(v for s in seen for v in s.values())]), [s.get("shows", "") for s in seen], {}
+    sources, notes, found = " ".join([issue.title, *issue.brief.values(), *(v for s in seen for v in s.values())]), [s.get("shows", "") for s in seen], {}
     for text in answer.texts:
         if 0 < text.number <= len(places) and (good := own_voice(verified(text.text.strip(), sources, issue.language), notes)):
             place = places[text.number - 1]
@@ -139,7 +146,7 @@ def rewrite(issue, kind, text, limit, descriptions, shorter=False):
     """Another version of one text, from words and saved descriptions only."""
     if not enabled():
         raise WritingError("AI is switched off here: no key is set in .env.")
-    data = {"language": get_language(issue.language).write_in, "kind": kind, "text": text, "longest_allowed_characters": limit, "magazine_title": issue.title,
+    data = {"language": get_language(issue.language).write_in, "kind": kind, "text": text, "longest_allowed_characters": limit, "magazine_title": issue.title, **_about(issue),
             "pictures_on_the_page": descriptions,
             "task": "Make it shorter and keep what matters." if shorter else "Write a fresh version of similar length."
             if text else "Write this text for the page."}
@@ -149,7 +156,7 @@ def rewrite(issue, kind, text, limit, descriptions, shorter=False):
         raise WritingError("The AI budget for now is used up. Please try again later.") from exc
     except ProviderError as exc:
         raise WritingError(f"{exc} Your text was not changed.") from exc
-    found = verified(found.strip().strip('"“”'), " ".join([issue.title, text, *descriptions]), issue.language)
+    found = verified(found.strip().strip('"“”'), " ".join([issue.title, text, *issue.brief.values(), *descriptions]), issue.language)
     if not found:
         raise WritingError("The new version mentioned things nobody has confirmed, so it was not used. Try again.")
     return found if len(found) <= limit * 1.1 or "\n" in found else short(found, limit)

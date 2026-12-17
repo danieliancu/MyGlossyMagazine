@@ -4,17 +4,20 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>{% block title %}MyGlossyMagazine{% endblock %}</title>
+  {% block head %}{% endblock %}
   <link rel="icon" href="data:,">
   <link rel="stylesheet" href="{% static 'site.css' %}">
   <script src="{% static 'vendor/htmx.min.js' %}" defer></script>
+  <script type="module" src="{% static 'site.js' %}"></script>
   {% block scripts %}{% endblock %}
 </head>
 <body class="{% block page %}{% endblock %}" data-human="{% url 'human' %}">
   <header class="bar">
     <a class="brand" href="{% url 'home' %}">MyGlossyMagazine</a>
-    {% block bar %}<span class="push"></span>{% endblock %}
+    {% block bar %}<nav class="menu" id="menu" aria-label="Magazines">{% for group in collections %}
+      <details name="menu"><summary>{{ group.name }}</summary><ul>{% for page in group.pages %}<li><a href="{% url 'collection' page.slug %}">{{ page.name }}</a></li>{% endfor %}</ul></details>{% endfor %}</nav><span class="push"></span><button type="button" class="burger" aria-label="Menu" aria-controls="menu" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18M3 12h18M3 18h18"/></svg></button>{% endblock %}
     {% if user.is_authenticated %}<form method="post" action="{% url 'sign_out' %}" class="who">{% csrf_token %}<span>{{ user.email }}</span><button class="plain">Sign out</button></form>
-    {% else %}<a class="who" href="{% url 'sign_in' %}?next={{ request.path|urlencode }}">Sign in</a>{% endif %}
+    {% else %}<a class="who" href="{% url 'sign_in' %}?next={{ request.path|urlencode }}"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4.2"/><path d="M4 21c.6-4.600 3.800-7 8-7s7.400 2.400 8 7"/></svg><span>Sign in</span></a>{% endif %}
   </header>
   <main>
     {% for message in messages %}<p class="notice {{ message.tags }}" role="status">{{ message }}</p>{% endfor %}
@@ -24,18 +27,17 @@
     <section class="about"><a class="brand" href="{% url 'home' %}">MyGlossyMagazine</a><p>Your photos, made into a magazine.</p></section>
     <nav aria-label="Make"><h2>Make</h2><ul>
       <li><a href="{% url 'new' %}">Make a magazine</a></li><li><a href="{% url 'home' %}">Your magazines</a></li>
-      <li><a href="{% url 'new' %}#details">Standard and Premium</a></li>{% if not user.is_authenticated %}
+      <li><a href="{% url 'new' %}#edition">Standard and Premium</a></li>{% if not user.is_authenticated %}
       <li><a href="{% url 'sign_in' %}">Sign in</a></li><li><a href="{% url 'sign_up' %}">Create an account</a></li>{% endif %}</ul></nav>
-    <nav aria-label="Photos from"><h2>Photos from</h2><ul>{% for s in all_sources %}<li><a href="{% url 'new' %}?from={{ s.id }}#photos">{{ s.name }}</a></li>{% endfor %}</ul></nav>
-    <nav aria-label="Templates"><h2>Templates</h2><ul>{% for d in all_designs %}<li><a href="{% url 'new' %}?look={{ d.id }}">{{ d.name }}</a></li>{% endfor %}</ul>
-      <h3>Planned styles</h3><ul><li>Minimal Mono</li><li>Retro Print</li><li>Bold Colour</li><li>Dark Gallery</li></ul></nav>
-    <section><h2>Planned categories</h2><ul><li>Travel</li><li>Wedding</li><li>Baby’s first year</li><li>Family yearbook</li><li>School and graduation</li><li>Food and recipes</li><li>Sport</li><li>Portfolio</li></ul></section>
+    {% for group in collections %}<nav aria-label="{{ group.name }}"><h2>{{ group.name }}</h2><ul>{% for page in group.pages %}
+      <li><a href="{% url 'collection' page.slug %}">{{ page.name }}</a></li>{% endfor %}</ul></nav>
+    {% endfor %}
     <nav aria-label="Technical"><h2>Technical</h2><ul>
       <li><a href="{% url 'help' %}#photos">Photo formats and sizes</a></li><li><a href="{% url 'help' %}#sources">Connecting your photos</a></li>
       <li><a href="{% url 'help' %}#print">Print PDF</a></li><li><a href="{% url 'help' %}#languages">Languages</a></li>
       <li><a href="{% url 'help' %}#ai">AI and your photos</a></li><li><a href="{% url 'help' %}#storage">Storage and deletion</a></li>
       <li><a href="{% url 'help' %}#cookies">Cookies</a></li></ul></nav>
-    <small>© {% now "Y" %} MyGlossyMagazine. Dropbox, OneDrive, Google Drive, Google Photos and Facebook are trademarks of their owners.</small>
+    <small>© {% now "Y" %} MyGlossyMagazine. Facebook is a trademark of its owner.</small>
   </div></footer>{% endblock %}
 </body>
 </html>

@@ -19,8 +19,8 @@ puțin analiza AI a pozelor, „Generate my story” și „Rewrite with AI”. 
 
 ## Cum se folosește
 
-1. **Make a magazine:** apeși pe o copertă de pe raft ca să răsfoiești exemplul, apoi alegi titlul, limba, Standard sau
-   Premium și pozele. Sub fiecare poză poți scrie câteva cuvinte.
+1. Pe prima pagină apeși pe o copertă de pe raft ca să răsfoiești exemplul, apoi **Use this template**. Alegi
+   titlul, limba, Standard sau Premium și pozele. Sub fiecare poză poți scrie câteva cuvinte.
 2. Aplicația alege coperta, ordinea și numărul de pagini.
 3. Apeși pe un text sau pe o poză ca să le schimbi. Locurile necompletate arată lorem ipsum, care nu ajunge în PDF.
 4. **✨ Generate my story** umple locurile rămase, la persoana I, din ce se vede în poze și din cuvintele tale.
@@ -39,19 +39,17 @@ Merge și cu foldere: pune un folder de poze în `data/input` și revista apare 
 
 Se schimbă în `config/products.json`. Limbile și etichetele lor sunt în `config/languages.json`.
 
+Meniul și paginile „By Occasion”, „By Theme” și „By Style” sunt în `config/collections.json`: nume, text și template-ul arătat.
+
 ## De unde vin pozele
 
-Rândul de sigle de pe prima pagină și din „Make a magazine” se configurează în `config/sources.json`. Browserul deschide pozele; aplicația
+Rândul de sigle din „Make a magazine” se configurează în `config/sources.json`. Browserul deschide pozele; aplicația
 nu se conectează la niciun cont și nu cere nicio parolă.
 
 | Sursă | Cum merge acum | Integrare directă, ca pas următor |
 |---|---|---|
 | Browser | Alegi sau tragi pozele | – |
 | Folder | Alegi un folder, și din rețea; numele lui devine titlul. Pe acest calculator merge și `data/input` | – |
-| Dropbox | Folderul sincronizat sau un ZIP | Dropbox Chooser: aplicație gratuită și App key |
-| OneDrive | Folderul sincronizat sau un ZIP | File Picker v8: aplicație în Microsoft Entra |
-| Google Drive | Folderul sincronizat sau un ZIP | Google Picker cu permisiunea `drive.file` |
-| Google Photos | ZIP din „Download all” | Photos Picker API; biblioteca întreagă nu mai poate fi citită din 2025 |
 | Facebook | ZIP din exportul datelor | `user_photos`: aprobare Meta și verificarea firmei |
 
 ## Un template nou

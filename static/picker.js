@@ -14,7 +14,7 @@ export class Picker {
     drop.addEventListener("drop", e => { e.preventDefault(); drop.classList.remove("over"); this.add(e.dataTransfer.files); });
     this.drawing = Promise.resolve();
   }
-  get chosen() { return this.rows.filter(r => r.box.checked).map(r => ({ file: r.file, words: r.words.value })); }
+  get chosen() { return this.rows.filter(r => r.box.checked).map(r => ({ file: r.file, words: r.words.value, cover: r === this.cover })); }
   // Whole folders and archives hold other things too: those are counted, not listed one by one.
   addAll(files, others = 0) {
     const fit = files.filter(f => f.size <= this.maxMb * 2 ** 20), shown = fit.slice(0, MANY);
@@ -45,8 +45,9 @@ export class Picker {
       card.className = "card-photo";
       card.append(label, words);
       this.thumbs.insertBefore(card, this.more);
-      this.rows.push({ file, box, words });
-      this.drawing = this.drawing.then(() => draw(file, canvas));   // one at a time keeps memory low
+      const row = { file, box, words, canvas };
+      this.rows.push(row);
+      row.drawn = this.drawing = this.drawing.then(() => draw(file, canvas));   // one at a time keeps memory low
     }
     this.refused = refused;
     this.update();
@@ -60,6 +61,7 @@ export class Picker {
     if (total) parts.push(`${n} of ${total} photos will be used.`);
     if (total > this.limit) parts.push(`${this.why} Untick a photo to choose another one instead.`);
     this.count.textContent = [...parts, ...(this.refused || [])].join(" ");
+    this.changed?.();
   }
 }
 

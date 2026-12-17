@@ -3,18 +3,14 @@
 {% block scripts %}<script type="module" src="{% static 'new.js' %}"></script>{% endblock %}
 {% block content %}
 <form class="new" id="new" method="post" action="{% url 'create' %}" data-free="{{ free }}" data-mb="{{ max_mb }}">{% csrf_token %}
-  <section class="choice">
-    <div><h1>Make a magazine</h1>
-    <fieldset class="designs"><legend>Choose a template</legend>{% for design, examples in designs %}
-      <label class="design"><input type="radio" name="design" value="{{ design.id }}" {% if forloop.first %}checked{% endif %}><span><b>{{ design.name }}</b>{{ design.description }}</span></label>{% endfor %}
-      <p class="small">Click a cover to look inside.</p></fieldset></div>
-    <div class="side">{% include "rack.html" with look=1 %}
-      <button type="button" class="dark" id="next">Continue</button></div>
-  </section>
-  <fieldset id="details"><legend>Title and magazine</legend>
-    <div class="pair"><label for="title">Title</label><label for="language">Language of the magazine</label>
-    <input id="title" name="title" maxlength="60" required autocomplete="off">
-    <select id="language" name="language">{% for l in languages %}<option value="{{ l.id }}">{{ l.name }}</option>{% endfor %}</select></div>
+  <section class="start" id="details"><div class="naming"><h1>Make a magazine</h1><p id="intro" aria-live="polite">{{ look.intro }}</p>
+      <label for="title">Title</label><input id="title" name="title" maxlength="60" required autocomplete="off">
+      <label for="language">Language of the magazine</label><select id="language" name="language">{% for l in languages %}<option value="{{ l.id }}">{{ l.name }}</option>{% endfor %}</select></div>
+    <figure><div class="open" id="front" role="img" data-cover="{% static 'covers/' %}{{ design.id }}/{{ look.slug }}.webp"></div>
+      <figcaption><span><span id="chosen">{{ look.name }}, {{ design.name }}</span>. <a href="#every">Change</a></span>
+        <span class="leafing">{% include "arrow.html" with way="-1" turn=True %}{% include "arrow.html" with way="1" turn=True %}</span></figcaption></figure>{{ inside|json_script:"inside" }}{{ mastheads|json_script:"mastheads" }}
+    <input type="hidden" name="design" value="{{ design.id }}"></section>
+  <fieldset id="edition"><legend>Choose your edition</legend>
     <div class="products">{% for p in products %}
       <label class="product"><input type="radio" name="product" value="{{ p.id }}" {% if forloop.first %}checked{% endif %}>
         <img src="{% static 'products/' %}{{ p.id }}.webp" alt="" width="725" height="469"><div><b>{{ p.name }} <svg class="tick" viewBox="0 0 16 16" aria-hidden="true"><path d="M2 8.500l4 4 8-9"/></svg></b>
@@ -22,25 +18,32 @@
         <li>{% if p.id == "premium" %}Best with {{ p.recommended_photos.0 }} to {{ p.recommended_photos.1 }} photos, at most {{ p.max_photos }}{% else %}Up to {{ p.max_photos }} photos{% endif %}</li></ul></div></label>{% endfor %}</div>
     <p class="small">The number of pages follows from your photos.</p>
   </fieldset>
-  <fieldset id="photos"><legend>Photos</legend>
-    {% include "sources.html" with pick=1 %}<input type="hidden" name="source" value="browser">
-    <div class="from-there" id="there"><p id="there-help"></p><div class="row"><button type="button" data-way="photos">Choose photos</button><button type="button" data-way="folder">Choose a folder</button><button type="button" data-way="zip">Choose a ZIP file</button></div>
+  <fieldset id="photos"><legend>Bring Your Photos</legend>
+    {% include "sources.html" %}<input type="hidden" name="source" value="browser">
+    <div class="from-there" id="there"><p id="there-help"></p><div class="row"><button type="button" class="primary" data-way="connect">Connect Facebook</button><button type="button" data-way="folder">Choose a folder</button><button type="button" data-way="zip">Choose a ZIP file</button></div><p class="small" id="there-note" role="status"></p>
       <input type="file" id="way-folder" webkitdirectory multiple hidden><input type="file" id="way-zip" accept=".zip,application/zip" multiple hidden></div>
-    <p><strong>The free preview uses up to {{ free }} photos.</strong> If you select more, you choose which {{ free }} to include, and only those are uploaded. More photos need an account and a Premium magazine unlocked with one payment.</p>
     {% include "picker.html" %}
+    <p><strong>The free preview uses up to {{ free }} photos.</strong> If you select more, you choose which {{ free }} to include, and only those are uploaded. More photos need an account and a Premium magazine unlocked with one payment.</p>
   </fieldset>
-  <fieldset><legend>Words</legend>
-    <p>Write something under any photo above, if you like. Places without words show lorem ipsum in the preview, and you can fill them at any time.</p>
-    <label class="check"><input type="checkbox" name="story" value="1" {% if not ai %}disabled{% endif %}> <span><b>✨ Generate my story</b> {% if ai %}The AI writes the texts from what the photos show and from your own words.{% else %}The AI is switched off here, so this is not available yet.{% endif %}</span></label>
+  <fieldset id="texts"><legend>Words</legend>
+    <p>What you write under a photo above is always used. Choose what stands in the other places.</p>
+    <div class="either">
+      <label><input type="radio" name="story" value="1"{% if not ai %} disabled{% endif %}><span><b>Generate my story</b> {% if ai %}The AI writes the headlines, articles and captions as if you told them, from what the photos show and from your own words. You can change every text afterwards.{% else %}The AI is switched off here, so this is not available yet.{% endif %}</span></label>
+      <label><input type="radio" name="story" value="" checked><span><b>Lorem ipsum text</b> Sample text shows where headlines, articles and captions can stand. Click any of it in the magazine to write your own. Places you leave as they are stay empty in print.</span></label></div>
+    <div class="brief" id="brief" hidden><h3>Help the AI tell it right</h3>
+      <p>It only uses names, places and dates that you give it. Skip whatever you like.</p>
+      <ol>{% for q in questions %}<li data-ask><button type="button" class="asked" hidden><b>{{ q.ask }}</b><span></span></button>
+        <div class="asking"><h4 id="ask-{{ q.id }}">{{ q.ask }}</h4>
+          {% if q.choices %}<div class="chips" role="group" aria-labelledby="ask-{{ q.id }}">{% for c in q.choices %}<label><input type="checkbox" name="{{ q.id }}" value="{{ c }}"><span>{{ c }}</span></label>{% endfor %}</div>{% endif %}
+          {% if q.more %}<input type="text" name="{{ q.id }}_more" maxlength="300" placeholder="{{ q.more }}" aria-labelledby="ask-{{ q.id }}" autocomplete="off">{% endif %}
+          <div class="row"><button type="button" data-next>Next</button><button type="button" class="skip" data-skip>Skip</button></div></div></li>{% endfor %}
+        <li data-ask="cover"><button type="button" class="asked" hidden><b>Which photo goes on the cover?</b><span></span></button>
+        <div class="asking choosing"><div><h4>Which photo goes on the cover?</h4><p>Tap one, or leave it to us.</p><div class="fronts"></div>
+          <div class="row"><button type="button" data-next>Done</button><button type="button" class="skip" data-skip>Leave it to you</button></div></div><canvas id="preview" width="720" height="1018" role="img" aria-label="Your cover" hidden></canvas></div></li></ol></div>
+    <p class="small">{% if ai %}Reduced copies of your photos, without location or other hidden data, are sent once to an AI service that describes them, so that the pages can be arranged.{% else %}AI is switched off here. Photos are arranged using measurements made on this computer, and nothing leaves it.{% endif %}</p>
   </fieldset>
-  <p class="small">{% if ai %}Reduced copies of your photos, without location or other hidden data, are sent once to an AI service that describes them.{% else %}AI is switched off here. Photos are arranged using measurements made on this computer, and nothing leaves it.{% endif %}</p>
   <p class="problem" id="error" role="alert"></p>
-  <div class="go"><button class="primary" id="go">Make my magazine</button><progress id="progress" max="100" value="0" hidden aria-label="Upload"></progress><span id="status" role="status"></span></div>
+  <div class="go"><button class="primary" id="go">Make my magazine</button><span class="small" id="first" hidden>Add your photos first.</span><progress id="progress" max="100" value="0" hidden aria-label="Upload"></progress><span id="status" role="status"></span></div>
 </form>
-{% for design, examples in designs %}<dialog class="look" id="look-{{ design.id }}" aria-label="Example magazine, {{ design.name }}">
-  <header><b>{{ design.name }}</b><span class="where" role="status"></span><button type="button" class="primary" data-use="{{ design.id }}">Use this template</button><button type="button" data-close>Close</button></header>
-  <div class="book"><button type="button" class="turn" data-turn="-1" aria-label="Previous pages">‹</button>
-    <div class="open" role="img" data-pages="{% for name in examples %}{% url 'example' design.id name %}{% if not forloop.last %} {% endif %}{% endfor %}"></div>
-    <button type="button" class="turn" data-turn="1" aria-label="Next pages">›</button></div>
-</dialog>{% endfor %}
+{% include "every.html" %}
 {% endblock %}

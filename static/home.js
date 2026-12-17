@@ -1,3 +1,5 @@
+import { Flip } from "./flip.js";
+
 const deleting = document.getElementById("deleting");
 
 document.addEventListener("click", event => {
@@ -5,6 +7,84 @@ document.addEventListener("click", event => {
   if (!bin) return;
   deleting.querySelector("form").action = bin.dataset.delete;
   document.getElementById("deleting-title").textContent = `Delete “${bin.dataset.title}”?`;
+  const folder = "folder" in bin.dataset;
+  document.getElementById("for-good").hidden = folder;
+  document.getElementById("off-list").hidden = !folder;
+  deleting.querySelector(".danger").textContent = folder ? "Take off the list" : "Delete";
   deleting.showModal();
 });
 document.getElementById("keep")?.addEventListener("click", () => deleting.close());
+
+// --- look inside a template
+const looks = {};
+document.addEventListener("click", e => {
+  const opener = e.target.closest("[data-look]");
+  if (!opener || e.ctrlKey || e.metaKey || e.shiftKey) return;   // a new tab shows the page of its own
+  e.preventDefault();
+  looks[opener.dataset.look](opener);
+});
+document.querySelectorAll(".look").forEach(look => {
+  const stage = look.querySelector(".open"), pages = stage.dataset.pages.split(" ");
+  const title = look.querySelector("header b"), template = title.textContent;
+  const flip = new Flip(stage, pages, (shown, first, last) => {
+    const text = `${shown.length > 1 ? `Pages ${shown[0]} and ${shown[1]}` : `Page ${shown[0]}`} of ${pages.length}`;
+    look.querySelector(".where").textContent = text;
+    stage.setAttribute("aria-label", text);
+    look.querySelector("[data-turn='-1']").disabled = first;
+    look.querySelector("[data-turn='1']").disabled = last;
+  });
+  looks[look.id.slice(5)] = opener => {
+    title.textContent = [opener.dataset.name, template].filter(Boolean).join(", ");
+    flip.finish?.();
+    pages[0] = opener.querySelector("img").src;                // the cover that was clicked
+    const link = look.querySelector("a.button"), to = new URL(link.href);      // what is made starts with the same cover
+    to.searchParams.set("look", opener.querySelector("img").src.match(/([^/]+)\.webp/)?.[1] ?? "");
+    link.href = to;
+    flip.show(0); look.showModal();
+  };
+  look.addEventListener("click", e => {
+    if (e.target.dataset.turn) flip.turn(+e.target.dataset.turn);
+    if (e.target === look || "close" in e.target.dataset) look.close();
+  });
+  look.addEventListener("keydown", e => {
+    const step = { ArrowLeft: -1, ArrowRight: 1 }[e.key];
+    if (step) { e.preventDefault(); flip.turn(step); }
+  });
+});
+
+// --- by occasion, theme or style: the shelves show the covers that belong to it
+const racks = JSON.parse(document.getElementById("racks").textContent);
+document.querySelector(".groups").addEventListener("click", e => {
+  const chosen = e.target.closest("[data-group]");
+  if (!chosen) return;
+  document.querySelectorAll("[data-group]").forEach(b => b.setAttribute("aria-pressed", b === chosen));
+  document.querySelectorAll(".rack .cover").forEach((cover, i) => {
+    const [design, slug, name] = racks[chosen.dataset.group][i], image = cover.querySelector("img");
+    Object.assign(cover.dataset, { look: design, name });
+    cover.setAttribute("aria-label", `Look inside ${name}`);
+    image.src = image.src.replace(/[^/]+\/[^/]+$/, `${design}/${slug}.webp`);
+  });
+});
+
+// --- the wide photo rises more slowly than the page; it is half as high again as its place, so no edge shows
+const wide = document.querySelector(".landscape"), photos = wide.querySelector(".photos"), still = matchMedia("(prefers-reduced-motion: reduce)");
+let waiting = false;
+function drift() {
+  waiting = false;
+  const box = wide.getBoundingClientRect(), way = (innerHeight + box.height) / 2;
+  const place = Math.min(Math.max((box.top + box.height / 2 - innerHeight / 2) / way, -1), 1);   // 1 enters below, -1 has left above
+  photos.style.transform = still.matches ? "" : `translateY(${-place * box.height / 4}px)`;
+}
+const ask = () => { if (!waiting) { waiting = true; requestAnimationFrame(drift); } };
+addEventListener("scroll", ask, { passive: true });
+addEventListener("resize", ask);
+drift();
+
+// --- the wide photos and their titles take turns
+const turns = [[...photos.children], [...wide.querySelector(".stories").children]];
+let shown = 0;
+setInterval(() => {
+  if (document.hidden || still.matches) return;
+  shown = (shown + 1) % turns[0].length;
+  turns.forEach(group => group.forEach((one, i) => one.classList.toggle("on", i === shown)));
+}, 4000);

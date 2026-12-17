@@ -6,9 +6,9 @@
 <svg class="caret" viewBox="0 0 8 12" aria-hidden="true"><path d="M1.5 1l5 5-5 5"/></svg>
 <p class="facts"><b>{{ issue.title }}</b> {{ product.name }}, {{ issue.page_count }} pages, {{ used }} photos</p>
 {% include "controls.html" %}
-<form method="post" action="{% url 'undo' issue.pk %}">{% csrf_token %}<button id="undo" {% if not can_undo %}disabled{% endif %}><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M6 2.5L2.5 6 6 9.5M2.5 6h7a4 4 0 0 1 0 8H6"/></svg>Undo</button></form>
-{% if printable %}<form method="post" action="{% url 'make_pdf' issue.pk %}">{% csrf_token %}<button class="primary">Print PDF</button></form>
-{% elif payments %}<a class="button primary" href="{% url 'unlock' issue.pk %}">Unlock</a>{% endif %}
+<form method="post" action="{% url 'undo' issue.pk %}">{% csrf_token %}<button id="undo" aria-label="Undo" title="Undo" {% if not can_undo %}disabled{% endif %}><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M6 2.5L2.5 6 6 9.5M2.5 6h7a4 4 0 0 1 0 8H6"/></svg><span class="long">Undo</span></button></form>
+{% if printable %}<form method="post" action="{% url 'make_pdf' issue.pk %}">{% csrf_token %}<button class="primary" aria-label="Print PDF"><span class="long">Print </span>PDF</button></form>
+{% elif payments %}<a class="button primary" href="{% url 'unlock' issue.pk %}" id="unlock" aria-label="Unlock" title="Unlock"><svg class="short" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 7.5h10v6.5H3zM5.2 7.5V4.8a2.8 2.8 0 0 1 5.4-1"/></svg><span class="long">Unlock</span></a>{% endif %}
 {% endblock %}
 {% block content %}
 <div class="notes">{% if active %}<p class="notice">This magazine is being composed again. <a href="{% url 'job' active.pk %}">Show progress</a></p>{% endif %}
@@ -18,9 +18,10 @@
 {% for note in issue.notes %}<p class="notice">{{ note }}</p>{% endfor %}
 {% if not ai %}<p class="notice">AI is switched off here, so photos are placed using local measurements.</p>{% endif %}
 </div>
-<div class="book"><button type="button" class="turn" data-turn="-1" aria-label="Previous pages">‹</button>
-  <div class="open" id="stage"><div class="live" id="pages" data-ppi="{{ target }}">{% for unit in units %}{% include "unit.html" %}{% endfor %}</div></div>
-  <button type="button" class="turn" data-turn="1" aria-label="Next pages">›</button></div>
+<div class="book">{% include "arrow.html" with way="-1" turn=True %}
+  <div class="open" id="stage"><div class="live" id="pages" data-ppi="{{ target }}">{% for unit in units %}{% include "unit.html" %}{% endfor %}
+    <div class="frame" id="frame" tabindex="0" role="application" aria-label="Photo in its frame. Drag it, or use the arrow keys." hidden><img alt="" draggable="false"><i></i><i></i></div></div></div>
+  {% include "arrow.html" with way="1" turn=True %}</div>
 <p class="unseen" id="where" role="status"></p>
 <form class="editor" id="words" hidden>{% csrf_token %}
   <label for="value" id="label"></label>
@@ -30,14 +31,12 @@
   <div class="row"><button>Save</button><button type="button" id="cancel">Cancel</button>{% if ai %}<button type="button" id="rewrite">Rewrite with AI</button>{% endif %}<button type="button" id="shorten" hidden>Shorten</button></div>
 </form>
 <form class="editor" id="picture" hidden data-photos="{% url 'photos' issue.pk %}" data-large="{% url 'photo_image' issue.pk issue.pk %}">{% csrf_token %}
-  <p><b id="picture-name"></b></p>
-  <div class="frame" id="frame" tabindex="0" role="application" aria-label="Photo in its frame. Drag it, or use the arrow keys."><img alt="" draggable="false"></div>
-  <label for="photo-words">Your words for this photo (optional)</label>
-  <textarea id="photo-words" rows="3" maxlength="4000" placeholder="A few words become its caption, more become an article."></textarea>
-  <label for="zoom">Zoom</label><input type="range" id="zoom" min="1" max="4" step="0.01">
-  <p id="ppi" role="status"></p>
-  <p class="problem" id="picture-error" role="alert"></p>
+  <label class="zoom">Zoom <input type="range" id="zoom" min="1" max="4" step="0.01"></label>
   <div class="row"><button>Save</button><button type="button" id="replace">Replace photo</button><button type="button" id="picture-cancel">Cancel</button></div>
+  <p class="problem" id="picture-error" role="alert"></p>
   <div class="tray" id="tray" hidden></div>
+  <p class="small" id="ppi" role="status"></p>
+  <details id="telling"><summary>Your words for this photo</summary>
+    <textarea id="photo-words" rows="3" maxlength="4000" aria-label="Your words for this photo" placeholder="A few words become its caption, more become an article."></textarea></details>
 </form>
 {% endblock %}

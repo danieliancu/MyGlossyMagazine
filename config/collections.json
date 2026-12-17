@@ -1,0 +1,203 @@
+[
+  {
+    "id": "occasion",
+    "name": "By Occasion",
+    "words": "The days you plan for and never want to forget",
+    "pages": [
+      {
+        "slug": "wedding",
+        "name": "Wedding",
+        "design": "editorial_classic",
+        "intro": "A wedding magazine made from your own photos, from the quiet hour before the ceremony to the last dance.",
+        "text": [
+          "A wedding passes quickly, and most of it happens while you are looking the other way. A magazine puts the day back in order: the dress on its hanger, the faces in the front row, the first dance, the table nobody wanted to leave.",
+          "Add the photos from your photographer and the ones your guests took. Give the cover the picture you would frame, and write a few words where a photo needs its story."
+        ]
+      },
+      {
+        "slug": "birthday",
+        "name": "Birthday",
+        "design": "modern_visual",
+        "intro": "A birthday magazine with the candles, the cake and everyone who came, ready to give or to keep.",
+        "text": [
+          "One evening is enough for a whole issue. Open with the person it is all about, follow with the guests, the presents and the moment the lights went out, and close with the last ones standing in the kitchen.",
+          "For a round birthday, go further back. Photos from every decade, side by side, say more than a speech, and the cover line can be the joke the whole family knows."
+        ]
+      },
+      {
+        "slug": "anniversary",
+        "name": "Anniversary",
+        "design": "editorial_classic",
+        "intro": "An anniversary magazine that tells the years together, from the first photo of the two of you to this one.",
+        "text": [
+          "Start with the oldest picture you can find. Then let the years follow: the first home, the holidays, the children, the ordinary Sundays that turned out to matter most.",
+          "It makes a present that cannot be bought ready made. Ask the family for photos you have never seen, and leave room for a letter on the opening pages."
+        ]
+      },
+      {
+        "slug": "graduation",
+        "name": "Graduation",
+        "design": "modern_visual",
+        "intro": "A graduation magazine for the gown, the cap in the air and the proud faces in the crowd.",
+        "text": [
+          "The ceremony is the last page of a longer story. Put the first day next to the final one, and between them the friends, the late nights and the places that became home.",
+          "Share the preview with the people who were there, or print one for grandparents who could not come. A short text about what comes next makes a good closing page."
+        ]
+      },
+      {
+        "slug": "christmas",
+        "name": "Christmas",
+        "design": "editorial_classic",
+        "intro": "A Christmas magazine with the tree, the table and the people around it, one issue for every year.",
+        "text": [
+          "The same decorations come out of the same box, and still every Christmas is different. Keep the small things: flour on the worktop, paper all over the floor, the child who could not wait.",
+          "Make one each winter and put them on the same shelf. After a few years you have a series, and a reason to open last year’s issue before this year’s presents."
+        ]
+      }
+    ]
+  },
+  {
+    "id": "theme",
+    "name": "By Theme",
+    "words": "What you love, from the open road to the final whistle",
+    "pages": [
+      {
+        "slug": "fashion",
+        "name": "Fashion",
+        "design": "modern_visual",
+        "intro": "A fashion magazine with your own looks on the cover, laid out like an editorial.",
+        "text": [
+          "Full pages for the strongest pictures, smaller frames for details, and white space so that fabric and line can be seen. Your photos set the tone and the layout stays out of their way.",
+          "Use it for a shoot, a collection, a portfolio or a season of outfits. Short captions work best: who, what and where."
+        ]
+      },
+      {
+        "slug": "travel",
+        "name": "Travel",
+        "design": "editorial_classic",
+        "intro": "A travel magazine from your own journey, with the places, the roads and the people you met.",
+        "text": [
+          "A trip has a natural order, and a magazine keeps it. Open with the view that made you stop, then let the days follow: the road, the market, the meal you still talk about, the weather that changed the plan.",
+          "Wide landscapes can run across two pages. Add a line about where a photo was taken, and the issue becomes a guide you can lend to the next person who goes."
+        ]
+      },
+      {
+        "slug": "family",
+        "name": "Family",
+        "design": "editorial_classic",
+        "intro": "A family magazine for everyday moments, the ones that are easy to take and hard to find again.",
+        "text": [
+          "Not every picture needs an occasion. Breakfast, the garden, a drawing on the fridge, three generations on one sofa: together they show how you live now.",
+          "Collect a season or a whole year, and let everyone choose a photo. Children like to see their own words in print, so ask them for the captions."
+        ]
+      },
+      {
+        "slug": "sports",
+        "name": "Sports",
+        "design": "modern_visual",
+        "intro": "A sports magazine for your team, your season or the race you trained for all year.",
+        "text": [
+          "Action needs space. Large pictures carry the decisive second, and smaller ones tell what happened around it: the warm-up, the bench, the mud, the handshake at the end.",
+          "Make one for a club at the close of the season, with every player in it, or for a single event, with the result on the cover."
+        ]
+      },
+      {
+        "slug": "lifestyle",
+        "name": "Lifestyle",
+        "design": "modern_visual",
+        "intro": "A lifestyle magazine about the way you live: your home, your table, your weekends.",
+        "text": [
+          "Think of the pages you would stop at in a shop: a corner with good light, a recipe that always works, a walk you take every week. Yours can look the same, because the layout does that part.",
+          "Mix close details with wide rooms, keep the texts short, and let one colour or one season hold the issue together."
+        ]
+      }
+    ]
+  },
+  {
+    "id": "style",
+    "name": "By Style",
+    "words": "The look you want, from quiet to loud",
+    "pages": [
+      {
+        "slug": "luxury",
+        "name": "Luxury",
+        "design": "editorial_classic",
+        "intro": "A luxury magazine look: generous margins, fine serif titles and one strong picture at a time.",
+        "text": [
+          "Luxury on paper is mostly restraint. Fewer photos on a page, more air around them, and titles that do not raise their voice.",
+          "Choose sharp, calm pictures with simple backgrounds. The Premium edition, with its heavier paper, glued spine and laminated cover, suits this style best."
+        ]
+      },
+      {
+        "slug": "minimalist",
+        "name": "Minimalist",
+        "design": "modern_visual",
+        "intro": "A minimalist magazine with large photos, plenty of white space and very few words.",
+        "text": [
+          "Everything that is not needed is left out. A single photo may have a page to itself, and a caption is enough text for a spread.",
+          "It works with architecture, landscapes, portraits and any picture with a clear subject. Upload fewer photos than you planned and the result will be stronger."
+        ]
+      },
+      {
+        "slug": "glamour",
+        "name": "Glamour",
+        "design": "editorial_classic",
+        "intro": "A glamour magazine with a cover-star portrait, bold titles and a little drama.",
+        "text": [
+          "This is the style for evening light, good clothes and a direct look into the camera. Give the cover one face and one confident line.",
+          "It suits a party, a hen weekend, a birthday shoot or a portrait session. Inside, alternate full-page portraits with smaller moments from behind the scenes."
+        ]
+      },
+      {
+        "slug": "modern",
+        "name": "Modern",
+        "design": "modern_visual",
+        "intro": "A modern magazine with clean type, large pictures and a clear rhythm from page to page.",
+        "text": [
+          "Photos lead and text follows. Big images alternate with calm pages, so the eye always knows where to go next.",
+          "It is an easy choice when your photos are varied, because simple typography holds together pictures from different days, places and cameras."
+        ]
+      },
+      {
+        "slug": "classic",
+        "name": "Classic",
+        "design": "editorial_classic",
+        "intro": "A classic magazine with serif headlines, articles and photographs in many sizes.",
+        "text": [
+          "The look of a magazine you would keep: a strong cover, a contents page, stories with a beginning and an end, and pictures that change size as the story needs.",
+          "Choose it when you have something to tell. A few sentences under your photos are enough to turn them into captions, quotes and short articles."
+        ]
+      },
+      {
+        "slug": "vintage",
+        "name": "Vintage",
+        "design": "editorial_classic",
+        "intro": "A vintage magazine for old prints, faded colours and stories worth telling again.",
+        "text": [
+          "Scanned family albums, black and white portraits, a street as it looked fifty years ago. Set in print with a date and a name, old pictures come back to life.",
+          "Scan at a high resolution, because small prints are enlarged on the page. Write down who is in each photo while someone still remembers."
+        ]
+      },
+      {
+        "slug": "bold",
+        "name": "Bold",
+        "design": "editorial_classic",
+        "intro": "A bold magazine with oversized titles, strong contrast and pictures that fill the page.",
+        "text": [
+          "Nothing here is shy. Large letters meet large photos, and a short title can take up half the cover.",
+          "Pick pictures with strong colours and one obvious subject. Keep the magazine title to one or two words, so that it can be printed as large as possible."
+        ]
+      },
+      {
+        "slug": "playful",
+        "name": "Playful",
+        "design": "modern_visual",
+        "intro": "A playful magazine for children, pets, parties and everyone who refuses to pose.",
+        "text": [
+          "The best photos are often the ones that went wrong: a blurred jump, a tongue out, a dog in the wrong place. Here they belong on the cover.",
+          "Let the captions be funny and the order a little surprising. It is a good first magazine to make together with children."
+        ]
+      }
+    ]
+  }
+]

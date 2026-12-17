@@ -62,4 +62,6 @@ class Watcher:
                 else:
                     title = " ".join(folder.name.replace("_", " ").replace("-", " ").split())[:60]
                     issue = Issue.objects.create(folder=folder.name, title=title)
+            if issue.hidden:                        # something new in it: back on the first page
+                Issue.objects.filter(pk=issue.pk).update(hidden=False)
             enqueue("build", issue, signature=now)

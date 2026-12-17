@@ -1,4 +1,3 @@
-{# Shelves with room for three magazines each. Templates take their places in order; the other places stay empty. #}
-<div class="rack">{% for board in shelves %}<div class="board">{% for design, examples in board %}<div class="place">{% if design and examples %}{% if look %}
-  <button type="button" class="cover" data-look="{{ design.id }}" aria-label="Look inside {{ design.name }}"><img src="{% url 'example' design.id examples.0 %}" alt="" width="909" height="1286"></button><svg class="tick" hidden viewBox="0 0 16 16" aria-hidden="true"><path d="M2 8.500l4 4 8-9"/></svg>{% else %}
-  <a class="cover" href="{% url 'new' %}"><img src="{% url 'example' design.id examples.0 %}" alt="Example cover, {{ design.name }}" width="909" height="1286"></a>{% endif %}{% endif %}</div>{% endfor %}</div>{% endfor %}</div>
+{# Shelves with room for three magazines each. #}
+{% load static %}<div class="rack" id="templates">{% for board in shelves %}<div class="board">{% for page, design in board %}<div class="place">
+  <button type="button" class="cover" data-look="{{ design.id }}" data-name="{{ page.name }}" aria-label="Look inside {{ page.name }}"><img src="{% static 'covers/' %}{{ design.id }}/{{ page.slug }}.webp" alt="" width="720" height="1018"></button></div>{% endfor %}</div>{% endfor %}</div>

@@ -46,8 +46,8 @@ export async function upload(url, files, progress) {
   let done = 0;
   const work = async () => {
     for (let next; (next = waiting.shift());) {
-      const { file, words } = next;
-      const reply = await post(url, { photo: file, text: words });
+      const { file, words, cover } = next;
+      const reply = await post(url, { photo: file, text: words, ...(cover && { cover: "1" }) });
       if (!reply.ok) failed.push(`${file.name}: ${reply.error}`);
       if (reply.data?.limit || reply.status === 429 || reply.status === 0) waiting.length = 0;
       progress(++done, files.length);

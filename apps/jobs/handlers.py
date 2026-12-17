@@ -52,7 +52,7 @@ def build(ctx):
         pages, more = compose(registry.get_design(issue.style_id), pics, Order(
             title=issue.title, date=get_language(issue.language).month(timezone.localtime(issue.created_at)), pages=get_product(issue.product).pages,
             bleed=issue.bleed_mm, language=issue.language, captions=captions,
-            edits=issue.edits),
+            edits=issue.edits, cover=issue.cover),
             progress=lambda f: ctx.stage("Choosing the cover and arranging the pages", 0.58 + f * 0.07))
         if issue.story and enabled():
             ctx.stage("Writing your story", 0.65)

@@ -1,5 +1,6 @@
 """The acceptance scenarios, through the same requests the browser makes. The simulated provider counts every paid call."""
 import io
+import re
 import shutil
 import socket
 import threading
@@ -805,13 +806,76 @@ def test_the_magazine_fills_the_window_and_is_leafed_through(client, issue):
     assert page.count('class="sheet"') == issue.page_count
 
 
-def test_magazines_stand_under_the_source_of_their_photos(client):
+def test_the_first_page_shows_the_templates_and_all_magazines(client):
     def make(title, **more):
         return client.post("/new/create/", {"title": title, "design": "editorial_classic"} | more)
 
-    assert "From your browser" not in client.get("/").content.decode()
-    assert make("Plain").status_code == make("Cloud", source="dropbox").status_code == make("Wall", source="facebook").status_code == 201
+    page = client.get("/").content.decode()
+    assert "<h2>Your magazines</h2>" in page and "Nothing here yet" in page and "data-source" not in page and page.count('class="cover"') == 9
+    assert page.count('<dialog class="look"') == 2 and "/new/?design=modern_visual" in page
+    assert 'name="design" value="modern_visual"' in client.get("/new/?design=modern_visual").content.decode()
+    assert 'name="design" value="editorial_classic"' in client.get("/new/?design=unknown").content.decode()
+    assert "£9.99" in page and "£34.99" in page
+    from django.conf import settings
+
+    from apps.layouts import registry
+    from apps.magazines.collections import collections
+
+    entries = [p for group in collections() for p in group["pages"]]
+    assert [len(g["pages"]) for g in collections()] == [5, 5, 8] and len({p["slug"] for p in entries}) == len({p["intro"] for p in entries}) == 18
+    for entry in entries:
+        own = client.get(f"/magazines/{entry['slug']}/")
+        assert own.status_code == 200 and f"<h1>{entry['name']} Magazine</h1>" in own.content.decode() and registry.examples(entry["design"])
+        assert page.count(f'href="/magazines/{entry["slug"]}/"') >= 2
+    assert page.count("data-group=") == 3 and 'id="racks"' in page
+    folder = settings.BASE_DIR / "static" / "covers"
+    for slug in {e["slug"] for e in entries}:
+        assert all((folder / d / f"{slug}.webp").exists() for d in registry.designs()), slug
+    assert client.get("/magazines/nothing/").status_code == 404
+    assert make("Plain").status_code == make("Wall", source="facebook").status_code == 201
     assert make("Nowhere", source="elsewhere").status_code == 422
     page = client.get("/").content.decode()
-    places = [page.index(t) for t in ("From your browser", "Delete Plain", "From Dropbox", "Delete Cloud", "From Facebook", "Delete Wall")]
-    assert places == sorted(places) and "From OneDrive" not in page
+    assert all(t in page for t in ("<h2>Your magazines</h2>", "Delete Plain", "Delete Wall"))
+
+
+# --- in the page, and what the AI is told -------------------------------------------------------------------
+
+def test_what_lies_over_a_photo_is_drawn_without_the_photo(client, issue):
+    cover = unit_of(issue, "cover")
+    page = client.get(f"/magazine/{issue.pk}/").content.decode()
+    address = re.search(rf'data-above="([^"]*{cover.pk}-0-[^"]*)"', page).group(1)
+    reply = client.get(address, {"slot": next(iter(cover.content["photos"]))})
+    with Image.open(io.BytesIO(reply.content)) as over:
+        low, high = over.convert("RGBA").getchannel("A").getextrema()
+    assert reply["Content-Type"] == "image/png" and low == 0 and high == 255          # the title is there, the paper is not
+    assert client.get(address, {"slot": "nothing"}).status_code == 404
+
+
+def test_the_answers_reach_the_writer_and_the_chosen_photo_the_cover(client, monkeypatch):
+    asked = []
+    real = SimulatedProvider.complete
+    monkeypatch.setattr(SimulatedProvider, "complete", lambda self, system, text, *a, **k: asked.append(text) or real(self, system, text, *a, **k))
+    pk = start(client, story="1", occasion="A celebration", occasion_more="Emma's 40th", mood="Shouting", people="")
+    for i in range(14):
+        assert send(client, pk, tiny(i), f"p{i:02d}.jpg", **({"cover": "1"} if i == 9 else {})).status_code == 201
+    client.post(f"/magazine/{pk}/build/")
+    assert work()[0].status == "done"
+    issue = Issue.objects.get(pk=pk)
+    assert issue.brief == {"occasion": "A celebration: Emma's 40th"}                  # only real choices, nothing that was skipped
+    assert any("Emma's 40th" in text for text in asked)
+    assert [p["asset_id"] for p in unit_of(issue, "cover").content["photos"].values()] == [issue.cover]
+
+
+def test_sample_reviews_are_only_shown_at_home(client):
+    assert "What people say" in client.get("/").content.decode()
+    assert "What people say" not in client.get("/", REMOTE_ADDR="10.0.0.9").content.decode()
+
+
+def test_a_magazine_from_a_folder_only_leaves_the_list(client, issue, settings):
+    folder = settings.IMPORT_ROOT / issue.folder
+    photos = sorted(p.name for p in folder.rglob("*"))
+    assert f"Delete {issue.title}" in client.get("/").content.decode()
+    client.post(f"/magazine/{issue.pk}/delete/")
+    page = client.get("/").content.decode()
+    assert f"Delete {issue.title}" not in page and "Nothing here yet" in page
+    assert Issue.objects.filter(pk=issue.pk).exists() and sorted(p.name for p in folder.rglob("*")) == photos

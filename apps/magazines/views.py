@@ -1,3 +1,4 @@
+import json
 import uuid
 from datetime import timedelta
 
@@ -5,6 +6,7 @@ from django.conf import settings
 from django.contrib import messages
 from django.http import FileResponse, Http404, HttpResponse, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
+from django.templatetags.static import static
 from django.urls import reverse
 from django.utils import timezone
 from django.views.decorators.http import require_POST
@@ -24,9 +26,10 @@ from apps.library.importer import derived_path
 from apps.library.uploads import UploadError, receive
 from apps.library.watcher import loose_photos, magazine_folders
 from apps.rendering.images import load_assets
-from apps.rendering.text import clean
+from apps.rendering.text import clean, font_files
 
-from . import services
+from . import brief, services
+from .collections import collections, find
 from .models import Export, Issue, Unit
 from .languages import languages
 from .products import catalogue, get_product, may_print, photo_limit, product_ids
@@ -44,11 +47,17 @@ def _designs():
             for d in sorted(registry.designs().values(), key=lambda d: (d.order, d.name))]
 
 
-def _shelves(boards=3, places=3):
-    """The templates as they stand on the shelves: three on each, at least three shelves."""
-    rows = _designs()
-    rows += [(None, [])] * (max(boards * places, -(-len(rows) // places) * places) - len(rows))
-    return [rows[i:i + places] for i in range(0, len(rows), places)]
+def _covers():
+    """The three groups, every page in them with each template: first as the page shows it, then in the other ones."""
+    designs = [d for d, examples in _designs() if examples]
+    return [(group, [(page, design) for turn in range(len(designs)) for page in group["pages"]
+                     for design in sorted(designs, key=lambda d: d.id != page["design"])[turn:turn + 1]])
+            for group in collections()]
+
+
+def _shelves(covers, boards=3, places=3):
+    """The covers of one group as they stand on the shelves, three on each."""
+    return [covers[i:i + places] for i in range(0, boards * places, places)]
 
 
 def example(request, design, name):
@@ -71,22 +80,75 @@ def _card(issue, folder=""):
     return row
 
 
+def _reviews(local):
+    """config/reviews.json. Samples only show how the section looks: nobody but the owner of this computer sees them."""
+    return [r for r in json.loads((settings.BASE_DIR / "config" / "reviews.json").read_text("utf-8")) if local or not r.get("sample")]
+
+
 def home(request):
-    groups, local = {s: [] for s in sources()}, is_local(request)
-    for issue in own_issues(request):
-        groups[issue.source if issue.source in groups else "browser"].append(_card(issue))
+    covers = _covers()
+    local = is_local(request)
+    uploaded = [_card(issue) for issue in own_issues(request)]
+    folders = []
     if local:
         issues = {i.folder: i for i in Issue.objects.filter(origin="folder").order_by("created_at")}
-        groups["folder"] += [_card(issues.get(f.name), f.name) for f in magazine_folders()]
+        folders = [_card(issues.get(f.name), f.name) for f in magazine_folders() if not (f.name in issues and issues[f.name].hidden)]
     return render(request, "home.html", {
-        "groups": [(source, groups[source["id"]]) for source in sources().values()], "local": local, "folder_root": settings.IMPORT_ROOT,
-        "loose": loose_photos() if local else 0, "free": catalogue().free_photos, "shelves": _shelves()})
+        "rows": uploaded + folders, "uploaded": uploaded, "local": local, "folder_root": settings.IMPORT_ROOT,
+        "loose": loose_photos() if local else 0, "designs": _designs(), "shelves": _shelves(covers[0][1]),
+        "covers": covers,
+        "reviews": _reviews(local), "racks": {group["id"]: [[design.id, page["slug"], page["name"]] for page, design in row[:9]] for group, row in covers}, "free": catalogue().free_photos, "ai": enabled(), "days": round(settings.FREE_PROJECT_DAYS),
+        "max_mb": settings.MAX_PHOTO_BYTES // 2**20})
+
+
+# The layouts of the covers in static/covers.
+FRONTS = {"editorial_classic": "editorial_classic_cover_red", "modern_visual": "modern_visual_cover_white"}
+
+
+def _mastheads():
+    """How the title stands on those covers, for static/cover.js."""
+    found = {}
+    for design, template in FRONTS.items():
+        style = registry.get_style(design)
+        e = next(e for e in registry.get_template(template).texts if e.slot == "masthead")
+        spec, f = style.text_styles[e.style], e.frame_mm
+        file = font_files()[spec.font].relative_to(settings.BASE_DIR / "static").as_posix()
+        found[design] = {"font": spec.font, "file": static(file), "largest": spec.size_pt[1], "tracking": spec.tracking, "uppercase": spec.uppercase,
+                         "ascent": spec.ascent, "descent": spec.descent, "color": style.palette[e.color or spec.color], "x": f.x, "y": f.y, "w": f.w, "h": f.h}
+    return found
 
 
 def new(request):
+    designs = {d.id: d for d, _ in _designs()}
+    design = designs.get(request.GET.get("design")) or next(iter(designs.values()))
+    pages = [p for group in collections() for p in group["pages"]]
+    look = next((p for p in pages if p["slug"] == request.GET.get("look")), None) or next((p for p in pages if p["design"] == design.id), pages[0])
     return render(request, "new.html", {
-        "designs": _designs(), "shelves": _shelves(), "products": catalogue().products, "languages": languages().values(), "free": catalogue().free_photos,
+        "design": design, "look": look, "inside": {d.id: [reverse("example", args=[d.id, name]) for name in names[1:]] for d, names in _designs()},
+        "covers": _covers(), "questions": brief.QUESTIONS, "mastheads": _mastheads(), "products": catalogue().products, "languages": languages().values(), "free": catalogue().free_photos,
         "max_mb": settings.MAX_PHOTO_BYTES // 2**20, "ai": enabled()})
+
+
+# Stands beside the pages inside until the real texts are written.
+BLIND = [("Lorem ipsum dolor", "Lorem ipsum dolor sit amet, consectetur adipiscing elit. Integer posuere erat a ante venenatis dapibus posuere velit aliquet. Donec sed odio dui."),
+         ("Maecenas faucibus", "Maecenas faucibus mollis interdum. Cras mattis consectetur purus sit amet fermentum. Nullam quis risus eget urna mollis ornare vel eu leo."),
+         ("Vestibulum id ligula", "Vestibulum id ligula porta felis euismod semper. Aenean lacinia bibendum nulla sed consectetur. Etiam porta sem malesuada magna mollis euismod."),
+         ("Cum sociis natoque", "Cum sociis natoque penatibus et magnis dis parturient montes, nascetur ridiculus mus. Donec ullamcorper nulla non metus auctor fringilla."),
+         ("Praesent commodo", "Praesent commodo cursus magna, vel scelerisque nisl consectetur et. Vivamus sagittis lacus vel augue laoreet rutrum faucibus dolor auctor."),
+         ("Morbi leo risus", "Morbi leo risus, porta ac consectetur ac, vestibulum at eros. Curabitur blandit tempus porttitor. Sed posuere consectetur est at lobortis."),
+         ("Duis mollis", "Duis mollis, est non commodo luctus, nisi erat porttitor ligula, eget lacinia odio sem nec elit. Aenean eu leo quam pellentesque ornare.")]
+
+
+def collection(request, slug):
+    """Wedding, Travel, Minimalist and the others: a cover, the pages inside and a text, at an address of their own."""
+    found = find(slug)
+    if found is None:
+        raise Http404
+    group, page = found
+    design = registry.get_design(page["design"])
+    inside = [p.name for p in registry.examples(design.id)][1:-1]           # without the cover and the back
+    spreads = [(inside[i:i + 2], *BLIND[i // 2 % len(BLIND)]) for i in range(0, len(inside), 2)]
+    return render(request, "collection.html", {"group": group, "page": page, "design": design, "spreads": spreads})
 
 
 def help_page(request):
@@ -124,7 +186,7 @@ def create(request):
         return JsonResponse({"error": str(exc)}, status=422)
     issue = Issue.objects.create(
         origin="upload", source=source, title=title, style_id=design, product=product, language=language,
-        story=request.POST.get("story") == "1" and enabled(),
+        story=request.POST.get("story") == "1" and enabled(), brief=brief.answers(request.POST),
         owner=request.user if request.user.is_authenticated else None, owner_token=session_token(request))
     return JsonResponse({"id": str(issue.pk), "upload": reverse("upload", args=[issue.pk]),
                          "build": reverse("build", args=[issue.pk]), "limit": photo_limit(issue)}, status=201)
@@ -139,6 +201,8 @@ def upload(request, pk):
         if sent is None:
             raise UploadError("No photo was sent.")
         photo = receive(issue, sent, request.POST.get("text", ""))
+        if request.POST.get("cover") == "1":
+            Issue.objects.filter(pk=issue.pk).update(cover=str(photo.pk))
     except limits.Refused as exc:
         return refusal(exc)
     except UploadError as exc:
@@ -232,6 +296,7 @@ def _spots(unit, assets, spoken):
         asset, f = assets[e.asset_id], e.frame_mm
         ppi, level = services.sharpness_of(e, asset)
         shown = {"slot": e.slot, "asset": e.asset_id, "name": asset.label, "ppi": ppi, "level": level, "ratio": f.w / f.h,
+                 "box": " ".join(f"{v:.5f}" for v in (f.x / w, f.y / h, f.w / w, f.h / h)),     # all of it, also beyond the edge
                  "width_px": asset.width, "height_px": asset.height, "width_mm": f.w, "x": e.crop.x, "y": e.crop.y, "zoom": e.zoom,
                  "own": content.photos[e.slot].crop is not None, "words": spoken.get(e.asset_id, "")}
         for page in pages:              # a photograph across the fold can be clicked on both pages
@@ -331,6 +396,17 @@ def page_image(request, pk, unit_pk, half, key):
     if half >= len(paths):
         raise Http404
     return _picture(paths[half])
+
+
+def above(request, pk, unit_pk, half, key):
+    """What lies over one photograph of a page, for moving the photograph in its frame."""
+    unit = get_object_or_404(Unit, pk=unit_pk, issue=get_issue(request, pk))
+    picture = services.above(unit, request.GET.get("slot", ""), half)
+    if picture is None:
+        raise Http404
+    response = HttpResponse(picture, content_type="image/png")
+    response["Cache-Control"] = "private, max-age=31536000, immutable"
+    return response
 
 
 def analysis(request, pk):
@@ -439,10 +515,13 @@ def undo(request, pk):
 
 @require_POST
 def delete(request, pk):
-    """For good, after a question in the browser. Folders on this computer are not deleted from here."""
+    """For good, after a question in the browser. A magazine from a folder only leaves the first page: the photographs on this
+    computer are not ours to delete, and it comes back when something in the folder changes."""
     issue = get_issue(request, pk)
     if issue.origin != "upload":
-        raise Http404
+        Issue.objects.filter(pk=issue.pk).update(hidden=True)
+        messages.success(request, f"“{issue.title}” was taken off the list. Its photos are still in the folder.")
+        return redirect("home")
     if issue.jobs.filter(status__in=[Job.QUEUED, Job.RUNNING]).exists():
         messages.info(request, f"“{issue.title}” is being composed. Delete it when it is ready.")
     else:

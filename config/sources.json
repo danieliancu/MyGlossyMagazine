@@ -1,16 +1,8 @@
 [
-  {"id": "browser", "name": "Browser", "logo": "browser.svg", "heading": "From your browser", "ways": ["photos"],
-   "help": "Choose photos from this device, or drop them in the white area."},
-  {"id": "folder", "name": "Folder", "logo": "folder.svg", "heading": "From folders on this computer", "ways": ["folder"],
+  {"id": "browser", "name": "Browser", "logo": "browser.svg", "ways": ["photos"],
+   "help": "Choose photos from this computer or phone, or drop them in the white area. JPEG, PNG and WebP photos are fine."},
+  {"id": "folder", "name": "Folder", "logo": "folder.svg", "ways": ["folder"],
    "help": "Choose a folder on this computer or a shared folder on your network. Folders inside it are included."},
-  {"id": "dropbox", "name": "Dropbox", "logo": "dropbox.svg", "heading": "From Dropbox", "ways": ["folder", "zip"],
-   "help": "Choose your Dropbox folder on this computer, or a ZIP file downloaded from dropbox.com."},
-  {"id": "onedrive", "name": "OneDrive", "logo": "onedrive.svg", "heading": "From OneDrive", "ways": ["folder", "zip"],
-   "help": "Choose your OneDrive folder on this computer, or a ZIP file downloaded from onedrive.com."},
-  {"id": "google-drive", "name": "Google Drive", "logo": "google-drive.svg", "heading": "From Google Drive", "ways": ["folder", "zip"],
-   "help": "Choose your Google Drive folder on this computer, or a ZIP file downloaded from drive.google.com."},
-  {"id": "google-photos", "name": "Google Photos", "logo": "google-photos.svg", "heading": "From Google Photos", "ways": ["zip"],
-   "help": "Open an album in Google Photos and choose Download all. Then choose the ZIP file here."},
-  {"id": "facebook", "name": "Facebook", "logo": "facebook.svg", "heading": "From Facebook", "ways": ["zip", "folder"],
-   "help": "In Facebook, export your information with your photos in high quality. When Facebook gives you the ZIP file, choose it here."}
+  {"id": "facebook", "name": "Facebook", "logo": "facebook.svg", "ways": ["connect", "zip"],
+   "help": "Connect your account to pick photos from your albums. You can also export your photos from Facebook and choose the ZIP file here."}
 ]

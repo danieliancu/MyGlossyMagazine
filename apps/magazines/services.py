@@ -415,3 +415,16 @@ def previews(unit):
             rasterise(pdf, i, PREVIEW_DPI).save(buffer, "JPEG", quality=86)
             write_atomic(path, buffer.getvalue())
     return key, paths
+
+
+def above(unit, slot, half):
+    """PNG of what is printed over a photograph, on nothing: it stays in sight while the photograph moves beneath it."""
+    instance = Instance.model_validate(unit.instance)
+    at = next((i for i, e in enumerate(instance.elements) if e.type == "image" and e.slot == slot), None)
+    if at is None or half >= instance.span:
+        return None
+    instance = instance.model_copy(update={"elements": instance.elements[at + 1:]})
+    assets = load_assets(e.asset_id for e in instance.elements if e.type == "image")
+    buffer = io.BytesIO()
+    rasterise(render_bytes([instance], LibrarySource("proxy"), assets, paper=False), half, PREVIEW_DPI, paper=False).save(buffer, "PNG")
+    return buffer.getvalue()
