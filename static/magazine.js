@@ -35,12 +35,13 @@ if (adding) {
   });
 }
 
-$("captions")?.addEventListener("change", e => e.currentTarget.submit());      // the tick in the Edit list
 const asking = $("asking");                  // the questions before the story is written
 if (asking) {
   chips(asking);
   $("tell").addEventListener("click", () => asking.showModal());
   $("asking-close").addEventListener("click", () => asking.close());
+  const tick = asking.querySelector("[name=captions]"), only = $("only-captions");      // the captions alone, without writing again
+  if (only) tick.addEventListener("change", () => { only.hidden = tick.checked === tick.defaultChecked; });
 }
 
 const pages = $("pages");

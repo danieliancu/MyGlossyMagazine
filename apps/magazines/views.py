@@ -316,8 +316,7 @@ def story(request, pk):
         Issue.objects.filter(pk=issue.pk).update(brief=brief.answers(request.POST))
         services.tell_photos(issue, {name.removeprefix("photo_"): words for name, words in request.POST.items() if name.startswith("photo_")})
         issue.refresh_from_db()
-        if not issue.story:                         # later it is switched in the Edit list, without writing again
-            Issue.objects.filter(pk=issue.pk).update(edits={**(issue.edits or {}), "captions": request.POST.get("captions") == "1"})
+        Issue.objects.filter(pk=issue.pk).update(edits={**(issue.edits or {}), "captions": request.POST.get("captions") == "1"})
     again = {"again": True} if issue.story else {}
     Issue.objects.filter(pk=issue.pk).update(story=True)
     return redirect("job", pk=enqueue("build", issue, **again).pk)
@@ -617,7 +616,7 @@ def arrange(request, pk):
 
 @require_POST
 def captions(request, pk):
-    """The tick in the Edit list."""
+    """The tick in the story dialog, on its own: nothing is written again."""
     issue, on = get_issue(request, pk), request.POST.get("captions") == "1"
     if not services.caption_all(issue, on) and on:
         messages.info(request, "There was no caption to add: every photo that we could describe already has its words.")

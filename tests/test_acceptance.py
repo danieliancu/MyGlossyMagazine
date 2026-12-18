@@ -1299,7 +1299,7 @@ def test_a_tick_puts_the_written_captions_on_every_photo(client, issue):
         return {(u.first_page, e["slot"]): e["text"] for u in issue.units.all() for e in u.instance["elements"]
                 if e["type"] == "text" and e["slot"].startswith("caption_") and e["text"]}
     address, page = f"/magazine/{issue.pk}/captions/", f"/magazine/{issue.pk}/"
-    assert 'id="captions"' not in client.get(page).content.decode()              # there is nothing to show yet
+    assert 'id="only-captions"' not in client.get(page).content.decode()         # there is nothing to show yet
     assert 'name="captions"' in client.get(page).content.decode()                # but it can be asked for with the story
     tell_story(client, issue)
     before, paid = lines(), AICost.objects.count()
@@ -1308,7 +1308,7 @@ def test_a_tick_puts_the_written_captions_on_every_photo(client, issue):
     photos = sum(len(u.content["photos"]) for u in issue.units.all() if u.first_page > 1)
     assert len(before) < len(every) == photos and before.items() <= every.items() and errors(issue) == []
     assert AICost.objects.count() == paid and not issue.jobs.filter(status="queued").exists()         # already written
-    assert 'value="1" checked>Add a caption' in client.get(page).content.decode()
+    assert 'name="captions" value="1" checked>' in client.get(page).content.decode() and 'id="only-captions"' in client.get(page).content.decode()
     place = next(p for p in every if p not in before)                            # one can be changed or taken off
     unit = issue.units.get(first_page=place[0])
     client.post(f"/magazine/{issue.pk}/text/{unit.pk}/", {"slot": place[1], "value": ""})
@@ -1327,10 +1327,10 @@ def test_captions_can_be_asked_for_before_the_story_is_written(client, issue):
     work()
     issue.refresh_from_db()
     assert issue.story and issue.edits["captions"] is True
-    client.post(f"/magazine/{issue.pk}/story/", {"asked": "1"})                  # writing again leaves the choice alone
+    client.post(f"/magazine/{issue.pk}/story/", {"asked": "1"})                  # without the tick they are taken off
     work()
     issue.refresh_from_db()
-    assert issue.edits["captions"] is True
+    assert issue.edits["captions"] is False
 
 
 def test_the_admin_answers_only_on_its_own_subdomain(client):

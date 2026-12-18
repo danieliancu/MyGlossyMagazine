@@ -37,7 +37,7 @@ Qwen are nevoie de `QWEN_API_KEY`. Până nu sunt verificate regiunea și condi�
 2. Aplicația alege coperta, ordinea și numărul de pagini.
 3. Apeși pe un text sau pe o poză ca să le schimbi. Locurile necompletate arată o indicație scurtă, care nu ajunge în PDF.
 4. **Edit → Generate my story** întreabă câteva lucruri, toate opționale, apoi umple locurile rămase, la persoana I, din ce se vede în poze și din cuvintele tale.
-   Bifa **Add a caption to every photo** (la „Write my story for me” și în Edit) pune captionul scris și pe pozele mari, fără cost nou.
+   Bifa **Add a caption to every photo** (la „Write my story for me” și în fereastra **Rewrite my story**) pune captionul scris și pe pozele mari, fără cost nou.
 5. Limba se schimbă oricând din bara revistei; textele scrise de tine rămân. Template-ul și produsul se aleg la creare.
 6. **Unlock** simulează plata. După ea apare **Print PDF**; fișierul rămâne și în `data/output`.
 
