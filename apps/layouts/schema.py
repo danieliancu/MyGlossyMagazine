@@ -142,8 +142,13 @@ class RuleElement(Element):
     below: Link | None = None
 
 
+class BarcodeElement(Element):
+    """The bar code in a corner of the cover, on its white label, as on a magazine at the newsagent's."""
+    type: Literal["barcode"]
+
+
 AnyElement = Annotated[
-    Union[ImageElement, TextElement, ContentsElement, RectElement, GradientElement, RuleElement],
+    Union[ImageElement, TextElement, ContentsElement, RectElement, GradientElement, RuleElement, BarcodeElement],
     Field(discriminator="type")]
 
 class Template(Strict):
@@ -328,6 +333,7 @@ class DrawnText(Drawn):
     ascent: float = 0.95
     descent: float = 0.27
     overflow: bool = False
+    room_mm: float = 0               # height the text may take on this page: its frame, or the free room it may grow into
 
 
 class ContentsRow(Strict):
@@ -364,8 +370,14 @@ class DrawnRule(Drawn):
     color: Hex
 
 
+class DrawnBarcode(Drawn):
+    type: Literal["barcode"]
+    digits: Annotated[str, Field(pattern=r"^\d{13}$")]
+    vertical: bool = False           # standing along an edge, read from bottom to top
+
+
 AnyDrawn = Annotated[
-    Union[DrawnImage, DrawnText, DrawnContents, DrawnRect, DrawnGradient, DrawnRule], Field(discriminator="type")]
+    Union[DrawnImage, DrawnText, DrawnContents, DrawnRect, DrawnGradient, DrawnRule, DrawnBarcode], Field(discriminator="type")]
 
 
 class Instance(Strict):

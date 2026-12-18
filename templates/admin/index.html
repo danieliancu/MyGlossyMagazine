@@ -1,0 +1,134 @@
+{% extends "admin/base.html" %}
+{% comment %}Admin home: figures from apps.access.dashboard.dashboard_callback. Layout in static/css/admin/dashboard.css.{% endcomment %}
+{% load static %}
+
+{% block title %}Dashboard | {{ site_title }}{% endblock %}
+
+{% block branding %}
+    {% include "unfold/helpers/site_branding.html" %}
+{% endblock %}
+
+{% block extrastyle %}
+    {{ block.super }}
+    <link rel="stylesheet" href="{% static 'css/admin/dashboard.css' %}">
+{% endblock %}
+
+{% block content %}
+<div class="mgd">
+    <header class="mgd-head">
+        <div>
+            <h1 class="mgd-title">{{ greeting }}{% if request.user.first_name %}, {{ request.user.first_name }}{% endif %}</h1>
+            <p class="mgd-muted">{{ today|date:"l j F Y" }} · magazines, photos, jobs and what the AI cost</p>
+        </div>
+        <nav class="mgd-quick" aria-label="Quick links">
+            {% for link in quick_links %}
+                <a href="{{ link.href }}" class="mgd-btn">
+                    <span class="material-symbols-outlined">{{ link.icon }}</span>{{ link.title }}
+                </a>
+            {% endfor %}
+        </nav>
+    </header>
+
+    <section class="mgd-kpis" aria-label="Key figures">
+        {% for kpi in kpis %}
+            <a href="{{ kpi.href }}" class="mgd-card mgd-kpi{% if kpi.alert %} is-alert{% endif %}">
+                <div class="mgd-kpi-top">
+                    <span class="mgd-kpi-label">{{ kpi.title }}</span>
+                    <span class="material-symbols-outlined mgd-kpi-icon">{{ kpi.icon }}</span>
+                </div>
+                <div class="mgd-kpi-value">{{ kpi.value }}{% if kpi.unit %}<small>{{ kpi.unit }}</small>{% endif %}</div>
+                <div class="mgd-kpi-note">
+                    {% if kpi.trend %}
+                        <span class="mgd-trend {% if kpi.trend.up %}is-up{% else %}is-down{% endif %}">{{ kpi.trend.text }}</span>
+                    {% endif %}
+                    {{ kpi.note }}
+                </div>
+            </a>
+        {% endfor %}
+    </section>
+
+    <div class="mgd-row">
+        <section class="mgd-card mgd-wide">
+            <div class="mgd-card-head">
+                <div>
+                    <h2>AI spend, last {{ chart_days }} days</h2>
+                    <p class="mgd-muted">{{ chart_total }} in all</p>
+                </div>
+                <a href="{{ costs_url }}" class="mgd-link">All AI costs</a>
+            </div>
+            <div class="mgd-bars" role="img" aria-label="AI spend per day over the last {{ chart_days }} days, {{ chart_total }} in total">
+                {% for b in bars %}
+                    <div class="mgd-bar{% if b.empty %} is-empty{% endif %}" title="{{ b.day|date:'D j M' }}: {{ b.cost }}">
+                        <span style="height: {{ b.pct|stringformat:'s' }}%"></span>
+                    </div>
+                {% endfor %}
+            </div>
+            <div class="mgd-axis"><span>{{ bars.0.day|date:"j M" }}</span><span>today</span></div>
+        </section>
+
+        <section class="mgd-card">
+            <div class="mgd-card-head"><h2>To do</h2></div>
+            {% if todo %}
+                <ul class="mgd-todo">
+                    {% for item in todo %}
+                        <li>
+                            <a href="{{ item.href }}">
+                                <span class="material-symbols-outlined">{{ item.icon }}</span>
+                                <span class="mgd-todo-text"><strong>{{ item.count }}</strong> {{ item.text }}</span>
+                                <span class="material-symbols-outlined mgd-chev">chevron_right</span>
+                            </a>
+                        </li>
+                    {% endfor %}
+                </ul>
+            {% else %}
+                <p class="mgd-empty"><span class="material-symbols-outlined">task_alt</span>Nothing waiting. All clear.</p>
+            {% endif %}
+        </section>
+    </div>
+
+    <div class="mgd-row mgd-halves">
+        <section class="mgd-card mgd-flush">
+            <div class="mgd-card-head">
+                <h2>Latest magazines</h2>
+                <a href="{{ issues_url }}" class="mgd-link">View all</a>
+            </div>
+            <table class="mgd-table">
+                <thead><tr><th>Magazine</th><th>Design</th><th class="num">Pages</th><th></th></tr></thead>
+                <tbody>
+                    {% for m in latest %}
+                        <tr>
+                            <td class="mgd-clip"><a href="{{ m.href }}">{{ m.title }}</a><div class="mgd-sub">{{ m.when|date:"d M, H:i" }}</div></td>
+                            <td>{{ m.design }}{% if m.look %}<div class="mgd-sub">{{ m.look }}</div>{% endif %}</td>
+                            <td class="num">{% if m.problem %}<span class="mgd-pill is-warn" title="{{ m.problem }}">Not made</span>{% else %}{{ m.pages }}{% endif %}</td>
+                            <td class="num"><a href="{{ m.site }}" target="_blank" rel="noopener" title="Open on the site"><span class="material-symbols-outlined">open_in_new</span></a></td>
+                        </tr>
+                    {% empty %}
+                        <tr><td colspan="4" class="mgd-empty-cell">No magazines yet</td></tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </section>
+
+        <section class="mgd-card mgd-flush">
+            <div class="mgd-card-head">
+                <h2>Latest jobs</h2>
+                <a href="{{ jobs_url }}" class="mgd-link">View all</a>
+            </div>
+            <table class="mgd-table">
+                <thead><tr><th>Job</th><th>Stage</th><th>Status</th></tr></thead>
+                <tbody>
+                    {% for j in jobs %}
+                        <tr>
+                            <td><a href="{{ j.href }}">{{ j.kind }}</a><div class="mgd-sub">{{ j.when|date:"d M, H:i" }}</div></td>
+                            <td class="mgd-clip">{{ j.stage }}</td>
+                            <td><span class="mgd-pill {% if j.status == 'done' %}is-ok{% elif j.status == 'failed' or j.status == 'cancelled' %}is-warn{% else %}is-new{% endif %}">{{ j.status|capfirst }}</span></td>
+                        </tr>
+                    {% empty %}
+                        <tr><td colspan="3" class="mgd-empty-cell">No jobs yet</td></tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </section>
+    </div>
+</div>
+{% endblock %}

@@ -52,11 +52,11 @@ def build(ctx):
         pages, more = compose(registry.get_design(issue.style_id), pics, Order(
             title=issue.title, date=get_language(issue.language).month(timezone.localtime(issue.created_at)), pages=get_product(issue.product).pages,
             bleed=issue.bleed_mm, language=issue.language, captions=captions,
-            edits=issue.edits, cover=issue.cover),
+            edits=issue.edits, cover=issue.cover, look=issue.look),
             progress=lambda f: ctx.stage("Choosing the cover and arranging the pages", 0.58 + f * 0.07))
         if issue.story and enabled():
             ctx.stage("Writing your story", 0.65)
-            setting = setting_from(issue.style_id, issue.bleed_mm, issue.title, pics, captions, issue.edits, copy=issue.copy, language=issue.language)
+            setting = setting_from(issue.style_id, issue.bleed_mm, issue.title, pics, captions, issue.edits, copy=issue.copy, language=issue.language, look=issue.look)
             more.append(story.tell(issue, pages, issue.style_id, pics, setting, captions, again=bool(ctx.job.params.get("again"))))
         if issue.origin == "folder":
             broken = [p.name for p in importer.Photo.objects.filter(

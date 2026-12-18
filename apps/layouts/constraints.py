@@ -77,7 +77,7 @@ def check(instance, assets, first_page=1):
                     add("low_ppi", WARNING, f"{asset.label} has {ppi:.0f} PPI at this size, below "
                                             f"the {settings.PPI_TARGET:.0f} recommended for print.", e)
 
-    solid = [e for e in instance.elements if e.type in ("image", "text", "contents")]
+    solid = [e for e in instance.elements if e.type in ("image", "text", "contents", "barcode")]
     for i, a in enumerate(solid):
         for b in solid[i + 1:]:
             if b.id in a.overlaps or a.id in b.overlaps:

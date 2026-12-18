@@ -166,7 +166,7 @@
       "style": "cover_line",
       "frame_mm": {
         "x": 146,
-        "y": 266,
+        "y": 240,
         "w": 50,
         "h": 17
       },
@@ -185,7 +185,7 @@
       "style": "cover_line",
       "frame_mm": {
         "x": 146,
-        "y": 240,
+        "y": 214,
         "w": 50,
         "h": 20
       },
@@ -200,6 +200,19 @@
         "hero"
       ],
       "capacity": 90
+    },
+    {
+      "id": "barcode",
+      "type": "barcode",
+      "frame_mm": {
+        "x": 166,
+        "y": 262,
+        "w": 30,
+        "h": 21
+      },
+      "overlaps": [
+        "hero"
+      ]
     }
   ]
 }

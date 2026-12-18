@@ -10,7 +10,7 @@ from apps.analysis.providers import SimulatedProvider
 @pytest.fixture(autouse=True)
 def folders(settings, tmp_path):
     """Every test gets its own folders: the real photographs and output are never touched."""
-    settings.ALLOWED_HOSTS = ["testserver"]
+    settings.ALLOWED_HOSTS = ["testserver", "admin.localhost"]
     for name in ("IMPORT_ROOT", "WORKING_DIR", "OUTPUT_DIR", "UPLOAD_ROOT"):
         folder = tmp_path / name.lower()
         folder.mkdir()

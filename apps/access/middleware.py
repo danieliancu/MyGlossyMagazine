@@ -16,3 +16,15 @@ class BodyLimit:
         if size > settings.MAX_PHOTO_BYTES + 100_000:
             return JsonResponse({"error": f"A photo can have at most {settings.MAX_PHOTO_BYTES // 2**20} MB."}, status=413)
         return self.get_response(request)
+
+
+class AdminHost:
+    """The administration has a subdomain of its own (admin.localhost, admin.<domain>); the site itself has no /admin/."""
+
+    def __init__(self, get_response):
+        self.get_response = get_response
+
+    def __call__(self, request):
+        if request.get_host().split(":")[0].startswith(settings.ADMIN_HOST_PREFIX):
+            request.urlconf = "config.admin_urls"
+        return self.get_response(request)

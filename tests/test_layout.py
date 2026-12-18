@@ -12,6 +12,7 @@ from pypdf import PdfReader
 from apps.layouts import registry
 from apps.layouts.constraints import check, check_sequence
 from apps.layouts.resolver import Setting, resolve
+from apps.rendering.text import fit
 from apps.layouts.schema import Content, Frame, PhotoPlacement
 from apps.rendering import text as type_
 from apps.rendering.images import Asset, best_anchor, crop_box, cut_away, effective_ppi
@@ -240,3 +241,59 @@ def test_masthead_stands_on_its_capitals_unless_one_has_an_accent():
     tops = {t: next(e.ascent for e in place("editorial_classic_cover_red", texts={"masthead": t}).elements if e.id == "masthead")
             for t in ("Nord", "Țara", "Înalt")}
     assert tops["Nord"] == tops["Țara"] < tops["Înalt"]
+
+
+@pytest.mark.parametrize("template", TEMPLATES)
+def test_a_longer_text_grows_into_free_room_and_is_only_reported_when_there_is_none(template):
+    """Overflow is reported only when the page has no room left; a text that grows never covers anything."""
+    t = registry.get_template(template)
+    design = next(d for d in registry.designs() if template.startswith(d + "_"))
+    for page in (4, 5):
+        texts = {e.slot: PROSE[:round(e.capacity * (1.35 if e.max_lines > 1 else 1))].strip() for e in t.texts if e.capacity}
+        content = Content(template_id=t.id, photos={e.slot: PhotoPlacement(asset_id="a") for e in t.images}, texts=texts)
+        instance = resolve(content, Setting(design, title="Țărm", contents=[("First", 4), ("Second", 8)]), page)
+        found = [f for f in check(instance, ASSET, page) if f.code != "overflow"]
+        assert [f.message for f in found] == []
+        for e in instance.elements:
+            if e.type == "text" and e.overflow and e.max_lines > 1:     # reported: even all the free room was too little
+                spec = registry.get_style(design).text_styles[next(x for x in t.texts if x.id == e.id).style]
+                smallest = (e.size_pt, e.size_pt)
+                assert not fit(e.text, e.font, smallest, spec.leading, e.tracking, e.frame_mm.w, e.room_mm,
+                               ascent=e.ascent, descent=e.descent, columns=e.columns, gap_mm=e.column_gap_mm,
+                               max_lines=e.max_lines)[1].fits
+
+
+def test_some_texts_really_grow():
+    grew = 0
+    for template in TEMPLATES:
+        t = registry.get_template(template)
+        design = next(d for d in registry.designs() if template.startswith(d + "_"))
+        texts = {e.slot: PROSE[:round(e.capacity * 1.2)].strip() for e in t.texts if e.capacity and e.max_lines > 1}
+        content = Content(template_id=t.id, photos={e.slot: PhotoPlacement(asset_id="a") for e in t.images}, texts=texts)
+        instance = resolve(content, Setting(design, title="Țărm"), 5)
+        for e in instance.elements:
+            original = next((x for x in t.texts if x.id == e.id), None)
+            grew += bool(original and e.type == "text" and not e.overflow and e.frame_mm.h > original.frame_mm.h + 1)
+    assert grew > 0
+
+
+@pytest.mark.parametrize("template", [t for t in TEMPLATES if any(e.slot == "masthead" for e in registry.get_template(t).texts)])
+def test_a_name_on_a_busy_photo_is_shaded_only_where_it_stands(template):
+    """A shade behind an unreadable name stays close to it: it never darkens most of the photograph."""
+    from apps.layouts.resolver import Facts
+
+    t = registry.get_template(template)
+    busy = lambda asset, box: [(0, 0, 0), (255, 255, 255)] * 24             # black and white patches: no colour reads
+    design = next(d for d in registry.designs() if template.startswith(d + "_"))
+    content = Content(template_id=t.id, photos={e.slot: PhotoPlacement(asset_id="a") for e in t.images},
+                      texts={"masthead": "Adam"})
+    instance = resolve(content, Setting(design, title="Adam", facts={"a": Facts(8400, 5940, (0.5, 0.5))}, tone=busy), 1)
+    name = next(e for e in instance.elements if e.id == "masthead")
+    shades = [e for e in instance.elements if e.id.startswith("masthead_shade")]
+    if shades:                                                              # else a scrim of the template made it readable
+        assert name.color == "#FFFFFF"
+    for shade in shades:
+        f = shade.frame_mm
+        assert f.h <= name.frame_mm.h + 2 * 14 + t.trim_mm.height / 3      # near the name, or out to the nearer edge
+        assert f.y <= name.frame_mm.bottom and f.bottom >= name.frame_mm.y  # and behind it
+        assert f.w <= t.trim_mm.width + 2 * 3 + 0.01                        # on its own page only

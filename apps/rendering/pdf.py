@@ -28,6 +28,25 @@ RENDERER_VERSION = renderer_version()
 PDFIUM = threading.Lock()  # PDFium is not thread-safe
 
 
+
+MM_PT = 72 / 25.4
+_L = ["0001101", "0011001", "0010011", "0111101", "0100011", "0110001", "0101111", "0111011", "0110111", "0001011"]
+_G = ["".join("1" if c == "0" else "0" for c in code)[::-1] for code in _L]
+_R = ["".join("1" if c == "0" else "0" for c in code) for code in _L]
+_PARITY = ["LLLLLL", "LLGLGG", "LLGGLG", "LLGGGL", "LGLLGG", "LGGLLG", "LGGGLL", "LGLGLG", "LGLGGL", "LGGLGL"]
+
+
+def ean13_modules(digits):
+    """The 95 modules of an EAN-13 code: (dark, part of a guard)."""
+    out = [(c == "1", True) for c in "101"]
+    for d, side in zip(digits[1:7], _PARITY[int(digits[0])]):
+        out += [(c == "1", False) for c in (_L if side == "L" else _G)[int(d)]]
+    out += [(c == "1", True) for c in "01010"]
+    for d in digits[7:]:
+        out += [(c == "1", False) for c in _R[int(d)]]
+    return out + [(c == "1", True) for c in "101"]
+
+
 class PdfRenderer:
     """The replaceable rendering interface: render(instances, target)."""
 
@@ -125,6 +144,39 @@ class PdfRenderer:
         canvas.setFillColor(HexColor(e.color))
         canvas.setFillAlpha(e.opacity)
         canvas.rect(*space.rect(e.frame_mm), stroke=0, fill=1)
+
+    def _barcode(self, canvas, space, e):
+        """EAN-13 on a white label: the first digit beside the bars, six under each half, guard bars a little longer.
+        Drawn in the label's own coordinates, so that it can stand upright along an edge as well."""
+        f, pad, size = e.frame_mm, 1.6, 7.0
+        canvas.saveState()
+        if e.vertical:                                      # read from bottom to top, like the spine of a book
+            canvas.translate(space.x(f.right), space.y(f.bottom))
+            canvas.rotate(90)
+            w, h = f.h, f.w
+        else:
+            canvas.translate(space.x(f.x), space.y(f.bottom))
+            w, h = f.w, f.h
+        canvas.setFillAlpha(1)
+        canvas.setFillColor(HexColor("#FFFFFF"))
+        canvas.rect(0, 0, w * MM_PT, h * MM_PT, stroke=0, fill=1)
+        first = 2.4                                         # room for the first digit, left of the bars
+        module = (w - 2 * pad - first) / 95
+        figures = size * 25.4 / 72 * 0.8                    # height of the digits under the bars
+        canvas.setFillColor(HexColor("#000000"))
+        for i, (bit, guard) in enumerate(ean13_modules(e.digits)):
+            if bit:
+                low = pad + figures * (0.45 if guard else 1)
+                canvas.rect((pad + first + i * module) * MM_PT, low * MM_PT, module * MM_PT, (h - pad - low) * MM_PT,
+                            stroke=0, fill=1)
+        font = "FiraSans-Regular"
+        typography.draw_line(canvas, e.digits[0], font, size, 0, pad * MM_PT, pad * MM_PT)
+        for half, digits in ((3, e.digits[1:7]), (50, e.digits[7:])):
+            left, width = pad + first + half * module, 42 * module
+            for j, d in enumerate(digits):
+                x = (left + (j + 0.5) * width / 6) * MM_PT - typography.width_pt(d, font, size) / 2
+                typography.draw_line(canvas, d, font, size, 0, x, pad * MM_PT)
+        canvas.restoreState()
 
     def _rule(self, canvas, space, e):
         canvas.setFillColor(HexColor(e.color))

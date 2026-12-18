@@ -4,6 +4,11 @@ import { Picker } from "./picker.js";
 
 const $ = id => document.getElementById(id);
 
+// --- the notices above the magazine are as wide as what it shows: the spread, or one page on a phone
+const stage = $("stage");
+if (stage) new ResizeObserver(() => document.querySelector("main").style.setProperty("--spread", `${stage.offsetWidth}px`)).observe(stage);
+
+
 // --- more photographs
 
 const adding = $("adding");
@@ -157,9 +162,11 @@ function editing() {
   async function propose(button, shorter) {
     const target = open;
     button.disabled = true;
+    button.setAttribute("aria-busy", "true");          // a spinner beside it: we are working
     error.textContent = "";
     const reply = await post(url(target, "rewrite"), { slot: target.slot, value: target.dummy && field.value === target.before ? "" : field.value, shorter: shorter ? "1" : "" });
     button.disabled = false;
+    button.removeAttribute("aria-busy");
     if (open !== target) return;
     if (!reply.ok) { error.textContent = reply.error; return; }
     field.value = reply.data.text;
@@ -347,6 +354,13 @@ function editing() {
   document.addEventListener("click", async event => {
     const found = event.target.closest(".spot");
     if (!found) return leave(event);
+    if (found.classList.contains("mark")) {   // the bar code: one click takes it off, Undo brings it back
+      if (changed() && !await keep()) return;
+      close();
+      const reply = await post(found.dataset.remove);
+      if (reply.ok) redraw(reply.text);
+      return;
+    }
     const next = { kind: found.classList.contains("words") ? "words" : "photo", unit: found.closest(".unit").id, slot: found.dataset.slot };
     if (changed()) {                        // keep what was being changed before going on
       const ok = await keep();

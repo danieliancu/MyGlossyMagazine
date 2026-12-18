@@ -88,7 +88,7 @@ def setting_for(issue, contents):
         issue.style_id, issue.bleed_mm, issue.title, pics_from(photos, ai_reports(issue)),
         {str(p.pk): p.caption for p in photos if p.caption}, issue.edits,
         [(" ".join(title.split()), page) for page, c in contents if c.chapter and (title := _headline(c))],
-        issue.copy if issue.story else None, issue.language)
+        issue.copy if issue.story else None, issue.language, issue.look)
 
 
 def _headline(content):
@@ -233,6 +233,16 @@ def set_text(issue, unit, slot, value):
     return changed
 
 
+def remove_barcode(issue, unit):
+    """Take the bar code off the cover. Undo brings it back."""
+    issue = lock_issue(issue)
+    issue.edits = {**(issue.edits or {}), "barcode": False}
+    issue.save(update_fields=["edits"])
+    changed = refresh(issue)
+    snapshot(issue, f"Bar code removed on page {unit.label}")
+    return changed
+
+
 def _without(issue, content, slot):
     """When a required text is removed, use the version of the page that was drawn without it."""
     template = registry.get_template(content.template_id)
@@ -256,7 +266,8 @@ def _rename(issue, title):
 
 
 def about_text(issue, unit, slot):
-    """(kind, room in characters, saved descriptions of the photographs on the page), for a rewrite."""
+    """(kind, room in characters, saved descriptions of the photographs on the page, the user's own words about them),
+    for a rewrite."""
     content = Content.model_validate(unit.content)
     element = next((e for e in registry.get_template(content.template_id).texts if e.slot == slot), None)
     if element is None or slot in AUTOMATIC:
@@ -264,8 +275,10 @@ def about_text(issue, unit, slot):
     names = [slot.removeprefix("caption_")] if slot.startswith("caption_") else list(content.photos)
     photos = Photo.objects.filter(pk__in=[content.photos[n].asset_id for n in names if n in content.photos])
     reports = ai_reports(issue)
+    spoken = own_words({str(p.pk): p.caption for p in photos if p.caption}, issue.edits)
     return ("photo caption" if slot.startswith("caption_") else slot.replace("_", " "), element.capacity or 200,
-            [reports[p.sha256]["description"] for p in photos if p.sha256 in reports])
+            [reports[p.sha256]["description"] for p in photos if p.sha256 in reports],
+            [spoken[str(p.pk)] for p in photos if str(p.pk) in spoken])
 
 
 def shortened(issue, unit, slot, value):

@@ -20,10 +20,40 @@ The words on the pages were written by hand.
 
 static/landscape-travel.webp, on the first page, is cut from 09_702.jpg.
 static/landscape-wedding.webp: Brian Hartley, CC0, https://commons.wikimedia.org/wiki/File:Wedding_couple_hug_on_cliff_(Unsplash).jpg
-static/landscape-sport.webp: CC0, https://commons.wikimedia.org/wiki/File:Snowboarder_in_Davos_(Unsplash).jpg
+static/landscape-sport.webp: cut from the sports cover photo, Marcus Dall Col, CC0, https://commons.wikimedia.org/wiki/File:Trickster_surfer_(Unsplash).jpg
 
 static/step-1.webp to step-4.webp, the four steps on the first page, are cut out and put together from:
 the magnifying glass: CC0, https://www.rawpixel.com (px943093)
 the tape: CC0, https://www.rawpixel.com (px765313)
 the wedding photo: as landscape-wedding.webp; the photo beneath it: as landscape-travel.webp
 the pile of magazines: drawn for this site, with the wedding photo on the cover
+
+static/covers/<template>/<theme>.webp and static/covers/<template>/blank/<theme>.webp, the example covers, one photograph
+for each theme, CC0 from Wikimedia Commons (most first published on Unsplash). Drawn with the application's own cover layouts.
+anniversary: Alice Donovan Rouse (@alicekat), CC0, https://commons.wikimedia.org/wiki/File:Adult_couple_holding_hands.jpg
+birthday: Sergei Solovev snight, CC0, https://commons.wikimedia.org/wiki/File:Happy_Birthday!_(Unsplash).jpg
+bold: Titouan Chassagne titouanchassagne, CC0, https://commons.wikimedia.org/wiki/File:Downtown,_Montreal,_Canada_(Unsplash_cWzGo1JNvZs).jpg
+christmas: Charlotte Coneybeer she_sees, CC0, https://commons.wikimedia.org/wiki/File:Festive_Christmas_lights_create_bokeh_(Unsplash).jpg
+classic: Shamim Nakhai shamimnakhai, CC0, https://commons.wikimedia.org/wiki/File:White_beard_(Unsplash).jpg
+family: Alvin Balemesa alnbal, CC0, https://commons.wikimedia.org/wiki/File:Family_at_Cottesloe_beach_(Unsplash).jpg
+fashion: Cristian Newman ismaelnieto, CC0, https://commons.wikimedia.org/wiki/File:Fashion_(Unsplash).jpg
+glamour: Pete Bellis petebellis, CC0, https://commons.wikimedia.org/wiki/File:Faux_Fur_Fashion_(Unsplash).jpg
+graduation: Juan Ramos juanmramosjr, CC0, https://commons.wikimedia.org/wiki/File:Thank_goodness_it%27s_over!_(Unsplash).jpg
+lifestyle: THE 5TH the5th, CC0, https://commons.wikimedia.org/wiki/File:Relaxing_Breakfast_(Unsplash).jpg
+luxury: Mateo Stepniak wales005, CC0, https://commons.wikimedia.org/wiki/File:Mateo_Stepniak_2015_(Unsplash).jpg
+minimalist: Sarah Dorweiler sarahdorweiler, CC0, https://commons.wikimedia.org/wiki/File:Minimalist_Basket_Chair_(Unsplash).jpg
+modern: Alex wong killerfvith, CC0, https://commons.wikimedia.org/wiki/File:Orange_reflective_architecture_(Unsplash).jpg
+playful: Sofiya Levchenko sofelini, CC0, https://commons.wikimedia.org/wiki/File:Party_balloons_(Unsplash).jpg
+sports: Marcus Dall Col marcusdallcol, CC0, https://commons.wikimedia.org/wiki/File:Trickster_surfer_(Unsplash).jpg
+travel: Morre Christophe morrec, CC0, https://commons.wikimedia.org/wiki/File:Airplane_window_sunset_(Unsplash).jpg
+vintage: Serge Kutuzov serge_k, CC0, https://commons.wikimedia.org/wiki/File:Shiny_Vintage_Car_(Unsplash).jpg
+wedding: Brian Hartley mrbrianhartley, CC0, https://commons.wikimedia.org/wiki/File:Wedding_couple_hug_on_cliff_(Unsplash).jpg
+new-baby: Stephanie Pratt, CC0, https://commons.wikimedia.org/wiki/File:Sleeping-baby.jpg
+first-year: tabakpolska, CC0, https://commons.wikimedia.org/wiki/File:Mother_and_newborn_sharing_a_moment.jpg
+retirement: ThuyHaBich, CC0, https://commons.wikimedia.org/wiki/File:Bearded_man_smoking_pipe-3013924.jpg
+easter: Annie Spratt anniespratt, CC0, https://commons.wikimedia.org/wiki/File:Annie_Spratt_2016-03-06_(Unsplash_43o1KVbOWXA).jpg
+mothers-day: Pixabay, CC0, https://commons.wikimedia.org/wiki/File:Mother_kissing_her_child.jpg
+fathers-day: Filios Sazeides sazeides, CC0, https://commons.wikimedia.org/wiki/File:Cyprus_father_and_son_(Unsplash).jpg
+valentines: Scott Webb scottwebb, CC0, https://commons.wikimedia.org/wiki/File:Kissing_with_engagement_ring_(Unsplash).jpg
+pets: Anita Peeples anitapeeples, CC0, https://commons.wikimedia.org/wiki/File:Ottawa_dog_(Unsplash).jpg
+food-and-friends: Jay Wennington jaywennington, CC0, https://commons.wikimedia.org/wiki/File:Gourmet_meal_and_white_wine_(Unsplash).jpg

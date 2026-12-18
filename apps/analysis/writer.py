@@ -32,7 +32,13 @@ have not forgotten the hand."
 "owner_says" are the owner's own words: the main source, to be followed faithfully.
 "about", if it is there, holds the owner's answers about the whole magazine. They are facts you may use: the occasion, who
 is in it, where and when. Write names and places exactly as the owner does. "must_tell" is told once, where it fits the
-pictures best. "mood" sets the tone of everything and comes before the mood of the pictures."""
+pictures best. "mood" sets the tone of everything and comes before the mood of the pictures.
+"about" is background the reader already knows after the cover: the place, the occasion and the names in it appear in only
+a few texts of the whole magazine (the cover, the letter, and where a picture truly needs them), never in every text. The
+mood is felt, never named: do not write the mood word itself or say that we were happy, and do not say it again in other
+words in every text. Play it in many registers of the same range, tender in one text, funny, quiet or nostalgic in the next,
+as if drawing on a rich vocabulary of that mood in which no word is used twice. "worn_out", if it is there, holds words
+the magazine has used enough already: do not use them again, find other words of the same range."""
 
 WRITE = f"""You write the texts of a personal printed magazine, without exclamation marks or emoji. Headlines are in
 sentence case. Write everything in the language given as "language", as a native author would, whatever language the data
@@ -48,7 +54,7 @@ A text belongs to the pictures listed with it, because they are printed next to 
 on the back are about the whole magazine. A caption is one short line that adds what the picture cannot show: a thought, a
 memory of that moment. Headlines, captions and cover lines have no full stop and are never just the title of the
 magazine. A quote is one sentence in our own voice that a reader would want to underline. No two texts begin alike or
-repeat each other or anything in "already_written"."""
+repeat each other or anything in "already_used", which holds the beginnings of texts written before."""
 
 REWRITE = f"""You rewrite one text of a personal printed magazine. Write in the language given as "language". Keep its
 meaning and its kind: a headline stays a headline in sentence case. No exclamation marks, quotation marks around it or emoji.
@@ -121,10 +127,50 @@ def _about(issue):
     return {"about": issue.brief} if issue.brief else {}
 
 
-def write_story(issue, places, everything, written=()):
+WHOLE = ("cover", "letter", "back")     # texts about the whole magazine: they see every picture
+USED = 60           # beginnings of earlier texts sent along, the latest ones
+BEGINNING = 80      # characters
+
+
+def beginnings(written):
+    """Short texts whole and the first sentence of long ones, enough for headlines and openings not to repeat."""
+    found = []
+    for text in written:
+        text = " ".join(str(text).split())
+        if text:
+            found.append(text if len(text) <= BEGINNING else short(re.split(r"(?<=[.!?…])\s+", text)[0], BEGINNING))
+    return list(dict.fromkeys(found))[-USED:]
+
+
+WORN = 40          # words sent as used enough
+WORD = re.compile(r"[^\W\d_]{4,}")
+
+
+def worn_out(written, brief=None):
+    """Words the magazine has used enough: words of the owner's answers that appear twice already, and any longer word
+    that appears three times. They are sent along, so that the place and the mood are not said on every page."""
+    counts = {}
+    for text in written:
+        for word in WORD.findall(str(text).lower()):
+            counts[word] = counts.get(word, 0) + 1
+    own = {w for value in (brief or {}).values() for w in WORD.findall(str(value).lower())}
+    found = [w for w, n in counts.items() if (w in own and n >= 2) or (len(w) >= 5 and n >= 3)]
+    return sorted(found, key=lambda w: -counts[w])[:WORN]
+
+
+def wide(places):
+    return any(p["kind"].split(" ")[0] in WHOLE for p in places)
+
+
+def write_story(issue, places, everything, written=(), magazine=None):
     """`places`: [{"key", "kind", "shortest", "longest", "pictures"}]; `everything`: a note about each photograph.
+    Only texts about the whole magazine receive every note; the others get `magazine`, a short summary, and their own
+    pictures.
     Returns {key: text}, only for texts whose facts are supported."""
-    data = {"language": get_language(issue.language).write_in, "title": issue.title, **_about(issue), "all_pictures": everything, "already_written": list(written), "places": [
+    context = {"all_pictures": everything} if wide(places) else {"magazine": magazine or {"pictures": len(everything)}}
+    data = {"language": get_language(issue.language).write_in, "title": issue.title, **_about(issue), **context,
+            "already_used": beginnings(written), **({"worn_out": worn} if (worn := worn_out(written, issue.brief)) else {}),
+            "places": [
         {"number": i + 1, "words": max(round((p["shortest"] + p["longest"]) / 2 / 5.8), 2)}
         | {k: v for k, v in p.items() if k != "key"} for i, p in enumerate(places)]}
     room = sum(p["longest"] for p in places)
@@ -142,21 +188,27 @@ def write_story(issue, places, everything, written=()):
     return found
 
 
-def rewrite(issue, kind, text, limit, descriptions, shorter=False):
-    """Another version of one text, from words and saved descriptions only."""
+def rewrite(issue, kind, text, limit, descriptions, shorter=False, owner_says=()):
+    """Another version of one text, from words and saved descriptions only: no photograph, no other texts."""
     if not enabled():
         raise WritingError("Story writing is switched off here: no key is set in .env.")
     data = {"language": get_language(issue.language).write_in, "kind": kind, "text": text, "longest_allowed_characters": limit, "magazine_title": issue.title, **_about(issue),
-            "pictures_on_the_page": descriptions,
-            "task": "Make it shorter and keep what matters." if shorter else "Write a fresh version of similar length."
-            if text else "Write this text for the page."}
+            "pictures_on_the_page": descriptions, **({"owner_says": list(owner_says)} if owner_says else {}),
+            **({"worn_out": worn} if (worn := worn_out((issue.copy or {}).values(), issue.brief)) else {}),
+            "task": (f"It is {len(text)} characters and {limit} fit: cut only as much as needed, so that it ends between "
+                     f"{round(limit * 0.92)} and {limit} characters. Keep the rest as it is, word for word where you can; "
+                     "take out the least important clause or sentence first.") if shorter else
+                    "Write a fresh version of similar length." if text else "Write this text for the page."}
     try:
         found = _ask(issue, REWRITE, data, Rewrite, min(limit // 2 + 1200, 4000)).text
     except budget.BudgetExhausted as exc:
         raise WritingError("Our writing budget for now is used up. Please try again later.") from exc
     except ProviderError as exc:
         raise WritingError(f"{exc} Your text was not changed.") from exc
-    found = verified(found.strip().strip('"“”'), " ".join([issue.title, text, *issue.brief.values(), *descriptions]), issue.language)
+    found = verified(found.strip().strip('"“”'), " ".join([issue.title, text, *issue.brief.values(), *descriptions, *owner_says]), issue.language)
     if not found:
         raise WritingError("The new version mentioned things nobody has confirmed, so it was not used. Try again.")
+    if shorter and len(found) > limit:              # it has to fit now: whole sentences, as far as the room goes
+        from apps.rendering.text import split_to_fit
+        found = split_to_fit(found, lambda t: len(t) <= limit, whole_sentences=True)[0] or short(found, limit)
     return found if len(found) <= limit * 1.1 or "\n" in found else short(found, limit)

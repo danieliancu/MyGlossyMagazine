@@ -46,9 +46,15 @@ def _secret_key():
 
 SECRET_KEY = _secret_key()
 DEBUG = os.environ.get("DEBUG", "1") == "1"
-ALLOWED_HOSTS = ["127.0.0.1", "localhost"]
+ALLOWED_HOSTS = ["127.0.0.1", "localhost", "admin.localhost"]
+# The administration answers only on a host of its own, e.g. admin.localhost:8010 here and admin.<domain> online.
+ADMIN_HOST_PREFIX = os.environ.get("ADMIN_HOST_PREFIX", "admin.")
 
 INSTALLED_APPS = [
+    "unfold",                                        # the admin's look, as on the Target Zero staff admin
+    "unfold.contrib.filters",
+    "unfold.contrib.forms",
+    "django.contrib.admin",
     "django.contrib.auth",
     "django.contrib.contenttypes",
     "django.contrib.sessions",
@@ -63,6 +69,7 @@ INSTALLED_APPS = [
 ]
 MIDDLEWARE = [
     "apps.access.middleware.BodyLimit",
+    "apps.access.middleware.AdminHost",
     "django.middleware.security.SecurityMiddleware",
     "whitenoise.middleware.WhiteNoiseMiddleware",
     "django.contrib.sessions.middleware.SessionMiddleware",
@@ -76,6 +83,7 @@ ROOT_URLCONF = "config.urls"
 TEMPLATES = [{
     "BACKEND": "django.template.backends.django.DjangoTemplates",
     "DIRS": [BASE_DIR / "templates"],
+    "APP_DIRS": True,                                # the admin brings its own templates
     "OPTIONS": {"context_processors": [
         "django.template.context_processors.request",
         "django.contrib.auth.context_processors.auth",
@@ -137,14 +145,21 @@ LOCAL_FOLDERS = os.environ.get("LOCAL_FOLDERS", "1") == "1"   # turn off when ot
 AI = {
     "provider": os.environ.get("AI_PROVIDER", "openai" if os.environ.get("OPENAI_API_KEY") else "off"),
     "api_key": os.environ.get("OPENAI_API_KEY", ""),
-    "model": os.environ.get("AI_MODEL") or "gpt-5.4-nano",
+    "model": os.environ.get("AI_MODEL") or "gpt-6-luna",
     "reasoning": os.environ.get("AI_REASONING", "none"),              # for looking at photographs
     "reasoning_text": os.environ.get("AI_REASONING_TEXT", "low"),     # for writing: more coherent, and no dearer
-    "price_input": env_float("AI_PRICE_INPUT", 0.20),     # USD per million tokens, for the model above
-    "price_output": env_float("AI_PRICE_OUTPUT", 1.25),
-    "image_px": 1024,
+    "price_input": env_float("AI_PRICE_INPUT", 0.10),     # USD per million tokens, for the model above
+    "price_output": env_float("AI_PRICE_OUTPUT", 0.50),
+    "image_px": int(env_float("AI_IMAGE_PX", 640)),               # longest side of the copy the AI sees
+    "image_px_retry": int(env_float("AI_IMAGE_PX_RETRY", 1024)),  # once more, for small faces and groups
     "attempts": 2,
     "workers": int(env_float("AI_WORKERS", 4)),
+}
+# Only for the comparison in `manage.py compare_ai`; never the default.
+QWEN = {
+    "api_key": os.environ.get("QWEN_API_KEY", ""),
+    "base_url": os.environ.get("QWEN_BASE_URL") or "https://dashscope-intl.aliyuncs.com/compatible-mode/v1",
+    "model": os.environ.get("QWEN_MODEL") or "qwen3.7-flash",
 }
 AI_BUDGET = {   # USD
     "free_daily": env_float("AI_BUDGET_FREE_DAILY", 2),
@@ -162,3 +177,61 @@ FREE_PROJECT_DAYS = env_float("FREE_PROJECT_DAYS", 14)
 SIMULATED_PAYMENTS = os.environ.get("SIMULATED_PAYMENTS", "1" if DEBUG else "0") == "1"
 
 JOB_STALE_SECONDS = 60
+
+
+# The AI is billed in dollars; the admin shows pounds at this rate.
+USD_TO_GBP = env_float("USD_TO_GBP", 0.75)
+
+# --- Admin theme (django-unfold): the same look as the Target Zero staff admin -----------------------------------------
+from django.templatetags.static import static as _static  # noqa: E402
+from django.urls import reverse_lazy as _url  # noqa: E402
+
+UNFOLD = {
+    "SITE_TITLE": "MyGlossyMagazine admin",
+    "SITE_HEADER": "MyGlossyMagazine",
+    "SITE_SUBHEADER": "Admin",
+    "SITE_URL": os.environ.get("PUBLIC_SITE_URL", "http://127.0.0.1:8010/"),
+    "SITE_SYMBOL": "auto_stories",
+    "SHOW_HISTORY": True,
+    "BORDER_RADIUS": "4px",
+    "STYLES": [lambda request: _static("css/admin/theme.css")],
+    "ENVIRONMENT": "apps.access.admin_theme.environment",
+    "DASHBOARD_CALLBACK": "apps.access.dashboard.dashboard_callback",
+    "COLORS": {
+        "base": {
+            "50": "#f5f7fb", "100": "#eef1f6", "200": "#dee2e6", "300": "#ced4da", "400": "#adb5bd",
+            "500": "#6c757d", "600": "#495057", "700": "#343a40", "800": "#262b31", "900": "#212529", "950": "#15181c",
+        },
+        "primary": {
+            "50": "#eef4fc", "100": "#dbe7f8", "200": "#c0d5f3", "300": "#93b8ea", "400": "#5f95e1",
+            "500": "#3f7fdc", "600": "#2d6fd9", "700": "#2559b3", "800": "#22498f", "900": "#213f73", "950": "#182847",
+        },
+    },
+    "SIDEBAR": {
+        "show_search": True,
+        "show_all_applications": False,
+        "navigation": [
+            {"items": [{"title": "Dashboard", "icon": "space_dashboard", "link": _url("admin:index")}]},
+            {"title": "Magazines", "icon": "auto_stories", "separator": True, "collapsible": True, "items": [
+                {"title": "Magazines", "icon": "menu_book", "link": _url("admin:magazines_issue_changelist")},
+                {"title": "Pages", "icon": "description", "link": _url("admin:magazines_unit_changelist")},
+                {"title": "Photos", "icon": "photo_library", "link": _url("admin:library_photo_changelist")},
+                {"title": "Print files", "icon": "picture_as_pdf", "link": _url("admin:magazines_export_changelist")},
+                {"title": "Versions", "icon": "history", "link": _url("admin:magazines_revision_changelist")},
+            ]},
+            {"title": "AI", "icon": "psychology", "separator": True, "collapsible": True, "items": [
+                {"title": "AI costs", "icon": "payments", "link": _url("admin:access_aicost_changelist")},
+                {"title": "Photo analyses", "icon": "image_search", "link": _url("admin:analysis_photoanalysis_changelist")},
+                {"title": "Jobs", "icon": "pending_actions", "link": _url("admin:jobs_job_changelist")},
+            ]},
+            {"title": "Access", "icon": "lock", "separator": True, "collapsible": True, "items": [
+                {"title": "Payments", "icon": "credit_card", "link": _url("admin:access_payment_changelist")},
+                {"title": "Request limits", "icon": "speed", "link": _url("admin:access_ratehit_changelist")},
+                {"title": "Users", "icon": "person", "link": _url("admin:auth_user_changelist"),
+                 "permission": lambda request: request.user.is_superuser},
+                {"title": "Groups", "icon": "group", "link": _url("admin:auth_group_changelist"),
+                 "permission": lambda request: request.user.is_superuser},
+            ]},
+        ],
+    },
+}

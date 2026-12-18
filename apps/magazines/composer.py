@@ -20,6 +20,7 @@ from apps.rendering.text import split_to_fit
 
 from . import grouping, state
 from .languages import get_language
+from . import looks
 from .placeholder import QUOTES, Filler
 
 COVER_NAMES = ("coperta", "cover")
@@ -353,15 +354,17 @@ class Order:
     language: str = "en"
     edits: dict | None = None
     cover: str = ""                   # id of the photograph the user wants there
+    look: str = ""                    # Wedding, Sports...: how the name stands on the cover
 
 
-def setting_from(design_id, bleed, title, pics, captions, edits, contents=(), copy=None, language="en"):
+def setting_from(design_id, bleed, title, pics, captions, edits, contents=(), copy=None, language="en", look=""):
     """`copy`: what was written with the story. Photographs without words of the user get their caption from there."""
     own = {a: row["caption"] for a, row in (edits or {}).get("photos", {}).items() if "caption" in row}
     spoken = {k: v for k, v in own_words(captions, edits).items() if len(v) <= SHORT}
     return Setting(style_id=design_id, bleed_mm=bleed, title=title, contents=list(contents),
                    facts={p.id: p.facts for p in pics}, captions=spoken | own,
-                   suggested={p.id: text for p in pics if (text := (copy or {}).get(caption_key(p, language)))})
+                   suggested={p.id: text for p in pics if (text := (copy or {}).get(caption_key(p, language)))},
+                   masthead=looks.masthead(look), tone=looks.photo_tone, barcode=(edits or {}).get("barcode", True) is not False)
 
 
 def compose(design, pics, order, progress=lambda fraction: None):
@@ -384,7 +387,7 @@ def compose(design, pics, order, progress=lambda fraction: None):
                      "clearer ones are already in. You can still place them by hand.")
 
     filler = Filler()
-    setting = setting_from(design.id, order.bleed, order.title, pics, order.captions, edits)
+    setting = setting_from(design.id, order.bleed, order.title, pics, order.captions, edits, look=order.look)
     spoken = own_words(order.captions, edits)
 
     # Which pages carry text has to be known before photographs are placed on them.

@@ -17,6 +17,19 @@ Dacă Windows blochează scriptul: `powershell -ExecutionPolicy Bypass -File .\s
 Copiază `.env.example` ca `.env`, pune cheia după `OPENAI_API_KEY=` și repornește aplicația. Fără cheie totul merge, mai
 puțin analiza AI a pozelor, „Generate my story” și „Let us rewrite it”. Celelalte setări sunt explicate în `.env.example`.
 
+Modelul implicit este `gpt-6-luna`. Toate pozele sunt analizate. AI-ul primește o copie de 640 px, fără date ascunse. Pozele cu
+fețe mici, grupurile și persoanele fără față găsită se trimit încă o dată la 1.024 px, iar a doua cerere se plătește separat.
+Analiza se face o singură dată pentru fiecare poză. Nu se repetă la răsfoire, la rearanjare sau la schimbarea modelului.
+
+Pentru comparații, fără să salveze ceva și fără să folosească bugetul aplicației:
+
+```powershell
+.venv\Scripts\python manage.py compare_ai photos <folder> --run openai:gpt-6-luna:1024 --run openai:gpt-6-luna:640 --run qwen:qwen3.7-flash:640
+.venv\Scripts\python manage.py compare_ai texts <id revistă> --run openai:gpt-6-luna --run qwen:qwen3.7-flash
+```
+
+Qwen are nevoie de `QWEN_API_KEY`. Până nu sunt verificate regiunea și condițiile de date, folosește numai poze proprii sau de test.
+
 ## Cum se folosește
 
 1. Pe prima pagină apeși pe o copertă de pe raft ca să răsfoiești exemplul, apoi **Use this template**. Alegi

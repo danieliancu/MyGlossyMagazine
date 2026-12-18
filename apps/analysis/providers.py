@@ -34,7 +34,7 @@ class OpenAIProvider:
         # Attempts are counted and budgeted by the caller, so the client must not repeat anything on its own.
         self.client = OpenAI(api_key=settings.AI["api_key"], max_retries=0, timeout=150)
 
-    def complete(self, system, text, schema, max_output_tokens, image=None):
+    def complete(self, system, text, schema, max_output_tokens, image=None, model=None):
         import openai
 
         content = [{"type": "input_text", "text": text}]
@@ -45,7 +45,7 @@ class OpenAIProvider:
         extra = {"reasoning": {"effort": effort}} if effort else {}
         try:
             response = self.client.responses.create(
-                model=settings.AI["model"], store=False, max_output_tokens=max_output_tokens,
+                model=model or settings.AI["model"], store=False, max_output_tokens=max_output_tokens,
                 input=[{"role": "developer", "content": system}, {"role": "user", "content": content}],
                 text={"format": {"type": "json_schema", "name": schema.__name__, "strict": True,
                                  "schema": portable(schema.model_json_schema())}}, **extra)
@@ -58,12 +58,46 @@ class OpenAIProvider:
         return Reply(response.output_text or "", usage.input_tokens if usage else 0, usage.output_tokens if usage else 0)
 
 
+class QwenProvider:
+    """Qwen through the OpenAI-compatible endpoint of DashScope. Only for `manage.py compare_ai`, never the default:
+    check the processing region and the data terms before any customer's photograph is sent."""
+    name = "qwen"
+
+    def __init__(self):
+        if not settings.QWEN["api_key"]:
+            raise ProviderError("QWEN_API_KEY is not set in .env.", billed=False)
+        from openai import OpenAI
+
+        self.client = OpenAI(api_key=settings.QWEN["api_key"], base_url=settings.QWEN["base_url"], max_retries=0, timeout=150)
+
+    def complete(self, system, text, schema, max_output_tokens, image=None, model=None):
+        import openai
+
+        content = [{"type": "text", "text": text}]
+        if image:
+            url = "data:image/jpeg;base64," + base64.b64encode(image).decode()
+            content.append({"type": "image_url", "image_url": {"url": url}})
+        try:
+            response = self.client.chat.completions.create(
+                model=model or settings.QWEN["model"], max_tokens=max_output_tokens,
+                messages=[{"role": "system", "content": system}, {"role": "user", "content": content}],
+                response_format={"type": "json_schema", "json_schema": {
+                    "name": schema.__name__, "strict": True, "schema": portable(schema.model_json_schema())}})
+        except openai.APIStatusError as exc:
+            raise ProviderError(f"The outside service answered {exc.status_code}.", billed=exc.status_code >= 500) from exc
+        except openai.OpenAIError as exc:
+            raise ProviderError(f"The outside service did not answer ({type(exc).__name__}).") from exc
+        usage = response.usage
+        return Reply(response.choices[0].message.content or "" if response.choices else "",
+                     usage.prompt_tokens if usage else 0, usage.completion_tokens if usage else 0)
+
+
 class SimulatedProvider:
     """Plausible answers without any network, for tests and development. `calls` counts what would have been paid."""
     name = "simulated"
     calls = []
 
-    def complete(self, system, text, schema, max_output_tokens, image=None):
+    def complete(self, system, text, schema, max_output_tokens, image=None, model=None):
         from .schema import PhotoReport, Rewrite, Story
 
         SimulatedProvider.calls.append(schema.__name__)
@@ -89,12 +123,12 @@ class SimulatedProvider:
         return Reply(reply.model_dump_json(), 1500, 300)
 
 
-PROVIDERS = {"openai": OpenAIProvider, "simulated": SimulatedProvider}
+PROVIDERS = {"openai": OpenAIProvider, "qwen": QwenProvider, "simulated": SimulatedProvider}
 
 
 def enabled():
     return settings.AI["provider"] in PROVIDERS
 
 
-def get_provider():
-    return PROVIDERS[settings.AI["provider"]]()
+def get_provider(name=None):
+    return PROVIDERS[name or settings.AI["provider"]]()

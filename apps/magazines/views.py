@@ -24,12 +24,14 @@ from apps.layouts.schema import Content, Instance
 from apps.library.expiry import delete_magazine
 from apps.library.importer import derived_path
 from apps.library.uploads import UploadError, receive
-from apps.library.watcher import loose_photos, magazine_folders
+from apps.library.watcher import loose_photos
 from apps.rendering.images import load_assets
 from apps.rendering.text import clean, font_files
 
 from . import brief, services
-from .collections import collections, find
+from .collections import collections, everyone, find, someone
+from . import looks
+from .sources import local_folders
 from .models import TITLE_LENGTH, Export, Issue, Unit
 from .languages import languages
 from .products import catalogue, get_product, may_print, photo_limit, product_ids
@@ -48,16 +50,30 @@ def _designs():
 
 
 def _covers():
-    """The three groups, every page in them with each template: first as the page shows it, then in the other ones."""
-    designs = [d for d, examples in _designs() if examples]
-    return [(group, [(page, design) for turn in range(len(designs)) for page in group["pages"]
-                     for design in sorted(designs, key=lambda d: d.id != page["design"])[turn:turn + 1]])
-            for group in collections()]
+    """The three groups, every page in them once with the template it is made for, then the pages of the other groups
+    that also belong here ("also"), so that no shelf stands half empty."""
+    designs = {d.id: d for d, examples in _designs() if examples}
+    groups = collections()
+    pages = {page["slug"]: page for group in groups for page in group["pages"]}
+    return [(group, [(page, designs[page["design"]]) for page in group["pages"] + [pages[s] for s in group.get("also", [])]
+                     if page["design"] in designs])
+            for group in groups]
 
 
 def _shelves(covers, boards=3, places=3):
-    """The covers of one group as they stand on the shelves, three on each."""
-    return [covers[i:i + places] for i in range(0, boards * places, places)]
+    """The covers of one group spread evenly over the shelves, up to three on each. None: an empty place."""
+    covers = covers[:boards * places]
+    counts = [len(covers) // boards + (b < len(covers) % boards) for b in range(boards)]
+    rows, at = [], 0
+    for count in counts:
+        mine = covers[at:at + count]
+        at += count
+        if places == 3 and count == 2:
+            mine = [mine[0], None, mine[1]]         # two stand at the ends, one alone in the middle
+        elif places == 3 and count == 1:
+            mine = [None, mine[0], None]
+        rows.append(mine + [None] * (places - len(mine)))
+    return rows
 
 
 def example(request, design, name):
@@ -91,13 +107,12 @@ def home(request):
     uploaded = [_card(issue) for issue in own_issues(request)]
     folders = []
     if local:
-        issues = {i.folder: i for i in Issue.objects.filter(origin="folder").order_by("created_at")}
-        folders = [_card(issues.get(f.name), f.name) for f in magazine_folders() if not (f.name in issues and issues[f.name].hidden)]
+        folders = [_card(issue, name) for issue, name in local_folders()]
     return render(request, "home.html", {
         "rows": uploaded + folders, "uploaded": uploaded, "local": local, "folder_root": settings.IMPORT_ROOT,
         "loose": loose_photos() if local else 0, "designs": _designs(), "shelves": _shelves(covers[0][1]),
         "covers": covers,
-        "reviews": _reviews(local), "racks": {group["id"]: [[design.id, page["slug"], page["name"]] for page, design in row[:9]] for group, row in covers}, "free": catalogue().free_photos, "ai": enabled(), "days": round(settings.FREE_PROJECT_DAYS),
+        "reviews": _reviews(local), "racks": {group["id"]: [c and [c[1].id, c[0]["slug"], c[0]["name"]] for board in _shelves(row) for c in board] for group, row in covers}, "free": catalogue().free_photos, "ai": enabled(), "days": round(settings.FREE_PROJECT_DAYS),
         "max_mb": settings.MAX_PHOTO_BYTES // 2**20})
 
 
@@ -115,6 +130,12 @@ def _mastheads():
         file = font_files()[spec.font].relative_to(settings.BASE_DIR / "static").as_posix()
         found[design] = {"font": spec.font, "file": static(file), "largest": spec.size_pt[1], "tracking": spec.tracking, "uppercase": spec.uppercase,
                          "ascent": spec.ascent, "descent": spec.descent, "color": style.palette[e.color or spec.color], "x": f.x, "y": f.y, "w": f.w, "h": f.h}
+    found["looks"] = {}
+    for slug in looks.looks():
+        m = looks.masthead(slug)
+        if m:
+            file = font_files()[m["font"]].relative_to(settings.BASE_DIR / "static").as_posix()
+            found["looks"][slug] = {k: v for k, v in m.items() if v is not None} | {"file": static(file)}
     return found
 
 
@@ -151,6 +172,29 @@ def collection(request, slug):
     return render(request, "collection.html", {"group": group, "page": page, "design": design, "spreads": spreads, "covers": _covers()})
 
 
+def _shelf(slugs):
+    """The covers of these magazines, each with the template it is made for."""
+    designs = {d.id: d for d, examples in _designs() if examples}
+    pages = {page["slug"]: page for group in collections() for page in group["pages"]}
+    return [(pages[s], designs[pages[s]["design"]]) for s in slugs if s in pages and pages[s]["design"] in designs]
+
+
+def someone_shelf(request, who):
+    """For your partner, For Mum and the others: the magazines that suit them."""
+    found = someone(who)
+    if found is None:
+        raise Http404
+    return render(request, "shelf.html", {"title": found["name"], "words": found["words"], "shelves": [("", _shelf(found["slugs"]))],
+                                          "others": [(k, v["name"]) for k, v in everyone().items() if k != who]})
+
+
+def all_magazines(request):
+    """Every magazine, by occasion, theme and style."""
+    return render(request, "shelf.html", {"title": "All magazines", "words": "Pick the one that fits your photos. Every one can be changed afterwards.",
+                                          "shelves": [(group["name"], covers) for group, covers in _covers()],
+                                          "others": [(k, v["name"]) for k, v in everyone().items()]})
+
+
 def help_page(request):
     return render(request, "help.html", {
         "max_mb": settings.MAX_PHOTO_BYTES // 2**20, "min_px": settings.MIN_PHOTO_PIXELS, "ppi": round(settings.PPI_TARGET),
@@ -179,13 +223,14 @@ def create(request):
         if not 0 < len(title) <= TITLE_LENGTH:
             raise ValueError(f"Give the magazine a title of at most {TITLE_LENGTH} characters.")
         design = _choice(request.POST.get("design"), registry.designs(), "Choose a template.")
+        look = request.POST.get("look", "") if request.POST.get("look", "") in looks.looks() else ""
         product = _choice(request.POST.get("product", "standard"), product_ids(), "Choose Standard or Premium.")
         source = _choice(request.POST.get("source", "browser"), sources(), "Choose where the photos come from.")
         language = _choice(request.POST.get("language", "en"), languages(), "Choose a language from the list.")
     except ValueError as exc:
         return JsonResponse({"error": str(exc)}, status=422)
     issue = Issue.objects.create(
-        origin="upload", source=source, title=title, style_id=design, product=product, language=language,
+        origin="upload", source=source, title=title, style_id=design, look=look, product=product, language=language,
         story=request.POST.get("story") == "1" and enabled(), brief=brief.answers(request.POST),
         owner=request.user if request.user.is_authenticated else None, owner_token=session_token(request))
     return JsonResponse({"id": str(issue.pk), "upload": reverse("upload", args=[issue.pk]),
@@ -318,9 +363,23 @@ def _spots(unit, assets):
             p["caption"], p["dummy"] = value, dummy
         pages[half]["spots"].append({
             "slot": e.slot, "label": LABELS.get(e.slot, "Photo caption"), "value": value, "empty": shown is None, "dummy": dummy,
-            "bad": bool(shown and shown.overflow), "long": e.max_lines > 2, "room": TITLE_LENGTH if e.slot == "masthead" else e.capacity or "",
+            "bad": bool(shown and shown.overflow), "long": e.max_lines > 2, "room": TITLE_LENGTH if e.slot == "masthead" else _capacity(e, shown) or "",
             "at": _percent(f, w, h, half, 5)})
+    for e in instance.elements:         # the bar code: it can be taken off
+        if e.type == "barcode":
+            half = int(e.frame_mm.x + e.frame_mm.w / 2 >= w) if instance.span == 2 else 0
+            pages[half]["marks"] = pages[half].get("marks", []) + [{"at": _percent(e.frame_mm, w, h, half)}]
+    for page in pages:                  # lorem ipsum on this page: say so, outside the image that is printed
+        page["sample"] = any(s["dummy"] for s in page["spots"]) or any(p.get("dummy") for p in page["photos"])
     return pages
+
+
+def _capacity(element, shown):
+    """Characters that surely fit, counting the free room the text may grow into on this page."""
+    if not element.capacity:
+        return None
+    grows = shown.room_mm / element.frame_mm.h if shown and getattr(shown, "room_mm", 0) else 1
+    return round(element.capacity * max(grows, 1) / 10) * 10 if grows > 1.05 else element.capacity
 
 
 def _prepare(issue, units):
@@ -451,6 +510,16 @@ def text(request, pk, unit_pk):
 
 
 @require_POST
+def barcode(request, pk, unit_pk):
+    """Take the bar code off the cover."""
+    issue = get_issue(request, pk)
+    unit = _unit(issue, unit_pk)
+    if unit is None:
+        return HttpResponse(GONE, status=409)
+    return _changed(request, issue, unit, services.remove_barcode(issue, unit))
+
+
+@require_POST
 def rewrite(request, pk, unit_pk):
     """Propose other words. Nothing is saved until the user accepts them."""
     issue = get_issue(request, pk)
@@ -459,12 +528,16 @@ def rewrite(request, pk, unit_pk):
         return JsonResponse({"error": GONE}, status=409)
     slot, value = request.POST.get("slot", ""), request.POST.get("value", "").strip()[:8000]
     shorter = request.POST.get("shorter") == "1"
+    return _rewrite(request, issue, unit, slot, value, shorter)
+
+
+def _rewrite(request, issue, unit, slot, value, shorter):
     try:
         limits.check(request, "rewrite")
-        kind, room, seen = services.about_text(issue, unit, slot)
+        kind, room, seen, spoken = services.about_text(issue, unit, slot)
         if shorter and not enabled():
             return JsonResponse({"text": services.shortened(issue, unit, slot, value)})
-        found = writer.rewrite(issue, kind, value, room, seen, shorter)
+        found = writer.rewrite(issue, kind, value, room, seen, shorter, spoken)
         return JsonResponse({"text": services.shortened(issue, unit, slot, found)})
     except limits.Refused as exc:
         return refusal(exc)

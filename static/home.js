@@ -69,18 +69,55 @@ document.querySelectorAll(".look").forEach(look => {
 });
 
 // --- by occasion, theme or style: the shelves show the covers that belong to it
+// The shelves stand side by side like a carousel: they move towards the group that was clicked, one shelf for every
+// group passed, and stop on its covers.
 const racks = JSON.parse(document.getElementById("racks").textContent);
+const rack = document.querySelector(".rack"), groups = [...document.querySelectorAll("[data-group]")];
+let moving = Promise.resolve();
 document.querySelector(".groups").addEventListener("click", e => {
   const chosen = e.target.closest("[data-group]");
   if (!chosen) return;
-  document.querySelectorAll("[data-group]").forEach(b => b.setAttribute("aria-pressed", b === chosen));
-  document.querySelectorAll(".rack .cover").forEach((cover, i) => {
-    const [design, slug, name] = racks[chosen.dataset.group][i], image = cover.querySelector("img");
+  moving = moving.then(() => slide(chosen));
+});
+async function slide(chosen) {
+  const from = groups.findIndex(b => b.getAttribute("aria-pressed") === "true"), to = groups.indexOf(chosen);
+  if (from === to) return;
+  groups.forEach(b => b.setAttribute("aria-pressed", b === chosen));
+  if (matchMedia("(prefers-reduced-motion: reduce)").matches) { fillRack(rack, chosen.dataset.group); return; }
+  const way = Math.sign(to - from), steps = Math.abs(to - from), gap = 24;
+  // The rack stays where it is, a window onto the shelves: a strip holding this shelf, the ones passed on the way and the
+  // chosen one slides through it, and whatever is outside the window is cut off.
+  const strip = document.createElement("div");
+  strip.className = "strip";
+  for (let k = 0; k <= steps; k++) {
+    const copy = rack.cloneNode(true);
+    copy.removeAttribute("id");
+    copy.classList.add("passing");
+    copy.style.left = `calc(${-way * k} * (100% + ${gap}px))`;
+    if (k) fillRack(copy, groups[from + way * k].dataset.group);
+    strip.append(copy);
+  }
+  await Promise.all([...strip.querySelectorAll(".place:not([hidden]) img")].map(i => i.decode().catch(() => {})));
+  rack.append(strip);
+  rack.classList.add("sliding");
+  await strip.animate([{ transform: "none" }, { transform: `translateX(calc(${way * steps} * (100% + ${gap}px)))` }],
+    { duration: 420 + 260 * steps, easing: "cubic-bezier(.45,0,.2,1)" }).finished;
+  fillRack(rack, chosen.dataset.group);
+  rack.classList.remove("sliding");
+  strip.remove();
+}
+function fillRack(shelves, group) {
+  shelves.querySelectorAll(":scope > .board .cover").forEach((cover, i) => {
+    const shown = racks[group][i], image = cover.querySelector("img");
+    cover.closest(".place").hidden = !shown;                 // fewer covers than places: the shelf keeps them apart
+    if (!shown) return;
+    const [design, slug, name] = shown;
+    cover.removeAttribute("tabindex");
     Object.assign(cover.dataset, { look: design, name });
     cover.setAttribute("aria-label", `Look inside ${name}`);
     image.src = image.src.replace(/[^/]+\/[^/]+$/, `${design}/${slug}.webp`);
   });
-});
+}
 
 // --- the wide photo rises more slowly than the page; it is half as high again as its place, so no edge shows
 const wide = document.querySelector(".landscape"), photos = wide.querySelector(".photos"), still = matchMedia("(prefers-reduced-motion: reduce)");

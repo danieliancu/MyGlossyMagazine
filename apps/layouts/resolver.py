@@ -2,12 +2,13 @@
 import unicodedata
 from dataclasses import dataclass, field
 
-from apps.rendering.images import best_anchor
+from apps.rendering.images import best_anchor, crop_box
 from apps.rendering.text import block_height, clean, fit, width_pt
 from apps.rendering.units import mm
 
+from .constraints import intersect
 from .registry import get_style, get_template
-from .schema import (Anchor, Content, ContentsRow, DrawnContents, DrawnGradient, DrawnImage, DrawnRect, DrawnRule,
+from .schema import (Anchor, Content, ContentsRow, DrawnContents, DrawnGradient, DrawnImage, DrawnRect, DrawnBarcode, DrawnRule,
                      DrawnText, Frame, Instance)
 
 
@@ -30,6 +31,10 @@ class Setting:
     facts: dict = field(default_factory=dict)      # asset id -> Facts
     captions: dict = field(default_factory=dict)   # asset id -> words of the user
     suggested: dict = field(default_factory=dict)  # asset id -> caption proposed by the AI, left out when it does not fit
+    masthead: dict = field(default_factory=dict)   # the look's typeface and colour for the name on the cover
+    tone: object = None                            # (asset id, box 0..1) -> colours of the patches beneath; None: not known
+    barcode_at: str = ""                           # a place the bar code should take when it is free: corner, beside_name...
+    barcode: bool = True                           # False: the owner took it off the cover
 
 
 def _bleed(frame, edges, amount, flip=False):
@@ -74,6 +79,156 @@ def text_for(element, content, setting, first_page):
     if slot == "running_title":
         return setting.title
     return content.placeholder.get(slot) or element.default_text
+
+
+GAP_MM = 4      # kept free between a text that grew and whatever stands beneath it
+
+
+def _room(e, frame, template, mirrored, texts, content):
+    """How far a text may grow when it does not fit: down to what stands beneath it, or the safe margin; up instead when
+    it is set from the bottom. What it is meant to lie on (a photograph, a panel) also holds it in."""
+    width, height, margin = template.canvas_width, template.trim_mm.height, template.safe_margin_mm
+    down = e.valign == "top"
+    limit = height - margin if down else margin
+    for o in template.elements:
+        if o.id == e.id or o.id in e.overlaps or e.id in o.overlaps or o.type == "gradient":
+            continue
+        if o.type == "text" and not texts.get(o.slot) or o.type == "image" and o.slot not in content.photos:
+            continue
+        if o.shown_with and not (texts.get(o.shown_with) or o.shown_with in content.photos):
+            continue
+        f = o.frame_mm
+        if o.outer and mirrored:
+            f = Frame(x=width - f.right, y=f.y, w=f.w, h=f.h)
+        if f.x >= frame.right - 0.5 or f.right <= frame.x + 0.5:
+            continue                                    # beside it, not in its way
+        if f.y <= frame.y + 0.1 and f.bottom >= frame.bottom - 0.1:
+            limit = min(limit, f.bottom) if down else max(limit, f.y)        # it lies on this
+        elif down and f.y >= frame.bottom - 0.5:
+            limit = min(limit, f.y - GAP_MM)
+        elif not down and f.bottom <= frame.y + 0.5:
+            limit = max(limit, f.bottom + GAP_MM)
+    return Frame(x=frame.x, y=frame.y, w=frame.w, h=max(limit - frame.y, frame.h)) if down else \
+        Frame(x=frame.x, y=min(limit, frame.y), w=frame.w, h=max(frame.bottom - limit, frame.h))
+
+
+def _beneath(frame, drawn, setting):
+    """The colours of the photograph under a frame, as it is cropped on the page. None when they are not known."""
+    if setting.tone is None:
+        return None
+    middle = (frame.x + frame.w / 2, frame.y + frame.h / 2)
+    for e in reversed(drawn):
+        f = e.frame_mm
+        if e.type != "image" or not e.asset_id or not (f.x <= middle[0] <= f.right and f.y <= middle[1] <= f.bottom):
+            continue
+        facts = setting.facts.get(e.asset_id)
+        if facts is None:
+            return None
+        left, top, right, bottom = crop_box(facts.width, facts.height, f.w / f.h, e.crop.x, e.crop.y, e.zoom)
+        u = lambda x: (left + (x - f.x) / f.w * (right - left)) / facts.width
+        v = lambda y: (top + (y - f.y) / f.h * (bottom - top)) / facts.height
+        box = (max(u(frame.x), 0), max(v(frame.y), 0), min(u(frame.right), 1), min(v(frame.bottom), 1))
+        if not (box[2] > box[0] and box[3] > box[1]):
+            return None
+        return _veiled(setting.tone(e.asset_id, box), frame, drawn)
+    return None
+
+
+def _veiled(patches, frame, drawn, across=12, down=4):
+    """The patches as they are seen: with the scrims and tints already laid over the photograph."""
+    if not patches or isinstance(patches[0], (int, float)) or len(patches) != across * down:
+        return patches
+    veils = [v for v in drawn if v.type in ("gradient", "rect")]
+    seen = []
+    for k, colour in enumerate(patches):
+        x, y = frame.x + (k % across + 0.5) * frame.w / across, frame.y + (k // across + 0.5) * frame.h / down
+        colour = tuple(float(c) for c in colour)
+        for v in veils:
+            f = v.frame_mm
+            if not (f.x <= x <= f.right and f.y <= y <= f.bottom):
+                continue
+            if v.type == "gradient":
+                t = min(max((y - f.y) / f.h, 0), 1)
+                t = t * t * (3 - 2 * t)
+                alpha = v.top_opacity + (v.bottom_opacity - v.top_opacity) * t
+            else:
+                alpha = v.opacity
+            over = tuple(int(v.color[i:i + 2], 16) for i in (1, 3, 5))
+            colour = tuple(c * (1 - alpha) + o * alpha for c, o in zip(colour, over))
+        seen.append(colour)
+    return seen
+
+
+SHADE_MM = 14       # how far the shade behind a name reaches beyond its letters
+SHADE = 0.72        # its strength right behind them
+
+
+def _shade(id_, frame, template, bleed, colour):
+    """A soft shade behind a name, fading out SHADE_MM above and below it. Near the top or the bottom of the page it
+    runs out to that edge instead, so no band floats in the picture. It spans its page only, never the facing one."""
+    width, height = template.trim_mm.width, template.trim_mm.height
+    page = min(int(max(frame.x + frame.w / 2, 0) // width), max(round(template.canvas_width / width) - 1, 0))
+    left = page * width - (bleed if page == 0 else 0)
+    right = (page + 1) * width + (bleed if (page + 1) * width >= template.canvas_width - 0.01 else 0)
+    band = lambda top, bottom, a, b, part: DrawnGradient(
+        type="gradient", id=f"{id_}_shade{part}", overlaps=[id_], color=colour, top_opacity=a, bottom_opacity=b,
+        frame_mm=Frame(x=left, y=top, w=right - left, h=max(bottom - top, 0.1)))
+    top, bottom = frame.y - SHADE_MM, frame.bottom + SHADE_MM
+    if frame.y < height / 3:
+        return [band(-bleed, bottom, SHADE, 0, "")]
+    if frame.bottom > height * 2 / 3:
+        return [band(top, height + bleed, 0, SHADE, "")]
+    middle = frame.y + frame.h / 2
+    return [band(top, middle, 0, SHADE, "_above"), band(middle, bottom, SHADE, 0, "_below")]
+
+
+def _name_box(name):
+    """The part of the name's frame its letters take: a short name leaves room beside it."""
+    f = name.frame_mm
+    if name.max_lines != 1:
+        return f
+    wide = min(width_pt(name.text, name.font, name.size_pt, name.tracking) * 25.4 / 72, f.w)
+    x = {"left": f.x, "right": f.right - wide, "center": f.x + (f.w - wide) / 2}[name.align]
+    return Frame(x=x, y=f.y, w=wide, h=f.h)
+
+
+def _barcode_spot(frame, template, drawn, digits, wanted=""):
+    """Where the bar code stands on this cover, and whether upright: in a corner (lying), in the middle of a side or of the
+    foot (upright), beside the name or just under it. Chosen by the magazine's own number so that covers differ, or the
+    place asked for, and always where no text stands. The template's place is the last resort."""
+    m, page_w, page_h = template.safe_margin_mm, template.trim_mm.width, template.trim_mm.height
+    w, h = frame.w, frame.h
+    name = next((d for d in drawn if d.type == "text" and d.slot == "masthead"), None)
+    across = lambda x, y: (Frame(x=x, y=y, w=w, h=h), False)
+    upright = lambda x, y: (Frame(x=x, y=y, w=h, h=w), True)
+    spots = {"corner": across(page_w - m - w, page_h - m - h), "corner_left": across(m, page_h - m - h),
+             "foot": upright((page_w - h) / 2, page_h - m - w),
+             "side": upright(page_w - m - h, page_h * 0.52 - w / 2), "side_left": upright(m, page_h * 0.52 - w / 2),
+             "edge": upright(page_w - m - h, page_h - m - w), "edge_left": upright(m, page_h - m - w)}
+    taken = [d.frame_mm for d in drawn if d.type in ("text", "contents") and d is not name]
+    if name:
+        box = _name_box(name)       # display type reaches a little past its measured box: keep clear of it
+        taken.append(Frame(x=box.x - 3, y=box.y - 3, w=box.w + 6, h=box.h + 10))
+        spots |= {"under_name": across(page_w - m - w, name.frame_mm.bottom + 9),
+                  "under_name_left": across(m, name.frame_mm.bottom + 9),
+                  "beside_name": across(page_w - m - w, box.y + max((box.h - h) / 2, 0)),
+                  "beside_name_upright": upright(page_w - m - h, max(box.y - 4, m))}
+    free = lambda f: (f.x >= m - 0.01 and f.right <= page_w - m + 0.01 and f.y >= m - 0.01 and f.bottom <= page_h - m + 0.01
+                      and not any(min(f.right, t.right) - max(f.x, t.x) > -2 and min(f.bottom, t.bottom) - max(f.y, t.y) > -2
+                                  for t in taken))
+    order = list(spots.values())
+    start = int(digits[-5:-1]) % len(order)
+    order = ([spots[wanted]] if wanted in spots else []) + order[start:] + order[:start]
+    return next((s for s in order if free(s[0])), (frame, False))
+
+
+def ean13(title):
+    """A bar code of the magazine's own: 977, the prefix of periodicals, nine digits from its title, and the check digit."""
+    import hashlib
+
+    digits = "977" + str(int(hashlib.sha256(title.strip().lower().encode()).hexdigest(), 16))[:9]
+    check = (10 - sum(int(d) * (3 if i % 2 else 1) for i, d in enumerate(digits)) % 10) % 10
+    return digits + str(check)
 
 
 def resolve(content: Content, setting: Setting, first_page: int) -> Instance:
@@ -126,6 +281,11 @@ def resolve(content: Content, setting: Setting, first_page: int) -> Instance:
 
         if e.type == "text":
             spec = style.text_styles[e.style]
+            colour = style.colour(e.color or spec.color)
+            if e.slot == "masthead" and setting.masthead:
+                m = setting.masthead
+                spec = spec.model_copy(update={k: m[k] for k in ("font", "uppercase", "tracking", "ascent", "descent")})
+                colour = m.get("color") or colour
             value = texts[e.slot]
             if not value:
                 if not e.optional and e.slot not in content.edited:     # removing a text is the user's right
@@ -147,6 +307,15 @@ def resolve(content: Content, setting: Setting, first_page: int) -> Instance:
             ascent = 0.95 if _accented(value) else spec.ascent
             options = dict(ascent=ascent, descent=spec.descent, columns=e.columns, gap_mm=e.column_gap_mm, max_lines=e.max_lines)
             size, layout = fit(value, spec.font, sizes, spec.leading, spec.tracking, frame.w, frame.h, **options)
+            room = frame.h
+            if e.max_lines > 1:
+                # Free room on the page: the frame grows as far as the text needs, at the smallest permitted size.
+                grown = _room(e, frame, template, mirrored, texts, content)
+                room = grown.h
+                if not layout.fits and grown.h > frame.h + 0.5:
+                    more = fit(value, spec.font, (sizes[0], sizes[0]), spec.leading, spec.tracking, grown.w, grown.h, **options)
+                    if more[1].fits:
+                        (size, layout), frame = more, grown
             if not layout.fits and _proposed(e.slot, content, setting):
                 boxes[e.id] = Frame(x=frame.x, y=frame.y, w=frame.w, h=0.001)
                 continue
@@ -154,10 +323,18 @@ def resolve(content: Content, setting: Setting, first_page: int) -> Instance:
                 height = min(layout.height_mm + 0.02, frame.h)
                 y = frame.bottom - height if e.valign == "bottom" else frame.y
                 frame = Frame(x=frame.x, y=y, w=frame.w, h=height)
+            if e.slot == "masthead":
+                from apps.magazines.looks import READABLE, WHITE, legible, readable, shade_for
+                beneath = _beneath(frame, drawn, setting)     # the name is read first: it has to stand out where it stands
+                colour = readable(colour, beneath)
+                if beneath and legible(colour, [beneath] if isinstance(beneath[0], (int, float)) else beneath) < READABLE:
+                    # Too busy for any colour: a soft shade behind the name only, and the name is white.
+                    drawn.extend(_shade(e.id, frame, template, setting.bleed_mm, shade_for(beneath)))
+                    colour = WHITE
             drawn.append(DrawnText(
                 type="text", slot=e.slot, text=value, font=spec.font, size_pt=size, leading_pt=size * spec.leading,
-                tracking=spec.tracking, color=style.colour(e.color or spec.color), align=align, valign=e.valign,
-                overflow=not layout.fits, frame_mm=frame,
+                tracking=spec.tracking, color=colour, align=align, valign=e.valign,
+                overflow=not layout.fits, frame_mm=frame, room_mm=room,
                 columns=e.columns, column_gap_mm=e.column_gap_mm, max_lines=e.max_lines, ascent=ascent,
                 descent=spec.descent, **base))
             boxes[e.id] = frame
@@ -183,6 +360,16 @@ def resolve(content: Content, setting: Setting, first_page: int) -> Instance:
                 type="gradient", color=style.colour(e.color),
                 top_opacity=e.top_opacity, bottom_opacity=e.bottom_opacity,
                 frame_mm=_bleed(frame, e.bleed_edges, setting.bleed_mm), **base))
+        elif e.type == "barcode" and not setting.barcode:
+            continue
+        elif e.type == "barcode":
+            digits = ean13(setting.title)
+            spot, vertical = _barcode_spot(frame, template, drawn, digits, setting.barcode_at)
+            name = next((d for d in drawn if d.type == "text" and d.slot == "masthead"), None)
+            if name and intersect(spot, name.frame_mm):
+                # Beside a short name: inside its frame, but clear of its letters (the spot chooser kept it so).
+                base["overlaps"] = [*base["overlaps"], name.id]
+            drawn.append(DrawnBarcode(type="barcode", digits=digits, frame_mm=spot, vertical=vertical, **base))
         elif e.type == "rule":
             boxes[e.id] = frame
             drawn.append(DrawnRule(type="rule", color=style.colour(e.color), frame_mm=frame, **base))

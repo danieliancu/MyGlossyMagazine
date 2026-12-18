@@ -12,7 +12,11 @@
         "text": [
           "A wedding passes quickly, and most of it happens while you are looking the other way. A magazine puts the day back in order: the dress on its hanger, the faces in the front row, the first dance, the table nobody wanted to leave.",
           "Add the photos from your photographer and the ones your guests took. Give the cover the picture you would frame, and write a few words where a photo needs its story."
-        ]
+        ],
+        "masthead": {
+          "font": "DMSerifDisplay-Italic",
+          "color": "#FFFFFF"
+        }
       },
       {
         "slug": "birthday",
@@ -22,7 +26,25 @@
         "text": [
           "One evening is enough for a whole issue. Open with the person it is all about, follow with the guests, the presents and the moment the lights went out, and close with the last ones standing in the kitchen.",
           "For a round birthday, go further back. Photos from every decade, side by side, say more than a speech, and the cover line can be the joke the whole family knows."
-        ]
+        ],
+        "masthead": {
+          "font": "AlegreyaSans-Bold",
+          "color": "#FFD166"
+        }
+      },
+      {
+        "slug": "new-baby",
+        "name": "New Baby",
+        "design": "modern_visual",
+        "intro": "A magazine for the first weeks, from the hospital bag to the first walk outside.",
+        "text": [
+          "The first weeks pass in a blur of nights and visitors, and the photos pile up faster than anyone can look at them. A magazine slows it down: the tiny hands, the first bath, the faces of the grandparents meeting someone new.",
+          "Add the photos from every phone in the family. Write the time of birth, the weight and the name on the opening page, and the issue becomes the first thing on a long shelf."
+        ],
+        "masthead": {
+          "font": "AlegreyaSans-Bold",
+          "color": "#FFFFFF"
+        }
       },
       {
         "slug": "anniversary",
@@ -32,17 +54,11 @@
         "text": [
           "Start with the oldest picture you can find. Then let the years follow: the first home, the holidays, the children, the ordinary Sundays that turned out to matter most.",
           "It makes a present that cannot be bought ready made. Ask the family for photos you have never seen, and leave room for a letter on the opening pages."
-        ]
-      },
-      {
-        "slug": "graduation",
-        "name": "Graduation",
-        "design": "modern_visual",
-        "intro": "A graduation magazine for the gown, the cap in the air and the proud faces in the crowd.",
-        "text": [
-          "The ceremony is the last page of a longer story. Put the first day next to the final one, and between them the friends, the late nights and the places that became home.",
-          "Share the preview with the people who were there, or print one for grandparents who could not come. A short text about what comes next makes a good closing page."
-        ]
+        ],
+        "masthead": {
+          "font": "DMSerifDisplay-Regular",
+          "color": "#8C1C13"
+        }
       },
       {
         "slug": "christmas",
@@ -52,24 +68,135 @@
         "text": [
           "The same decorations come out of the same box, and still every Christmas is different. Keep the small things: flour on the worktop, paper all over the floor, the child who could not wait.",
           "Make one each winter and put them on the same shelf. After a few years you have a series, and a reason to open last year’s issue before this year’s presents."
-        ]
+        ],
+        "masthead": {
+          "font": "DMSerifDisplay-Regular",
+          "color": "#E9C46A"
+        }
+      },
+      {
+        "slug": "graduation",
+        "name": "Graduation",
+        "design": "modern_visual",
+        "intro": "A graduation magazine for the gown, the cap in the air and the proud faces in the crowd.",
+        "text": [
+          "The ceremony is the last page of a longer story. Put the first day next to the final one, and between them the friends, the late nights and the places that became home.",
+          "Share the preview with the people who were there, or print one for grandparents who could not come. A short text about what comes next makes a good closing page."
+        ],
+        "masthead": {
+          "font": "DMSerifDisplay-Regular",
+          "color": "#0E5A47"
+        }
+      },
+      {
+        "slug": "mothers-day",
+        "name": "Mother's Day",
+        "design": "editorial_classic",
+        "intro": "A magazine for her, made from the photos she was too busy taking to be in.",
+        "text": [
+          "Mothers are behind the camera more often than in front of it. Look through every phone in the family and find the photos where she is there: laughing, cooking, asleep on the sofa with a child on her chest.",
+          "Write a few lines where they matter most. A magazine like this is a thank-you that can be read again every year."
+        ],
+        "masthead": {
+          "font": "DMSerifDisplay-Italic",
+          "color": "#FFFFFF"
+        }
+      },
+      {
+        "slug": "fathers-day",
+        "name": "Father's Day",
+        "design": "modern_visual",
+        "intro": "A magazine for him: the games, the trips, the shoulders everyone rode on.",
+        "text": [
+          "Every family has its father stories: the day the tent fell down, the bike lessons, the jokes repeated at every dinner. A magazine puts them in order, with the photos to prove them.",
+          "Mix the old prints with the new ones and let the children add their own lines. It is a present that does not end up in a drawer."
+        ],
+        "masthead": {
+          "font": "BarlowCondensed-ExtraBold",
+          "uppercase": true,
+          "tracking": 0.02,
+          "color": "#FFFFFF"
+        }
+      },
+      {
+        "slug": "valentines",
+        "name": "Valentine's Day",
+        "design": "editorial_classic",
+        "intro": "A magazine about the two of you, from the first date to the last photo on your phone.",
+        "text": [
+          "Every couple has a story that only the two of you know in full. Tell it in photos: where you met, the first trip, the ordinary evenings that turned into a life together.",
+          "Add the words you never say out loud. On the last page, leave room for the year still to come."
+        ],
+        "masthead": {
+          "font": "DMSerifDisplay-Italic",
+          "color": "#F4A6A6"
+        }
+      },
+      {
+        "slug": "first-year",
+        "name": "Baby's First Year",
+        "design": "editorial_classic",
+        "intro": "Twelve months in one magazine: the first smile, the first food, the first steps.",
+        "text": [
+          "A first year changes every month, and the photos from January already look like someone else. Give each month a page or two and let the reader watch the baby grow as they turn them.",
+          "Keep the small things too: the first taste of lemon, the favourite toy, the day the hair finally grew. On the last page, the first birthday cake."
+        ],
+        "masthead": {
+          "font": "AlegreyaSans-Bold",
+          "color": "#FFD166"
+        }
+      },
+      {
+        "slug": "easter",
+        "name": "Easter",
+        "design": "modern_visual",
+        "intro": "An Easter magazine from your own spring: the table, the egg hunt and the family around it.",
+        "text": [
+          "Easter comes with its own colours: the painted eggs, the first flowers, the long lunch with everyone at one table. A magazine keeps them together long after the decorations are put away.",
+          "Start with the preparations, follow with the hunt in the garden, and close with the faces around the table. Add the recipe that is made only once a year."
+        ],
+        "masthead": {
+          "font": "DMSerifDisplay-Italic",
+          "color": "#FFFFFF"
+        }
+      },
+      {
+        "slug": "retirement",
+        "name": "Retirement",
+        "design": "editorial_classic",
+        "intro": "A magazine for a working life well lived, and for everything that comes after it.",
+        "text": [
+          "Forty years of work leave more than a desk to clear. Gather the photos of colleagues, the old offices, the parties nobody remembers leaving, and the family that waited at home.",
+          "Ask the people who worked alongside for a line each. Close with the plans: the garden, the trips, the grandchildren, the books still unread."
+        ],
+        "masthead": {
+          "font": "IBMPlexSerif-Regular",
+          "uppercase": true,
+          "tracking": 0.04,
+          "color": "#FFFFFF"
+        }
       }
-    ]
+    ],
+    "also": []
   },
   {
     "id": "theme",
     "name": "By Theme",
-    "words": "What you love, from the open road to the final whistle",
+    "words": "What you love, from the open road to the dinner table",
     "pages": [
       {
-        "slug": "fashion",
-        "name": "Fashion",
-        "design": "modern_visual",
-        "intro": "A fashion magazine with your own looks on the cover, laid out like an editorial.",
+        "slug": "family",
+        "name": "Family",
+        "design": "editorial_classic",
+        "intro": "A family magazine for everyday moments, the ones that are easy to take and hard to find again.",
         "text": [
-          "Full pages for the strongest pictures, smaller frames for details, and white space so that fabric and line can be seen. Your photos set the tone and the layout stays out of their way.",
-          "Use it for a shoot, a collection, a portfolio or a season of outfits. Short captions work best: who, what and where."
-        ]
+          "Not every picture needs an occasion. Breakfast, the garden, a drawing on the fridge, three generations on one sofa: together they show how you live now.",
+          "Collect a season or a whole year, and let everyone choose a photo. Children like to see their own words in print, so ask them for the captions."
+        ],
+        "masthead": {
+          "font": "AlegreyaSans-Bold",
+          "color": "#C42E1C"
+        }
       },
       {
         "slug": "travel",
@@ -79,17 +206,29 @@
         "text": [
           "A trip has a natural order, and a magazine keeps it. Open with the view that made you stop, then let the days follow: the road, the market, the meal you still talk about, the weather that changed the plan.",
           "Wide landscapes can run across two pages. Add a line about where a photo was taken, and the issue becomes a guide you can lend to the next person who goes."
-        ]
+        ],
+        "masthead": {
+          "font": "BarlowCondensed-ExtraBold",
+          "uppercase": true,
+          "tracking": 0.02,
+          "color": "#FFFFFF"
+        }
       },
       {
-        "slug": "family",
-        "name": "Family",
-        "design": "editorial_classic",
-        "intro": "A family magazine for everyday moments, the ones that are easy to take and hard to find again.",
+        "slug": "pets",
+        "name": "Pets",
+        "design": "modern_visual",
+        "intro": "A magazine about the one who runs to the door first: your dog, your cat, your best friend.",
         "text": [
-          "Not every picture needs an occasion. Breakfast, the garden, a drawing on the fridge, three generations on one sofa: together they show how you live now.",
-          "Collect a season or a whole year, and let everyone choose a photo. Children like to see their own words in print, so ask them for the captions."
-        ]
+          "Pets are the most photographed members of any family, and their photos are the hardest to delete. Give them a magazine of their own: the first day home, the walks, the stolen socks, the naps in the sun.",
+          "Write it in their voice if you like. Everybody who has loved an animal will read it to the end."
+        ],
+        "masthead": {
+          "font": "BarlowCondensed-ExtraBold",
+          "uppercase": true,
+          "tracking": 0.02,
+          "color": "#FFFFFF"
+        }
       },
       {
         "slug": "sports",
@@ -99,7 +238,43 @@
         "text": [
           "Action needs space. Large pictures carry the decisive second, and smaller ones tell what happened around it: the warm-up, the bench, the mud, the handshake at the end.",
           "Make one for a club at the close of the season, with every player in it, or for a single event, with the result on the cover."
-        ]
+        ],
+        "masthead": {
+          "font": "BarlowCondensed-ExtraBold",
+          "uppercase": true,
+          "tracking": -0.01,
+          "color": "#FFFFFF"
+        }
+      },
+      {
+        "slug": "food-and-friends",
+        "name": "Food and Friends",
+        "design": "editorial_classic",
+        "intro": "A magazine for the dinners that went on too long and the people who stayed for them.",
+        "text": [
+          "The best evenings start at a table. Collect the photos of the dishes, the full glasses and the faces lit by candles, and the stories that were told over dessert.",
+          "Add the recipes that everyone asked for. A magazine like this is the invitation to the next dinner."
+        ],
+        "masthead": {
+          "font": "Spectral-Italic",
+          "color": "#FFFFFF"
+        }
+      },
+      {
+        "slug": "fashion",
+        "name": "Fashion",
+        "design": "modern_visual",
+        "intro": "A fashion magazine with your own looks on the cover, laid out like an editorial.",
+        "text": [
+          "Full pages for the strongest pictures, smaller frames for details, and white space so that fabric and line can be seen. Your photos set the tone and the layout stays out of their way.",
+          "Use it for a shoot, a collection, a portfolio or a season of outfits. Short captions work best: who, what and where."
+        ],
+        "masthead": {
+          "font": "Spectral-ExtraLight",
+          "uppercase": true,
+          "tracking": 0.12,
+          "color": "#FFFFFF"
+        }
       },
       {
         "slug": "lifestyle",
@@ -109,8 +284,16 @@
         "text": [
           "Think of the pages you would stop at in a shop: a corner with good light, a recipe that always works, a walk you take every week. Yours can look the same, because the layout does that part.",
           "Mix close details with wide rooms, keep the texts short, and let one colour or one season hold the issue together."
-        ]
+        ],
+        "masthead": {
+          "font": "Spectral-Italic",
+          "color": "#FFFFFF"
+        }
       }
+    ],
+    "also": [
+      "wedding",
+      "vintage"
     ]
   },
   {
@@ -126,7 +309,13 @@
         "text": [
           "Luxury on paper is mostly restraint. Fewer photos on a page, more air around them, and titles that do not raise their voice.",
           "Choose sharp, calm pictures with simple backgrounds. The Premium edition, with its heavier paper, glued spine and laminated cover, suits this style best."
-        ]
+        ],
+        "masthead": {
+          "font": "DMSerifDisplay-Regular",
+          "uppercase": true,
+          "tracking": 0.06,
+          "color": "#FFFFFF"
+        }
       },
       {
         "slug": "minimalist",
@@ -136,7 +325,12 @@
         "text": [
           "Everything that is not needed is left out. A single photo may have a page to itself, and a caption is enough text for a spread.",
           "It works with architecture, landscapes, portraits and any picture with a clear subject. Upload fewer photos than you planned and the result will be stronger."
-        ]
+        ],
+        "masthead": {
+          "font": "FiraSans-Light",
+          "tracking": -0.01,
+          "color": "#12212B"
+        }
       },
       {
         "slug": "glamour",
@@ -146,7 +340,11 @@
         "text": [
           "This is the style for evening light, good clothes and a direct look into the camera. Give the cover one face and one confident line.",
           "It suits a party, a hen weekend, a birthday shoot or a portrait session. Inside, alternate full-page portraits with smaller moments from behind the scenes."
-        ]
+        ],
+        "masthead": {
+          "font": "DMSerifDisplay-Italic",
+          "color": "#FFFFFF"
+        }
       },
       {
         "slug": "modern",
@@ -156,7 +354,13 @@
         "text": [
           "Photos lead and text follows. Big images alternate with calm pages, so the eye always knows where to go next.",
           "It is an easy choice when your photos are varied, because simple typography holds together pictures from different days, places and cameras."
-        ]
+        ],
+        "masthead": {
+          "font": "FiraSans-Medium",
+          "uppercase": true,
+          "tracking": 0.08,
+          "color": "#FFFFFF"
+        }
       },
       {
         "slug": "classic",
@@ -166,7 +370,13 @@
         "text": [
           "The look of a magazine you would keep: a strong cover, a contents page, stories with a beginning and an end, and pictures that change size as the story needs.",
           "Choose it when you have something to tell. A few sentences under your photos are enough to turn them into captions, quotes and short articles."
-        ]
+        ],
+        "masthead": {
+          "font": "IBMPlexSerif-Regular",
+          "uppercase": true,
+          "tracking": 0.04,
+          "color": "#FFFFFF"
+        }
       },
       {
         "slug": "vintage",
@@ -176,7 +386,11 @@
         "text": [
           "Scanned family albums, black and white portraits, a street as it looked fifty years ago. Set in print with a date and a name, old pictures come back to life.",
           "Scan at a high resolution, because small prints are enlarged on the page. Write down who is in each photo while someone still remembers."
-        ]
+        ],
+        "masthead": {
+          "font": "IBMPlexSerif-Italic",
+          "color": "#F2E8D5"
+        }
       },
       {
         "slug": "bold",
@@ -186,7 +400,13 @@
         "text": [
           "Nothing here is shy. Large letters meet large photos, and a short title can take up half the cover.",
           "Pick pictures with strong colours and one obvious subject. Keep the magazine title to one or two words, so that it can be printed as large as possible."
-        ]
+        ],
+        "masthead": {
+          "font": "BarlowCondensed-ExtraBold",
+          "uppercase": true,
+          "tracking": -0.015,
+          "color": "#FFE14D"
+        }
       },
       {
         "slug": "playful",
@@ -196,8 +416,15 @@
         "text": [
           "The best photos are often the ones that went wrong: a blurred jump, a tongue out, a dog in the wrong place. Here they belong on the cover.",
           "Let the captions be funny and the order a little surprising. It is a good first magazine to make together with children."
-        ]
+        ],
+        "masthead": {
+          "font": "AlegreyaSans-Bold",
+          "color": "#FF5A36"
+        }
       }
+    ],
+    "also": [
+      "fashion"
     ]
   }
 ]

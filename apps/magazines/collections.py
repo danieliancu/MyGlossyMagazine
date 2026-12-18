@@ -10,6 +10,33 @@ def collections():
     return json.loads((settings.BASE_DIR / "config" / "collections.json").read_text("utf-8"))
 
 
+@lru_cache(maxsize=1)
+def _menu():
+    return json.loads((settings.BASE_DIR / "config" / "menu.json").read_text("utf-8"))
+
+
+def href(link):
+    """A link of config/menu.json: "for/partner" leads to a shelf for someone, anything else to a magazine's page."""
+    return f"/magazines/{link}/"
+
+
+def menu():
+    """The doors of the menu, each with its columns of links, or a single link (Christmas)."""
+    return [{"name": door["name"], "href": href(door["link"])} if "link" in door else
+            {"name": door["name"], "columns": [{"name": c["name"], "links": [{"name": n, "href": href(l)} for n, l in c["links"]]}
+                                               for c in door["columns"]]}
+            for door in _menu()["menu"]]
+
+
+def someone(who):
+    """A shelf of magazines for one kind of person, or None."""
+    return _menu()["someone"].get(who)
+
+
+def everyone():
+    return _menu()["someone"]
+
+
 def find(slug):
     """(group, page), or None"""
     return next(((group, page) for group in collections() for page in group["pages"] if page["slug"] == slug), None)

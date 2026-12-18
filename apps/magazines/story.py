@@ -51,6 +51,12 @@ def places(pages, design, pics, spoken, language):
     return found
 
 
+def summary(pics):
+    """The magazine in a few words, for texts that see only their own pictures."""
+    seen = list(dict.fromkeys(p.setting for p in pics if p.setting))
+    return {"pictures": len(pics), **({"settings": seen[:5]} if seen else {})}
+
+
 def portions(requests):
     """The requests in portions of at most CALL characters; an article is never divided."""
     portion, size, article = [], 0, None
@@ -109,7 +115,7 @@ def tell(issue, pages, design, pics, setting, captions, again=False):
         if missing:
             try:
                 for portion in portions(missing):
-                    known |= writer.write_story(issue, portion, everything, list(known.values()))
+                    known |= writer.write_story(issue, portion, everything, list(known.values()), summary(pics))
             except (writer.budget.BudgetExhausted, writer.ProviderError):
                 problem = "The story could not be written completely just now. You can generate the story again."
         for key, text in spare.items():             # the longer of two short paragraphs

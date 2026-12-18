@@ -1,3 +1,6 @@
-<nav class="menu" id="menu" aria-label="Magazines"><a class="mine" href="{% url 'home' %}#magazines">My Magazines</a>{% for group in collections %}
-      <details name="menu"><summary>{{ group.name }}</summary><ul>{% for page in group.pages %}<li><a href="{% url 'collection' page.slug %}">{{ page.name }}</a></li>{% endfor %}</ul></details>{% endfor %}</nav><span class="push"></span><a class="mine" href="{% url 'home' %}#magazines">My Magazines</a>
+<nav class="menu" id="menu" aria-label="Magazines"><a class="mine" href="{% url 'home' %}#magazines">My Magazines{% if my_count %} <span class="count" aria-label="{{ my_count }} magazine{{ my_count|pluralize }}">{{ my_count }}</span>{% endif %}</a>{% for door in menu %}{% if door.href %}
+      <a class="door" href="{{ door.href }}">{{ door.name }}</a>{% else %}
+      <details name="menu"><summary>{{ door.name }}</summary><div class="panel">{% for column in door.columns %}
+        <div><h3>{{ column.name }}</h3><ul>{% for link in column.links %}<li><a href="{{ link.href }}">{{ link.name }}</a></li>{% endfor %}</ul></div>{% endfor %}
+        <a class="all" href="{% url 'all_magazines' %}">All magazines</a></div></details>{% endif %}{% endfor %}</nav><span class="push"></span><a class="mine" href="{% url 'home' %}#magazines">My Magazines{% if my_count %} <span class="count" aria-label="{{ my_count }} magazine{{ my_count|pluralize }}">{{ my_count }}</span>{% endif %}</a>
 <button type="button" class="burger" aria-label="Menu" aria-controls="menu" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18M3 12h18M3 18h18"/></svg></button>

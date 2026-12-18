@@ -17,18 +17,23 @@ class AICost(models.Model):
     output_tokens = models.PositiveIntegerField(default=0)
     created_at = models.DateTimeField(auto_now_add=True, db_index=True)
 
+    class Meta:
+        verbose_name, verbose_name_plural = "AI cost", "AI costs"
+
 
 class BudgetLock(models.Model):
     """A single row that serialises reservations on databases with row locks."""
 
 
 class RateHit(models.Model):
+    """How many costly requests one visitor (a hash of their address) made in one hour."""
     key = models.CharField(max_length=100)
     window = models.BigIntegerField()
     count = models.PositiveIntegerField(default=0)
 
     class Meta:
         constraints = [models.UniqueConstraint(fields=["key", "window"], name="one_row_per_window")]
+        verbose_name, verbose_name_plural = "request limit", "request limits"
 
 
 class Payment(models.Model):

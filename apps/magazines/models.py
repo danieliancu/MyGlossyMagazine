@@ -27,6 +27,7 @@ class Issue(models.Model):
     title = models.CharField(max_length=60, default="My magazine")
     page_count = models.PositiveSmallIntegerField(default=12)
     style_id = models.CharField(max_length=60, default="editorial_classic")   # the design and its style pack share an id
+    look = models.CharField(max_length=40, blank=True, default="")    # Wedding, Sports...: the name on the cover, config/collections.json
     product = models.CharField(max_length=20, default="standard")
     access = models.CharField(max_length=20, default=PREVIEW)
     unlocked_product = models.CharField(max_length=20, blank=True)

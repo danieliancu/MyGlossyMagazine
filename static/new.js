@@ -73,10 +73,10 @@ async function name_() {
   const turn = ++writing, design = form.elements.design.value, title = typed.value.trim();
   let cover = sample;
   if (title && title !== own) {                    // its own title already stands on the cover
-    const blank = blanks[design] ??= Object.assign(new Image(), { src: sample.replace(/[^/]+$/, "blank.webp") });
+    const blank = blanks[sample] ??= Object.assign(new Image(), { src: sample.replace(/([^/]+)$/, "blank/$1") });   // the same photo, without its title
     await blank.decode().catch(() => {});
     if (turn !== writing) return;
-    await draw(sheet, blank, title, design);
+    await draw(sheet, blank, title, design, form.elements.look.value);
     cover = sheet.toDataURL("image/jpeg", .9);
     await Object.assign(new Image(), { src: cover }).decode().catch(() => {});
     if (turn !== writing) return;
@@ -104,6 +104,7 @@ document.querySelector(".every").addEventListener("click", e => {
   e.preventDefault();
   const { look, name, template, intro } = cover.dataset, src = cover.querySelector("img").src;
   form.elements.design.value = look;
+  form.elements.look.value = src.match(/([^/]+)\.webp/)?.[1] ?? "";
   if (!typed.value.trim() || typed.value === own) typed.value = name;       // a title of one's own stays
   own = name;
   fill(look, src);
@@ -182,10 +183,20 @@ function show(at) {
     const line = ask.querySelector(".asked"), told = ask.dataset.told;
     ask.hidden = i !== at && told === undefined;
     line.hidden = i === at || told === undefined;
-    line.querySelector("span").textContent = told || (ask.dataset.ask === "cover" ? "We choose it" : "Skipped");
+    tell(ask);
     ask.querySelector(".asking").hidden = i !== at;
   });
   if (asks[at]?.dataset.ask === "cover") drawFronts();
+}
+function tell(ask) {                              // the answer on its line; for the cover, a small picture of the photo
+  const span = ask.querySelector(".asked span"), told = ask.dataset.told, row = picker.cover;
+  if (ask.dataset.ask === "cover" && told && row?.canvas?.width) {
+    const thumb = Object.assign(document.createElement("canvas"), { width: row.canvas.width, height: row.canvas.height, className: "thumb" });
+    thumb.getContext("2d").drawImage(row.canvas, 0, 0);
+    thumb.setAttribute("role", "img");
+    thumb.setAttribute("aria-label", told);
+    span.replaceChildren(thumb);
+  } else span.textContent = told || (ask.dataset.ask === "cover" ? "We choose it" : "Skipped");
 }
 function leave(ask) {
   ask.dataset.told = answer(ask);
@@ -201,7 +212,7 @@ async function preview() {                        // the chosen photo as the fro
   if (!row) return;
   row.large ??= createImageBitmap(row.file, { resizeHeight: 1018, resizeQuality: "medium", imageOrientation: "from-image" });
   const image = await row.large.catch(() => null);
-  if (image && turn === looking) await draw(large, image, typed.value.trim() || "Title", form.elements.design.value);
+  if (image && turn === looking) await draw(large, image, typed.value.trim() || "Title", form.elements.design.value, form.elements.look.value);
 }
 function drawFronts() {
   preview();
@@ -227,7 +238,7 @@ picker.changed = () => {
   const ask = asks.at(-1);
   if (picker.cover && !picker.cover.box.checked) { picker.cover = null; if (ask.dataset.told) ask.dataset.told = ""; }
   if (!ask.querySelector(".asking").hidden) drawFronts();
-  else if (ask.dataset.told !== undefined) ask.querySelector(".asked span").textContent = ask.dataset.told || "We choose it";
+  else if (ask.dataset.told !== undefined) tell(ask);
 };
 brief.addEventListener("click", e => {
   const ask = e.target.closest("[data-ask]");

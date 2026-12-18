@@ -1,0 +1,306 @@
+{
+  "menu": [
+    {
+      "name": "Occasions",
+      "columns": [
+        {
+          "name": "Big days",
+          "links": [
+            [
+              "Wedding",
+              "wedding"
+            ],
+            [
+              "Anniversary",
+              "anniversary"
+            ],
+            [
+              "Birthday",
+              "birthday"
+            ],
+            [
+              "Graduation",
+              "graduation"
+            ],
+            [
+              "New baby",
+              "new-baby"
+            ],
+            [
+              "Baby's first year",
+              "first-year"
+            ],
+            [
+              "Retirement",
+              "retirement"
+            ]
+          ]
+        },
+        {
+          "name": "Through the year",
+          "links": [
+            [
+              "Christmas",
+              "christmas"
+            ],
+            [
+              "Easter",
+              "easter"
+            ],
+            [
+              "Valentine's Day",
+              "valentines"
+            ],
+            [
+              "Mother's Day",
+              "mothers-day"
+            ],
+            [
+              "Father's Day",
+              "fathers-day"
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "name": "For someone",
+      "columns": [
+        {
+          "name": "Family",
+          "links": [
+            [
+              "For your partner",
+              "for/partner"
+            ],
+            [
+              "For Mum",
+              "for/mum"
+            ],
+            [
+              "For Dad",
+              "for/dad"
+            ],
+            [
+              "For grandparents",
+              "for/grandparents"
+            ],
+            [
+              "For the kids",
+              "for/kids"
+            ]
+          ]
+        },
+        {
+          "name": "Everyone else",
+          "links": [
+            [
+              "For friends",
+              "for/friends"
+            ],
+            [
+              "For a colleague",
+              "for/colleague"
+            ],
+            [
+              "For yourself",
+              "for/yourself"
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Themes",
+      "columns": [
+        {
+          "name": "Life",
+          "links": [
+            [
+              "Family",
+              "family"
+            ],
+            [
+              "Travel",
+              "travel"
+            ],
+            [
+              "Lifestyle",
+              "lifestyle"
+            ]
+          ]
+        },
+        {
+          "name": "Passions",
+          "links": [
+            [
+              "Sports",
+              "sports"
+            ],
+            [
+              "Pets",
+              "pets"
+            ],
+            [
+              "Food and friends",
+              "food-and-friends"
+            ],
+            [
+              "Fashion",
+              "fashion"
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Styles",
+      "columns": [
+        {
+          "name": "Quiet",
+          "links": [
+            [
+              "Minimalist",
+              "minimalist"
+            ],
+            [
+              "Classic",
+              "classic"
+            ],
+            [
+              "Vintage",
+              "vintage"
+            ],
+            [
+              "Luxury",
+              "luxury"
+            ]
+          ]
+        },
+        {
+          "name": "Loud",
+          "links": [
+            [
+              "Glamour",
+              "glamour"
+            ],
+            [
+              "Modern",
+              "modern"
+            ],
+            [
+              "Bold",
+              "bold"
+            ],
+            [
+              "Playful",
+              "playful"
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Christmas",
+      "link": "christmas"
+    }
+  ],
+  "someone": {
+    "partner": {
+      "name": "For your partner",
+      "words": "The two of you, from the first date to this year.",
+      "slugs": [
+        "anniversary",
+        "valentines",
+        "wedding",
+        "travel",
+        "glamour",
+        "food-and-friends"
+      ]
+    },
+    "mum": {
+      "name": "For Mum",
+      "words": "For the one who was always behind the camera.",
+      "slugs": [
+        "mothers-day",
+        "family",
+        "new-baby",
+        "first-year",
+        "christmas",
+        "easter"
+      ]
+    },
+    "dad": {
+      "name": "For Dad",
+      "words": "The games, the trips and the shoulders everyone rode on.",
+      "slugs": [
+        "fathers-day",
+        "family",
+        "sports",
+        "travel",
+        "retirement",
+        "vintage"
+      ]
+    },
+    "grandparents": {
+      "name": "For grandparents",
+      "words": "The grandchildren, the holidays and the years in between.",
+      "slugs": [
+        "family",
+        "first-year",
+        "christmas",
+        "anniversary",
+        "easter",
+        "classic"
+      ]
+    },
+    "kids": {
+      "name": "For the kids",
+      "words": "Birthdays, first years and the summers they will want to remember.",
+      "slugs": [
+        "birthday",
+        "first-year",
+        "new-baby",
+        "graduation",
+        "playful",
+        "pets"
+      ]
+    },
+    "friends": {
+      "name": "For friends",
+      "words": "The trips, the dinners and the nights nobody wanted to end.",
+      "slugs": [
+        "travel",
+        "food-and-friends",
+        "birthday",
+        "bold",
+        "sports",
+        "lifestyle"
+      ]
+    },
+    "colleague": {
+      "name": "For a colleague",
+      "words": "For someone moving on, moving up or finally stopping.",
+      "slugs": [
+        "retirement",
+        "graduation",
+        "classic",
+        "modern",
+        "travel",
+        "minimalist"
+      ]
+    },
+    "yourself": {
+      "name": "For yourself",
+      "words": "Your year, your look, your photos at last off the phone.",
+      "slugs": [
+        "lifestyle",
+        "travel",
+        "fashion",
+        "pets",
+        "minimalist",
+        "luxury"
+      ]
+    }
+  }
+}

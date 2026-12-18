@@ -9,7 +9,7 @@
     <figure><div class="open" id="front" role="img" data-cover="{% static 'covers/' %}{{ design.id }}/{{ look.slug }}.webp"></div>
       <figcaption><span><span id="chosen">{{ look.name }}, {{ design.name }}</span>. <a href="#every">Change</a></span>
         <span class="leafing">{% include "arrow.html" with way="-1" turn=True %}{% include "arrow.html" with way="1" turn=True %}</span></figcaption></figure>{{ inside|json_script:"inside" }}{{ mastheads|json_script:"mastheads" }}
-    <input type="hidden" name="design" value="{{ design.id }}"></section>
+    <input type="hidden" name="design" value="{{ design.id }}"><input type="hidden" name="look" value="{{ look.slug }}"></section>
   <fieldset id="edition"><legend>Choose your edition</legend>
     <div class="products">{% for p in products %}
       <label class="product"><input type="radio" name="product" value="{{ p.id }}" {% if forloop.first %}checked{% endif %}>

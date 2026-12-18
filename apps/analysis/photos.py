@@ -35,11 +35,12 @@ relevance: 0 to 10, how much the picture deserves a place in a magazine: 0 for a
 cover_score: 0 to 10, how well it would work as a cover with a large title over its upper part."""
 
 
-def picture(photo):
-    """A reduced copy without any metadata: no location, device or date leaves this computer."""
+def picture(photo, px=None):
+    """A reduced copy without any metadata: no location, device or date leaves this computer. The proportions are kept;
+    the original and the copy used for print are not touched."""
     with Image.open(derived_path(photo.id, "proxy")) as image:
         image = image.convert("RGB")
-        image.thumbnail((settings.AI["image_px"],) * 2, Image.Resampling.LANCZOS)
+        image.thumbnail((px or settings.AI["image_px"],) * 2, Image.Resampling.LANCZOS)
     buffer = io.BytesIO()
     clean = Image.new("RGB", image.size)
     clean.paste(image)
@@ -52,8 +53,20 @@ def estimate(size):
     return int((size[0] // 32 + 1) * (size[1] // 32 + 1) * 1.8) + 1200
 
 
+def needs_detail(report):
+    """Whether a small copy may have missed something: small faces, a group, people without a face found."""
+    if report is None:
+        return True
+    faces = [z for z in report.protect if z.kind == "face"]
+    return (any(z.x2 - z.x1 < 40 for z in faces) or len(faces) >= 4
+            or (not faces and any(z.kind == "person" for z in report.protect)))
+
+
 def _claim(issue, digest):
-    """Create the row, or take over one that failed or was abandoned. None: somebody else has it, or it is done."""
+    """Create the row, or take over one that failed or was abandoned. None: somebody else has it, or it is done.
+    A finished analysis by another model serves as well: changing the model does not pay for every photograph again."""
+    if issue.analyses.filter(sha256=digest, version=VERSION, state=PhotoAnalysis.DONE).exists():
+        return None
     match = {"issue": issue, "sha256": digest, "model": settings.AI["model"], "version": VERSION}
     now = timezone.now()
     try:
@@ -80,35 +93,50 @@ def _give_back(row):
 
 
 def analyse_one(issue, photo, provider):
-    """Returns 'done', 'failed', 'skipped', 'budget' or 'refused'."""
+    """Returns 'done', 'failed', 'skipped', 'budget' or 'refused'. A small copy first; a larger one, once and paid for
+    separately, only when the small one may have missed faces."""
     row = _claim(issue, photo.sha256)
     if row is None:
         return "skipped"
-    image, size = picture(photo)
-    try:
-        entry = budget.reserve(issue, AICost.PHOTO, estimate(size), MAX_OUTPUT)
-    except budget.BudgetExhausted:
-        _give_back(row)
-        return "budget"
+    first, second = settings.AI["image_px"], settings.AI["image_px_retry"]
     state, data = PhotoAnalysis.FAILED, {}
-    try:
-        reply = provider.complete(SYSTEM, "Report on this photograph.", PhotoReport, MAX_OUTPUT, image=image)
-        budget.settle(entry, reply.input_tokens, reply.output_tokens)
-        data = PhotoReport.model_validate_json(reply.text).model_dump()
-        state = PhotoAnalysis.DONE
-    except ProviderError as exc:
-        if not exc.billed:
-            budget.release(entry)
+    for side in [first] + ([second] if second > first else []):
+        retry = side != first
+        image, size = picture(photo, side)
+        try:
+            entry = budget.reserve(issue, AICost.PHOTO, estimate(size), MAX_OUTPUT)
+        except budget.BudgetExhausted:
+            if retry:
+                break                           # the small copy's answer stays
             _give_back(row)
-            return "refused"
-        budget.uncertain(entry)
-        data = {"error": str(exc)}
-    except ValidationError:
-        data = {"error": "The answer could not be read."}
-    except BaseException:
-        budget.uncertain(entry)
-        PhotoAnalysis.objects.filter(pk=row.pk).update(state=PhotoAnalysis.FAILED)
-        raise
+            return "budget"
+        report = None
+        try:
+            reply = provider.complete(SYSTEM, "Report on this photograph.", PhotoReport, MAX_OUTPUT, image=image)
+            budget.settle(entry, reply.input_tokens, reply.output_tokens)
+            report = PhotoReport.model_validate_json(reply.text)
+        except ProviderError as exc:
+            if not exc.billed:
+                budget.release(entry)
+                if retry:
+                    break
+                _give_back(row)
+                return "refused"
+            budget.uncertain(entry)
+            if not retry:
+                data = {"error": str(exc)}
+            break                               # the service failed; a larger copy would not help
+        except ValidationError:
+            if not retry:
+                data = {"error": "The answer could not be read."}
+        except BaseException:
+            budget.uncertain(entry)
+            PhotoAnalysis.objects.filter(pk=row.pk).update(state=PhotoAnalysis.FAILED)
+            raise
+        if report is not None:
+            state, data = PhotoAnalysis.DONE, report.model_dump() | {"px": side}
+        if not needs_detail(report) or (retry and report is None):
+            break
     PhotoAnalysis.objects.filter(pk=row.pk).update(state=state, data=data, finished_at=timezone.now())
     return "done" if state == PhotoAnalysis.DONE else "failed"
 
@@ -118,8 +146,7 @@ def analyse(issue, photos, progress=lambda done, total: None):
     counts = {"done": 0, "failed": 0, "skipped": 0, "budget": 0, "refused": 0}
     if not enabled():
         return counts
-    known = set(issue.analyses.filter(model=settings.AI["model"], version=VERSION, state=PhotoAnalysis.DONE)
-                .values_list("sha256", flat=True))
+    known = set(issue.analyses.filter(version=VERSION, state=PhotoAnalysis.DONE).values_list("sha256", flat=True))
     waiting = list({p.sha256: p for p in photos if p.sha256 not in known}.values())
     if not waiting:
         return counts

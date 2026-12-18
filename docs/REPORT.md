@@ -24,7 +24,11 @@ Un folder din `data/input` devenea revistă într-un singur design (`nord`), cu 
 - **Limite și costuri:** 50 de poze gratuit, 100 cu Premium, plată simulată, plafoane de buget pe zi și total, limite pe sesiune
   și IP, verificare anti-robot, acces numai pentru proprietar, ștergere manuală și după 14 zile.
 
-## Măsurat cu OpenAI (`gpt-5.4-nano`)
+## Măsurat cu OpenAI (`gpt-5.4-nano`, poze la 1.024 px), înainte de 17 decembrie 2026
+
+De la 17 decembrie 2026 modelul implicit este `gpt-6-luna` (0,10 $ / 0,50 $ la milion de tokeni). Pozele pleacă la 640 px,
+iar cele cu fețe mici sau grupuri se trimit încă o dată la 1.024 px. Costurile de mai jos sunt cele vechi. Cele noi se măsoară
+cu `manage.py compare_ai`.
 
 | | Cost |
 |---|---|

@@ -106,6 +106,19 @@
         "hero"
       ],
       "capacity": 78
+    },
+    {
+      "id": "barcode",
+      "type": "barcode",
+      "frame_mm": {
+        "x": 164,
+        "y": 250,
+        "w": 30,
+        "h": 21
+      },
+      "overlaps": [
+        "hero"
+      ]
     }
   ]
 }
