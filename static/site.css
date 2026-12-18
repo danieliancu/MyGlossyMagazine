@@ -348,3 +348,4 @@ label.captions { display: flex; gap: 12px; align-items: start; max-width: 720px;
 .either:not(:has([value="1"]:checked)) + .captions { display: none; }
 #captions { margin: 0; } #captions label { display: flex; gap: 10px; align-items: center; padding: 8px 22px; font-size: 15px; white-space: nowrap; cursor: pointer; } #captions label:hover { text-decoration: underline; text-underline-offset: 3px; } #captions input { width: 18px; height: 18px; margin: 0; flex: none; }
 @media (max-width: 700px) { #captions label { padding-block: 12px; font-size: 16px; } }
+.edit .my-list ul:has(#captions) > li > :is(button, a) { padding-left: 50px; }        /* in line with the words beside the tick: 22 + 18 + 10 */
