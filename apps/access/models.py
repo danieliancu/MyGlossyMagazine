@@ -8,6 +8,7 @@ class AICost(models.Model):
     RESERVED, SETTLED, RELEASED, UNCERTAIN = "reserved", "settled", "released", "uncertain"
 
     issue = models.ForeignKey("magazines.Issue", null=True, on_delete=models.SET_NULL, related_name="ai_costs")
+    job = models.ForeignKey("jobs.Job", null=True, blank=True, on_delete=models.SET_NULL, related_name="ai_costs")     # none: words rewritten one at a time
     purpose = models.CharField(max_length=8)
     paid = models.BooleanField(default=False)          # for an unlocked magazine: outside the free budget
     state = models.CharField(max_length=10, default=RESERVED)

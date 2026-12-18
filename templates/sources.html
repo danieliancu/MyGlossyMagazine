@@ -1,3 +1,3 @@
 {# Where the photos come from, in the form. #}
-{% load static %}<ul class="sources">{% for s in all_sources %}<li>
+{% load static %}<ul class="sources by-mouse">{% for s in all_sources %}<li>
   <button type="button" class="source" data-source="{{ s.id }}" data-ways="{{ s.ways|join:' ' }}" data-help="{{ s.help }}" aria-pressed="false"><img src="{% static 'sources/' %}{{ s.logo }}" alt="" width="72" height="72"><span>{{ s.name }}</span></button></li>{% endfor %}</ul>

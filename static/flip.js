@@ -6,7 +6,7 @@ const part = (name, ...children) => { const node = document.createElement("div")
 
 export class Flip {
   constructor(stage, pages, changed, clicks = true) {   // pages: addresses of the pictures, in order
-    Object.assign(this, { stage, pages, changed, at: 0, finish: null, locked: false });
+    Object.assign(this, { stage, pages, changed, at: 0, finish: null, locked: false, trip: null, rough: null });
     this.left = part("half left"); this.right = part("half right");
     this.book = part("sheets", this.left, this.right);
     stage.append(this.book);
@@ -24,7 +24,7 @@ export class Flip {
     });
     narrow.addEventListener("change", () => {   // the same page stays in view
       const page = this.first;
-      this.finish?.();
+      this.stop();
       this.wide = !narrow.matches;
       this.show(this.wide ? Math.floor((page + 1) / 2) : page);
     });
@@ -39,12 +39,16 @@ export class Flip {
     const [left, right] = this.sides(this.at);
     this.paint(this.left, left); this.paint(this.right, right);
     this.centre(this.at);
+    if (this.trip && this.at !== this.trip.to) return;             // only passing by
+    this.trip = null;
     for (const near of [this.at - 1, this.at + 1]) this.sides(near).forEach(src => { if (src) new Image().src = src; });
     const shown = [left, right].filter(Boolean).map(src => this.pages.indexOf(src) + 1);
     this.changed(shown, this.at === 0, this.at === this.last);
   }
+  /** On the way past a page its small picture will do (`rough`, when there is one); it is there at once. */
+  picture(src) { return src ? `url("${this.trip && this.rough && !this.trip.sharp.has(src) ? this.rough(src) : src}")` : ""; }
   paint(half, src) {
-    half.style.backgroundImage = src ? `url("${src}")` : "";
+    half.style.backgroundImage = this.picture(src);
     half.classList.toggle("none", !src);
   }
   centre(at) {                                  // a closed magazine is half as wide as an open one
@@ -52,14 +56,34 @@ export class Flip {
     this.book.style.translate = !this.wide || (left && right) ? "0" : left ? "25%" : "-25%";
   }
 
-  async turn(step) {
-    if (this.locked) return;
+  stop() {                                      // whatever is turning lies down
+    this.trip = null;
     this.finish?.();
+  }
+
+  /** Leaf through all the pages up to a distant one: the further it is, the faster they turn. */
+  async travel(to) {
+    if (this.locked) return;
+    this.stop();
+    const far = Math.abs(to - this.at), step = Math.sign(to - this.at);
+    if (far < 2 || calm.matches) return far === 1 ? this.turn(step) : this.show(to);
+    const trip = this.trip = { to, time: Math.max(Math.min(600 + 170 * far, 2800) / far, 70), sharp: new Set([...this.sides(this.at), ...this.sides(to)]) };
+    this.sides(to).forEach(src => { if (src) new Image().src = src; });
+    while (this.trip === trip) {
+      const from = this.at;
+      await this.turn(step, trip);
+      if (this.trip === trip && this.at === from) { this.trip = null; this.show(from); }      // a text was opened on the way
+    }
+  }
+
+  async turn(step, trip = null) {
+    if (this.locked) return;
+    if (!trip) this.stop();
     const from = this.at, to = from + step;
     if (to < 0 || to > this.last) return;
     if (calm.matches) return this.show(to);
-    const turning = this.turning = {};
-    await Promise.race([Promise.all(this.sides(to).filter(Boolean).map(src => { const i = new Image(); i.src = src; return i.decode().catch(() => {}); })),
+    const turning = this.turning = {}, arrives = !trip || to === trip.to;
+    if (arrives) await Promise.race([Promise.all(this.sides(to).filter(Boolean).map(src => { const i = new Image(); i.src = src; return i.decode().catch(() => {}); })),
                         new Promise(done => setTimeout(done, 1500))]);
     if (this.turning !== turning || this.at !== from || this.locked) return;
 
@@ -71,7 +95,7 @@ export class Flip {
       // Each face reaches a little under its neighbours, so no light shows between the strips.
       const front = part("face"), back = part("face back"), strip = part("strip", front, back);
       strip.style.cssText = `left:${i ? s : 0}px;width:${s}px;height:${h}px`;
-      const face = (node, src, x) => { node.style.cssText = `background-image:${src ? `url("${src}")` : "none"};background-size:${w}px ${h}px;background-position:${1 - x}px 0`; };
+      const face = (node, src, x) => { node.style.cssText = `background-image:${this.picture(src) || "none"};background-size:${w}px ${h}px;background-position:${1 - x}px 0`; };
       face(front, this.sides(lower)[1], i * s);
       face(back, this.wide ? this.sides(upper)[0] : undefined, w - (i + 1) * s);
       parent.append(strip);
@@ -95,8 +119,9 @@ export class Flip {
       this.book.style.setProperty("--cast", Math.sin(Math.PI * t).toFixed(3));
     };
     draw(on ? 0 : 1);
-    const began = performance.now();
-    let frame;
+    const began = performance.now(), time = trip?.time ?? TIME;
+    let frame, lies;
+    const over = new Promise(done => { lies = done; });
     this.finish = () => {
       cancelAnimationFrame(frame);
       this.finish = null;
@@ -104,13 +129,15 @@ export class Flip {
       leaf.remove();
       this.book.classList.remove("turning");
       this.book.style.setProperty("--cast", 0);
+      lies();
     };
     const step_ = now => {
-      const p = Math.min(Math.max((now - began) / TIME, 0), 1), eased = p < .5 ? 2 * p * p : 1 - (2 - 2 * p) ** 2 / 2;
+      const p = Math.min(Math.max((now - began) / time, 0), 1), eased = trip ? p : p < .5 ? 2 * p * p : 1 - (2 - 2 * p) ** 2 / 2;
       if (p === 1) return this.finish?.();
       draw(on ? eased : 1 - eased);
       frame = requestAnimationFrame(step_);
     };
     frame = requestAnimationFrame(step_);
+    return over;
   }
 }

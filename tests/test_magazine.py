@@ -1,4 +1,5 @@
 import io
+import re
 import shutil
 from datetime import timedelta
 
@@ -188,7 +189,7 @@ def test_a_renamed_folder_keeps_its_magazine(client, issue, settings):
 def test_pages_open(client, issue):
     assert "Țărm" in client.get("/").content.decode()
     page = client.get(f"/magazine/{issue.pk}/").content.decode()
-    assert page.count('class="sheet"') == 12 and "12 pages, 16 photos" in page
+    assert page.count('class="sheet"') == 12 and "Standard · 12 pages · 16 photos" in re.sub("<[^>]*>", "", page)
     unit = issue.units.get(first_page=4)
     key = services.previews(unit)[0]
     assert client.get(f"/magazine/{issue.pk}/page/{unit.pk}-1-{key}.jpg").status_code == 200
@@ -245,3 +246,75 @@ def test_requests_without_a_token_are_refused(issue):
     from django.test import Client
 
     assert Client(enforce_csrf_checks=True).post(f"/magazine/{issue.pk}/undo/").status_code == 403
+
+
+def _opened(issue):
+    """[(first page, roles)] of what lies open together, between the cover and the back."""
+    from apps.magazines.services import _spreads
+
+    return [(s[0].first_page, [u.content["role"] for u in s]) for s in _spreads(issue)]
+
+
+def test_a_spread_is_moved_and_everything_follows_it(client, issue):
+    before, pages = _opened(issue), issue.page_count
+    units = {u.content["role"]: u for u in issue.units.all()}
+    moved = units[before[-1][1][0]]
+    reply = client.post(f"/magazine/{issue.pk}/arrange/", {"move": moved.pk, "before": units[before[1][1][0]].pk})
+    assert reply.status_code == 200 and reply.content.decode().count('class="sheet"') == pages
+    issue.refresh_from_db()
+    after = _opened(issue)
+    assert [r for _, r in after] == [before[0][1], before[-1][1], *[r for _, r in before[1:-1]]]
+    assert [n for n, _ in after] == list(range(2, pages, 2)) and issue.page_count == pages
+    assert not [f for f in services.check_issue(issue) if f.severity == "error"]
+    units = list(issue.units.all())
+    assert units[0].content["role"] == "cover" and units[-1].content["role"] == "back"
+    # the page numbers and the list of contents say where things stand now
+    chapters = {u.first_page for u in units if u.content["chapter"]}
+    listed = [row["page"] for u in units for e in u.instance["elements"] for row in e.get("rows") or []]
+    assert listed == sorted(listed) and set(listed) <= chapters
+    client.post(f"/magazine/{issue.pk}/undo/")
+    assert _opened(issue) == before
+
+
+def test_spreads_are_only_moved_never_deleted(client, issue):
+    before, pages = _opened(issue), issue.page_count
+    cover, inner, *_, back = issue.units.all()
+    for fields in ({"delete": inner.pk}, {"move": cover.pk}, {"move": back.pk}, {"move": inner.pk, "before": back.pk}):
+        assert client.post(f"/magazine/{issue.pk}/arrange/", fields).status_code == 409
+    issue.refresh_from_db()
+    assert issue.page_count == pages and _opened(issue) == before
+    assert "delete" not in client.get("/static/spreads.js").getvalue().decode().lower()
+
+
+def test_the_order_of_the_spreads_stays_when_the_magazine_is_composed_again(client, issue):
+    roles = _opened(issue)
+    units = {u.content["role"]: u for u in issue.units.all()}
+    client.post(f"/magazine/{issue.pk}/arrange/", {"move": units[roles[1][1][0]].pk, "before": ""})
+    arranged = _opened(issue)
+    assert arranged != roles and arranged[-1][1] == roles[1][1]
+    enqueue("build", issue)
+    work()
+    issue.refresh_from_db()
+    assert _opened(issue) == arranged
+
+
+def test_nobody_else_arranges_the_pages_and_small_pages_are_small(client, issue, settings):
+    from io import BytesIO
+
+    from django.test import Client
+    from PIL import Image
+
+    page = client.get(f"/magazine/{issue.pk}/").content.decode()
+    assert 'id="spreads"' in page and f'data-arrange="/magazine/{issue.pk}/arrange/"' in page
+    picture = re.search(r'<img src="([^"]+)" alt="Page 4"', page)[1]
+    assert Image.open(BytesIO(b"".join(client.get(picture + "?size=small")))).width == 200
+    unit = issue.units.all()[1]
+    settings.LOCAL_FOLDERS = False
+    assert Client().post(f"/magazine/{issue.pk}/arrange/", {"move": unit.pk}).status_code in (403, 404)
+
+
+def test_a_removed_bar_code_stays_away_after_other_changes(client, issue):
+    from apps.magazines import state
+
+    assert state.set_photo({"barcode": False, "order": {"roles": ["a"]}}, "x", caption="c") == {
+        "barcode": False, "order": {"roles": ["a"]}, "texts": [], "pins": [], "photos": {"x": {"caption": "c"}}}

@@ -6,19 +6,18 @@ from apps.access.owners import get_issue
 
 from .models import Job
 
-# Shown behind the words while the story is written, with the user's own words first.
-WORDS = ["Once upon a summer", "We were there", "The light changed", "Do you remember", "Chapter one", "Almost home",
-         "Nobody wanted to leave", "Later that evening", "The first morning", "Still laughing", "One more picture"]
-
 
 def scene(issue):
-    """The photographs of this magazine and words for the moving background of the progress page."""
+    """The photographs of this magazine and words for the moving background of the progress page.
+    The user's own words come first, then a few in the language of the magazine."""
     from apps.magazines import services
+    from apps.magazines.brief import own_words
+    from apps.magazines.languages import get_language
 
     photos = (services.admitted_photos(issue) or list(services.issue_photos(issue)))[:30]
     own = [p.caption for p in photos if p.caption]
     own += [row["text"] for row in (issue.edits or {}).get("photos", {}).values() if row.get("text")]
-    words = list(dict.fromkeys(w.strip() for w in [issue.title, *own, *(issue.brief or {}).values(), *WORDS] if w and w.strip()))
+    words = list(dict.fromkeys(w.strip() for w in [issue.title, *own, *own_words(issue.brief or {}), *get_language(issue.language).waiting] if w and w.strip()))
     return {"photos": [reverse("photo_image", args=[issue.pk, p.pk]) + "?size=large" for p in photos],
             "words": [w[:60] for w in words][:40]}
 

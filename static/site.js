@@ -1,4 +1,10 @@
-document.getElementById("toasts").addEventListener("click", e => e.target.closest(".toast")?.remove());
+// --- messages at the bottom: they go by themselves or with a click; those that ask for something stay until they are closed
+const toasts = document.getElementById("toasts");
+toasts.addEventListener("click", e => { if (e.target.closest(".shut, .toast:not(.stay)") && !e.target.closest("a")) e.target.closest(".toast").remove(); });
+toasts.querySelectorAll("[data-once]").forEach(note => {       // the same note is not told again on every visit to the magazine
+  const key = `told ${note.dataset.once} ${note.textContent}`;
+  if (sessionStorage.getItem(key)) note.remove(); else sessionStorage.setItem(key, "1");
+});
 
 // --- the menu: a click elsewhere or Escape closes it
 const menus = [...document.querySelectorAll(".menu details")];
@@ -18,12 +24,22 @@ menus.forEach(menu => {
   menu.addEventListener("pointerleave", e => { if (e.pointerType === "mouse") leaving = setTimeout(() => { menu.open = false; }, 150); });
   menu.querySelector("summary").addEventListener("click", e => { if (e.pointerType === "mouse") { e.preventDefault(); menu.open = true; } });
 });
+// My Magazines and Edit: the mouse opens the list by itself (site.css), a finger or the keyboard with the button.
+const unroll = which => document.querySelectorAll(".unrolls").forEach(door => {
+  door.classList.toggle("unrolled", door === which);
+  door.querySelector(".unroll")?.setAttribute("aria-expanded", door === which);
+});
+document.addEventListener("click", e => { const door = e.target.closest(".unroll")?.parentElement; unroll(door?.classList.contains("unrolled") ? null : door); });
+document.addEventListener("keydown", e => {
+  const door = e.key === "Escape" && document.querySelector(".unrolls.unrolled");
+  if (door) { unroll(null); door.querySelector(".unroll").focus(); }
+});
 // On a phone the three lists are behind one button.
 const burger = document.querySelector(".burger"), menu = document.getElementById("menu");
-const unfold = open => { menu.classList.toggle("unfolded", open); burger.setAttribute("aria-expanded", open); };
+export const unfold = open => { menu.classList.toggle("unfolded", open); burger.setAttribute("aria-expanded", open); };
 burger?.addEventListener("click", () => unfold(burger.getAttribute("aria-expanded") !== "true"));
 if (burger) {
-  document.addEventListener("click", e => { if (!e.target.closest(".menu, .burger") || e.target.closest(".menu .mine")) unfold(false); });
+  document.addEventListener("click", e => { if (!e.target.closest(".menu, .burger, .seek") || e.target.closest(".menu .mine a, .menu a.mine")) unfold(false); });
   document.addEventListener("keydown", e => { if (e.key === "Escape" && menu.classList.contains("unfolded")) { unfold(false); burger.focus(); } });
 }
 

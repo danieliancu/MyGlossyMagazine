@@ -15,6 +15,8 @@ class Language(BaseModel):
     date: str
     months: list[str] = Field(min_length=12, max_length=12)
     labels: dict[str, str]
+    hints: dict[str, str]                         # what stands on the page where somebody can still write
+    waiting: list[str] = Field(min_length=1)      # moves behind the progress page while the story is written
 
     def month(self, day):
         return self.date.format(month=self.months[day.month - 1], year=day.year)

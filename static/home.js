@@ -25,6 +25,9 @@ deleting.querySelector("form").addEventListener("submit", async event => {
     const page = new DOMParser().parseFromString(await reply.text(), "text/html"), list = page.getElementById("magazines");
     const fresh = document.adoptNode(list);
     document.getElementById("magazines").replaceWith(fresh);
+    for (const place of [".bar > .mine", ".menu > .mine"]) document.querySelector(place).replaceWith(document.adoptNode(page.querySelector(place)));
+    const pill = document.querySelector(".mine .count");       // the number in the footer goes with the list too
+    document.querySelectorAll(".mine .count").forEach(old => old.replaceWith(pill.cloneNode(true)));
     window.htmx?.process(fresh);
     deleting.close();
     document.getElementById("toasts").replaceChildren(...page.querySelectorAll(".toast"));
@@ -107,8 +110,9 @@ async function slide(chosen) {
   strip.remove();
 }
 function fillRack(shelves, group) {
+  const covers = racks[group];
   shelves.querySelectorAll(":scope > .board .cover").forEach((cover, i) => {
-    const shown = racks[group][i], image = cover.querySelector("img");
+    const shown = covers[i], image = cover.querySelector("img");
     cover.closest(".place").hidden = !shown;                 // fewer covers than places: the shelf keeps them apart
     if (!shown) return;
     const [design, slug, name] = shown;
@@ -134,10 +138,24 @@ addEventListener("resize", ask);
 drift();
 
 // --- the wide photos and their titles take turns
-const turns = [[...photos.children], [...wide.querySelector(".stories").children]];
+const turns = [[...photos.querySelectorAll("img")], [...wide.querySelector(".stories").children]];
 let shown = 0;
 setInterval(() => {
   if (document.hidden || still.matches) return;
   shown = (shown + 1) % turns[0].length;
   turns.forEach(group => group.forEach((one, i) => one.classList.toggle("on", i === shown)));
 }, 4000);
+
+// --- on a phone one cover is seen at a time, and the button under it makes that magazine
+const every = document.querySelector(".every"), make = document.querySelector(".begin.this");
+function follow() {
+  const track = every.querySelector(".slider:not([hidden]) .track"), [first, second] = track.children;
+  const step = second ? second.offsetLeft - first.offsetLeft : 1;
+  const cover = track.children[Math.round(track.scrollLeft / (step || 1))]?.querySelector("a");
+  if (!cover || make.getAttribute("href") === cover.dataset.make) return;
+  make.href = cover.dataset.make;
+  make.querySelector("span").textContent = `: ${cover.querySelector("b").textContent}`;
+}
+every.addEventListener("scroll", follow, { passive: true, capture: true });      // of the rows inside it
+for (const kind of ["click", "keydown"]) every.addEventListener(kind, follow);      // after the tabs have changed the row
+follow();

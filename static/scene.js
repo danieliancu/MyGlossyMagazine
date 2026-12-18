@@ -23,8 +23,6 @@ function watch() {
     (mode === "words" ? words : photos)(() => turn === run);
   }
 }
-setInterval(watch, 400);
-watch();
 
 // --- photographs: two pages, filled again and again in different ways
 // Frames in per cent of one A4 page: [x, y, w, h]. "t" are text blocks: a headline and lines of text.
@@ -124,3 +122,7 @@ async function words(alive) {
     }
   });
 }
+
+// Last, when everything the scenes use is defined.
+setInterval(watch, 400);
+watch();

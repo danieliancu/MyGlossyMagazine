@@ -1,11 +1,12 @@
 import { post, upload } from "./api.js";
+import { chips } from "./chips.js";
 import { draw } from "./cover.js";
 import { Flip } from "./flip.js";
-import { Picker } from "./picker.js";
+import { Picker, touch } from "./picker.js";
 import { typeOf, unzip } from "./zip.js";
 
-const form = document.getElementById("new"), free = +form.dataset.free;
-const picker = new Picker(form.querySelector("[data-picker]"), free, +form.dataset.mb, `The free preview uses ${free}.`);
+const form = document.getElementById("new"), most = +form.dataset.most;
+const picker = new Picker(form.querySelector("[data-picker]"), most, +form.dataset.mb, `A magazine has room for ${most}.`, +form.dataset.px);
 const error = document.getElementById("error"), status = document.getElementById("status");
 const progress = document.getElementById("progress"), go = document.getElementById("go");
 const stay = document.getElementById("stay");
@@ -15,13 +16,15 @@ let made = null;     // after a failed upload the same magazine is continued, no
 form.addEventListener("submit", async event => {
   event.preventDefault();
   error.textContent = "";
-  const files = picker.chosen;
-  if (!files.length) { error.textContent = "Choose some photos first."; return; }
   busy = go.disabled = true;
   try {
+    await picker.drawing;                          // until then it is not known which photos are too small
+    const files = picker.chosen;
+    if (files.length < fewest()) return;
     if (!made) {
       const fields = Object.fromEntries(new FormData(form));
       if (fields.story !== "1") picker.cover = null;
+      if (turned) fields.product = editions[0].value;       // the server makes it Premium, once it has seen the photos
       const reply = await post(form.action, fields);
       if (!reply.ok) { error.textContent = reply.error; return; }
       made = reply.data;
@@ -36,7 +39,7 @@ form.addEventListener("submit", async event => {
     const reply = await post(made.build);
     if (!reply.ok) { error.textContent = reply.error; return; }
     location.href = reply.data.job;
-  } finally { busy = go.disabled = false; stay.hidden = true; }
+  } finally { busy = false; stay.hidden = true; ready(); }
 });
 addEventListener("beforeunload", e => { if (!stay.hidden) e.preventDefault(); });      // the browser asks before the upload is lost
 
@@ -64,6 +67,7 @@ function fill(design, cover) {
   flip.pages = [cover, ...inside[design]];
   flip.show(0);
   name_();
+  ready();                                         // another template can need more or fewer photos
 }
 // The title appears on the cover while it is typed. The newest one wins, and the page changes only when it is drawn.
 const typed = form.elements.title; let own = typed.defaultValue;      // the title the chosen magazine comes with
@@ -92,7 +96,7 @@ typed.addEventListener("input", () => {
 });
 leaves.forEach(b => b.addEventListener("click", () => flip.turn(+b.dataset.turn)));
 document.getElementById("continue").addEventListener("click", () => {
-  if (typed.reportValidity()) document.getElementById("edition").scrollIntoView({ behavior: calm(), block: "start" });
+  if (typed.reportValidity()) document.getElementById("photos").scrollIntoView({ behavior: calm(), block: "start" });
 });
 addEventListener("resize", () => aside(flip.at));
 queueMicrotask(() => fill(form.elements.design.value, front.dataset.cover));
@@ -125,6 +129,7 @@ const there = document.getElementById("there"), asked = new URLSearchParams(loca
 const inputs = { folder: document.getElementById("way-folder"), zip: document.getElementById("way-zip") };
 const say = text => { picker.refused = [text]; picker.update(); };
 function from(id) {
+  if (touch) id = "browser";                       // a phone has only its gallery
   const tile = form.querySelector(`[data-source="${CSS.escape(id)}"]`);
   if (!tile) return;
   form.elements.source.value = id;
@@ -168,16 +173,49 @@ from("browser");
 // --- what the AI should know: one question at a time, each can be skipped and changed later
 const brief = document.getElementById("brief"), asks = [...brief.querySelectorAll("[data-ask]")], fronts = brief.querySelector(".fronts");
 const ways = [...form.querySelectorAll("[name=story]")].filter(way => !way.disabled);
-function ready() {                                // without photos there is nothing to write about, and nothing to make
-  const some = picker.chosen.length > 0;
+const least = JSON.parse(document.getElementById("least").textContent), first = document.getElementById("first");
+const editions = [...form.elements.product], fewest = (edition = form.elements.product.value) => least[form.elements.design.value][edition];
+let wished = false, turned = false;               // Premium was asked for; Premium follows from the number of photos alone
+editions.forEach(edition => edition.addEventListener("change", () => { wished = editions[1].checked; ready(); }));
+function turn(n) {                                // only an edition that these photos can make can be chosen, so it never has to be refused
+  const [small, large] = editions, over = n > +small.dataset.most, under = n < fewest(large.value), said = document.getElementById("turned");
+  small.disabled = over;
+  large.disabled = under;
+  (over || wished && !under ? large : small).checked = true;
+  turned = over && !wished;
+  const when = (edition, text) => { const line = form.querySelector(`[data-when="${edition.value}"]`); line.textContent = text; line.hidden = !text; };
+  when(small, over ? `For up to ${small.dataset.most} photos` : "");
+  when(large, under ? `Available from ${fewest(large.value)} photos` : "");
+  said.hidden = !over;
+  if (over) said.textContent = `You have chosen ${n} photos, so your magazine will be ${large.dataset.name}.`;
+}
+let noted = "";
+function note(text) {                             // also in the black message at the foot of the window: one, and only when it says something new
+  if (text === noted) return;
+  noted = text;
+  document.getElementById("missing")?.remove();
+  if (!text) return;
+  const toast = Object.assign(document.createElement("div"), { className: "toast", id: "missing" });
+  const shut = Object.assign(document.createElement("button"), { type: "button", className: "shut", title: "Close", ariaLabel: "Close", textContent: "×" });
+  toast.append(Object.assign(document.createElement("p"), { textContent: text }), shut);
+  document.getElementById("toasts").append(toast);
+}
+function ready() {                                // without photos there is nothing to write about, with too few nothing to make
+  const n = picker.chosen.length, some = n > 0;
+  turn(n);
+  const missing = fewest() - n;
+  editions.forEach(e => form.querySelectorAll(`[data-least="${e.value}"]`).forEach(place => { place.textContent = fewest(e.value); }));
   ways.forEach(way => { way.disabled = !some; });
-  go.disabled = !some || busy;
+  go.disabled = missing > 0 || busy;
   brief.hidden = !some || form.elements.story.value !== "1";
-  document.getElementById("first").hidden = some;
+  first.hidden = missing <= 0;
+  if (missing > 0) first.textContent = some ? `A magazine needs at least ${fewest()} photos. Add ${missing} more.` : `Add at least ${fewest()} photos.`;
+  note(some && missing > 0 ? first.textContent : "");
+  form.querySelector(".making").classList.toggle("held", some);       // from now on the button stays in sight
 }
 ways.forEach(way => way.addEventListener("change", ready));
 const answer = ask => ask.dataset.ask === "cover" ? picker.cover?.file.name ?? ""
-  : [...ask.querySelectorAll("input:checked, input[type=text]")].map(i => i.value.trim()).filter(Boolean).join(": ");
+  : [[...ask.querySelectorAll("input:checked")].map(i => i.value).join(", "), ask.querySelector("input[type=text]")?.value.trim()].filter(Boolean).join(": ");
 function show(at) {
   asks.forEach((ask, i) => {
     const line = ask.querySelector(".asked"), told = ask.dataset.told;
@@ -251,9 +289,7 @@ brief.addEventListener("click", e => {
     leave(ask);
   }
 });
-brief.addEventListener("change", e => {          // one choice each, which a second click takes back
-  if (e.target.type === "checkbox" && e.target.checked) e.target.closest(".chips").querySelectorAll("input").forEach(i => { i.checked = i === e.target; });
-});
+chips(brief);
 brief.addEventListener("keydown", e => {
   if (e.key === "Enter" && e.target.type === "text") { e.preventDefault(); leave(e.target.closest("[data-ask]")); }
 });

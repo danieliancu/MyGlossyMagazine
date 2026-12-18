@@ -1,12 +1,6 @@
+{# For a magazine that has no pages yet. One that has them is changed with edit.html. #}
 <div class="controls">
-  <button type="button" id="add">Add photos</button>
-  {% if issue.page_count and not issue.problem %}<form method="post" action="{% url 'story' issue.pk %}">{% csrf_token %}<button class="primary" aria-label="{% if issue.story %}Write my story again{% else %}Generate my story{% endif %}" title="{% if ai %}Writes every place that shows lorem ipsum. Texts you wrote stay as they are.{% else %}Needs a key in .env.{% endif %}" {% if not ai %}disabled{% endif %}>✨ <span class="long">{% if issue.story %}Write my story again{% else %}Generate my story{% endif %}</span><span class="short">Story</span></button></form>{% endif %}
-  {% if issue.origin == "folder" and issue.selection is not None %}<a class="button" href="{% url 'choose' issue.pk %}" aria-label="Choose photos">Choose<span class="long"> photos</span></a>{% endif %}
+  <button type="button" id="add">Add more photos</button>
+  {% if issue.origin == "folder" and issue.selection is not None %}<a class="button" href="{% url 'choose' issue.pk %}">Choose photos</a>{% endif %}
 </div>
-<dialog id="adding" data-limit="{{ limit }}" data-admitted="{{ admitted }}" data-upload="{% url 'upload' issue.pk %}" data-build="{% url 'build' issue.pk %}"><form method="dialog">{% csrf_token %}
-  <h2>Add photos</h2>
-  <p>This magazine has used {{ admitted }} of {{ limit }} photos.{% if limit <= free %} <a href="{% url 'unlock' issue.pk %}">Unlock Premium</a> to use more.{% endif %} Only new photos are analysed.</p>
-  {% include "picker.html" %}
-  <p class="problem" id="adding-error" role="alert"></p>
-  <div class="go"><button type="button" class="primary" id="adding-go">Add to the magazine</button><button type="button" id="adding-close">Cancel</button><span id="adding-status" role="status"></span></div>
-</form></dialog>
+{% include "adding.html" %}

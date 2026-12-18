@@ -4,6 +4,9 @@ edits = {
   "texts":  [{"id", "design", "role", "slot", "value", "photo"}],   # photo: the main picture of that page
   "photos": {asset id: {"caption", "crop": {"x", "y"}, "zoom"}},    # belong to the photograph wherever it goes
   "pins":   [{"design", "role", "slot", "asset"}],                  # photographs placed by hand
+  "barcode": False,                                                 # taken off the cover
+  "captions": True,                                                 # what was written for a photograph also stands on the large ones
+  "order":  {"design", "roles"},                                    # the spreads in the order the user gave them
 }
 Nothing is dropped when a template has no place for it, so it is back when the user returns to the earlier one.
 """
@@ -11,7 +14,7 @@ import uuid
 
 
 def blank(edits):
-    return {"texts": list(edits.get("texts", [])), "photos": dict(edits.get("photos", {})), "pins": list(edits.get("pins", []))}
+    return edits | {"texts": list(edits.get("texts", [])), "photos": dict(edits.get("photos", {})), "pins": list(edits.get("pins", []))}
 
 
 def set_text(edits, design, role, slot, value, photo=None, applied=None):

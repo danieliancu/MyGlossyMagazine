@@ -93,17 +93,18 @@
                 <a href="{{ issues_url }}" class="mgd-link">View all</a>
             </div>
             <table class="mgd-table">
-                <thead><tr><th>Magazine</th><th>Design</th><th class="num">Pages</th><th></th></tr></thead>
+                <thead><tr><th>Magazine</th><th>Design</th><th class="num">Pages</th><th class="num">AI cost</th><th></th></tr></thead>
                 <tbody>
                     {% for m in latest %}
                         <tr>
                             <td class="mgd-clip"><a href="{{ m.href }}">{{ m.title }}</a><div class="mgd-sub">{{ m.when|date:"d M, H:i" }}</div></td>
                             <td>{{ m.design }}{% if m.look %}<div class="mgd-sub">{{ m.look }}</div>{% endif %}</td>
                             <td class="num">{% if m.problem %}<span class="mgd-pill is-warn" title="{{ m.problem }}">Not made</span>{% else %}{{ m.pages }}{% endif %}</td>
+                            <td class="num">{{ m.cost.0 }}{% if m.cost.2 %}<div class="mgd-sub">{{ m.cost.2 }}</div>{% endif %}</td>
                             <td class="num"><a href="{{ m.site }}" target="_blank" rel="noopener" title="Open on the site"><span class="material-symbols-outlined">open_in_new</span></a></td>
                         </tr>
                     {% empty %}
-                        <tr><td colspan="4" class="mgd-empty-cell">No magazines yet</td></tr>
+                        <tr><td colspan="5" class="mgd-empty-cell">No magazines yet</td></tr>
                     {% endfor %}
                 </tbody>
             </table>
@@ -115,16 +116,17 @@
                 <a href="{{ jobs_url }}" class="mgd-link">View all</a>
             </div>
             <table class="mgd-table">
-                <thead><tr><th>Job</th><th>Stage</th><th>Status</th></tr></thead>
+                <thead><tr><th>Job</th><th>Stage</th><th class="num">AI cost</th><th>Status</th></tr></thead>
                 <tbody>
                     {% for j in jobs %}
                         <tr>
                             <td><a href="{{ j.href }}">{{ j.kind }}</a><div class="mgd-sub">{{ j.when|date:"d M, H:i" }}</div></td>
                             <td class="mgd-clip">{{ j.stage }}</td>
+                            <td class="num">{{ j.cost.0 }}{% if j.cost.2 %}<div class="mgd-sub">{{ j.cost.2 }}</div>{% endif %}</td>
                             <td><span class="mgd-pill {% if j.status == 'done' %}is-ok{% elif j.status == 'failed' or j.status == 'cancelled' %}is-warn{% else %}is-new{% endif %}">{{ j.status|capfirst }}</span></td>
                         </tr>
                     {% empty %}
-                        <tr><td colspan="3" class="mgd-empty-cell">No jobs yet</td></tr>
+                        <tr><td colspan="4" class="mgd-empty-cell">No jobs yet</td></tr>
                     {% endfor %}
                 </tbody>
             </table>

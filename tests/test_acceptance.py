@@ -98,7 +98,7 @@ def buy(client, issue, product="premium"):
     client.post(f"/magazine/{issue.pk}/unlock/", {"action": "start", "product": product})
     issue.refresh_from_db()
     assert issue.access == "checkout_pending"
-    client.post(f"/magazine/{issue.pk}/unlock/", {"action": "pay"})
+    client.post(f"/magazine/{issue.pk}/unlock/", {"action": "pay", "agree": "1"})
     work()
     issue.refresh_from_db()
 
@@ -268,18 +268,63 @@ def test_5_resolution_is_judged_at_the_printed_size(client, issue):
 
 @pytest.fixture
 def small_limit(monkeypatch):
-    monkeypatch.setattr(catalogue(), "free_photos", 8)
+    """No magazine, of either product, may have more than eight photographs."""
+    for product in catalogue().products:
+        monkeypatch.setattr(product, "max_photos", 8)
 
 
-def test_6_the_configured_free_limit_is_fifty():
-    assert catalogue().free_photos == 50
+def test_6_a_magazine_has_up_to_a_hundred_photos_and_is_premium_above_fifty(client):
+    import re
+
+    assert [p.max_photos for p in catalogue().products] == [50, 100]
+    words = lambda url: " ".join(re.sub(r"<[^>]*>", " ", client.get(url).content.decode()).split())
+    for url in ("/new/", "/standard-or-premium/"):
+        assert "becomes Premium" in words(url) and "newsstand" in words(url) and "nlock" not in words(url)
+    assert "so you will receive" in words("/new/") and "because more photos need more pages" in words("/standard-or-premium/")
+    assert "/standard-or-premium/" in client.get("/new/").content.decode()
+
+
+def test_6_more_photos_turn_a_magazine_into_premium(client, monkeypatch):
+    monkeypatch.setattr(catalogue().products[0], "max_photos", 20)
+    issue = make(client, 20)
+    story = unit_of(issue, "story")
+    client.post(f"/magazine/{issue.pk}/text/{story.pk}/", {"slot": "headline", "value": "Kept"})
+    page = client.get(f"/magazine/{issue.pk}/").content.decode()
+    assert issue.product == "standard" and 'data-turns="20"' in page and "Unlock Premium" not in page
+    for i in range(12):
+        assert send(client, issue.pk, tiny(300 + i)).status_code == 201         # no account and no payment
+    switch(client, issue)
+    assert issue.product == "premium" and issue.page_count == 40 and issue.access == "preview" and errors(issue) == []
+    assert unit_of(issue, "story").content["texts"]["headline"] == "Kept"
+    assert any("32 photos" in note and "now Premium" in note for note in issue.notes)
+    assert "data-turns" not in client.get(f"/magazine/{issue.pk}/").content.decode()
+    switch(client, issue)
+    assert not any("now Premium" in note for note in issue.notes)                # said once
+    client.post("/sign-up/", {"email": "reader@example.com", "password": "correct-horse-9"})
+    assert "too many for Standard" in client.get(f"/magazine/{issue.pk}/unlock/").content.decode()
+    client.post(f"/magazine/{issue.pk}/unlock/", {"action": "start", "product": "standard"})
+    assert not Payment.objects.exists()
+
+
+def test_6_too_few_different_photos_for_premium_stay_standard(client, monkeypatch):
+    monkeypatch.setattr(catalogue().products[0], "max_photos", 12)
+    issue = make(client, 14)
+    assert issue.product == "standard" and issue.problem == "" and issue.units.exists()
+
+
+def test_6_a_bought_standard_stays_standard(client, monkeypatch):
+    monkeypatch.setattr(catalogue().products[0], "max_photos", 14)
+    issue = make(client, 14)
+    buy(client, issue, "standard")
+    reply = send(client, issue.pk, tiny(300))
+    assert reply.status_code == 409 and "Standard magazine can use at most 14" in reply.json()["error"]
 
 
 def test_6_more_than_the_limit_is_refused_even_after_repeating(client, small_limit):
     issue = make(client, 8)
     for _ in range(3):
         reply = send(client, issue.pk, tiny(50))
-        assert reply.status_code == 409 and "Unlock Premium" in reply.json()["error"]
+        assert reply.status_code == 409 and "at most 8 photos" in reply.json()["error"]
     assert send(client, issue.pk, tiny(3)).status_code == 201        # one of the eight, sent again
     Photo.objects.filter(folder=str(issue.pk)).update(missing=True)   # removing photographs frees no places
     assert send(client, issue.pk, tiny(51)).status_code == 409
@@ -319,7 +364,7 @@ def test_6_oversized_requests_are_refused_unread(client, settings):
 
 # 7. unlocking -------------------------------------------------------------------------------
 
-def test_7_premium_keeps_everything_and_analyses_only_what_is_new(client, small_limit):
+def test_7_premium_keeps_everything_and_analyses_only_what_is_new(client):
     issue = make(client, 8)
     story = unit_of(issue, "story")
     client.post(f"/magazine/{issue.pk}/text/{story.pk}/", {"slot": "headline", "value": "Kept"})
@@ -327,10 +372,11 @@ def test_7_premium_keeps_everything_and_analyses_only_what_is_new(client, small_
     client.post("/sign-up/", {"email": "reader@example.com", "password": "correct-horse-9"})
     issue.refresh_from_db()
     assert issue.owner.username == "reader@example.com"                             # the magazine moved into it
-    assert send(client, issue.pk, tiny(200)).status_code == 409
     client.post(f"/magazine/{issue.pk}/unlock/", {"action": "start", "product": "premium"})
-    assert send(client, issue.pk, tiny(200)).status_code == 409                     # pending is not paid
     client.post(f"/magazine/{issue.pk}/unlock/", {"action": "pay"})
+    issue.refresh_from_db()
+    assert issue.access == "checkout_pending"                                       # the right to cancel was not given up
+    client.post(f"/magazine/{issue.pk}/unlock/", {"action": "pay", "agree": "1"})
     work()                                                                          # too few for 40 pages: the pages stay
     issue.refresh_from_db()
     assert (issue.access, issue.unlocked_product) == ("unlocked", "premium")
@@ -624,7 +670,7 @@ def test_report_values_are_clamped():
     assert len(report.description) <= 300 and report.focus.y == 1000 and report.protect == [] and report.relevance == 10
 
 
-# --- lorem ipsum --------------------------------------------------------------------------------------------
+# --- places without words --------------------------------------------------------------------------------------------
 
 def shown_texts(issue):
     return {(u.content["role"], e["slot"]): e["text"] for u in issue.units.all() for e in u.instance["elements"] if e["type"] == "text"}
@@ -637,15 +683,18 @@ def without_ai(client, settings):
 
 
 @pytest.mark.parametrize("design", ["editorial_classic", "modern_visual"])
-def test_the_preview_shows_lorem_ipsum_where_nothing_was_written(client, without_ai, design):
+def test_the_preview_says_what_can_stand_where_nothing_was_written(client, without_ai, design):
     issue = without_ai
     switch(client, issue, design=design)
     texts = shown_texts(issue)
-    assert "orem ipsum" in texts["cover", "headline"] and texts["story", "body"] and texts["cover", "masthead"].lower() == "summer"
+    assert texts["cover", "headline"].lower() == "your headline" and texts["story", "body"].startswith("Tell what happened here")
+    assert texts["cover", "masthead"].lower() == "summer" and "ipsum" not in " ".join(texts.values()).lower()
+    switch(client, issue, language="ro")
+    assert shown_texts(issue)["story", "body"].startswith("Povestește")
     assert errors(issue) == []
 
 
-def test_own_words_take_the_place_of_lorem_ipsum_and_removed_ones_stay_away(client, without_ai):
+def test_own_words_take_the_place_of_hints_and_removed_ones_stay_away(client, without_ai):
     issue, story = without_ai, unit_of(without_ai, "story")
     client.post(f"/magazine/{issue.pk}/text/{story.pk}/", {"slot": "headline", "value": "Our own words"})
     client.post(f"/magazine/{issue.pk}/text/{story.pk}/", {"slot": "standfirst", "value": ""})
@@ -655,18 +704,18 @@ def test_own_words_take_the_place_of_lorem_ipsum_and_removed_ones_stay_away(clie
         switch(client, issue)
 
 
-def test_pages_with_lorem_ipsum_say_it_is_not_printed(client, without_ai):
+def test_pages_with_empty_places_say_so(client, without_ai):
     issue = without_ai
     page = client.get(f"/magazine/{issue.pk}/").content.decode()
-    assert 0 < page.count("Sample text. Not printed.") <= sum(u.span for u in issue.units.all() if u.content["placeholder"])
+    assert 0 < page.count("Not written yet. Not printed.") <= sum(u.span for u in issue.units.all() if u.content["placeholder"])
     unit = unit_of(issue, "story")
     for slot in unit.content["placeholder"]:
         client.post(f"/magazine/{issue.pk}/text/{unit.pk}/", {"slot": slot, "value": "Ours"})
     after = client.get(f"/magazine/{issue.pk}/").content.decode()
-    assert after.count("Sample text. Not printed.") < page.count("Sample text. Not printed.")
+    assert after.count("Not written yet. Not printed.") < page.count("Not written yet. Not printed.")
 
 
-def test_lorem_ipsum_is_never_printed(client, without_ai, settings):
+def test_hints_are_never_printed(client, without_ai, settings):
     issue, story = without_ai, unit_of(without_ai, "story")
     client.post(f"/magazine/{issue.pk}/text/{story.pk}/", {"slot": "headline", "value": "Our own words"})
     before = list(issue.units.values_list("instance", flat=True))
@@ -677,18 +726,22 @@ def test_lorem_ipsum_is_never_printed(client, without_ai, settings):
     record = issue.exports.get()
     printed = " ".join(p.extract_text() for p in PdfReader(settings.OUTPUT_DIR / record.filename).pages)
     from apps.magazines import placeholder
+    from apps.magazines.languages import get_language
     pools = placeholder.HEADLINES + placeholder.STANDFIRSTS + placeholder.CAPTIONS + placeholder.QUOTES + [b[:30] for b in placeholder.BODY]
     flat = " ".join(printed.split()).lower()
+    pools += get_language(issue.language).hints.values()
     assert [p for p in pools if p.lower() in flat] == [] and "our own words" in flat and "not printed" not in flat
-    assert any("Lorem ipsum was left out" in f["message"] for f in record.report["findings"])
+    assert any("have no words yet" in f["message"] for f in record.report["findings"])
     assert list(issue.units.values_list("instance", flat=True)) == before           # the preview keeps it
 
 
 # --- generated story ------------------------------------------------------------------------------------------
 
 @pytest.mark.parametrize("design", ["editorial_classic", "modern_visual"])
-def test_the_story_fills_every_place_as_it_is_in_the_magazine(client, issue, design):
-    switch(client, issue, design=design)
+def test_the_story_fills_every_place_as_it_is_in_the_magazine(client, issue, design, monkeypatch):
+    with monkeypatch.context() as patch:                            # the lorem ipsum that measures the places, before it makes way
+        patch.setattr("apps.magazines.services.hint", lambda *a: None)
+        switch(client, issue, design=design)
     lorem = {(u.content["role"], s): t for u in issue.units.all() for s, t in u.content["placeholder"].items()}
     looked = paid()
     tell_story(client, issue)
@@ -719,13 +772,13 @@ def test_undo_takes_the_story_back(client, issue):
     tell_story(client, issue)
     client.post(f"/magazine/{issue.pk}/undo/")
     issue.refresh_from_db()
-    assert not issue.story and "orem ipsum" in shown_texts(issue)["cover", "headline"]
+    assert not issue.story and shown_texts(issue)["cover", "headline"].lower() == "your headline"
 
 
-def test_without_budget_the_places_keep_lorem_ipsum(client, issue, settings):
+def test_without_budget_the_places_keep_their_hints(client, issue, settings):
     settings.AI_BUDGET = settings.AI_BUDGET | {"free_daily": 0}
     tell_story(client, issue)
-    assert "orem ipsum" in shown_texts(issue)["cover", "headline"] and any("generate the story again" in n for n in issue.notes)
+    assert shown_texts(issue)["cover", "headline"].lower() == "your headline" and any("generate the story again" in n for n in issue.notes)
 
 
 # --- words for a photograph ---------------------------------------------------------------------------------------
@@ -843,24 +896,70 @@ def test_deleting_a_magazine_removes_everything_that_belongs_to_it(client, issue
     assert not Photo.objects.filter(folder=str(mine.pk)).exists()
 
 
+def test_what_is_told_about_a_magazine_stands_in_the_messages_at_the_bottom(client, issue):
+    Issue.objects.filter(pk=issue.pk).update(notes=["4 photos were left out."], problem="4 more photos are needed.")
+    page = client.get(f"/magazine/{issue.pk}/").content.decode()
+    told = page[page.index('id="toasts"'):]
+    assert "<p>4 photos were left out.</p>" in told and "<p>4 more photos are needed.</p>" in told and told.count('class="shut"') == told.count('class="toast') == 2
+    assert "left out" not in page[:page.index('id="toasts"')] and 'class="notes"' not in page
+
+
 def test_the_magazine_page_has_no_notices_and_no_template_or_product_switch(client, issue):
     page = client.get(f"/magazine/{issue.pk}/").content.decode()
     assert 'name="design"' not in page and 'name="product"' not in page and 'class="notice"' not in page
     assert 'id="language"' not in page and 'id="add"' in page
 
 
-def test_lorem_ipsum_stands_in_the_field_as_on_the_page(client, issue):
+def test_an_empty_place_opens_an_empty_field_with_its_hint(client, issue):
     import re
 
     page = client.get(f"/magazine/{issue.pk}/").content.decode()
-    shown = re.findall(r'data-value="([^"]*)" data-dummy="1"', page)
-    assert shown and all(shown)
+    shown = re.findall(r'data-value="([^"]*)" data-dummy="1" data-hint="([^"]*)"', page)
+    assert shown and all(hint and not value for value, hint in shown) and 'id="leave"' in page
+
+
+def test_the_story_asks_first_and_again_later(client, issue, monkeypatch):
+    import re
+
+    url = f"/magazine/{issue.pk}/"
+    page = client.get(url).content.decode()
+    photos = re.findall(r'name="photo_([0-9a-f-]{36})"', page)
+    assert len(photos) == 3 and page.count('id="asking"') == 1
+    asked, real = [], SimulatedProvider.complete
+    monkeypatch.setattr(SimulatedProvider, "complete", lambda self, system, text, *a, **k: asked.append(text) or real(self, system, text, *a, **k))
+    client.post(f"{url}story/", {"asked": "1", "people": ["Family", "Friends"], "people_more": "Anna", "mood": "Warm", f"photo_{photos[0]}": "Anna at the gate",
+                                 f"photo_{photos[1]}": "", "photo_nothing": "x"})
+    assert work()[0].status == "done"
+    issue.refresh_from_db()
+    assert issue.story and issue.brief == {"people": "Family, Friends: Anna", "mood": "Warm"} and any("Anna at the gate" in t for t in asked)
+    assert list(issue.edits["photos"]) == [photos[0]]
+    page = client.get(url).content.decode()
+    assert 'value="Family" checked' in page and 'value="Just me" checked' not in page and 'name="people_more" value="Anna"' in page
+    assert f"photo_{photos[0]}" not in page                                      # told already: another photograph is asked about
+    client.post(f"{url}story/")                                                  # without the questions nothing is forgotten
+    issue.refresh_from_db()
+    assert issue.brief["mood"] == "Warm"
+
+
+def test_the_form_writes_the_story_unless_told_otherwise(client, settings):
+    page = client.get("/new/").content.decode()
+    assert 'name="story" value="1" checked' in page and "I will write it myself" in page and "orem ipsum" not in page
+    settings.AI = settings.AI | {"provider": "off"}
+    page = client.get("/new/").content.decode()
+    assert 'name="story" value="1" disabled' in page and 'name="story" value="" checked' in page
+
+
+def test_every_language_has_its_hints():
+    from apps.magazines.languages import languages
+
+    keys = set(languages()["en"].hints)
+    assert all(set(l.hints) == keys and all(l.hints.values()) for l in languages().values())
 
 
 def test_every_page_has_the_footer_and_its_links_work(client, issue):
     import re
 
-    for url in ("/", "/new/", "/help/", "/sign-in/"):
+    for url in ("/", "/new/", "/help/", "/sign-in/", "/privacy/"):
         page = client.get(url).content.decode()
         foot = page[page.index('<footer class="foot">'):]
         for link in set(re.findall(r'href="([^"]+)"', foot)):
@@ -868,6 +967,120 @@ def test_every_page_has_the_footer_and_its_links_work(client, issue):
             reply = client.get(path)
             assert reply.status_code == 200, link
             assert not anchor or f'id="{anchor}"' in reply.content.decode(), link
+
+
+def test_the_form_says_how_few_photos_are_enough(client):
+    import json
+    import re
+
+    from apps.layouts.registry import get_design
+    from apps.magazines.composer import ComposeError, plan_size
+    from apps.magazines.products import catalogue
+
+    page = client.get("/new/?design=modern_visual").content.decode()
+    least = json.loads(re.search(r'<script id="least"[^>]*>(.*?)</script>', page)[1])
+    for design, editions in least.items():
+        for p in catalogue().products:
+            plan_size(get_design(design), editions[p.id], p.pages)              # this many are enough, one fewer is not
+            with pytest.raises(ComposeError, match="1 more photo is needed"):
+                plan_size(get_design(design), editions[p.id] - 1, p.pages)
+    assert f'<span data-least="premium">{least["modern_visual"]["premium"]}</span>' in page
+    prices = re.findall(r'<li class="from">From <b>(£[0-9.]+)</b></li></ul>', page)          # the last point of each edition
+    assert page.index('id="details"') < page.index('id="photos"') < page.index('id="edition"') < page.index('id="texts"')     # the photos decide the edition
+    assert prices == [p.from_price for p in catalogue().products] and len(set(prices)) == 2
+
+
+def test_a_phone_is_offered_its_gallery_and_nobody_is_told_to_click(client, issue):
+    import re
+
+    page = client.get("/new/").content.decode()
+    assert '<span class="by-touch">Choose from your gallery</span>' in page
+    assert "Write a few words under a photo and we print them with it." in page
+    assert '<ul class="sources by-mouse">' in page and 'id="there"' in page and 'from-there by-mouse"' in page
+    for url in ("/", "/new/", "/help/", "/magazines/", f"/magazine/{issue.pk}/"):
+        assert not re.search(r"\bclick", re.sub(r"<[^>]*>", " ", client.get(url).content.decode()), re.I), url
+
+
+def test_the_fonts_of_the_site_are_small():
+    import re
+
+    from django.conf import settings
+
+    static = settings.BASE_DIR / "static"
+    files = [static / f for f in re.findall(r"@font-face[^}]*url\(([^)]+)\)", (static / "site.css").read_text("utf-8"))]
+    assert len(files) == 3 and all(f.read_bytes()[:4] == b"wOF2" for f in files) and sum(f.stat().st_size for f in files) < 200_000
+
+
+def test_static_files_may_be_kept_and_texts_are_compressed(client):
+    import gzip
+    import re
+
+    page = client.get("/", headers={"accept-encoding": "gzip, br"})
+    html = gzip.decompress(page.content).decode()
+    assert page["Content-Encoding"] == "gzip" and len(page.content) < len(html) / 2 and "Accept-Encoding" in page["Vary"]
+    assert "Content-Encoding" not in client.get("/")
+    address = re.search(r'href="(/static/v[0-9a-f]{8}/site.css)"', html)[1]
+    style = client.get(address, headers={"accept-encoding": "gzip"})
+    packed = b"".join(style.streaming_content)
+    assert "immutable" in style["Cache-Control"] and int(style["Content-Length"]) == len(packed) < 30_000 and b"--desk" in gzip.decompress(packed)
+    for other in ("/static/site.css", "/static/v00000000/site.css"):               # no version, or an old one: asked for again
+        assert client.get(other)["Cache-Control"] == "no-cache"
+    picture = client.get(address.replace("site.css", "shelves.webp"), headers={"accept-encoding": "gzip"})
+    assert "Content-Encoding" not in picture and "immutable" in picture["Cache-Control"]
+    assert client.get(address.replace("site.css", "nothing.css")).status_code == 404
+
+
+def test_every_magazine_can_be_made_from_the_shelves(client):
+    import re
+
+    page = client.get("/magazines/").content.decode()
+    links = re.findall(r'<a class="make" href="([^"]+)">(.+?)</a>', page)
+    assert len(links) == page.count('<img src=') and "Make a Wedding magazine" in dict(map(reversed, links)) and "Make an Anniversary magazine" in dict(map(reversed, links))
+    assert 'alt="Wedding magazine"' in page
+    for address, _ in links[:3]:
+        form = client.get(address.replace("&amp;", "&")).content.decode()
+        assert f'name="look" value="{address.split("look=")[1]}"' in form and '<link rel="canonical" href="http://testserver/new/">' in form
+
+
+def test_several_answers_to_who_is_in_it_go_together_but_not_with_just_me():
+    from django.http import QueryDict
+
+    from apps.magazines.brief import answers
+
+    assert answers(QueryDict("people=The two of us&people=Friends&people=Family&people=Nobody&people_more=Anna")) == {
+        "people": "The two of us, Family, Friends: Anna"}
+    assert answers(QueryDict("people=Family&people=Just me")) == {"people": "Just me"}
+    assert answers(QueryDict("mood=Warm&mood=Funny")) == {"mood": "Warm"}
+
+
+def test_the_legal_pages_name_the_company_and_say_what_the_settings_say(client, settings, monkeypatch):
+    import re
+
+    from apps.magazines import legal
+
+    settings.FREE_PROJECT_DAYS = 9
+    titles = set()
+    for page in legal.PAGES:
+        text = client.get(f"/{page['name']}/").content.decode()
+        titles.add(re.search("<title>(.*?)</title>", text)[1])
+        assert text.count("<h1") == 1 and '<meta name="description"' in text
+        assert legal.company()["name"] in text and "mailto:editor@cremedition.com" in text
+        assert "Company number" not in text and "None" not in text                # not known yet, so not shown
+        for link in set(re.findall(r'href="(/[^"]*)"', text)):
+            path, _, place = link.partition("#")
+            reply = client.get(path)
+            assert reply.status_code == 200, link
+            assert path.startswith("/static/") or not place or f'id="{place}"' in reply.content.decode(), link
+    assert len(titles) == 4
+    assert "after 9 days without use" in client.get("/privacy/").content.decode()
+    for url in ("/", "/new/", "/sign-up/"):
+        assert client.get(url).content.decode().count('href="/privacy/"') == 2     # where data is asked for, and in the footer
+    monkeypatch.setattr(legal, "enabled", lambda: False)
+    assert "OpenAI" not in client.get("/privacy/").content.decode()
+    monkeypatch.setattr(legal, "enabled", lambda: True)
+    assert "OpenAI" in client.get("/privacy/").content.decode()
+    monkeypatch.setattr("apps.magazines.sources.company", lambda: legal.company() | {"address": "1 Test Street", "company_number": "123"})
+    assert "1 Test Street" in (text := client.get("/contact/").content.decode()) and "Company number 123" in text
 
 
 def test_the_magazine_fills_the_window_and_is_leafed_through(client, issue):
@@ -882,6 +1095,7 @@ def test_the_first_page_shows_the_templates_and_all_magazines(client):
 
     page = client.get("/").content.decode()
     assert "My Magazines</h2>" in page and "only on this device" in page and 'class="shelf"' not in page and "data-source" not in page and page.count('class="cover"') == 9
+    assert page.index("begin\" href=\"/magazines/\"") < page.index('id="magazines"')         # the way in, on the first screen
     assert page.count('<dialog class="look"') == 2 and "/new/?design=modern_visual" in page
     assert 'name="design" value="modern_visual"' in client.get("/new/?design=modern_visual").content.decode()
     assert 'name="title" value="Birthday"' in client.get("/new/?design=modern_visual&look=birthday").content.decode()
@@ -997,11 +1211,37 @@ def test_a_rewrite_sends_only_its_page_and_the_owners_words(client, issue, monke
 def test_my_magazines_shows_how_many_there_are(client, settings):
     settings.LOCAL_FOLDERS = False
     stranger = Client().get("/").content.decode()
-    assert 'class="count"' not in stranger
+    assert stranger.count('<span class="count" aria-label="0 magazines">0</span>') == 3     # twice in the menu, once in the footer
     make(client, 8)
     for address in ("/", "/new/"):
         page = client.get(address).content.decode()
-        assert page.count('<span class="count" aria-label="1 magazine">1</span>') == 2
+        assert page.count('<span class="count" aria-label="1 magazine">1</span>') == 3
+
+
+def test_the_search_finds_every_page_and_only_ones_own_magazines(client, settings):
+    from apps.magazines.collections import collections, everyone
+    from apps.magazines.search import _words
+
+    settings.LOCAL_FOLDERS = False
+    asked = lambda visitor: visitor.get("/search.json").json()["entries"]
+    stranger = Client()
+    entries = asked(stranger)
+    assert "sessionid" not in stranger.cookies
+    addresses = {e["href"] for e in entries}
+    slugs = {p["slug"] for g in collections() for p in g["pages"]}
+    assert {f"/magazines/{s}/" for s in slugs} | {f"/magazines/for/{who}/" for who in everyone()} <= addresses
+    assert set(_words()["keywords"]) == slugs and set(_words()["people"]) == set(everyone())
+    for address in addresses:                                      # every result leads somewhere, also down to its heading
+        path, _, place = address.partition("#")
+        page = stranger.get(path)
+        assert page.status_code == 200 and (not place or f'id="{place}"' in page.content.decode()), address
+    make(client, 8)
+    mine = [e for e in asked(client) if e["group"] == "My Magazines"]
+    assert len(mine) == 1 and client.get(mine[0]["href"]).status_code == 200
+    assert not [e for e in asked(Client()) if e["group"] == "My Magazines"]
+    assert "no-store" in client.get("/search.json")["Cache-Control"]
+    page = client.get("/").content.decode()
+    assert page.count('role="search"') == 1 and page.count('class="seek"') == 1
 
 
 def test_the_progress_page_moves_with_the_magazines_own_photos_and_words(client):
@@ -1014,6 +1254,18 @@ def test_the_progress_page_moves_with_the_magazines_own_photos_and_words(client)
     data = json.loads(re.search(r'id="scene-data"[^>]*>(.*?)</script>', page, re.S).group(1))
     assert len(data["photos"]) == 3 and data["words"][0] == "Summer" and {"Words 0", "Words 1", "Words 2"} <= set(data["words"]) and "data-stage=" in page
     assert all(client.get(url).status_code == 200 for url in data["photos"])
+
+
+def test_the_moving_words_are_in_the_language_of_the_magazine(client, monkeypatch):
+    from apps.jobs.views import scene
+    from apps.magazines.languages import languages
+
+    issue = Issue.objects.get(pk=start(client))
+    issue.brief = {"occasion": "A celebration", "people": "Family, Friends: Ana: sora mea", "where_and_when": "Sibiu", "mood": "Warm"}
+    for language in languages().values():
+        issue.language = language.id
+        assert scene(issue)["words"] == [issue.title, "Ana: sora mea", "Sibiu", *language.waiting]       # no English choices
+        assert len(set(language.waiting)) == 11 and max(map(len, language.waiting)) <= 60
 
 
 def test_the_menu_leads_to_every_magazine_and_to_shelves_for_someone(client):
@@ -1029,16 +1281,63 @@ def test_the_menu_leads_to_every_magazine_and_to_shelves_for_someone(client):
     assert all(f'href="/magazines/{slug}/"' in everything for slug in slugs)
     for who, shelf in everyone().items():
         found = client.get(f"/magazines/for/{who}/").content.decode()
+        assert f"<title>{shelf['title']} | " in found and found.count('<meta name="description"') == 1
+        assert f'href="/magazines/for/{who}/"' in page.split("<footer")[1]
         assert shelf["name"] in found and all(f'href="/magazines/{slug}/"' in found for slug in shelf["slugs"])
         assert set(shelf["slugs"]) <= slugs
     assert client.get("/magazines/for/nobody/").status_code == 404
+    for address in ("/", "/new/", "/magazines/wedding/"):          # the templates can also be chosen by the person they are for
+        tab = client.get(address).content.decode().split('id="by-someone"')[1].split("</section>")[0]
+        assert all(f'href="/magazines/for/{who}/"' in tab for who in everyone())
+        assert ("data-look" in tab) == (address == "/new/")        # the form is not left, its cover changes
+
+
+def test_a_tick_puts_the_written_captions_on_every_photo(client, issue):
+    from apps.access.models import AICost
+    def lines():
+        issue.refresh_from_db()
+        return {(u.first_page, e["slot"]): e["text"] for u in issue.units.all() for e in u.instance["elements"]
+                if e["type"] == "text" and e["slot"].startswith("caption_") and e["text"]}
+    address, page = f"/magazine/{issue.pk}/captions/", f"/magazine/{issue.pk}/"
+    assert 'id="captions"' not in client.get(page).content.decode()              # there is nothing to show yet
+    assert 'name="captions"' in client.get(page).content.decode()                # but it can be asked for with the story
+    tell_story(client, issue)
+    before, paid = lines(), AICost.objects.count()
+    client.post(address, {"captions": "1"})
+    every = lines()
+    photos = sum(len(u.content["photos"]) for u in issue.units.all() if u.first_page > 1)
+    assert len(before) < len(every) == photos and before.items() <= every.items() and errors(issue) == []
+    assert AICost.objects.count() == paid and not issue.jobs.filter(status="queued").exists()         # already written
+    assert 'value="1" checked>Add a caption' in client.get(page).content.decode()
+    place = next(p for p in every if p not in before)                            # one can be changed or taken off
+    unit = issue.units.get(first_page=place[0])
+    client.post(f"/magazine/{issue.pk}/text/{unit.pk}/", {"slot": place[1], "value": ""})
+    assert place not in lines() and len(lines()) == len(every) - 1
+    client.post(f"/magazine/{issue.pk}/undo/")
+    assert lines() == every
+    client.post(address)
+    assert lines() == before
+
+
+def test_captions_can_be_asked_for_before_the_story_is_written(client, issue):
+    from apps.magazines.models import Issue
+    assert Issue.objects.get(pk=start(client, story="1", captions="1")).edits == {"captions": True}
+    assert Issue.objects.get(pk=start(client, story="1")).edits == {}
+    client.post(f"/magazine/{issue.pk}/story/", {"asked": "1", "captions": "1"})
+    work()
+    issue.refresh_from_db()
+    assert issue.story and issue.edits["captions"] is True
+    client.post(f"/magazine/{issue.pk}/story/", {"asked": "1"})                  # writing again leaves the choice alone
+    work()
+    issue.refresh_from_db()
+    assert issue.edits["captions"] is True
 
 
 def test_the_admin_answers_only_on_its_own_subdomain(client):
     assert client.get("/admin/").status_code == 404
     login = client.get("/", HTTP_HOST="admin.localhost")
     assert login.status_code == 302 and login["Location"].startswith("/login/")
-    assert "MyGlossyMagazine admin" in client.get("/login/", HTTP_HOST="admin.localhost").content.decode()
+    assert "CRÈMÉDITION admin" in client.get("/login/", HTTP_HOST="admin.localhost").content.decode()
 
 
 def test_the_admin_dashboard_shows_the_figures_and_every_list_opens(client, issue):
@@ -1049,3 +1348,161 @@ def test_the_admin_dashboard_shows_the_figures_and_every_list_opens(client, issu
     for path in ("/magazines/issue/", "/magazines/unit/", "/library/photo/", "/jobs/job/", "/access/aicost/",
                  "/access/ratehit/", "/access/payment/", "/analysis/photoanalysis/", "/auth/user/"):
         assert client.get(path, HTTP_HOST="admin.localhost").status_code == 200, path
+
+
+def test_the_admin_shows_what_every_job_and_magazine_cost(client, issue):
+    from django.contrib.auth.models import User
+    from apps.access import budget
+    from apps.access.money import exact
+    from apps.access.models import AICost
+    tell_story(client, issue)
+    job = issue.jobs.order_by("-created_at").first()
+    texts = AICost.objects.filter(issue=issue, purpose=AICost.TEXT)
+    assert texts.exists() and all(row.job_id == job.pk for row in texts)         # each request belongs to the job that made it
+    AICost.objects.all().delete()
+    issue.building = job
+    budget.settle(budget.reserve(issue, AICost.PHOTO, 10, 10), 300_000, 0)
+    budget.settle(budget.reserve(issue, AICost.TEXT, 10, 10), 0, 50_000)
+    budget.release(budget.reserve(issue, AICost.TEXT, 10**4, 10))                # cost nothing
+    issue.building = None
+    budget.settle(budget.reserve(issue, AICost.TEXT, 10, 10), 200_000, 0)            # "Let us rewrite it": no job
+    made, single = budget.micro_usd(300_000, 0) + budget.micro_usd(0, 50_000), budget.micro_usd(200_000, 0)
+    assert exact(5633) == "£0.004" and exact(0) == "£0.000" and exact(171) == "<£0.001"
+    client.force_login(User.objects.create_superuser("boss", "boss@example.test", "not-a-real-password-1"))
+    def shown(path):
+        return client.get(path, HTTP_HOST="admin.localhost").content.decode()
+    for path in ("/", "/jobs/job/", f"/jobs/job/{job.pk}/change/", f"/magazines/issue/{issue.pk}/change/"):
+        assert exact(made) in shown(path), path
+    for path in ("/", "/magazines/issue/", f"/magazines/issue/{issue.pk}/change/"):
+        assert exact(made + single) in shown(path), path
+
+
+def test_through_a_tunnel_the_admin_answers_at_admin(client, settings):
+    settings.TUNNELS = [".ngrok-free.dev"]
+    tunnel = "someone.ngrok-free.dev"
+    login = client.get("/admin/", HTTP_HOST=tunnel)
+    assert login.status_code == 302 and login["Location"].startswith("/admin/login/")
+    assert client.get("/", HTTP_HOST=tunnel).status_code == 200
+    settings.TUNNELS = []
+    assert client.get("/admin/", HTTP_HOST=tunnel).status_code == 404
+
+
+# --- photos made smaller in the browser keep their moment of capture ---------------------------------------------------
+
+def test_a_photo_made_smaller_in_the_browser_keeps_the_moment_it_was_taken(client):
+    from apps.library.models import Photo
+
+    pk = start(client)
+    assert send(client, pk, tiny(1), "a.jpg", taken="2023:07:14 16:05:09").status_code == 201
+    assert Photo.objects.get(original_name="a.jpg").captured_at.isoformat() == "2023-07-14T16:05:09+00:00"
+    for n, odd in enumerate(("yesterday", "1970:01:01 00:00:00", "2999:01:01 00:00:00")):   # not believable: none
+        assert send(client, pk, tiny(20 + n), f"odd{n}.jpg", taken=odd).status_code == 201
+        assert Photo.objects.filter(original_name=f"odd{n}.jpg").first().captured_at is None
+
+
+def test_the_date_inside_the_photo_comes_before_the_one_sent_beside_it(client):
+    from apps.library.models import Photo
+
+    image, exif = Image.open(io.BytesIO(tiny(9))), Image.Exif()
+    exif.get_ifd(0x8769)[0x9003] = "2021:05:01 10:00:00"
+    buffer = io.BytesIO()
+    image.save(buffer, "JPEG", exif=exif)
+    assert send(client, start(client), buffer.getvalue(), "inside.jpg", taken="2023:07:14 16:05:09").status_code == 201
+    assert Photo.objects.get(original_name="inside.jpg").captured_at.year == 2021
+
+
+def _public(client):
+    import re
+
+    found = re.findall("<loc>http://testserver([^<]+)</loc>", client.get("/sitemap.xml").content.decode())
+    return [*found, "/sign-in/", "/sign-up/"]
+
+
+def test_every_public_page_tells_search_engines_and_shared_links_what_it_is(client, settings):
+    import json
+    import re
+    from html import unescape
+
+    from apps.magazines.collections import collections, everyone
+    from apps.magazines.legal import PAGES
+
+    settings.PUBLIC_SITE_URL = ""
+    paths = _public(client)
+    assert len(paths) == len(set(paths)) == 5 + sum(len(g["pages"]) for g in collections()) + len(everyone()) + len(PAGES) + 2
+    titles, descriptions = set(), set()
+    for path in paths:
+        reply = client.get(path)
+        assert reply.status_code == 200, path
+        head = reply.content.decode().split("</head>")[0]
+        (title,), (description,) = re.findall("<title>(.*?)</title>", head), re.findall('<meta name="description" content="([^"]+)">', head)
+        titles.add(title), descriptions.add(description)
+        assert title.endswith(" | CRÈMÉDITION") and 50 <= len(unescape(description)) <= 165, (path, len(unescape(description)))
+        assert f'<link rel="canonical" href="http://testserver{path}">' in head and "noindex" not in head
+        assert 'property="og:title"' in head and f'property="og:url" content="http://testserver{path}"' in head
+        picture = re.search('property="og:image" content="http://testserver([^"]+[.]jpg)"', head)[1]
+        assert client.get(picture).status_code == 200, picture
+        for data in re.findall(r'<script type="application/ld\+json">(.*?)</script>', head):
+            assert json.loads(data)["@context"] == "https://schema.org"
+    assert len(titles) == len(descriptions) == len(paths)
+    assert "Personalised Photo Magazine from Your Photos | CRÈMÉDITION" in titles
+    home = client.get("/").content.decode()
+    assert '"@type": "Organization"' in home and "Ola Technologies Ltd" in home.split("</head>")[0]
+    assert '"@type": "BreadcrumbList"' in client.get("/magazines/wedding/").content.decode()
+
+
+def test_search_engines_are_kept_to_the_public_pages_at_the_public_address(client, settings):
+    settings.PUBLIC_SITE_URL = "https://www.example.com"
+    robots = client.get("/robots.txt")
+    assert robots["Content-Type"].startswith("text/plain") and "Sitemap: https://www.example.com/sitemap.xml" in robots.content.decode()
+    assert "Disallow: /magazine/\n" in robots.content.decode() and "Disallow: /magazines" not in robots.content.decode()
+    assert '<link rel="canonical" href="https://www.example.com/magazines/wedding/">' in client.get("/magazines/wedding/?utm=1").content.decode()
+    settings.PUBLIC_SITE_URL, settings.TUNNELS, settings.ALLOWED_HOSTS = "", [".ngrok.dev"], ["*"]
+    shared = client.get("/", HTTP_HOST="me.ngrok.dev").content.decode()
+    assert 'content="noindex"' in shared and 'property="og:image" content="https://me.ngrok.dev/static/' in shared
+
+
+def test_the_browser_has_an_icon(client):
+    import re
+
+    icons = re.findall(r'<link rel="(?:icon|apple-touch-icon)" href="([^"]+)"', client.get("/").content.decode())
+    assert len(icons) == 3 and all(client.get(icon).status_code == 200 for icon in icons)
+
+
+def test_each_magazine_says_something_of_its_own_beside_its_pages(client):
+    from apps.magazines.collections import collections
+
+    pages = [p for g in collections() for p in g["pages"]]
+    texts = [text for p in pages for _, text in p["inside"]]
+    assert len(texts) == len(set(texts)) == 7 * len(pages)
+    for page in pages:
+        shown = client.get(f"/magazines/{page['slug']}/").content.decode()
+        assert shown.count('class="inside"') == 7 and "Lorem" not in shown and "Maecenas" not in shown
+
+
+def test_my_magazines_are_listed_in_the_menu_from_the_first_one(client, settings):
+    from django.test import Client
+
+    settings.LOCAL_FOLDERS = False
+    empty = client.get("/").content.decode()
+    assert 'class="unroll"' not in empty and 'id="my-list"' not in empty and '<a class="mine"' in empty
+    made = [client.post("/new/create/", {"title": title, "design": "modern_visual"}).json()["id"] for title in ("Nora", "Tom & Ana")]
+    for path in ("/", "/magazines/wedding/"):
+        page = client.get(path).content.decode()
+        for pk in made:                                     # beside Sign in, and behind the plus on a phone
+            assert page.split("<main>")[0].count(f'href="/magazine/{pk}/"') == 2
+        assert "Tom &amp; Ana" in page and 'class="unroll"' in page and 'id="my-menu"' in page
+    assert made[0] not in Client().get("/").content.decode()
+
+
+def test_a_magazine_is_changed_from_the_edit_list(client, issue):
+    from apps.magazines.models import Issue
+
+    for story, words in ((False, "Generate my story"), (True, "Rewrite my story")):
+        Issue.objects.filter(pk=issue.pk).update(story=story)
+        page = client.get(f"/magazine/{issue.pk}/").content.decode()
+        edit = page.split('id="edit-list"')[1].split("</ul>")[0]
+        assert words in edit and "Add more photos" in edit and 'id="tell"' in edit and page.count(f'action="/magazine/{issue.pk}/story/"') == 1
+        assert page.count('id="add"') == page.count('id="adding"') == 1 and 'aria-controls="edit-list"' in page
+    issue.units.all().delete()                              # nothing to change yet: photos can still be added
+    page = client.get(f"/magazine/{issue.pk}/").content.decode()
+    assert page.count('id="add"') == page.count('id="adding"') == 1 and "edit-list" not in page

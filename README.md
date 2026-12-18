@@ -1,4 +1,4 @@
-# MyGlossyMagazine
+# CRÈMÉDITION
 
 Alegi un template, dai un titlu, pui pozele și primești o revistă A4 gata de răsfoit și de corectat. Rulează pe
 calculatorul tău. Singurul serviciu extern este AI-ul, și numai dacă pui o cheie.
@@ -32,11 +32,12 @@ Qwen are nevoie de `QWEN_API_KEY`. Până nu sunt verificate regiunea și condi�
 
 ## Cum se folosește
 
-1. Pe prima pagină apeși pe o copertă de pe raft ca să răsfoiești exemplul, apoi **Use this template**. Alegi
-   titlul, limba, Standard sau Premium și pozele. Sub fiecare poză poți scrie câteva cuvinte.
+1. Pe prima pagină apeși pe o copertă de pe raft ca să răsfoiești exemplul, apoi **Make this magazine**. Alegi
+   titlul, limba, pozele și Standard sau Premium. Sub fiecare poză poți scrie câteva cuvinte.
 2. Aplicația alege coperta, ordinea și numărul de pagini.
-3. Apeși pe un text sau pe o poză ca să le schimbi. Locurile necompletate arată lorem ipsum, care nu ajunge în PDF.
-4. **✨ Generate my story** umple locurile rămase, la persoana I, din ce se vede în poze și din cuvintele tale.
+3. Apeși pe un text sau pe o poză ca să le schimbi. Locurile necompletate arată o indicație scurtă, care nu ajunge în PDF.
+4. **Edit → Generate my story** întreabă câteva lucruri, toate opționale, apoi umple locurile rămase, la persoana I, din ce se vede în poze și din cuvintele tale.
+   Bifa **Add a caption to every photo** (la „Write my story for me” și în Edit) pune captionul scris și pe pozele mari, fără cost nou.
 5. Limba se schimbă oricând din bara revistei; textele scrise de tine rămân. Template-ul și produsul se aleg la creare.
 6. **Unlock** simulează plata. După ea apare **Print PDF**; fișierul rămâne și în `data/output`.
 
@@ -46,9 +47,8 @@ Merge și cu foldere: pune un folder de poze în `data/input` și revista apare 
 
 | | Pagini | Poze |
 |---|---|---|
-| Previzualizare gratuită | ca produsul ales | maximum 50 |
 | Standard | 12–36, din 4 în 4 | maximum 50 |
-| Premium | 40, 48 sau 64 | maximum 100, după deblocare |
+| Premium | 40, 48 sau 64 | maximum 100; peste 50 de poze revista devine singură Premium |
 
 Se schimbă în `config/products.json`. Limbile și etichetele lor sunt în `config/languages.json`.
 

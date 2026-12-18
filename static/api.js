@@ -1,3 +1,5 @@
+import { shrink } from "./shrink.js";
+
 // Requests to this application. When it asks for a human check, the small puzzle is solved and the request repeated.
 const token = () => document.querySelector("[name=csrfmiddlewaretoken]").value;
 
@@ -46,9 +48,10 @@ export async function upload(url, files, progress) {
   let done = 0;
   const work = async () => {
     for (let next; (next = waiting.shift());) {
-      const { file, words, cover } = next;
-      const reply = await post(url, { photo: file, text: words, ...(cover && { cover: "1" }) });
-      if (!reply.ok) failed.push(`${file.name}: ${reply.error}`);
+      const { words, cover } = next;
+      const { file, taken } = await shrink(next.file);      // smaller before it leaves the phone, see shrink.js
+      const reply = await post(url, { photo: file, text: words, ...(taken && { taken }), ...(cover && { cover: "1" }) });
+      if (!reply.ok) failed.push(`${next.file.name}: ${reply.error}`);
       if (reply.data?.limit || reply.status === 429 || reply.status === 0) waiting.length = 0;
       progress(++done, files.length);
     }

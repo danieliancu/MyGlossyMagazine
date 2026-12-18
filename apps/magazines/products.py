@@ -18,6 +18,7 @@ class Product(BaseModel):
     pages: Annotated[list[int], Field(min_length=1)]
     max_photos: Annotated[int, Field(ge=1)]
     recommended_photos: tuple[int, int]
+    from_pence: int | None = None        # "From £…" on /new/: an example until the prices per page are decided; never charged
     price_pence: int | None = None       # None: not decided yet; nothing is charged in this version anyway
 
     @property
@@ -25,8 +26,16 @@ class Product(BaseModel):
         return f"{self.pages[0]} to {self.pages[-1]} pages"
 
     @property
+    def last_page(self):
+        return self.pages[-1]
+
+    @property
     def price(self):
         return f"£{self.price_pence / 100:.2f}" if self.price_pence else "Price not set yet"
+
+    @property
+    def from_price(self):
+        return f"£{self.from_pence / 100:.2f}" if self.from_pence else ""
 
     @model_validator(mode="after")
     def check(self):
@@ -37,8 +46,15 @@ class Product(BaseModel):
 
 class Catalogue(BaseModel):
     model_config = ConfigDict(extra="forbid")
-    free_photos: Annotated[int, Field(ge=1)]
-    products: list[Product]
+    products: list[Product]              # from the smallest to the largest
+
+    @property
+    def standard(self):
+        return self.products[0]
+
+    @property
+    def most_photos(self):
+        return self.products[-1].max_photos
 
 
 @lru_cache(maxsize=1)
@@ -55,11 +71,23 @@ def product_ids():
 
 
 def photo_limit(issue):
-    """Photographs this magazine may use. More than the free number needs a product that allows it, unlocked."""
-    free = catalogue().free_photos
+    """Photographs this magazine may use: as many as the largest product holds, until one product has been bought."""
     if issue.access != "unlocked" or not issue.unlocked_product:
-        return free
-    return max(free, get_product(issue.unlocked_product).max_photos)
+        return catalogue().most_photos
+    return get_product(issue.unlocked_product).max_photos
+
+
+def edition_for(issue, photos):
+    """The product this many photographs need: its own, or a larger one when they ask for more pages. Never a smaller one."""
+    larger = catalogue().products[product_ids().index(issue.product):]
+    if issue.access == "unlocked":
+        return issue.product                       # what was bought stays
+    return next((p.id for p in larger if photos <= p.max_photos), larger[-1].id)
+
+
+def too_small(issue, product):
+    """Whether this product cannot hold a magazine that has grown into a larger one."""
+    return product_ids().index(product.id) < product_ids().index(issue.product) and issue.admitted.count() > product.max_photos
 
 
 def may_print(issue):

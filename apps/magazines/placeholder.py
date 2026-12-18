@@ -1,4 +1,6 @@
-"""Lorem ipsum: shows in the preview where words can stand until somebody writes them. Never part of the print file."""
+"""Lorem ipsum measures the places for words: how much fits there decides the layout and how long the story writes. Nobody
+sees it. Before the pages are kept it makes way for short hints in the language of the magazine (`hint` in composer.py), and
+those are never part of the print file."""
 
 HEADLINES = ["Lorem ipsum dolor sit amet", "Vestibulum ante ipsum", "Curabitur blandit tempus", "Aenean lacinia bibendum",
              "Praesent commodo cursus", "Nullam quis risus eget", "Maecenas faucibus mollis", "Integer posuere erat",

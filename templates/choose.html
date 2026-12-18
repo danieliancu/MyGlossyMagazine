@@ -4,7 +4,7 @@
 {% block content %}
 <form class="new" method="post" id="choose" data-limit="{{ limit }}">{% csrf_token %}
   <h1>Choose {{ limit }} photos</h1>
-  <p>“{{ issue.title }}” has {{ photos|length }} photos and can use {{ limit }}. {% if issue.access != "unlocked" %}To use more, <a href="{% url 'unlock' issue.pk %}">unlock Premium</a>.{% endif %} Only the photos you choose are analysed.</p>
+  <p>“{{ issue.title }}” has {{ photos|length }} photos and can use {{ limit }}. {% if turns %}{% include "premium.html" with above=turns %} {% endif %}Only the photos you choose are analysed.</p>
   <p class="count" id="count" role="status"></p>
   <div class="thumbs">{% for row in photos %}<label class="thumb"><input type="checkbox" name="photo" value="{{ row.id }}" {% if row.chosen %}checked{% endif %}><img src="{% url 'photo_image' issue.pk row.photo.pk %}" alt="{{ row.photo.name }}" loading="lazy"></label>{% endfor %}</div>
   <div class="go sticky"><button class="primary">Use these photos</button></div>

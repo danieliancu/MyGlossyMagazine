@@ -2,17 +2,19 @@ from django.contrib import admin
 from unfold.admin import ModelAdmin
 
 from .models import AICost, Payment, RateHit
-from .money import pounds
+from .money import exact
 
 
 @admin.register(AICost)
 class AICostAdmin(ModelAdmin):
-    list_display = ("created_at", "issue", "purpose", "model", "state", "cost", "input_tokens", "output_tokens")
+    list_display = ("created_at", "issue", "job", "purpose", "model", "state", "cost", "input_tokens", "output_tokens")
     list_filter = ("purpose", "state", "model")
+    list_select_related = ("issue", "job")
+    raw_id_fields = ("issue", "job")
 
     @admin.display(description="Cost", ordering="micro_usd")
     def cost(self, row):
-        return pounds(row.micro_usd)
+        return exact(row.micro_usd)
 
 
 @admin.register(Payment)

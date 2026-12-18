@@ -208,6 +208,8 @@
   "someone": {
     "partner": {
       "name": "For your partner",
+      "title": "Personalised Magazine Gift for Your Partner",
+      "description": "Turn photos of the two of you into a personalised magazine for your partner. Anniversary, Valentine's Day and wedding covers, with a free preview.",
       "words": "The two of you, from the first date to this year.",
       "slugs": [
         "anniversary",
@@ -220,6 +222,8 @@
     },
     "mum": {
       "name": "For Mum",
+      "title": "Personalised Magazine Gift for Mum",
+      "description": "Make Mum a personalised magazine from your family photos. Mother's Day, family and new baby covers, with a free preview before you pay.",
       "words": "For the one who was always behind the camera.",
       "slugs": [
         "mothers-day",
@@ -232,6 +236,8 @@
     },
     "dad": {
       "name": "For Dad",
+      "title": "Personalised Magazine Gift for Dad",
+      "description": "Make Dad a personalised magazine from your own photos. Father's Day, sports, travel and retirement covers, with a free preview before you pay.",
       "words": "The games, the trips and the shoulders everyone rode on.",
       "slugs": [
         "fathers-day",
@@ -244,6 +250,8 @@
     },
     "grandparents": {
       "name": "For grandparents",
+      "title": "Personalised Magazine Gift for Grandparents",
+      "description": "Grandchildren, holidays and family days in one personalised magazine for the grandparents. Add your photos and see a free preview.",
       "words": "The grandchildren, the holidays and the years in between.",
       "slugs": [
         "family",
@@ -256,6 +264,8 @@
     },
     "kids": {
       "name": "For the kids",
+      "title": "Personalised Magazine for the Kids",
+      "description": "Put the kids on the cover. Birthdays, first years and school days become a personalised magazine made from your photos. The preview is free.",
       "words": "Birthdays, first years and the summers they will want to remember.",
       "slugs": [
         "birthday",
@@ -268,6 +278,8 @@
     },
     "friends": {
       "name": "For friends",
+      "title": "Personalised Magazine Gift for Friends",
+      "description": "Trips, dinners and late nights together in a personalised magazine for your friends. Pick a cover, add your photos and see a free preview.",
       "words": "The trips, the dinners and the nights nobody wanted to end.",
       "slugs": [
         "travel",
@@ -280,6 +292,8 @@
     },
     "colleague": {
       "name": "For a colleague",
+      "title": "Personalised Magazine Gift for a Colleague",
+      "description": "A leaving or retirement gift they will keep: a personalised magazine for a colleague, made from the team's photos. The preview is free.",
       "words": "For someone moving on, moving up or finally stopping.",
       "slugs": [
         "retirement",
@@ -292,6 +306,8 @@
     },
     "yourself": {
       "name": "For yourself",
+      "title": "Personalised Magazine of Your Own Photos",
+      "description": "Your year in a personalised magazine: lifestyle, travel, fashion and pets, made from the photos on your phone. The preview is free.",
       "words": "Your year, your look, your photos at last off the phone.",
       "slugs": [
         "lifestyle",

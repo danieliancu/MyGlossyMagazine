@@ -1,0 +1,14 @@
+{% extends "legal/page.html" %}
+{% block words %}
+<section id="write"><h2>Write to us</h2>
+  <p class="mail"><a href="mailto:{{ company.email }}">{{ company.email }}</a></p>
+  <p>We can help sooner if you include:</p>
+  <ul><li><b>A problem with a magazine:</b> its title, what you did and what you saw.</li>
+  <li><b>A refund:</b> the title and the date of payment. See <a href="{% url 'returns' %}">returns and refunds</a>.</li>
+  <li><b>Your data or your account:</b> what you would like us to do, sent from the address of your account. See <a href="{% url 'privacy' %}#rights">your rights</a>.</li>
+  <li><b>A photo of you that you want removed:</b> where you saw it.</li></ul>
+  <p>Never send us your password.</p></section>
+<section id="company"><h2>Who operates CRÈMÉDITION</h2>{% include "legal/company.html" %}</section>
+<section id="answers"><h2>Quick answers</h2>
+  <p>You may find it faster in our <a href="{% url 'home' %}#questions">questions and answers</a> or the <a href="{% url 'help' %}">technical information</a>.</p></section>
+{% endblock %}

@@ -1,0 +1,8 @@
+{% extends "base.html" %}
+{% block content %}
+<article class="help legal">
+  <header><h1>{{ legal.title }}</h1>{% if legal.dated %}<p class="small">Last updated {{ company.updated }}</p>{% endif %}</header>
+  {% block words %}{% endblock %}
+  <nav class="others" aria-label="Legal pages">{% for page in legal_pages %}<a href="{% url page.name %}"{% if page.name == legal.name %} aria-current="page"{% endif %}>{{ page.title }}</a>{% endfor %}</nav>
+</article>
+{% endblock %}

@@ -1,6 +1,8 @@
 [
   {
     "id": "en",
+    "hints": {"headline": "Your headline", "subtitle": "A line about this magazine", "teaser": "A moment inside", "standfirst": "Introduce this part in a sentence or two.", "body": "Tell what happened here. Who was there? What do you want to remember?", "caption": "Your caption", "quote": "Something somebody said", "line": "A closing line"},
+    "waiting": ["Once upon a summer", "We were there", "The light changed", "Do you remember", "Chapter one", "Almost home", "Nobody wanted to leave", "Later that evening", "The first morning", "Still laughing", "One more picture"],
     "name": "English",
     "write_in": "British English",
     "date": "{month} {year}",
@@ -22,6 +24,8 @@
   },
   {
     "id": "ro",
+    "hints": {"headline": "Titlul tău", "subtitle": "Un rând despre această revistă", "teaser": "Un moment din interior", "standfirst": "Prezintă această parte într-o frază sau două.", "body": "Povestește ce s-a întâmplat aici. Cine era acolo? Ce vrei să-ți amintești?", "caption": "Textul pozei", "quote": "Ceva ce a spus cineva", "line": "Un rând de încheiere"},
+    "waiting": ["A fost odată o vară", "Am fost acolo", "Lumina s-a schimbat", "Îți mai amintești", "Capitolul întâi", "Aproape acasă", "Nimeni nu voia să plece", "Mai târziu, în acea seară", "Prima dimineață", "Încă râdem", "Încă o poză"],
     "name": "Română",
     "write_in": "Romanian, with all its diacritics",
     "date": "{month} {year}",
@@ -53,6 +57,8 @@
   },
   {
     "id": "fr",
+    "hints": {"headline": "Votre titre", "subtitle": "Une ligne sur ce magazine", "teaser": "Un moment à découvrir", "standfirst": "Présentez cette partie en une ou deux phrases.", "body": "Racontez ce qui s’est passé ici. Qui était là ? De quoi voulez-vous vous souvenir ?", "caption": "Votre légende", "quote": "Une phrase que quelqu’un a dite", "line": "Une ligne pour finir"},
+    "waiting": ["Il était une fois un été", "Nous y étions", "La lumière a changé", "Tu te souviens", "Chapitre un", "Presque à la maison", "Personne ne voulait partir", "Plus tard, ce soir-là", "Le premier matin", "On en rit encore", "Encore une photo"],
     "name": "Français",
     "write_in": "French",
     "date": "{month} {year}",
@@ -84,6 +90,8 @@
   },
   {
     "id": "de",
+    "hints": {"headline": "Dein Titel", "subtitle": "Eine Zeile über dieses Magazin", "teaser": "Ein Moment im Heft", "standfirst": "Stell diesen Teil in ein, zwei Sätzen vor.", "body": "Erzähl, was hier geschah. Wer war dabei? Woran willst du dich erinnern?", "caption": "Deine Bildzeile", "quote": "Etwas, das jemand gesagt hat", "line": "Eine Zeile zum Schluss"},
+    "waiting": ["Es war einmal ein Sommer", "Wir waren dabei", "Das Licht veränderte sich", "Weißt du noch", "Erstes Kapitel", "Fast zu Hause", "Niemand wollte gehen", "Später an jenem Abend", "Der erste Morgen", "Wir lachen noch immer", "Noch ein Foto"],
     "name": "Deutsch",
     "write_in": "German",
     "date": "{month} {year}",
@@ -115,6 +123,8 @@
   },
   {
     "id": "es",
+    "hints": {"headline": "Tu titular", "subtitle": "Una línea sobre esta revista", "teaser": "Un momento del interior", "standfirst": "Presenta esta parte en una o dos frases.", "body": "Cuenta lo que pasó aquí. ¿Quién estaba? ¿Qué quieres recordar?", "caption": "Tu pie de foto", "quote": "Algo que alguien dijo", "line": "Una línea para terminar"},
+    "waiting": ["Érase una vez un verano", "Estuvimos allí", "La luz cambió", "¿Te acuerdas?", "Capítulo uno", "Casi en casa", "Nadie quería irse", "Más tarde, aquella noche", "La primera mañana", "Aún nos reímos", "Una foto más"],
     "name": "Español",
     "write_in": "Spanish from Spain",
     "date": "{month} {year}",
@@ -146,6 +156,8 @@
   },
   {
     "id": "it",
+    "hints": {"headline": "Il tuo titolo", "subtitle": "Una riga su questa rivista", "teaser": "Un momento all’interno", "standfirst": "Presenta questa parte in una o due frasi.", "body": "Racconta che cosa è successo qui. Chi c’era? Che cosa vuoi ricordare?", "caption": "La tua didascalia", "quote": "Una frase detta da qualcuno", "line": "Una riga per finire"},
+    "waiting": ["C’era una volta un’estate", "Noi c’eravamo", "La luce è cambiata", "Ti ricordi", "Capitolo uno", "Quasi a casa", "Nessuno voleva andare via", "Più tardi, quella sera", "La prima mattina", "Ridiamo ancora", "Ancora una foto"],
     "name": "Italiano",
     "write_in": "Italian",
     "date": "{month} {year}",
@@ -177,6 +189,8 @@
   },
   {
     "id": "pt",
+    "hints": {"headline": "O seu título", "subtitle": "Uma linha sobre esta revista", "teaser": "Um momento no interior", "standfirst": "Apresente esta parte numa ou duas frases.", "body": "Conte o que aconteceu aqui. Quem estava lá? O que quer recordar?", "caption": "A sua legenda", "quote": "Algo que alguém disse", "line": "Uma linha para terminar"},
+    "waiting": ["Era uma vez um verão", "Nós estivemos lá", "A luz mudou", "Lembras-te", "Capítulo um", "Quase em casa", "Ninguém queria ir embora", "Mais tarde, naquela noite", "A primeira manhã", "Ainda nos rimos", "Só mais uma fotografia"],
     "name": "Português",
     "write_in": "European Portuguese",
     "date": "{month} {year}",
@@ -208,6 +222,8 @@
   },
   {
     "id": "nl",
+    "hints": {"headline": "Jouw kop", "subtitle": "Een regel over dit tijdschrift", "teaser": "Een moment binnenin", "standfirst": "Leid dit deel in met een of twee zinnen.", "body": "Vertel wat hier gebeurde. Wie was erbij? Wat wil je onthouden?", "caption": "Jouw bijschrift", "quote": "Iets wat iemand zei", "line": "Een laatste regel"},
+    "waiting": ["Er was eens een zomer", "Wij waren erbij", "Het licht veranderde", "Weet je nog", "Hoofdstuk één", "Bijna thuis", "Niemand wilde weg", "Later die avond", "De eerste ochtend", "We lachen er nog om", "Nog één foto"],
     "name": "Nederlands",
     "write_in": "Dutch",
     "date": "{month} {year}",
@@ -239,6 +255,8 @@
   },
   {
     "id": "pl",
+    "hints": {"headline": "Twój tytuł", "subtitle": "Jedno zdanie o tym magazynie", "teaser": "Chwila ze środka", "standfirst": "Przedstaw tę część w jednym lub dwóch zdaniach.", "body": "Opowiedz, co się tu wydarzyło. Kto tam był? Co chcesz zapamiętać?", "caption": "Twój podpis", "quote": "Coś, co ktoś powiedział", "line": "Zdanie na zakończenie"},
+    "waiting": ["Dawno, dawno temu, latem", "Byliśmy tam", "Światło się zmieniło", "Czy pamiętasz", "Rozdział pierwszy", "Prawie w domu", "Nikt nie chciał wracać", "Później tego wieczoru", "Pierwszy poranek", "Wciąż się śmiejemy", "Jeszcze jedno zdjęcie"],
     "name": "Polski",
     "write_in": "Polish",
     "date": "{month} {year}",
@@ -270,6 +288,8 @@
   },
   {
     "id": "hu",
+    "hints": {"headline": "A te címed", "subtitle": "Egy sor erről a magazinról", "teaser": "Egy pillanat belülről", "standfirst": "Mutasd be ezt a részt egy-két mondatban.", "body": "Meséld el, mi történt itt. Ki volt ott? Mire szeretnél emlékezni?", "caption": "A te képaláírásod", "quote": "Valami, amit valaki mondott", "line": "Egy záró sor"},
+    "waiting": ["Volt egyszer egy nyár", "Ott voltunk", "Megváltoztak a fények", "Emlékszel még", "Első fejezet", "Már majdnem otthon", "Senki sem akart elmenni", "Később, azon az estén", "Az első reggel", "Még mindig nevetünk", "Még egy fénykép"],
     "name": "Magyar",
     "write_in": "Hungarian",
     "date": "{year}. {month}",

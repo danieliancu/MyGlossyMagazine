@@ -6,6 +6,7 @@ import json
 from django.conf import settings
 from django.db import transaction
 from django.db.models import Max, Q
+from PIL import Image
 from pydantic import ValidationError
 
 from apps.analysis.photos import ai_reports
@@ -19,7 +20,8 @@ from apps.rendering.images import LibrarySource, effective_ppi, load_assets
 from apps.rendering.pdf import RENDERER_VERSION, rasterise, render_bytes, write_atomic
 
 from . import state
-from .composer import AUTOMATIC, SHORT, fill, own_words, pics_from, say, setting_from
+from .composer import AUTOMATIC, SHORT, fill, hint, own_words, pics_from, say, setting_from
+from .languages import get_language
 from .models import TITLE_LENGTH, Issue, Revision, Unit
 from .placeholder import Filler
 
@@ -30,6 +32,10 @@ KEPT_REVISIONS = 60
 
 class EditError(Exception):
     """A change that cannot be made; the message explains why."""
+
+
+class GoneError(EditError):
+    """What should be changed is no longer there."""
 
 
 # --- photographs ----------------------------------------------------------------
@@ -96,7 +102,7 @@ def _headline(content):
 
 
 def without_placeholders(issue, units):
-    """Resolve the units as they are printed: without lorem ipsum. Nothing is saved. Returns the labels of the pages concerned."""
+    """Resolve the units as they are printed: without the hints. Nothing is saved. Returns the labels of the pages concerned."""
     parsed, pages = [], []
     for unit in units:
         content = Content.model_validate(unit.content)
@@ -173,13 +179,80 @@ def undo(issue):
 @transaction.atomic
 def save_pages(issue, pages, notes):
     issue = lock_issue(issue)
+    setting, hints = setting_for(issue, [(p.first_page, p.content) for p in pages]), get_language(issue.language).hints
+    for p in pages:
+        hint(registry.get_template(p.content.template_id), p.content, setting, p.first_page, hints)
     issue.units.all().delete()
     Unit.objects.bulk_create([Unit(issue=issue, first_page=p.first_page, span=p.span, instance={},
                                    content=p.content.model_dump(mode="json")) for p in pages])
+    _keep_order(issue)
     issue.page_count, issue.notes, issue.problem = sum(p.span for p in pages), notes, ""
     issue.save()
     refresh(issue)
     return snapshot(issue, "Magazine composed")
+
+
+# --- spreads --------------------------------------------------------------------
+
+def _spreads(issue):
+    """[[units]]: what lies open together, between the cover and the back. Two single pages belong together like a spread."""
+    units, found = list(issue.units.all()), {}
+    for unit in units[1:-1]:
+        found.setdefault(unit.first_page // 2, []).append(unit)
+    return list(found.values())
+
+
+def _number(issue, spreads):
+    """Give the pages their numbers in this order. A left-hand page stays a left-hand page."""
+    units, page = list(issue.units.all()), 2
+    moved = [units[-1]]
+    for spread in spreads:
+        for unit in spread:
+            unit.first_page = page
+            page += unit.span
+            moved.append(unit)
+    units[-1].first_page = page
+    Unit.objects.bulk_update(moved, ["first_page"])
+    issue.page_count = page
+
+
+def _role(spread):
+    return spread[0].content["role"]
+
+
+def _keep_order(issue):
+    """After the magazine was composed again: the user's order. A spread that is new follows the one before it."""
+    order = issue.edits.get("order") or {}
+    if order.get("design") != issue.style_id:
+        return
+    ranks, last, spreads = {role: i for i, role in enumerate(order["roles"])}, -1.0, _spreads(issue)
+    placed = []
+    for spread in spreads:
+        last = ranks[_role(spread)] if _role(spread) in ranks else last + 0.001
+        placed.append((last, spread))
+    _number(issue, [spread for _, spread in sorted(placed, key=lambda p: p[0])])
+    issue.save(update_fields=["page_count"])
+
+
+@transaction.atomic
+def arrange(issue, move, before=""):
+    """Move a spread in front of another one, or of the back. A spread is named by its first unit."""
+    issue = lock_issue(issue)
+    spreads = _spreads(issue)
+    names = [str(s[0].pk) for s in spreads]
+    if move not in names or before and before not in names:
+        raise GoneError("The magazine has changed in the meantime. Reload the page.")
+    spread = spreads[names.index(move)]
+    label = f"{spread[0].first_page}–{spread[-1].last_page}"
+    if move != before:
+        target = spreads[names.index(before)] if before else None
+        spreads.remove(spread)
+        spreads.insert(spreads.index(target) if target else len(spreads), spread)
+    _number(issue, spreads)
+    issue.edits = state.blank(issue.edits) | {"order": {"design": issue.style_id, "roles": [_role(s) for s in spreads]}}
+    issue.save(update_fields=["page_count", "edits"])
+    refresh(issue)
+    snapshot(issue, f"Pages {label} moved")
 
 
 # --- words ----------------------------------------------------------------------
@@ -240,6 +313,20 @@ def remove_barcode(issue, unit):
     issue.save(update_fields=["edits"])
     changed = refresh(issue)
     snapshot(issue, f"Bar code removed on page {unit.label}")
+    return changed
+
+
+@transaction.atomic
+def caption_all(issue, on):
+    """Show what was written for a photograph on the large ones too, or only where the page has a place for it.
+    It was written with the story, so nothing is sent or paid. Words of the user always stand."""
+    issue = lock_issue(issue)
+    if on == ((issue.edits or {}).get("captions") is True):
+        return []
+    issue.edits = {**(issue.edits or {}), "captions": on}
+    issue.save(update_fields=["edits"])
+    changed = refresh(issue)
+    snapshot(issue, "Captions added to the photos" if on else "Added captions taken off")
     return changed
 
 
@@ -315,10 +402,33 @@ def _retell(issue, unit, content):
     """Place the words of the photographs on this page again. Returns the photographs whose words found no place."""
     template, setting = registry.get_template(content.template_id), setting_for(issue, [(unit.first_page, content)])
     silent = say(template, content, setting, unit.first_page, words_of(issue))
-    kept = dict(content.placeholder)                # the lorem ipsum that is already there does not change
     fill(template, content, setting, unit.first_page, Filler())
-    content.placeholder |= kept
+    hint(template, content, setting, unit.first_page, get_language(issue.language).hints)
     return silent
+
+
+@transaction.atomic
+def tell_photos(issue, told):
+    """Keep what the user wrote for these photographs: {photo id: words}. The pages follow when they are composed again."""
+    issue, known = lock_issue(issue), {str(p.pk) for p in issue_photos(issue)}
+    before = words_of(issue)
+    for asset, words in told.items():
+        words = words.replace("\r\n", "\n").strip()[:4000]
+        if asset in known and words != before.get(asset, ""):
+            issue.edits = state.set_photo(issue.edits, asset, text=words, caption=None)      # an older caption makes way
+    issue.save(update_fields=["edits"])
+
+
+def untold(issue, units, most=3):
+    """The largest photographs on the pages that nobody has written about yet: ids, in the order of the pages."""
+    told, sizes = words_of(issue), {}
+    for unit in units:
+        for e in unit.instance["elements"]:
+            if e["type"] == "image" and e["asset_id"] not in told:
+                f = e["frame_mm"]
+                sizes[e["asset_id"]] = max(sizes.get(e["asset_id"], 0), f["w"] * f["h"])
+    largest = set(sorted(sizes, key=sizes.get, reverse=True)[:most])
+    return [asset for asset in sizes if asset in largest]
 
 
 def words_of(issue):
@@ -407,20 +517,33 @@ def check_issue(issue, units=None):
     return found + check_sequence([(u.first_page, u.span, i.kind) for u, i in zip(units, instances)], issue.page_count)
 
 
-def previews(unit):
-    """(key, [image path per page]), drawn by the same renderer as the print file and cached."""
+def previews(unit, draw=True):
+    """(key, [image path per page]), drawn by the same renderer as the print file and cached. Without `draw` they are drawn
+    when the browser asks for them."""
     instance = Instance.model_validate(unit.instance)
     assets = load_assets(e.asset_id for e in instance.elements if e.type == "image")
     stamp = json.dumps(unit.instance, sort_keys=True) + "".join(sorted(a.sha256 for a in assets.values())) + RENDERER_VERSION
     key = hashlib.sha256(stamp.encode()).hexdigest()[:24]
     paths = [settings.WORKING_DIR / "previews" / key[:2] / f"{key}_{i}.jpg" for i in range(instance.span)]
-    if not all(p.exists() for p in paths):
+    if draw and not all(p.exists() for p in paths):
         pdf = render_bytes([instance], LibrarySource("proxy"), assets)
         for i, path in enumerate(paths):
             buffer = io.BytesIO()
             rasterise(pdf, i, PREVIEW_DPI).save(buffer, "JPEG", quality=86)
             write_atomic(path, buffer.getvalue())
     return key, paths
+
+
+def small(path):
+    """The same page, small, for the list of spreads."""
+    target = path.with_name(f"{path.stem}_small.jpg")
+    if not target.exists():
+        with Image.open(path) as page:
+            page.thumbnail((200, 400), Image.Resampling.LANCZOS)
+            buffer = io.BytesIO()
+            page.save(buffer, "JPEG", quality=80)
+        write_atomic(target, buffer.getvalue())
+    return target
 
 
 def above(unit, slot, half):

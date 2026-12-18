@@ -11,7 +11,7 @@ from django.urls import reverse
 from django.utils import timezone
 
 from apps.access.models import AICost, Payment
-from apps.access.money import pounds
+from apps.access.money import exact, pounds, with_costs as priced
 from apps.jobs.models import Job
 from apps.library.models import Photo
 from apps.magazines.models import Issue
@@ -21,7 +21,7 @@ LATEST = 6
 
 
 def _admin(name, *args, query=""):
-    return reverse(f"admin:{name}", urlconf="config.admin_urls", args=args) + query
+    return reverse(f"admin:{name}", args=args) + query     # under /admin/ when seen through a tunnel
 
 
 
@@ -48,6 +48,7 @@ def dashboard_callback(request, context):
     spent_month = _spent(costs.filter(created_at__gte=month))
     spent_all = _spent(costs)
     with_costs = costs.exclude(state=AICost.RELEASED).exclude(issue=None).values("issue").distinct().count()
+    spent_made = _spent(costs.exclude(issue=None))         # without magazines that were deleted since
     failed = Job.objects.filter(status=Job.FAILED, created_at__gte=week).count()
     running = Job.objects.filter(status__in=(Job.QUEUED, Job.RUNNING)).count()
     paid = Payment.objects.filter(state=Payment.PAID)
@@ -62,7 +63,7 @@ def dashboard_callback(request, context):
         {"title": f"AI spend, {CHART_DAYS} days", "icon": "payments", "value": pounds(spent_month),
          "note": f"{pounds(spent_all)} since the start", "href": _admin("access_aicost_changelist")},
         {"title": "AI per magazine", "icon": "calculate",
-         "value": pounds(spent_all / with_costs if with_costs else 0),
+         "value": pounds(spent_made / with_costs if with_costs else 0),
          "note": f"average over {with_costs} magazines", "href": _admin("access_aicost_changelist")},
         {"title": "Jobs", "icon": "pending_actions" if not failed else "error",
          "value": running, "unit": "running", "alert": bool(failed),
@@ -98,15 +99,16 @@ def dashboard_callback(request, context):
         todo.append({"icon": "report", "count": problems, "text": "magazine that could not be made" if problems == 1 else "magazines that could not be made",
                      "href": _admin("magazines_issue_changelist")})
 
-    site = settings.UNFOLD.get("SITE_URL", "/").rstrip("/")
+    tunnel = getattr(request, "urlconf", None) == "config.tunnel_urls"
+    site = "" if tunnel else settings.UNFOLD.get("SITE_URL", "/").rstrip("/")
     latest = [{"title": i.title, "href": _admin("magazines_issue_change", i.pk),
                "site": site + reverse("magazine", urlconf="config.urls", args=[i.pk]),
                "design": i.style_id.replace("_", " "), "look": i.look, "pages": i.page_count,
-               "when": i.updated_at, "problem": i.problem}
-              for i in issues.order_by("-updated_at")[:LATEST]]
+               "when": i.updated_at, "problem": i.problem, "cost": exact(i.ai_all, i.ai_estimated).partition(", ")}
+              for i in priced(issues).order_by("-updated_at")[:LATEST]]
     jobs = [{"kind": j.kind, "href": _admin("jobs_job_change", j.pk), "status": j.status,
-             "stage": j.stage or j.message, "when": j.created_at}
-            for j in Job.objects.order_by("-created_at")[:LATEST]]
+             "stage": j.stage or j.message, "when": j.created_at, "cost": exact(j.ai_all, j.ai_estimated).partition(", ")}
+            for j in priced(Job.objects).order_by("-created_at")[:LATEST]]
 
     hour = timezone.localtime(now).hour
     context.update({

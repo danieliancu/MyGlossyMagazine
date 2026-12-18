@@ -1,0 +1,2 @@
+{% if q.choices %}<div class="chips"{% if q.alone %} data-alone="{{ q.alone }}"{% endif %} role="group" aria-labelledby="ask-{{ q.id }}">{% for c in q.choices %}<label><input type="checkbox" name="{{ q.id }}" value="{{ c }}"{% if c in q.chosen %} checked{% endif %}><span>{{ c }}</span></label>{% endfor %}</div>{% endif %}
+          {% if q.more %}<input type="text" name="{{ q.id }}_more" value="{{ q.told|default:'' }}" maxlength="300" placeholder="{{ q.more }}" aria-labelledby="ask-{{ q.id }}" autocomplete="off">{% endif %}

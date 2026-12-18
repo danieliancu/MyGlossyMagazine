@@ -1,6 +1,7 @@
 <div class="picker" data-picker>
   <p class="count" role="status"></p>
+  <p class="hint" hidden>Write a few words under a photo and we print them with it.{% if ai %} They also help us write your story.{% endif %}</p>
   <div class="drop"><div class="thumbs">
-    <label class="add"><input type="file" multiple accept="image/jpeg,image/png,image/webp"><span><b>Choose photos</b> or drop them here</span></label>
+    <label class="add"><input type="file" multiple accept="image/jpeg,image/png,image/webp"><span><b><span class="by-mouse">Choose photos</span><span class="by-touch">Choose from your gallery</span></b><span class="by-mouse"> or drop them here</span></span></label>
   </div></div>
 </div>

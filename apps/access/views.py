@@ -15,7 +15,7 @@ from django.views.decorators.http import require_POST
 
 from apps.jobs.runner import enqueue
 from apps.magazines.models import Issue
-from apps.magazines.products import catalogue, get_product, may_print, product_ids
+from apps.magazines.products import catalogue, get_product, may_print, product_ids, too_small
 
 from . import limits
 from .models import Payment
@@ -78,6 +78,10 @@ def human(request):
     return JsonResponse({"error": "The check did not succeed. Please try again."}, status=403)
 
 
+def _too_small(product):
+    return f"{product.name} holds at most {product.max_photos} photos, and this magazine has more."
+
+
 def unlock(request, pk):
     """preview -> checkout_pending -> unlocked. One payment for one magazine; simulated, nothing leaves this computer."""
     issue = get_issue(request, pk)
@@ -86,7 +90,7 @@ def unlock(request, pk):
     if not request.user.is_authenticated:
         return redirect(f"{reverse('sign_up')}?next={request.path}")
     if request.method != "POST":
-        return render(request, "unlock.html", {"issue": issue, "products": catalogue().products, "unlocked": may_print(issue),
+        return render(request, "unlock.html", {"issue": issue, "products": [(p, too_small(issue, p)) for p in catalogue().products], "admitted": issue.admitted.count(), "unlocked": may_print(issue),
                                                "pending": issue.payments.filter(state=Payment.PENDING, user=request.user).first()})
     action = request.POST.get("action")
     with transaction.atomic():
@@ -94,6 +98,9 @@ def unlock(request, pk):
         pending = issue.payments.filter(state=Payment.PENDING, user=request.user)
         if action == "start" and request.POST.get("product") in product_ids():
             product = get_product(request.POST["product"])
+            if too_small(issue, product):
+                messages.error(request, _too_small(product))
+                return redirect("unlock", pk=pk)
             pending.update(state=Payment.CANCELLED)
             Payment.objects.create(issue=issue, user=request.user, product=product.id, amount_pence=product.price_pence)
             if issue.access != Issue.UNLOCKED:
@@ -108,6 +115,13 @@ def unlock(request, pk):
                 issue.save(update_fields=["access"])
             return redirect("magazine", pk=pk)
         if action != "pay" or not payment:
+            return redirect("unlock", pk=pk)
+        if too_small(issue, get_product(payment.product)):       # photos were added in the meantime
+            pending.update(state=Payment.CANCELLED)
+            messages.error(request, _too_small(get_product(payment.product)))
+            return redirect("unlock", pk=pk)
+        if not request.POST.get("agree"):       # without it the right to cancel within 14 days is not lost
+            messages.error(request, "Please confirm first that you want the print file straight away.")
             return redirect("unlock", pk=pk)
         pending.update(state=Payment.PAID)
         order = product_ids()

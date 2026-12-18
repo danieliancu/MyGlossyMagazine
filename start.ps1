@@ -1,4 +1,4 @@
-# Starts MyGlossyMagazine: sets up what is missing, then runs the web page and the worker together.
+# Starts CREMEDITION: sets up what is missing, then runs the web page and the worker together.
 # Usage:  .\start.ps1   (Ctrl+C stops both)
 param([int]$Port = 8000)
 $ErrorActionPreference = 'Stop'
@@ -39,7 +39,7 @@ if ($LASTEXITCODE -ne 0) { exit 1 }
 $worker = Start-Process $py -ArgumentList 'manage.py', 'runworker' -NoNewWindow -PassThru
 try {
     Write-Host ''
-    Write-Host "  MyGlossyMagazine is running:  http://127.0.0.1:$Port" -ForegroundColor Green
+    Write-Host "  CR$([char]0xC8)M$([char]0xC9)DITION is running:  http://127.0.0.1:$Port" -ForegroundColor Green
     Write-Host '  Put a folder of photographs in data\input. Press Ctrl+C to stop.'
     Write-Host ''
     & $py manage.py runserver "127.0.0.1:$Port" --noreload

@@ -4,7 +4,9 @@ from functools import lru_cache
 
 from django.conf import settings
 
-from .collections import collections, menu
+from .collections import collections, everyone, menu
+from .legal import PAGES, company
+from .seo import seo
 
 
 @lru_cache(maxsize=1)
@@ -22,14 +24,17 @@ def local_folders():
     return [(issues.get(f.name), f.name) for f in magazine_folders() if not (f.name in issues and issues[f.name].hidden)]
 
 
-def magazine_count(request):
-    """As many as the rows of My Magazines. A new visitor has none, and no session is started to find that out."""
+def own_magazines(request):
+    """[(magazine or None, name)], as My Magazines lists them. A new visitor has none, and no session is started to find that out."""
     from apps.access.owners import is_local, own_issues
 
-    mine = own_issues(request).count() if request.user.is_authenticated or "owner" in request.session else 0
-    return mine + (len(local_folders()) if is_local(request) else 0)
+    mine = own_issues(request) if request.user.is_authenticated or "owner" in request.session else []
+    return [(issue, issue.title) for issue in mine] + [
+        (issue, issue.title if issue else name) for issue, name in (local_folders() if is_local(request) else [])]
 
 
 def site(request):
     """For the menu and the footer, which stand on every page."""
-    return {"all_sources": sources().values(), "collections": collections(), "menu": menu(), "my_count": magazine_count(request)}
+    mine = own_magazines(request)
+    return {"all_sources": sources().values(), "collections": collections(), "menu": menu(), "everyone": everyone(), "my_count": len(mine), "my_magazines": mine,
+            "company": company(), "legal_pages": PAGES, "seo": seo(request)}

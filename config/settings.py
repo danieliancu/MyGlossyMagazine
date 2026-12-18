@@ -47,6 +47,12 @@ def _secret_key():
 SECRET_KEY = _secret_key()
 DEBUG = os.environ.get("DEBUG", "1") == "1"
 ALLOWED_HOSTS = ["127.0.0.1", "localhost", "admin.localhost"]
+# In development the site can be shown to someone else through an ngrok tunnel.
+TUNNELS = [".ngrok-free.app", ".ngrok-free.dev", ".ngrok.app", ".ngrok.dev"] if DEBUG else []
+ALLOWED_HOSTS += TUNNELS
+# Where the site stands online, e.g. https://www.example.com: the address given to search engines and shared links.
+PUBLIC_SITE_URL = os.environ.get("PUBLIC_SITE_URL", "").rstrip("/")
+CSRF_TRUSTED_ORIGINS = [f"https://*{domain}" for domain in TUNNELS]
 # The administration answers only on a host of its own, e.g. admin.localhost:8010 here and admin.<domain> online.
 ADMIN_HOST_PREFIX = os.environ.get("ADMIN_HOST_PREFIX", "admin.")
 
@@ -70,6 +76,7 @@ INSTALLED_APPS = [
 MIDDLEWARE = [
     "apps.access.middleware.BodyLimit",
     "apps.access.middleware.AdminHost",
+    "apps.access.assets.Assets",
     "django.middleware.security.SecurityMiddleware",
     "whitenoise.middleware.WhiteNoiseMiddleware",
     "django.contrib.sessions.middleware.SessionMiddleware",
@@ -115,10 +122,12 @@ DEFAULT_AUTO_FIELD = "django.db.models.AutoField"
 USE_TZ = True
 TIME_ZONE = "Europe/Bucharest"
 LANGUAGE_CODE = "en-gb"
-STATIC_URL = "static/"
+STATIC_URL = "/static/"
 STATICFILES_DIRS = [BASE_DIR / "static"]
 STATIC_ROOT = BASE_DIR / "staticfiles"
 WHITENOISE_USE_FINDERS = True
+STORAGES = {"default": {"BACKEND": "django.core.files.storage.FileSystemStorage"},
+            "staticfiles": {"BACKEND": "apps.access.assets.VersionedStorage"}}
 DATA_UPLOAD_MAX_MEMORY_SIZE = 2 * 1024 * 1024
 DATA_UPLOAD_MAX_NUMBER_FIELDS = 5000
 
@@ -187,8 +196,8 @@ from django.templatetags.static import static as _static  # noqa: E402
 from django.urls import reverse_lazy as _url  # noqa: E402
 
 UNFOLD = {
-    "SITE_TITLE": "MyGlossyMagazine admin",
-    "SITE_HEADER": "MyGlossyMagazine",
+    "SITE_TITLE": "CRÈMÉDITION admin",
+    "SITE_HEADER": "CRÈMÉDITION",
     "SITE_SUBHEADER": "Admin",
     "SITE_URL": os.environ.get("PUBLIC_SITE_URL", "http://127.0.0.1:8010/"),
     "SITE_SYMBOL": "auto_stories",

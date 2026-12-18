@@ -30,6 +30,7 @@ from apps.rendering.text import clean, font_files
 
 from . import brief, services
 from .collections import collections, everyone, find, someone
+from .composer import fewest_photos
 from . import looks
 from .sources import local_folders
 from .models import TITLE_LENGTH, Export, Issue, Unit
@@ -111,8 +112,8 @@ def home(request):
     return render(request, "home.html", {
         "rows": uploaded + folders, "uploaded": uploaded, "local": local, "folder_root": settings.IMPORT_ROOT,
         "loose": loose_photos() if local else 0, "designs": _designs(), "shelves": _shelves(covers[0][1]),
-        "covers": covers,
-        "reviews": _reviews(local), "racks": {group["id"]: [c and [c[1].id, c[0]["slug"], c[0]["name"]] for board in _shelves(row) for c in board] for group, row in covers}, "free": catalogue().free_photos, "ai": enabled(), "days": round(settings.FREE_PROJECT_DAYS),
+        "covers": covers, "people": _people(),
+        "reviews": _reviews(local), "racks": {group["id"]: [c and [c[1].id, c[0]["slug"], c[0]["name"]] for board in _shelves(row) for c in board] for group, row in covers}, "most": catalogue().most_photos, "ai": enabled(), "days": round(settings.FREE_PROJECT_DAYS),
         "max_mb": settings.MAX_PHOTO_BYTES // 2**20})
 
 
@@ -144,20 +145,12 @@ def new(request):
     design = designs.get(request.GET.get("design")) or next(iter(designs.values()))
     pages = [p for group in collections() for p in group["pages"]]
     look = next((p for p in pages if p["slug"] == request.GET.get("look")), None) or next((p for p in pages if p["design"] == design.id), pages[0])
+    least = {d: {p.id: fewest_photos(one, p.pages) for p in catalogue().products} for d, one in designs.items()}
     return render(request, "new.html", {
+        "least": least, "editions": [(p, least[design.id][p.id]) for p in catalogue().products], "min_px": settings.MIN_PHOTO_PIXELS,
         "design": design, "look": look, "inside": {d.id: [reverse("example", args=[d.id, name]) for name in names[1:]] for d, names in _designs()},
-        "covers": _covers(), "questions": brief.QUESTIONS, "mastheads": _mastheads(), "products": catalogue().products, "languages": languages().values(), "free": catalogue().free_photos,
+        "covers": _covers(), "people": _people(), "choosing": True, "questions": brief.QUESTIONS, "mastheads": _mastheads(), "languages": languages().values(), "most": catalogue().most_photos, "standard": catalogue().standard.max_photos,
         "max_mb": settings.MAX_PHOTO_BYTES // 2**20, "ai": enabled()})
-
-
-# Stands beside the pages inside until the real texts are written.
-BLIND = [("Lorem ipsum dolor", "Lorem ipsum dolor sit amet, consectetur adipiscing elit. Integer posuere erat a ante venenatis dapibus posuere velit aliquet. Donec sed odio dui."),
-         ("Maecenas faucibus", "Maecenas faucibus mollis interdum. Cras mattis consectetur purus sit amet fermentum. Nullam quis risus eget urna mollis ornare vel eu leo."),
-         ("Vestibulum id ligula", "Vestibulum id ligula porta felis euismod semper. Aenean lacinia bibendum nulla sed consectetur. Etiam porta sem malesuada magna mollis euismod."),
-         ("Cum sociis natoque", "Cum sociis natoque penatibus et magnis dis parturient montes, nascetur ridiculus mus. Donec ullamcorper nulla non metus auctor fringilla."),
-         ("Praesent commodo", "Praesent commodo cursus magna, vel scelerisque nisl consectetur et. Vivamus sagittis lacus vel augue laoreet rutrum faucibus dolor auctor."),
-         ("Morbi leo risus", "Morbi leo risus, porta ac consectetur ac, vestibulum at eros. Curabitur blandit tempus porttitor. Sed posuere consectetur est at lobortis."),
-         ("Duis mollis", "Duis mollis, est non commodo luctus, nisi erat porttitor ligula, eget lacinia odio sem nec elit. Aenean eu leo quam pellentesque ornare.")]
 
 
 def collection(request, slug):
@@ -168,8 +161,8 @@ def collection(request, slug):
     group, page = found
     design = registry.get_design(page["design"])
     inside = [p.name for p in registry.examples(design.id)][1:-1]           # without the cover and the back
-    spreads = [(inside[i:i + 2], *BLIND[i // 2 % len(BLIND)]) for i in range(0, len(inside), 2)]
-    return render(request, "collection.html", {"group": group, "page": page, "design": design, "spreads": spreads, "covers": _covers()})
+    spreads = [(inside[i:i + 2], *words) for i, words in zip(range(0, len(inside), 2), page["inside"])]
+    return render(request, "collection.html", {"group": group, "page": page, "design": design, "spreads": spreads, "covers": _covers(), "people": _people()})
 
 
 def _shelf(slugs):
@@ -179,26 +172,46 @@ def _shelf(slugs):
     return [(pages[s], designs[pages[s]["design"]]) for s in slugs if s in pages and pages[s]["design"] in designs]
 
 
+def _people():
+    """[(who, name, page, design)]: everyone a magazine can be for, each under a cover of their shelf that nobody before has."""
+    rows, taken = [], set()
+    for who, shelf in everyone().items():
+        covers = _shelf(shelf["slugs"])
+        if covers:
+            page, design = next((c for c in covers if c[0]["slug"] not in taken), covers[0])
+            taken.add(page["slug"])
+            rows.append((who, shelf["name"], page, design))
+    return rows
+
+
 def someone_shelf(request, who):
     """For your partner, For Mum and the others: the magazines that suit them."""
     found = someone(who)
     if found is None:
         raise Http404
-    return render(request, "shelf.html", {"title": found["name"], "words": found["words"], "shelves": [("", _shelf(found["slugs"]))],
+    return render(request, "shelf.html", {"title": found["name"], "head": found["title"], "description": found["description"], "words": found["words"], "shelves": [("", _shelf(found["slugs"]))],
                                           "others": [(k, v["name"]) for k, v in everyone().items() if k != who]})
 
 
 def all_magazines(request):
     """Every magazine, by occasion, theme and style."""
-    return render(request, "shelf.html", {"title": "All magazines", "words": "Pick the one that fits your photos. Every one can be changed afterwards.",
+    return render(request, "shelf.html", {"title": "All magazines", "description": "Every magazine you can make from your own photos: weddings, birthdays, travel, family and more, by occasion, theme and style.", "words": "Pick the one that fits your photos. Every one can be changed afterwards.",
                                           "shelves": [(group["name"], covers) for group, covers in _covers()],
                                           "others": [(k, v["name"]) for k, v in everyone().items()]})
+
+
+def editions(request):
+    """What Standard and Premium are, and why a magazine with many photographs is Premium."""
+    products = catalogue().products
+    return render(request, "editions.html", {
+        "standard": products[0], "premium": products[-1],
+        "editions": [(p, min(fewest_photos(registry.get_design(d), p.pages) for d in registry.designs())) for p in products]})
 
 
 def help_page(request):
     return render(request, "help.html", {
         "max_mb": settings.MAX_PHOTO_BYTES // 2**20, "min_px": settings.MIN_PHOTO_PIXELS, "ppi": round(settings.PPI_TARGET),
-        "days": round(settings.FREE_PROJECT_DAYS), "free": catalogue().free_photos, "products": catalogue().products,
+        "days": round(settings.FREE_PROJECT_DAYS), "products": catalogue().products,
         "languages": languages().values(), "ai": enabled()})
 
 
@@ -231,7 +244,7 @@ def create(request):
         return JsonResponse({"error": str(exc)}, status=422)
     issue = Issue.objects.create(
         origin="upload", source=source, title=title, style_id=design, look=look, product=product, language=language,
-        story=request.POST.get("story") == "1" and enabled(), brief=brief.answers(request.POST),
+        story=request.POST.get("story") == "1" and enabled(), edits={"captions": True} if request.POST.get("captions") == "1" else {}, brief=brief.answers(request.POST),
         owner=request.user if request.user.is_authenticated else None, owner_token=session_token(request))
     return JsonResponse({"id": str(issue.pk), "upload": reverse("upload", args=[issue.pk]),
                          "build": reverse("build", args=[issue.pk]), "limit": photo_limit(issue)}, status=201)
@@ -245,7 +258,7 @@ def upload(request, pk):
         sent = request.FILES.get("photo")
         if sent is None:
             raise UploadError("No photo was sent.")
-        photo = receive(issue, sent, request.POST.get("text", ""))
+        photo = receive(issue, sent, request.POST.get("text", ""), request.POST.get("taken", ""))
         if request.POST.get("cover") == "1":
             Issue.objects.filter(pk=issue.pk).update(cover=str(photo.pk))
     except limits.Refused as exc:
@@ -288,7 +301,8 @@ def build(request, pk):
 
 @require_POST
 def story(request, pk):
-    """Generate my story: the places that show lorem ipsum are written by the AI, from the saved analyses."""
+    """Generate my story: the places without words are written by the AI, from the saved analyses, the answers
+    and what is told about the photographs. Both can be given or changed here."""
     issue = get_issue(request, pk)
     try:
         limits.check(request, "build")
@@ -298,6 +312,12 @@ def story(request, pk):
     if not enabled():
         messages.error(request, "Story writing is switched off here: no key is set in .env.")
         return redirect("magazine", pk=pk)
+    if request.POST.get("asked"):
+        Issue.objects.filter(pk=issue.pk).update(brief=brief.answers(request.POST))
+        services.tell_photos(issue, {name.removeprefix("photo_"): words for name, words in request.POST.items() if name.startswith("photo_")})
+        issue.refresh_from_db()
+        if not issue.story:                         # later it is switched in the Edit list, without writing again
+            Issue.objects.filter(pk=issue.pk).update(edits={**(issue.edits or {}), "captions": request.POST.get("captions") == "1"})
     again = {"again": True} if issue.story else {}
     Issue.objects.filter(pk=issue.pk).update(story=True)
     return redirect("job", pk=enqueue("build", issue, **again).pk)
@@ -317,7 +337,7 @@ def choose(request, pk):
     limit, chosen = photo_limit(issue), set(issue.selection or [])
     if not chosen:
         chosen = {str(p.pk) for p in photos[:limit]}
-    return render(request, "choose.html", {"issue": issue, "limit": limit, "photos": [
+    return render(request, "choose.html", {"issue": issue, "limit": limit, "turns": _turns(issue), "photos": [
         {"photo": p, "id": str(p.pk), "chosen": str(p.pk) in chosen} for p in photos]})
 
 
@@ -358,18 +378,18 @@ def _spots(unit, assets):
         value = content.texts.get(e.slot)
         dummy = bool(shown) and not value and shown.text.lower() == clean(content.placeholder.get(e.slot, "")).strip().lower()
         if not value:
-            value = shown.text if shown else ""             # lorem ipsum too: what stands on the page stands in the field
+            value = shown.text if shown and not dummy else ""
         for p in (p for page in pages for p in page["photos"] if e.slot == f"caption_{p['slot']}"):
             p["caption"], p["dummy"] = value, dummy
         pages[half]["spots"].append({
-            "slot": e.slot, "label": LABELS.get(e.slot, "Photo caption"), "value": value, "empty": shown is None, "dummy": dummy,
+            "slot": e.slot, "label": LABELS.get(e.slot, "Photo caption"), "value": value, "empty": shown is None, "dummy": dummy, "hint": shown.text if dummy else "",
             "bad": bool(shown and shown.overflow), "long": e.max_lines > 2, "room": TITLE_LENGTH if e.slot == "masthead" else _capacity(e, shown) or "",
             "at": _percent(f, w, h, half, 5)})
     for e in instance.elements:         # the bar code: it can be taken off
         if e.type == "barcode":
             half = int(e.frame_mm.x + e.frame_mm.w / 2 >= w) if instance.span == 2 else 0
             pages[half]["marks"] = pages[half].get("marks", []) + [{"at": _percent(e.frame_mm, w, h, half)}]
-    for page in pages:                  # lorem ipsum on this page: say so, outside the image that is printed
+    for page in pages:                  # places without words on this page: say so, outside the image that is printed
         page["sample"] = any(s["dummy"] for s in page["spots"]) or any(p.get("dummy") for p in page["photos"])
     return pages
 
@@ -382,10 +402,10 @@ def _capacity(element, shown):
     return round(element.capacity * max(grows, 1) / 10) * 10 if grows > 1.05 else element.capacity
 
 
-def _prepare(issue, units):
+def _prepare(issue, units, draw=True):
     assets = load_assets({p["asset_id"] for u in units for p in u.content["photos"].values()})
     for unit in units:
-        unit.key = services.previews(unit)[0]
+        unit.key = services.previews(unit, draw)[0]
         unit.pages = _spots(unit, assets)
     return units
 
@@ -410,15 +430,21 @@ def magazine(request, pk):
     latest = issue.revisions.defer("data").first()
     used = {p["asset_id"] for u in units for p in u.content["photos"].values()}
     return render(request, "magazine.html", _controls(request, issue) | {
-        "issue": issue, "units": units, "record": record, "can_undo": bool(latest and latest.undo_to),
+        "issue": issue, "units": units, "asks": brief.filled(issue.brief), "untold": services.untold(issue, units), "record": record, "can_undo": bool(latest and latest.undo_to),
         "used": len(used), "active": active, "target": round(settings.PPI_TARGET), "soft": round(settings.PPI_SERIOUS)})
+
+
+def _turns(issue):
+    """Above this many photographs the magazine becomes Premium; None when it already is, or when a product was bought."""
+    standard = catalogue().standard
+    return standard.max_photos if issue.product == standard.id and issue.access != Issue.UNLOCKED else None
 
 
 def _controls(request, issue):
     product = get_product(issue.product)
     return {"designs": _designs(), "design": registry.get_design(issue.style_id), "products": catalogue().products,
             "product": product, "printable": may_print(issue), "limit": photo_limit(issue), "admitted": issue.admitted.count(),
-            "free": catalogue().free_photos, "ai": enabled(), "payments": settings.SIMULATED_PAYMENTS,
+            "turns": _turns(issue), "ai": enabled(), "payments": settings.SIMULATED_PAYMENTS,
             "over": issue.selection is None and issue.origin == "folder"
             and services.issue_photos(issue).order_by().values("sha256").distinct().count() > photo_limit(issue)}
 
@@ -455,7 +481,7 @@ def page_image(request, pk, unit_pk, half, key):
     _, paths = services.previews(unit)
     if half >= len(paths):
         raise Http404
-    return _picture(paths[half])
+    return _picture(services.small(paths[half]) if request.GET.get("size") == "small" else paths[half])
 
 
 def above(request, pk, unit_pk, half, key):
@@ -573,6 +599,29 @@ def photo(request, pk, unit_pk):
     except services.EditError as exc:
         return HttpResponse(str(exc), status=422)
     return _changed(request, issue, unit, changed)
+
+
+@require_POST
+def arrange(request, pk):
+    """Move a spread. All pages come back, because their numbers follow; they are drawn as they are looked at."""
+    issue = get_issue(request, pk)
+    if issue.jobs.filter(kind="build", status__in=[Job.QUEUED, Job.RUNNING]).exists():
+        return HttpResponse("This magazine is being composed. Try again when it is ready.", status=409)
+    try:
+        services.arrange(issue, request.POST.get("move", ""), request.POST.get("before", ""))
+    except services.EditError as exc:
+        return HttpResponse(str(exc), status=409 if isinstance(exc, services.GoneError) else 422)
+    issue.refresh_from_db()
+    return render(request, "units.html", {"issue": issue, "units": _prepare(issue, list(issue.units.all()), draw=False)})
+
+
+@require_POST
+def captions(request, pk):
+    """The tick in the Edit list."""
+    issue, on = get_issue(request, pk), request.POST.get("captions") == "1"
+    if not services.caption_all(issue, on) and on:
+        messages.info(request, "There was no caption to add: every photo that we could describe already has its words.")
+    return redirect("magazine", pk=pk)
 
 
 @require_POST

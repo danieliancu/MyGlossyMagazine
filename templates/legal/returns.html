@@ -1,0 +1,27 @@
+{% extends "legal/page.html" %}
+{% block words %}
+<section id="short"><h2>In short</h2>
+  <ul><li>You can see your magazine free of charge before you unlock it.</li>
+  <li>You agree to receive the print file straight away, so you cannot change your mind after unlocking.</li>
+  <li>If the file is faulty, we put it right or give you money back.</li></ul>
+  <p>Payments are not open yet, and no money is taken for now. This page explains what applies once they are.</p></section>
+<section id="cancel"><h2>If you change your mind</h2>
+  <p>When you buy online in the UK, you normally have 14 days to cancel without giving a reason. A digital file is different: the right ends once we start to supply it, if you asked for it straight away and accepted this.</p>
+  <p>We ask you to confirm both before you unlock a magazine. If we did not ask, or the print file has not been made available to you, you keep the 14 days.</p></section>
+<section id="faulty"><h2>If something is wrong with the file</h2>
+  <p>A digital file must be of satisfactory quality, fit for its purpose and as described. If yours is not, we repair or replace it within a reasonable time. If that is not possible, you can have some or all of your money back.</p>
+  <p>A print shop you chose yourself is responsible for its own work. If it says that the fault lies in our file, send us what it told you.</p></section>
+<section id="hardcover"><h2>Printed copies</h2>
+  <p>The hardcover edition is not on sale yet. A printed magazine is made only for you, so the 14-day right to cancel will not apply to it.</p>
+  <p>If a copy arrives damaged, faulty or different from what you ordered, you will have the right to reject it within 30 days for a full refund, or to have it repaired or replaced.</p></section>
+<section id="how"><h2>How to ask for a refund</h2>
+  <p>Write to <a href="mailto:{{ company.email }}">{{ company.email }}</a> from the address of your account. Tell us the title of the magazine, the date of payment and what is wrong. A screenshot or photo of the fault helps.</p>
+  <p>If a refund is due, we pay it within 14 days of agreeing to it, in the same way as you paid and at no cost to you.</p></section>
+<section id="form"><h2>Cancellation form</h2>
+  <p>If you still have the right to cancel, you can copy this into an email. You do not have to use it: any clear message will do.</p>
+  <blockquote><p>To {{ company.name }}{% if company.address %}, {{ company.address }}{% endif %}, {{ company.city }}, {{ company.email }}:</p>
+    <p>I give notice that I cancel my contract for the supply of the following: [title of the magazine and edition]</p>
+    <p>Ordered on: [date]<br>Name: [your name]<br>Address: [your address]<br>Date: [today’s date]</p></blockquote></section>
+<section id="rights"><h2>Your legal rights</h2>
+  <p>This page does not take away any of your rights under UK consumer law. Citizens Advice explains them free of charge at <a href="https://www.citizensadvice.org.uk/consumer/" rel="noopener">citizensadvice.org.uk</a>.</p></section>
+{% endblock %}

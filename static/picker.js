@@ -1,10 +1,12 @@
 // Choose photographs. Above the limit the user decides which ones count; the others never leave the computer.
 const MANY = 400;
+export const touch = matchMedia("(hover: none) and (pointer: coarse)").matches;      // as .by-touch in site.css
 
 export class Picker {
-  constructor(root, limit, maxMb, why) {
-    Object.assign(this, { limit, maxMb, why, rows: [] });
+  constructor(root, limit, maxMb, why, minPx = 0) {           // minPx: the shortest side a photo needs
+    Object.assign(this, { limit, maxMb, why, minPx, rows: [] });
     this.count = root.querySelector(".count");
+    this.hint = root.querySelector(".hint");
     this.thumbs = root.querySelector(".thumbs");
     this.more = root.querySelector(".add");   // stays last, after the photos
     const input = root.querySelector("input[type=file]"), drop = root.querySelector(".drop");
@@ -37,9 +39,9 @@ export class Picker {
       box.setAttribute("aria-label", file.name);
       label.title = file.name;
       box.checked = this.chosen.length < this.limit;
-      box.addEventListener("change", () => this.update());
+      box.addEventListener("change", () => { row.own = true; this.update(); });
       label.append(box, canvas);
-      const words = Object.assign(document.createElement("textarea"), { rows: 2, maxLength: 4000, placeholder: "Your words (optional)" });
+      const words = Object.assign(document.createElement("textarea"), { rows: 2, maxLength: 4000, placeholder: "Who, where, when? (optional)" });
       words.setAttribute("aria-label", `Your words for ${file.name}`);
       const card = document.createElement("div");
       card.className = "card-photo";
@@ -47,19 +49,34 @@ export class Picker {
       this.thumbs.insertBefore(card, this.more);
       const row = { file, box, words, canvas };
       this.rows.push(row);
-      row.drawn = this.drawing = this.drawing.then(() => draw(file, canvas));   // one at a time keeps memory low
+      row.drawn = this.drawing = this.drawing.then(() => this.measure(row)).then(() => draw(file, canvas));   // one at a time keeps memory low
     }
     this.refused = refused;
     this.update();
   }
+  async measure(row) {                                  // the server refuses small ones: say so before they are counted on
+    if (!this.minPx) return;
+    const image = new Image();
+    image.src = URL.createObjectURL(row.file);
+    await new Promise(done => { image.onload = image.onerror = done; });
+    URL.revokeObjectURL(image.src);
+    if (!image.naturalWidth || Math.min(image.naturalWidth, image.naturalHeight) >= this.minPx) return;
+    row.small = true;
+    row.box.checked = false;
+    const free = this.rows.find(r => !r.box.checked && !r.small && !r.own);
+    if (free && this.chosen.length < this.limit) free.box.checked = true;     // one that had no room takes its place
+    this.update();
+  }
   update() {
-    const n = this.chosen.length, total = this.rows.length;
-    this.rows.forEach(r => { r.box.disabled = !r.box.checked && n >= this.limit; r.words.disabled = !r.box.checked; });
-    this.more.classList.toggle("small-add", total > 0);
-    this.more.querySelector("b").textContent = total ? "Add photos" : "Choose photos";
+    const n = this.chosen.length, small = this.rows.filter(r => r.small).length, total = this.rows.length - small;
+    this.rows.forEach(r => { r.box.disabled = r.small || !r.box.checked && n >= this.limit; r.words.disabled = !r.box.checked; });
+    this.more.classList.toggle("small-add", this.rows.length > 0);
+    this.more.querySelector("b").textContent = total ? "Add photos" : touch ? "Choose from your gallery" : "Choose photos";
+    this.hint.hidden = !total;
     const parts = [];
     if (total) parts.push(`${n} of ${total} photos will be used.`);
     if (total > this.limit) parts.push(`${this.why} Untick a photo to choose another one instead.`);
+    if (small) parts.push(`${small} ${small === 1 ? "photo is" : "photos are"} too small and cannot be used: the shortest side needs ${this.minPx} pixels.`);
     this.count.textContent = [...parts, ...(this.refused || [])].join(" ");
     this.changed?.();
   }

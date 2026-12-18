@@ -1,0 +1,8 @@
+<div class="edit unrolls"><button type="button" class="unroll" aria-expanded="false" aria-controls="edit-list">Edit<svg viewBox="0 0 12 8" aria-hidden="true"><path d="M1.500 1.500L6 6l4.500-4.500"/></svg></button>
+  <div class="my-list" id="edit-list"><ul>{% if not issue.problem %}
+    <li><button type="button" id="tell"{% if not ai %} title="Needs a key in .env." disabled{% endif %}>{% if issue.story %}Rewrite my story{% else %}Generate my story{% endif %}</button></li>{% if issue.story %}
+    <li><form id="captions" method="post" action="{% url 'captions' issue.pk %}">{% csrf_token %}<label><input type="checkbox" name="captions" value="1"{% if issue.edits.captions %} checked{% endif %}>Add a caption to every photo</label></form></li>{% endif %}{% endif %}
+    <li><button type="button" id="add">Add more photos</button></li>{% if issue.origin == "folder" and issue.selection is not None %}
+    <li><a href="{% url 'choose' issue.pk %}">Choose photos</a></li>{% endif %}</ul></div></div>
+{% include "adding.html" %}
+{% if ai and not issue.problem %}{% include "telling.html" %}{% endif %}

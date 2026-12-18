@@ -1,0 +1,10 @@
+{# The questions before the story is written, or written again. All of them may be skipped. #}
+<dialog id="asking" aria-labelledby="asking-title"><form method="post" action="{% url 'story' issue.pk %}">{% csrf_token %}<input type="hidden" name="asked" value="1">
+  <h2 id="asking-title">{% if issue.story %}Rewrite my story{% else %}Generate my story{% endif %}</h2>
+  <p>Answer what you like and skip the rest. The story only uses names, places and dates that you give us. Texts you wrote yourself stay as they are.</p>
+  {% for q in asks %}<section class="ask"><h3 id="ask-{{ q.id }}">{{ q.ask }}</h3>{% include "question.html" %}</section>{% endfor %}
+  {% if untold %}<section class="ask"><h3>Who is here, and what happened?</h3><p>We print your words with the photo.</p>
+    <div class="untold">{% for id in untold %}<label><img src="{% url 'photo_image' issue.pk id %}" alt="Photo {{ forloop.counter }}" loading="lazy"><textarea name="photo_{{ id }}" rows="3" maxlength="4000" placeholder="Who, where, when? (optional)" aria-label="Your words for photo {{ forloop.counter }}"></textarea></label>{% endfor %}</div></section>{% endif %}
+  {% if not issue.story %}<label class="captions"><input type="checkbox" name="captions" value="1"><span><b>Add a caption to every photo</b> A short line is also printed over the large photos, except on the cover.</span></label>{% endif %}
+  <div class="go"><button class="primary">Write my story</button><button type="button" id="asking-close">Cancel</button></div>
+</form></dialog>

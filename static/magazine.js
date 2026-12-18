@@ -1,12 +1,11 @@
 import { post, upload } from "./api.js";
+import { chips } from "./chips.js";
 import { Flip } from "./flip.js";
 import { Picker } from "./picker.js";
+import { Spreads } from "./spreads.js";
 
 const $ = id => document.getElementById(id);
 
-// --- the notices above the magazine are as wide as what it shows: the spread, or one page on a phone
-const stage = $("stage");
-if (stage) new ResizeObserver(() => document.querySelector("main").style.setProperty("--spread", `${stage.offsetWidth}px`)).observe(stage);
 
 
 // --- more photographs
@@ -15,6 +14,12 @@ const adding = $("adding");
 if (adding) {
   const room = Math.max(adding.dataset.limit - adding.dataset.admitted, 0);
   const picker = new Picker(adding.querySelector("[data-picker]"), room, 25, `There is room for ${room} more.`);
+  const turns = +adding.dataset.turns, said = $("turned");
+  picker.changed = () => {                  // announced before the photos are sent
+    const all = +adding.dataset.admitted + picker.chosen.length;
+    said.hidden = !turns || all <= turns;
+    if (!said.hidden) said.textContent = `With these photos there are ${all}, so your magazine will be Premium.`;
+  };
   $("add").addEventListener("click", () => adding.showModal());
   $("adding-close").addEventListener("click", () => adding.close());
   $("adding-go").addEventListener("click", async event => {
@@ -28,6 +33,14 @@ if (adding) {
     const reply = await post(adding.dataset.build);
     if (reply.ok) location.href = reply.data.job; else error.textContent = reply.error;
   });
+}
+
+$("captions")?.addEventListener("change", e => e.currentTarget.submit());      // the tick in the Edit list
+const asking = $("asking");                  // the questions before the story is written
+if (asking) {
+  chips(asking);
+  $("tell").addEventListener("click", () => asking.showModal());
+  $("asking-close").addEventListener("click", () => asking.close());
 }
 
 const pages = $("pages");
@@ -54,7 +67,7 @@ function editing() {
   // --- leafing through. The pages that can be changed lie on the open magazine and step aside while a sheet turns.
   const stage = $("stage"), place_ = `at:${location.pathname}`;
   const sheets = () => [...pages.querySelectorAll(".sheet")], addresses = () => sheets().map(s => s.querySelector("img").src);
-  let seen = -1;
+  let seen = -1, spreads = null;
   const flip = new Flip(stage, addresses(), (shown, first, last) => {
     sheets().forEach((sheet, i) => {
       sheet.classList.toggle("shown", shown.includes(i + 1));
@@ -64,15 +77,20 @@ function editing() {
     document.querySelector("[data-turn='-1']").disabled = first;
     document.querySelector("[data-turn='1']").disabled = last;
     sessionStorage.setItem(place_, flip.first);
+    spreads?.show(Math.ceil(flip.first / 2));
     if (seen !== flip.at && open && !changed()) close();
     seen = flip.at;
     arrange();
   }, false);
+  flip.rough = src => `${src}?size=small`;
   flip.book.append(pages);
   flip.book.addEventListener("transitionend", e => { if (e.target === flip.book) arrange(); });
-  const start = Math.min(+sessionStorage.getItem(place_) || 0, flip.pages.length - 1);
+  // A magazine opens at its cover. The page stays only through a reload and the steps made from the magazine itself (undo, photos, print).
+  const from = document.referrer && new URL(document.referrer), here = performance.getEntriesByType("navigation")[0]?.type === "reload"
+    || from && from.origin === location.origin && (from.pathname.startsWith(location.pathname) || from.pathname.startsWith("/job/"));
+  const start = here ? Math.min(+sessionStorage.getItem(place_) || 0, flip.pages.length - 1) : 0;
   flip.show(flip.wide ? Math.floor((start + 1) / 2) : start);
-  const there = images => Promise.race([Promise.all(images.map(i => i.decode().catch(() => {}))), new Promise(done => setTimeout(done, 2500))]);
+  const there = (images, most = 2500) => Promise.race([Promise.all(images.map(i => i.decode().catch(() => {}))), new Promise(done => setTimeout(done, most))]);
   async function leaf() {                    // after a change: the old picture stays until the new one is there
     const fresh = addresses(), now = flip.at;
     flip.pages = fresh;
@@ -80,6 +98,78 @@ function editing() {
     await there(flip.sides(now).filter(Boolean).map(src => Object.assign(new Image(), { src })));
     if (flip.pages === fresh && flip.at === now && !flip.finish) flip.show(now);
   }
+
+  // --- all spreads beside the open one: go to them, move them
+  const refused = text => {
+    $("refused")?.remove();
+    const note = document.createElement("div"), words = document.createElement("p"), shut = document.createElement("button");
+    note.className = "toast"; note.id = "refused"; words.textContent = text;
+    shut.type = "button"; shut.className = "shut"; shut.title = "Close"; shut.setAttribute("aria-label", "Close"); shut.textContent = "×";
+    note.append(words, shut);
+    $("toasts").append(note);
+  };
+  const settled = async () => {               // a text or a photograph that is being changed is kept first
+    if (open && changed() && !await keep()) return false;
+    if (open) close();
+    return true;
+  };
+  const turnTo = async at => {
+    if (!await settled()) return;
+    spreads.fold();
+    const now = Math.ceil(flip.first / 2);
+    if (at === now) return;
+    spreads.show(at);
+    flip.travel(flip.wide ? at : Math.max(2 * at - 1, 0));
+  };
+  spreads = new Spreads($("spreads"), sheets, turnTo, async (address, fields, at) => await settled() && queue(async () => {
+    const reply = await post(address, fields);
+    if (!reply.ok) { refused(reply.error); return; }
+    flip.stop();
+    const fresh = document.createElement("template");
+    fresh.innerHTML = reply.text;
+    // the pages are drawn when they are asked for: the old ones stay until those to be looked at are there
+    const next = [...fresh.content.querySelectorAll(".sheet img")].map(i => i.getAttribute("src"));
+    await there((at ? next.slice(2 * at - 1, 2 * at + 1) : next.slice(0, 1)).map(src => Object.assign(new Image(), { src })), 8000);
+    pages.querySelectorAll(".unit").forEach(unit => unit.remove());
+    pages.prepend(fresh.content);
+    $("undo").disabled = false;
+    $("ready")?.remove();                   // that file no longer matches the pages
+    flip.at = flip.wide ? at : Math.max(2 * at - 1, 0);
+    spreads.at = at;
+    spreads.draw();
+    await leaf();
+  }));
+  spreads.show(Math.ceil(flip.first / 2));
+
+  // --- before the book: places where nobody has written anything yet
+  const unwritten = () => sheets().map((sheet, i) => [i, [...sheet.querySelectorAll(".spot.words[data-dummy]")]]).filter(([, spots]) => spots.length);
+  let warned = false, walked = -1;
+  document.querySelector(".get")?.addEventListener("click", event => {
+    const count = unwritten().reduce((n, [, spots]) => n + spots.length, 0);
+    if (warned || !count) return;
+    event.preventDefault();
+    $("unwritten")?.remove();
+    const button = event.currentTarget, note = document.createElement("div");
+    note.className = "toast stay"; note.id = "unwritten";
+    note.innerHTML = `<div><p></p><p class="ways"><button type="button">Show me</button><button type="button">Continue anyway</button></p></div><button type="button" class="shut" title="Close" aria-label="Close">×</button>`;
+    const say = n => { note.querySelector("p").textContent = `${n === 1 ? "1 place is" : `${n} places are`} still empty, and will be empty in print.`; };
+    say(count);
+    const [show, on] = note.querySelectorAll(".ways button");
+    show.addEventListener("click", async () => {                  // one spread after the other
+      const rows = unwritten(), [at] = rows.find(([i]) => i > walked) ?? rows[0] ?? [];
+      if (at === undefined) { note.remove(); return; }
+      say(rows.reduce((n, [, spots]) => n + spots.length, 0));
+      if (!await settled()) return;
+      const open = flip.wide ? Math.ceil(at / 2) : at;
+      walked = flip.wide ? 2 * open : at;
+      spreads.show(Math.ceil(at / 2));
+      if (flip.at !== open) flip.travel(open);
+      pages.querySelectorAll(".unsaid").forEach(spot => spot.classList.remove("unsaid"));
+      rows.filter(([i]) => i === at || flip.wide && Math.ceil(i / 2) === open).forEach(([, spots]) => spots.forEach(spot => spot.classList.add("unsaid")));
+    });
+    on.addEventListener("click", () => { warned = true; button.click(); });
+    $("toasts").append(note);
+  });
   document.querySelectorAll("[data-turn]").forEach(b => b.addEventListener("click", () => flip.turn(+b.dataset.turn)));
   document.addEventListener("keydown", e => {
     const step = { ArrowLeft: -1, ArrowRight: 1 }[e.key];
@@ -94,6 +184,7 @@ function editing() {
     $("ready")?.remove();                   // that file no longer matches the pages
     mark();
     const done = leaf();
+    spreads.draw();
     arrange();
     return done;
   }
@@ -145,8 +236,8 @@ function editing() {
     const limit = +open.room;
     room.textContent = limit ? open.slot === "masthead" ? `${field.value.length} of at most ${limit} characters` : `${field.value.length} characters. About ${limit} fit here.` : "";
   };
-  async function saveWords() {
-    if (!open || open.kind !== "words" || field.value === open.before) return true;
+  async function saveWords(empty) {         // `empty`: nothing shall stand there, so that nothing is missing either
+    if (!open || open.kind !== "words" || field.value === open.before && empty !== true) return true;
     const target = open, value = field.value;
     const reply = await post(url(target, "text"), { slot: target.slot, value });
     if (!reply.ok) { error.textContent = reply.error; return false; }
@@ -179,7 +270,9 @@ function editing() {
     $("label").textContent = spot.dataset.label;
     if (open.slot === "masthead") field.maxLength = open.room; else field.removeAttribute("maxlength");
     field.value = open.before;
-    field.placeholder = spot.dataset.dummy ? "Saved empty, this place stays empty." : "";
+    field.placeholder = spot.dataset.hint ?? "";
+    $("leave").hidden = !open.dummy;
+    if ($("rewrite")) $("rewrite").textContent = open.dummy ? "Let us write it" : "Let us rewrite it";
     field.rows = open.slot === "body" ? 12 : spot.dataset.long ? 4 : 2;
     const bad = spot.classList.contains("bad");
     error.textContent = bad ? "This text is too long for its place." : "";
@@ -190,10 +283,10 @@ function editing() {
     mark();
     arrange();
     field.focus({ preventScroll: true });
-    if (open.dummy) field.select();         // lorem ipsum: the first letter typed takes its place
   }
   field.addEventListener("input", measure);
   words.addEventListener("submit", async e => { e.preventDefault(); if (await queue(saveWords)) close(); });
+  $("leave").addEventListener("click", async () => { field.value = ""; if (await queue(() => saveWords(true))) close(); });
   $("shorten").addEventListener("click", e => propose(e.target, true));
   $("rewrite")?.addEventListener("click", e => propose(e.target, false));
 
@@ -335,13 +428,13 @@ function editing() {
       button.addEventListener("click", async () => { if (await sendPhoto({ asset: p.id }) && open && find(open)) openPhoto(find(open)); });
       return button;
     }));
-    if (!tray.children.length) tray.textContent = "There are no other photos. Use Add photos above.";
+    if (!tray.children.length) tray.textContent = "There are no other photos. Use Add more photos above.";
   });
 
   const keep = () => open.kind === "words" ? queue(saveWords) : savePhoto();
   // A click beside the panel puts it away and keeps what was changed. Text selected with the mouse may end out there: the
   // press counts, not only where it is let go. The buttons at the top that lead elsewhere do their own work.
-  const INSIDE = ".editor, .frame, dialog, .bar form, .bar a";
+  const INSIDE = ".editor, .frame, dialog, .bar form, .bar a, .spreads, .toasts";
   let pressed = null;
   document.addEventListener("pointerdown", e => { pressed = e.target.closest(INSIDE); }, true);
   async function leave(event) {

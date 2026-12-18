@@ -17,7 +17,7 @@ from apps.magazines import story
 from apps.magazines.languages import get_language
 from apps.magazines.composer import ComposeError, Order, compose, pics_from, setting_from
 from apps.magazines.models import Export, Issue
-from apps.magazines.products import get_product, may_print, photo_limit
+from apps.magazines.products import edition_for, get_product, may_print, photo_limit
 from apps.rendering.images import LibrarySource, MissingSource, load_assets
 from apps.rendering.pdf import PdfRenderer
 from apps.rendering.preflight import contrast_findings, inspect, summarise
@@ -29,6 +29,7 @@ def build(ctx):
     """Read, analyse what is new, find words and compose. Everything already known is reused, so running it again
     for another template, size or text costs nothing."""
     issue = ctx.job.issue
+    issue.building = ctx.job                        # every paid request is recorded with this job
     if issue.origin == "folder":
         # Recorded first: a folder that cannot be composed is not tried again until something in it changes.
         signature = ctx.job.params.get("signature")
@@ -49,11 +50,27 @@ def build(ctx):
             notes.append("We could not analyse some photos just now. They were placed using local measurements.")
 
         ctx.stage("Choosing the cover and arranging the pages", 0.58)
-        pages, more = compose(registry.get_design(issue.style_id), pics, Order(
-            title=issue.title, date=get_language(issue.language).month(timezone.localtime(issue.created_at)), pages=get_product(issue.product).pages,
-            bleed=issue.bleed_mm, language=issue.language, captions=captions,
-            edits=issue.edits, cover=issue.cover, look=issue.look),
-            progress=lambda f: ctx.stage("Choosing the cover and arranging the pages", 0.58 + f * 0.07))
+
+        def composed(product):
+            return compose(registry.get_design(issue.style_id), pics, Order(
+                title=issue.title, date=get_language(issue.language).month(timezone.localtime(issue.created_at)), pages=get_product(product).pages,
+                bleed=issue.bleed_mm, language=issue.language, captions=captions,
+                edits=issue.edits, cover=issue.cover, look=issue.look),
+                progress=lambda f: ctx.stage("Choosing the cover and arranging the pages", 0.58 + f * 0.07))
+
+        count = len({p.sha256 for p in photos})
+        product = edition_for(issue, count)
+        try:
+            pages, more = composed(product)
+        except ComposeError:
+            if product == issue.product:
+                raise
+            pages, more = composed(issue.product)       # too many of them are alike to fill the larger one
+        else:
+            if product != issue.product:
+                issue.product = product
+                Issue.objects.filter(pk=issue.pk).update(product=product)
+                notes.append(f"With {count} photos this magazine is now {get_product(product).name}, with more pages, a flat glued spine, heavier paper and a glossy cover.")
         if issue.story and enabled():
             ctx.stage("Writing your story", 0.65)
             setting = setting_from(issue.style_id, issue.bleed_mm, issue.title, pics, captions, issue.edits, copy=issue.copy, language=issue.language, look=issue.look)
@@ -115,8 +132,8 @@ def export(ctx):
         ctx.check()
         findings += contrast_findings(instance, assets, unit.first_page)
     if blank:
-        findings.append(Finding("placeholder", WARNING, f"Lorem ipsum was left out of the print file, so some places on "
-                                f"{'page' if len(blank) == 1 else 'pages'} {', '.join(blank)} are empty."))
+        findings.append(Finding("placeholder", WARNING, f"Some places on {'page' if len(blank) == 1 else 'pages'} {', '.join(blank)} have no "
+                                "words yet. They are left empty in print."))
 
     def stop_on_errors(found):
         errors = [f for f in found if f.severity == ERROR]

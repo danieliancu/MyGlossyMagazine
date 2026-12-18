@@ -1,6 +1,7 @@
 import uuid
 
 from django.db import models
+from django.utils import timezone
 
 
 class Job(models.Model):
@@ -24,6 +25,9 @@ class Job(models.Model):
 
     class Meta:
         ordering = ["-created_at"]
+
+    def __str__(self):
+        return f"{self.kind}, {timezone.localtime(self.created_at):%d %b %H:%M}"
 
     @property
     def active(self):

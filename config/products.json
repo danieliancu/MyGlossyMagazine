@@ -1,5 +1,4 @@
 {
-  "free_photos": 50,
   "products": [
     {
       "id": "standard",
@@ -11,6 +10,7 @@
       "pages": [12, 16, 20, 24, 28, 32, 36],
       "max_photos": 50,
       "recommended_photos": [12, 50],
+      "from_pence": 1499,
       "price_pence": null
     },
     {
@@ -23,6 +23,7 @@
       "pages": [40, 48, 64],
       "max_photos": 100,
       "recommended_photos": [60, 80],
+      "from_pence": 2499,
       "price_pence": null
     }
   ]

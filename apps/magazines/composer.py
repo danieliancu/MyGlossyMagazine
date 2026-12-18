@@ -3,6 +3,7 @@
 The design offers pages, the product offers page counts, the photographs decide which of both are used. Only saved
 facts are read here: composing again, or in another design, never asks the AI for anything.
 """
+import re
 from dataclasses import dataclass
 from functools import lru_cache
 
@@ -127,6 +128,11 @@ def sizes(design, pages):
             found.append((n, rows, sum(counts(p)[0] for _, p in rows), sum(p.photos for _, p in rows),
                           sum(counts(p)[-1] for _, p in rows)))
     return found
+
+
+def fewest_photos(design, pages):
+    """Without this many there is no magazine."""
+    return min((o[2] for o in sizes(design, pages)), default=0)
 
 
 def plan_size(design, photos, pages):
@@ -364,6 +370,7 @@ def setting_from(design_id, bleed, title, pics, captions, edits, contents=(), co
     return Setting(style_id=design_id, bleed_mm=bleed, title=title, contents=list(contents),
                    facts={p.id: p.facts for p in pics}, captions=spoken | own,
                    suggested={p.id: text for p in pics if (text := (copy or {}).get(caption_key(p, language)))},
+                   everywhere=(edits or {}).get("captions") is True,
                    masthead=looks.masthead(look), tone=looks.photo_tone, barcode=(edits or {}).get("barcode", True) is not False)
 
 
@@ -373,7 +380,7 @@ def compose(design, pics, order, progress=lambda fraction: None):
     by_id = {p.id: p for p in pics}
     pinned = {p["asset"] for p in edits.get("pins", []) if p["asset"] in by_id} | {order.cover} & set(by_id)
     good, spare = grouping.set_aside(pics, pinned | {p.id for p in pics if p.name.lower().startswith(COVER_NAMES)})
-    fewest = min((o[2] for o in sizes(design, order.pages)), default=0)
+    fewest = fewest_photos(design, order.pages)
     if len(good) < fewest:                          # weak pictures are better than no magazine
         good, spare = good + spare[:fewest - len(good)], spare[fewest - len(good):]
     rows, shares = plan_size(design, len(good), order.pages)
@@ -521,6 +528,20 @@ def fill(template, content, setting, page, filler):
             value = split_to_fit(value, fits)[0]
         if value:
             content.placeholder[e.slot] = value
+
+
+def hint(template, content, setting, page, hints):
+    """What can stand here, in place of the lorem ipsum that has measured it."""
+    for e in template.texts:
+        if e.slot not in content.placeholder:
+            continue
+        value = hints.get(re.sub(r"^(caption|teaser)_.*", r"\1", e.slot), "")
+
+        def fits(text):
+            trial = content.model_copy(update={"placeholder": content.placeholder | {e.slot: text}})
+            return not any(getattr(d, "overflow", False) and d.id == e.id for d in resolve(trial, setting, page).elements)
+
+        content.placeholder[e.slot] = value if fits(value) else split_to_fit(value, fits)[0]
 
 
 def clearest(group, content, setting, page, assets, pics):

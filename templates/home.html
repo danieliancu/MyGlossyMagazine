@@ -1,15 +1,18 @@
 {% extends "base.html" %}{% load static %}
 {% block scripts %}<script type="module" src="{% static 'home.js' %}"></script>{% endblock %}
-{% block head %}<meta name="description" content="Choose a template, give it a title and add your photos. You get a finished magazine to look through, correct and print.">{% endblock %}
 {% block page %}first{% endblock %}
 {% block content %}
 <div class="home">
   <section class="lead">
     <div>
+      <p class="motto"><span>Exceptional stories.</span> <span>Exquisite editions.</span></p>
       <h1>Your photos, made into a magazine.</h1>
       <p>Choose a template, give it a title and add your photos. You get a finished magazine to look through and correct.</p>
       <ul class="groups" aria-label="Show on the shelves">{% for group, row in covers %}
         <li><button type="button" data-group="{{ group.id }}" aria-pressed="{{ forloop.first|yesno:'true,false' }}"><b>{{ group.name }}</b><span>{{ group.words }}</span></button></li>{% endfor %}</ul>
+      <a class="button primary begin" href="{% url 'all_magazines' %}">Make a magazine</a>
+      {# On a phone the covers of "every" stand here instead of the shelves, and the button makes the one that is shown: static/home.js. #}
+      {% with first=covers.0.1.0 %}<a class="button primary begin this" href="{% url 'new' %}?design={{ first.1.id }}&amp;look={{ first.0.slug }}">Make this magazine<span class="unseen">: {{ first.0.name }}</span></a>{% endwith %}
       {{ racks|json_script:"racks" }}
     </div>
     {% include "rack.html" %}
@@ -22,7 +25,7 @@
   </section>
 </div>
 {% include "every.html" %}
-<div class="home band">
+<div class="home band rates">
   <section aria-labelledby="prices"><h2 id="prices">Prices</h2>
     <ul class="prices">
       <li><h3>Print-ready</h3><p class="price">£9.99</p><p>The finished magazine as an A4 PDF with bleed and embedded fonts, for the print shop of your choice.</p></li>
@@ -30,7 +33,10 @@
     </ul></section>
 </div>
 <section class="landscape">
-  <div class="photos"><img class="on" src="{% static 'landscape-travel.webp' %}" alt="" width="2200" height="1232" loading="lazy"><img src="{% static 'landscape-wedding.webp' %}" alt="" width="2200" height="1232" loading="lazy"><img src="{% static 'landscape-sport.webp' %}" alt="" width="2200" height="1232" loading="lazy"></div>
+  <div class="photos">
+    <picture><source media="(max-width: 700px)" srcset="{% static 'landscape-travel-phone.webp' %}"><img class="on" src="{% static 'landscape-travel.webp' %}" alt="" width="2200" height="1232" loading="lazy"></picture>
+    <picture><source media="(max-width: 700px)" srcset="{% static 'landscape-wedding-phone.webp' %}"><img src="{% static 'landscape-wedding.webp' %}" alt="" width="2200" height="1232" loading="lazy"></picture>
+    <picture><source media="(max-width: 700px)" srcset="{% static 'landscape-sport-phone.webp' %}"><img src="{% static 'landscape-sport.webp' %}" alt="" width="2200" height="1232" loading="lazy"></picture></div>
   <div class="front"><div class="stories">
     <div class="on"><a class="story" href="{% url 'collection' 'travel' %}"><h2><b>Travel</b> <b>Magazine</b></h2>
       <p><span>The beaches, the</span> <b>mountain roads</b> <span>and the people you met, in</span> <b>one magazine</b></p></a></div>
@@ -47,25 +53,25 @@
 <div class="home band">
   <section aria-labelledby="questions"><h2 id="questions">Questions and answers</h2>
     <div class="questions">
-      <details><summary>Can I see my magazine before I pay?</summary><p>Yes. The preview is free with up to {{ free }} photos, and you do not need an account for it.</p></details>
+      <details><summary>Can I see my magazine before I pay?</summary><p>Yes. The preview is free with up to {{ most }} photos, and you do not need an account for it.</p></details>
       <details><summary>Which photos can I use?</summary><p>JPEG, PNG and WebP photos of up to {{ max_mb }} MB each. Save HEIC photos from an iPhone as JPEG first. <a href="{% url 'help' %}#photos">More about formats and sizes</a></p></details>
-      <details><summary>Do I have to arrange the pages myself?</summary><p>No. The cover, the order and the number of pages follow from your photos. You can then click any text or photo to change it.</p></details>
+      <details><summary>Do I have to arrange the pages myself?</summary><p>No. The cover, the order and the number of pages follow from your photos. You can then change any text or photo.</p></details>
       <details><summary>Who writes the texts?</summary><p>You can write them yourself{% if ai %}, or let us write a story from your photos and your own words{% endif %}. Every text can be changed afterwards.</p></details>
       <details><summary>What is a print-ready file?</summary><p>An A4 PDF with 3 mm of bleed on every side and embedded fonts. It is in RGB, so ask your print shop about its requirements and for a proof. <a href="{% url 'help' %}#print">More about the print PDF</a></p></details>
-      <details><summary>What happens to my photos?</summary><p>{% if ai %}Reduced copies, without location or other hidden data, are sent once to an automated outside service that describes them. {% endif %}Uploaded magazines that are not unlocked are deleted after {{ days }} days without use, and you can delete one yourself at any time.</p></details>
+      <details><summary>What happens to my photos?</summary><p>{% if ai %}Reduced copies, without location or other hidden data, are sent once to an automated outside service that describes them. {% endif %}Uploaded magazines that are not unlocked are deleted after {{ days }} days without use, and you can delete one yourself at any time. <a href="{% url 'privacy' %}">Read the privacy notice</a></p></details>
     </div></section>
 </div>
 <section class="onwhite" aria-labelledby="steps"><div class="home band"><h2 id="steps">From your photos to print</h2>
-    <p class="under">Find your style, then add your photos.<br>Change what you like and take it to print.</p>
+    <p class="under">Choose your theme, then add your photos.<br>Change what you like and take it to print.</p>
     <ol class="steps">
-      <li><div class="sign"><img src="{% static 'step-1.webp' %}" alt="" width="440" height="353" loading="lazy"><b>01</b></div><h3>Find your style</h3><p>Browse occasions, themes and looks. Pick yours, add a title.</p></li>
-      <li><div class="sign"><img src="{% static 'step-2.webp' %}" alt="" width="413" height="452" loading="lazy"><b>02</b></div><h3>Bring your photos</h3><p>From your browser, a folder or Facebook. Up to {{ free }} free.</p></li>
-      <li><div class="sign"><img src="{% static 'step-3.webp' %}" alt="" width="485" height="598" loading="lazy"><b>03</b></div><h3>Make it yours</h3><p>We arrange the pages. Click any text or photo to change it.</p></li>
-      <li><div class="sign"><img src="{% static 'step-4.webp' %}" alt="" width="520" height="500" loading="lazy"><b>04</b></div><h3>Print it</h3><p>Download an A4 PDF, ready for the print shop you choose.</p></li>
+      <li><div class="sign"><img src="{% static 'step-1.webp' %}" alt="" width="936" height="594" loading="lazy"><b>01</b></div><h3>Choose your theme</h3><p>Wedding, family, travel or something else. Pick what your magazine is about.</p></li>
+      <li><div class="sign"><img src="{% static 'step-2.webp' %}" alt="" width="413" height="452" loading="lazy"><b>02</b></div><h3>Bring your photos</h3><p>Choose them from your phone or computer. Up to {{ most }}, free to try.</p></li>
+      <li><div class="sign"><img src="{% static 'step-3.webp' %}" alt="" width="776" height="955" loading="lazy"><b>03</b></div><h3>Make it yours</h3><p>We arrange the pages. You can change any text or photo.</p></li>
+      <li><div class="sign"><img src="{% static 'step-4.webp' %}" alt="" width="520" height="500" loading="lazy"><b>04</b></div><h3>Bring it to print</h3><p>Download an A4 PDF, ready for the print shop you choose.</p></li>
     </ol></div></section>
 
 {% for design, examples in designs %}<dialog class="look" id="look-{{ design.id }}" aria-label="Example magazine, {{ design.name }}">
-  <header><b>{{ design.name }}</b><span class="where" role="status"></span><a class="button primary" href="{% url 'new' %}?design={{ design.id }}">Use this template</a><button type="button" data-close>Close</button></header>
+  <header><b>{{ design.name }}</b><span class="where" role="status"></span><a class="button primary" href="{% url 'new' %}?design={{ design.id }}">Make this magazine</a><button type="button" data-close>Close</button></header>
   <div class="book">{% include "arrow.html" with way="-1" turn=True %}
     <div class="open" role="img" data-pages="{% for name in examples %}{% url 'example' design.id name %}{% if not forloop.last %} {% endif %}{% endfor %}"></div>
     {% include "arrow.html" with way="1" turn=True %}</div>

@@ -1,4 +1,4 @@
-# MyGlossyMagazine: raport
+# CRÈMÉDITION: raport
 
 16 decembrie 2026. Aplicația rulează local. Cum se folosește: [README](../README.md).
 
@@ -17,7 +17,7 @@ Un folder din `data/input` devenea revistă într-un singur design (`nord`), cu 
 - **Analiza AI**, o singură dată pentru fiecare poză și revistă. Se trimite o copie de 1024 px fără date ascunse, rezultatul se
   păstrează, iar alt template, altă limbă sau alt text nu o repetă. Furnizorul se poate înlocui.
 - **Texte:** întâi cuvintele utilizatorului, apoi, numai la cerere, „Generate my story”, la persoana I și pe lungimea locului din
-  pagină. Restul rămâne lorem ipsum, doar în previzualizare.
+  pagină. Restul arată o indicație scurtă, doar în previzualizare.
 - **Zece limbi** pentru tot ce se tipărește. Interfața este în engleză.
 - **Corecturi:** texte, poziție, zoom și înlocuire la poze, rescriere cu AI, undo. Template-ul se alege la creare; serverul îl poate schimba și ulterior
   fără analiză nouă, dar pagina revistei nu mai are buton pentru asta, la cererea proprietarului.

@@ -25,6 +25,9 @@ class AdminHost:
         self.get_response = get_response
 
     def __call__(self, request):
-        if request.get_host().split(":")[0].startswith(settings.ADMIN_HOST_PREFIX):
+        host = request.get_host().split(":")[0]
+        if host.startswith(settings.ADMIN_HOST_PREFIX):
             request.urlconf = "config.admin_urls"
+        elif host.endswith(tuple(settings.TUNNELS)) and request.path.startswith("/admin/"):
+            request.urlconf = "config.tunnel_urls"      # development through ngrok: one address, the admin at /admin/
         return self.get_response(request)

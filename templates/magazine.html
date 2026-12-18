@@ -4,32 +4,33 @@
 {% block page %}reading{% endblock %}{% block foot %}{% endblock %}
 {% block bar %}
 <svg class="caret" viewBox="0 0 8 12" aria-hidden="true"><path d="M1.5 1l5 5-5 5"/></svg>
-<p class="facts"><b>{{ issue.title }}</b> {{ product.name }}, {{ issue.page_count }} pages, {{ used }} photos</p>
-{% include "controls.html" %}
+<p class="facts"><b>{{ issue.title }}</b> {{ product.name }} · {{ issue.page_count }} pages · {{ used }} photos</p>
+{% include "edit.html" %}
 {% include "menu.html" %}
 {% if printable %}<form method="post" action="{% url 'make_pdf' issue.pk %}" class="book-form">{% csrf_token %}<button class="get">Print PDF</button></form>
 {% elif payments %}<a class="button get" href="{% url 'unlock' issue.pk %}">Get Your Book</a>{% endif %}
 <form id="undoing" method="post" action="{% url 'undo' issue.pk %}">{% csrf_token %}<button id="undo" aria-label="Undo" title="Undo" {% if not can_undo %}disabled{% endif %}><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M6 2.5L2.5 6 6 9.5M2.5 6h7a4 4 0 0 1 0 8H6"/></svg></button></form>
 {% endblock %}
+{% block told %}{% if active %}<div class="toast stay"><p>This magazine is being composed again. <a href="{% url 'job' active.pk %}">Show progress</a></p><button type="button" class="shut" aria-label="Close" title="Close">×</button></div>{% endif %}
+{% if issue.problem %}<div class="toast stay"><p>{{ issue.problem }}{% if over %} <a href="{% url 'choose' issue.pk %}">Choose photos</a>{% endif %}</p><button type="button" class="shut" aria-label="Close" title="Close">×</button></div>{% endif %}
+{% if record %}<div class="toast stay" id="ready"><div><p>The print PDF is ready: {{ record.report.facts.pages }} pages, {{ record.report.facts.file_mb }} MB. <a href="{% url 'pdf_file' record.pk %}" data-download>Download again</a></p>
+  {% if record.report.findings %}<details><summary>To check before printing: {{ record.report.findings|length }}</summary><ul>{% for f in record.report.findings %}<li>{% if f.page %}Page {{ f.page }}: {% endif %}{{ f.message }}</li>{% endfor %}</ul></details>{% endif %}</div><button type="button" class="shut" aria-label="Close" title="Close">×</button></div>{% endif %}
+{% for note in issue.notes %}<div class="toast" data-once="{{ issue.pk }}"><p>{{ note }}</p><button type="button" class="shut" aria-label="Close" title="Close">×</button></div>{% endfor %}
+{% if not ai %}<div class="toast" data-once="{{ issue.pk }}"><p>Photo descriptions are switched off here, so photos are placed using local measurements.</p><button type="button" class="shut" aria-label="Close" title="Close">×</button></div>{% endif %}{% endblock %}
 {% block content %}
-<div class="notes">{% if active %}<p class="notice">This magazine is being composed again. <a href="{% url 'job' active.pk %}">Show progress</a></p>{% endif %}
-{% if issue.problem %}<p class="notice error">{{ issue.problem }}{% if over %} <a href="{% url 'choose' issue.pk %}">Choose photos</a>{% endif %}</p>{% endif %}
-{% if record %}<div class="notice" id="ready"><p>The print PDF is ready: {{ record.report.facts.pages }} pages, {{ record.report.facts.file_mb }} MB. <a href="{% url 'pdf_file' record.pk %}" data-download>Download again</a></p>
-  {% if record.report.findings %}<details><summary>To check before printing: {{ record.report.findings|length }}</summary><ul>{% for f in record.report.findings %}<li>{% if f.page %}Page {{ f.page }}: {% endif %}{{ f.message }}</li>{% endfor %}</ul></details>{% endif %}</div>{% endif %}
-{% for note in issue.notes %}<p class="notice">{{ note }}</p>{% endfor %}
-{% if not ai %}<p class="notice">Photo descriptions are switched off here, so photos are placed using local measurements.</p>{% endif %}
-</div>
 <div class="book">{% include "arrow.html" with way="-1" turn=True %}
   <div class="stand"><div class="open" id="stage"><div class="live" id="pages" data-ppi="{{ target }}" data-soft="{{ soft }}">{% for unit in units %}{% include "unit.html" %}{% endfor %}
     <div class="frame" id="frame" tabindex="0" role="application" aria-label="Photo in its frame. Drag it, or use the arrow keys." hidden><img alt="" draggable="false"><i></i><i></i></div></div></div></div>
-  {% include "arrow.html" with way="1" turn=True %}</div>
+  {% include "arrow.html" with way="1" turn=True %}
+  <aside class="spreads" id="spreads" aria-label="All pages" data-arrange="{% url 'arrange' issue.pk %}"><header><b>Pages</b><button type="button" class="shut" aria-label="Close" title="Close">×</button></header><ol></ol></aside>
+  <button type="button" class="spreads-open" id="spreads-open" aria-controls="spreads" aria-expanded="false">Pages</button></div>
 <p class="unseen" id="where" role="status"></p>
 <form class="editor" id="words" hidden>{% csrf_token %}
   <label for="value" id="label"></label>
   <textarea id="value" name="value"></textarea>
   <p class="small" id="room"></p>
   <p class="problem" id="error" role="alert"></p>
-  <div class="row"><button>Save</button><button type="button" id="cancel">Cancel</button>{% if ai %}<button type="button" id="rewrite">Let us rewrite it</button>{% endif %}<button type="button" id="shorten" hidden>Shorten</button></div>
+  <div class="row"><button>Save</button><button type="button" id="cancel">Cancel</button>{% if ai %}<button type="button" id="rewrite">Let us rewrite it</button>{% endif %}<button type="button" id="shorten" hidden>Shorten</button><button type="button" id="leave" hidden>Leave it empty</button></div>
 </form>
 <form class="editor" id="picture" hidden data-photos="{% url 'photos' issue.pk %}" data-large="{% url 'photo_image' issue.pk issue.pk %}">{% csrf_token %}
   <label id="telling">Caption of this photo<textarea id="photo-words" rows="2" maxlength="120" placeholder="Printed with the photo"></textarea></label>

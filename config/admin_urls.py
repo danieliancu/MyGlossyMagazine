@@ -2,7 +2,7 @@
 from django.contrib import admin
 from django.urls import path
 
-admin.site.site_header = admin.site.site_title = "MyGlossyMagazine admin"
+admin.site.site_header = admin.site.site_title = "CRÈMÉDITION admin"
 admin.site.index_title = "Magazines, photos, jobs and costs"
 
 urlpatterns = [path("", admin.site.urls)]

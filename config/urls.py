@@ -2,15 +2,20 @@ from django.urls import path
 
 from apps.access import views as access
 from apps.jobs import views as jobs
-from apps.magazines import views
+from apps.magazines import legal, search, seo, views
 
 urlpatterns = [
     path("", views.home, name="home"),
+    path("robots.txt", seo.robots, name="robots"),
+    path("sitemap.xml", seo.sitemap, name="sitemap"),
     path("new/", views.new, name="new"),
     path("new/create/", views.create, name="create"),
+    path("search.json", search.index, name="search"),
     path("help/", views.help_page, name="help"),
+    *(path(f"{page['name']}/", legal.page, {"name": page["name"]}, name=page["name"]) for page in legal.PAGES),
     path("magazines/", views.all_magazines, name="all_magazines"),
     path("magazines/for/<slug:who>/", views.someone_shelf, name="someone"),
+    path("standard-or-premium/", views.editions, name="editions"),
     path("magazines/<slug:slug>/", views.collection, name="collection"),
     path("example/<slug:design>/<str:name>", views.example, name="example"),
     path("magazine/<uuid:pk>/", views.magazine, name="magazine"),
@@ -28,6 +33,8 @@ urlpatterns = [
     path("magazine/<uuid:pk>/page/<uuid:unit_pk>-<int:half>-<slug:key>.jpg", views.page_image, name="page_image"),
     path("magazine/<uuid:pk>/above/<uuid:unit_pk>-<int:half>-<slug:key>.png", views.above, name="above"),
     path("magazine/<uuid:pk>/delete/", views.delete, name="delete"),
+    path("magazine/<uuid:pk>/arrange/", views.arrange, name="arrange"),
+    path("magazine/<uuid:pk>/captions/", views.captions, name="captions"),
     path("magazine/<uuid:pk>/undo/", views.undo, name="undo"),
     path("magazine/<uuid:pk>/unlock/", access.unlock, name="unlock"),
     path("magazine/<uuid:pk>/pdf/", views.make_pdf, name="make_pdf"),

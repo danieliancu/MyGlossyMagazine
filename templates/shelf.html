@@ -1,10 +1,9 @@
 {% extends "base.html" %}{% load static %}
-{% block title %}{{ title }} | MyGlossyMagazine{% endblock %}
 {% block content %}
 <article class="shelf-page">
   <header><h1>{{ title }}</h1><p class="intro">{{ words }}</p></header>
   {% for name, covers in shelves %}<section>{% if name %}<h2>{{ name }}</h2>{% endif %}
-    <ul class="covers grid">{% for page, design in covers %}<li><a href="{% url 'collection' page.slug %}"><img src="{% static 'covers/' %}{{ design.id }}/{{ page.slug }}.webp" alt="" width="720" height="1018" loading="lazy"><b>{{ page.name }}</b></a></li>{% endfor %}</ul></section>{% endfor %}
+    <ul class="covers grid">{% for page, design in covers %}<li><a href="{% url 'collection' page.slug %}"><img src="{% static 'covers/' %}{{ design.id }}/{{ page.slug }}.webp" alt="{{ page.name }} magazine" width="720" height="1018" loading="lazy"></a><a class="make" href="{% url 'new' %}?design={{ design.id }}&amp;look={{ page.slug }}">Make a{% if page.name|slice:":1" in "AEIOU" %}n{% endif %} {{ page.name }} magazine</a></li>{% endfor %}</ul></section>{% endfor %}
   {% if others %}<nav class="also" aria-label="For someone else"><h2>For someone else</h2><ul>{% for who, name in others %}<li><a href="{% url 'someone' who %}">{{ name }}</a></li>{% endfor %}</ul></nav>{% endif %}
 </article>
 {% endblock %}

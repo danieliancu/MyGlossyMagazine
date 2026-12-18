@@ -9,9 +9,9 @@ from django.db import transaction
 from PIL import Image
 
 from apps.magazines.models import AdmittedPhoto, Issue
-from apps.magazines.products import photo_limit
+from apps.magazines.products import get_product, photo_limit
 
-from .importer import HEIC, derived_path, ingest
+from .importer import HEIC, capture_date, derived_path, ingest
 from .models import Photo
 
 FORMATS = {"JPEG": "jpg", "PNG": "png", "WEBP": "webp", "MPO": "jpg"} | ({"HEIF": "heic"} if HEIC else {})
@@ -39,14 +39,14 @@ def admit(issue, digests):
 
 
 def limit_message(issue):
-    limit = photo_limit(issue)
-    if issue.access == Issue.UNLOCKED and issue.unlocked_product == "premium":
-        return f"A Premium magazine can use at most {limit} photos."
-    return f"The free preview uses at most {limit} photos. Unlock Premium to add more."
+    if issue.access == Issue.UNLOCKED:
+        return f"Your {get_product(issue.unlocked_product).name} magazine can use at most {photo_limit(issue)} photos."
+    return f"A magazine can use at most {photo_limit(issue)} photos."
 
 
-def receive(issue, upload, words=""):
-    """Store one uploaded photograph, with what the user wrote for it. The same picture sent twice is stored once."""
+def receive(issue, upload, words="", taken=""):
+    """Store one uploaded photograph, with what the user wrote for it. The same picture sent twice is stored once.
+    `taken`: when the browser made the photo smaller it lost its EXIF, so the moment of capture comes beside it."""
     if upload.size > settings.MAX_PHOTO_BYTES:
         raise UploadError(f"This photo is larger than {settings.MAX_PHOTO_BYTES // 2**20} MB.")
     digest = hashlib.sha256()
@@ -90,6 +90,7 @@ def receive(issue, upload, words=""):
             ingest(photo, path)
         except Exception as exc:
             raise UploadError("This photo is damaged and cannot be read.") from exc
+        photo.captured_at = photo.captured_at or capture_date(taken[:40])
         with transaction.atomic():
             if digest not in admit(issue, [digest]):
                 raise UploadError(limit_message(issue), limit=True)

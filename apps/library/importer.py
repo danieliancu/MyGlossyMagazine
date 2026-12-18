@@ -72,15 +72,22 @@ def sha256_of(path: Path):
         return hashlib.file_digest(handle, "sha256").hexdigest()
 
 
+def capture_date(raw):
+    """The moment of capture as EXIF writes it ("2024:06:01 18:30:00"), or None when it is not a believable one."""
+    try:
+        # Stored as the camera's wall-clock time: EXIF normally has no time zone.
+        taken = datetime.strptime(str(raw).strip("\x00 "), "%Y:%m:%d %H:%M:%S").replace(tzinfo=timezone.utc)
+    except (ValueError, TypeError):
+        return None
+    # A camera whose clock was never set reports its first day, and no photograph comes from the future.
+    return taken if taken.year >= 1990 and taken < datetime.now(timezone.utc) + timedelta(days=1) else None
+
+
 def _exif_date(image):
     try:
         # Only the moment of capture counts; 0x0132 is when a program last saved the file.
-        raw = image.getexif().get_ifd(0x8769).get(0x9003)
-        # Stored as the camera's wall-clock time: EXIF normally has no time zone.
-        taken = datetime.strptime(str(raw).strip("\x00 "), "%Y:%m:%d %H:%M:%S").replace(tzinfo=timezone.utc)
-        # A camera whose clock was never set reports its first day, and no photograph comes from the future.
-        return taken if taken.year >= 1990 and taken < datetime.now(timezone.utc) + timedelta(days=1) else None
-    except (ValueError, TypeError, AttributeError, KeyError, OSError):
+        return capture_date(image.getexif().get_ifd(0x8769).get(0x9003))
+    except (AttributeError, KeyError, OSError):
         return None
 
 

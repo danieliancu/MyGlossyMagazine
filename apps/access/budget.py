@@ -35,7 +35,7 @@ def reserve(issue, purpose, input_tokens, output_tokens):
                     (_spent(issue=issue), settings.AI_BUDGET["per_magazine"])]
         if any(spent + amount > ceiling * 1_000_000 for spent, ceiling in ceilings):
             raise BudgetExhausted
-        return AICost.objects.create(issue=issue, purpose=purpose, paid=paid, micro_usd=amount, model=settings.AI["model"])
+        return AICost.objects.create(issue=issue, job=getattr(issue, "building", None), purpose=purpose, paid=paid, micro_usd=amount, model=settings.AI["model"])
 
 
 def settle(entry, input_tokens, output_tokens):

@@ -16,7 +16,37 @@
         "masthead": {
           "font": "DMSerifDisplay-Italic",
           "color": "#FFFFFF"
-        }
+        },
+        "inside": [
+          [
+            "Opening page",
+            "Start with the place, or the dress before anyone has worn it. The contents beside it list the day hour by hour."
+          ],
+          [
+            "The ceremony",
+            "The picture everyone waits for runs across the fold, with the names of the couple set large beside it."
+          ],
+          [
+            "In your own words",
+            "A page for the vows, the speech that made everyone cry or how you met, next to one full-page portrait."
+          ],
+          [
+            "The guests",
+            "One large picture and two smaller ones: the front row, the table of cousins, the children under the table."
+          ],
+          [
+            "First dance",
+            "A new chapter opens the evening, with one photo wide enough to show the whole room."
+          ],
+          [
+            "Small moments",
+            "Rings, flowers, shoes, confetti. Details that would be lost on their own look like a story together."
+          ],
+          [
+            "The last page",
+            "A line from a speech, the last song, and the two of you leaving."
+          ]
+        ]
       },
       {
         "slug": "birthday",
@@ -30,7 +60,37 @@
         "masthead": {
           "font": "AlegreyaSans-Bold",
           "color": "#FFD166"
-        }
+        },
+        "inside": [
+          [
+            "Opening page",
+            "The person it is all about, on a page of their own. A short welcome and the contents sit beside it."
+          ],
+          [
+            "Blowing out the candles",
+            "One picture takes the whole page and the title stands in plenty of white space."
+          ],
+          [
+            "A few words",
+            "Write a toast, a list of their best sayings or the story of the surprise, beside a full-page portrait."
+          ],
+          [
+            "Who came",
+            "A large group photo first, then two smaller ones of the people who made everybody laugh."
+          ],
+          [
+            "Two full pages",
+            "Dance floor on the left, cake on the right. No words are needed here."
+          ],
+          [
+            "One quiet picture",
+            "A baby photo from years ago, alone on the page. It often gets the longest look."
+          ],
+          [
+            "Last ones standing",
+            "The joke of the evening as a quotation, and two pictures from the end of the night."
+          ]
+        ]
       },
       {
         "slug": "new-baby",
@@ -44,7 +104,37 @@
         "masthead": {
           "font": "AlegreyaSans-Bold",
           "color": "#FFFFFF"
-        }
+        },
+        "inside": [
+          [
+            "Opening page",
+            "The first photo, with the name, the date, the time and the weight in the text beside it."
+          ],
+          [
+            "Hello, little one",
+            "One sleeping face fills a page. The title stays small, like everything else that week."
+          ],
+          [
+            "The first days",
+            "Tell how the name was chosen or how the night went, next to a full-page photo of the two of you holding the baby."
+          ],
+          [
+            "Meeting the family",
+            "Grandparents on the large page, then two smaller photos of brothers, sisters or the family dog."
+          ],
+          [
+            "Two full pages",
+            "Tiny fingers on one side and a yawn on the other. Close-ups work best here."
+          ],
+          [
+            "One quiet picture",
+            "The first walk, the first bath or the empty cot before you came home, with white space around it."
+          ],
+          [
+            "Looking ahead",
+            "A wish for the years to come, with two last photos from the first weeks."
+          ]
+        ]
       },
       {
         "slug": "anniversary",
@@ -58,7 +148,37 @@
         "masthead": {
           "font": "DMSerifDisplay-Regular",
           "color": "#8C1C13"
-        }
+        },
+        "inside": [
+          [
+            "Opening page",
+            "The oldest picture you have of the two of you, with a short letter and the contents beside it."
+          ],
+          [
+            "Where it began",
+            "The wedding photo or the first holiday runs over the fold under a large title."
+          ],
+          [
+            "The story so far",
+            "Two columns for how it all went, from the first meeting to this year, beside one full-page portrait."
+          ],
+          [
+            "Homes and holidays",
+            "One large photo and two smaller ones from the places you have lived in and travelled to."
+          ],
+          [
+            "A new chapter",
+            "Children, a move, a second career: the years that changed everything get an opening of their own."
+          ],
+          [
+            "Year by year",
+            "Several small photos on one spread show the decades side by side, with a caption for each."
+          ],
+          [
+            "Today",
+            "Something you always say to each other as a quotation, and the two of you now."
+          ]
+        ]
       },
       {
         "slug": "christmas",
@@ -72,7 +192,37 @@
         "masthead": {
           "font": "DMSerifDisplay-Regular",
           "color": "#E9C46A"
-        }
+        },
+        "inside": [
+          [
+            "Opening page",
+            "The tree before anyone is awake. A greeting and the contents sit on the facing page."
+          ],
+          [
+            "Christmas morning",
+            "The first present being opened, large and across the fold."
+          ],
+          [
+            "The story of the day",
+            "Who cooked, who was late and what went wrong with the pudding, beside a full-page photo of the table."
+          ],
+          [
+            "Around the table",
+            "One large picture of everybody, then two smaller ones of the people who never look at the camera."
+          ],
+          [
+            "Out in the cold",
+            "A new chapter for the walk after lunch, with a wide winter photo."
+          ],
+          [
+            "Decorations",
+            "The old star, the paper angel, the stockings. Small pictures together on one spread."
+          ],
+          [
+            "Until next year",
+            "The line of the day as a quotation, and the last candle burning."
+          ]
+        ]
       },
       {
         "slug": "graduation",
@@ -86,7 +236,37 @@
         "masthead": {
           "font": "DMSerifDisplay-Regular",
           "color": "#0E5A47"
-        }
+        },
+        "inside": [
+          [
+            "Opening page",
+            "The gown, the hall or the gate of the school, with a few lines of welcome and the contents."
+          ],
+          [
+            "Caps in the air",
+            "One jump, one page and a short title in white space."
+          ],
+          [
+            "How we got here",
+            "The first day, the hardest exam, the people who helped: a short article beside a full-page portrait."
+          ],
+          [
+            "The class",
+            "A group photo on the large page and two smaller ones of the friends from the back row."
+          ],
+          [
+            "Two full pages",
+            "The library at night and the party after the last exam, side by side."
+          ],
+          [
+            "One quiet picture",
+            "Proud parents, waiting for the name to be read out."
+          ],
+          [
+            "What comes next",
+            "Advice from a favourite teacher as a quotation, and two pictures of the road ahead."
+          ]
+        ]
       },
       {
         "slug": "mothers-day",
@@ -100,7 +280,37 @@
         "masthead": {
           "font": "DMSerifDisplay-Italic",
           "color": "#FFFFFF"
-        }
+        },
+        "inside": [
+          [
+            "Opening page",
+            "A photo of her that she has never seen, with a letter from the children on the facing page."
+          ],
+          [
+            "Just her",
+            "One good portrait over the fold, with her name as the title."
+          ],
+          [
+            "What we never say",
+            "Space for a real thank-you in two columns, next to a full-page photo of her with the family."
+          ],
+          [
+            "Her hands full",
+            "One large picture and two small ones: the baking, the school run, the garden."
+          ],
+          [
+            "Before us",
+            "A chapter for the years when she was not yet a mother, opened by an old photo."
+          ],
+          [
+            "Things she loves",
+            "Her flowers, her cup, her chair by the window. Small pictures, short captions."
+          ],
+          [
+            "Thank you, Mum",
+            "The sentence she says most often as a quotation, and everyone around her."
+          ]
+        ]
       },
       {
         "slug": "fathers-day",
@@ -116,7 +326,37 @@
           "uppercase": true,
           "tracking": 0.02,
           "color": "#FFFFFF"
-        }
+        },
+        "inside": [
+          [
+            "Opening page",
+            "Dad at the age you are now, with a few lines about him and the contents on the facing page."
+          ],
+          [
+            "On his shoulders",
+            "One photo takes a full page, and the title keeps out of its way."
+          ],
+          [
+            "The stories he tells",
+            "Write down the one he repeats at every dinner, beside a full-page portrait."
+          ],
+          [
+            "Games and repairs",
+            "One large picture and two smaller ones: the football, the shed, the bike on its side."
+          ],
+          [
+            "Two full pages",
+            "Then and now. An old print on the left and the same pose today on the right."
+          ],
+          [
+            "One quiet picture",
+            "Asleep in the armchair. It had to be in here somewhere."
+          ],
+          [
+            "The last word",
+            "His best joke as a quotation, and two photos of the people who laughed at it."
+          ]
+        ]
       },
       {
         "slug": "valentines",
@@ -130,7 +370,37 @@
         "masthead": {
           "font": "DMSerifDisplay-Italic",
           "color": "#F4A6A6"
-        }
+        },
+        "inside": [
+          [
+            "Opening page",
+            "The first photo of the two of you, even if it is blurred, with a few lines on the facing page."
+          ],
+          [
+            "The first trip",
+            "One picture over the fold and a title only the two of you understand."
+          ],
+          [
+            "A letter",
+            "Two columns are enough for what is hard to say out loud, beside a full-page portrait."
+          ],
+          [
+            "Ordinary evenings",
+            "One large photo and two small ones of the sofa, the kitchen and the walk home."
+          ],
+          [
+            "A year together",
+            "A new chapter begins with the picture you would save first."
+          ],
+          [
+            "Little things",
+            "Tickets, notes, a table by the window. Small photos share a spread, each with a short caption."
+          ],
+          [
+            "To be continued",
+            "A line from a message as a quotation, and the latest photo of you both."
+          ]
+        ]
       },
       {
         "slug": "first-year",
@@ -144,7 +414,37 @@
         "masthead": {
           "font": "AlegreyaSans-Bold",
           "color": "#FFD166"
-        }
+        },
+        "inside": [
+          [
+            "Opening page",
+            "Day one, with the name and the date, and the months listed as contents."
+          ],
+          [
+            "The first smile",
+            "It runs across the fold, because you waited six weeks for it."
+          ],
+          [
+            "Notes from the nights",
+            "What you wrote on your phone at four in the morning, set in two columns beside a full-page photo."
+          ],
+          [
+            "First tastes",
+            "One large picture and two small ones: the carrot, the lemon, the face that followed."
+          ],
+          [
+            "On the move",
+            "A new chapter for crawling, standing and the first steps, opened by one wide picture."
+          ],
+          [
+            "Month by month",
+            "The same toy in every photo and a bigger baby each time. Small pictures together show it best."
+          ],
+          [
+            "One today",
+            "The first birthday cake, and a wish for the second year."
+          ]
+        ]
       },
       {
         "slug": "easter",
@@ -158,7 +458,37 @@
         "masthead": {
           "font": "DMSerifDisplay-Italic",
           "color": "#FFFFFF"
-        }
+        },
+        "inside": [
+          [
+            "Opening page",
+            "The first flowers in the garden, with a spring greeting and the contents."
+          ],
+          [
+            "The egg hunt",
+            "One child, one basket and a whole page of green."
+          ],
+          [
+            "The recipe",
+            "Write down the dish that is made once a year, beside a full-page photo of the table."
+          ],
+          [
+            "Painting eggs",
+            "A large photo of busy hands, then two smaller ones of the results."
+          ],
+          [
+            "Two full pages",
+            "Blossom on one side and coloured eggs on the other."
+          ],
+          [
+            "One quiet picture",
+            "The last egg, still hidden behind the flowerpot."
+          ],
+          [
+            "After lunch",
+            "A remark from the youngest as a quotation, and the family around the table."
+          ]
+        ]
       },
       {
         "slug": "retirement",
@@ -174,7 +504,37 @@
           "uppercase": true,
           "tracking": 0.04,
           "color": "#FFFFFF"
-        }
+        },
+        "inside": [
+          [
+            "Opening page",
+            "The desk, the workshop or the uniform, with a few lines from a colleague beside the contents."
+          ],
+          [
+            "The first day",
+            "An old photo over the fold, with the year as the title."
+          ],
+          [
+            "A working life",
+            "Two columns for the places, the people and the best stories, beside a full-page portrait."
+          ],
+          [
+            "The team",
+            "One large group photo and two smaller ones from the parties nobody remembers leaving."
+          ],
+          [
+            "Free at last",
+            "A new chapter for the garden, the trips and the grandchildren, opened by one wide picture."
+          ],
+          [
+            "From the archive",
+            "Badges, offices, old computers. Small photos with a date under each one."
+          ],
+          [
+            "Good luck",
+            "The best line from the cards as a quotation, and a photo from the farewell."
+          ]
+        ]
       }
     ],
     "also": []
@@ -196,7 +556,37 @@
         "masthead": {
           "font": "AlegreyaSans-Bold",
           "color": "#C42E1C"
-        }
+        },
+        "inside": [
+          [
+            "Opening page",
+            "The front door, the kitchen or everyone on one sofa, with an introduction and the contents."
+          ],
+          [
+            "All of us",
+            "One group photo over the fold, with the surname as the title."
+          ],
+          [
+            "This year",
+            "The new school, the lost tooth, the broken window: a short article beside a full-page photo."
+          ],
+          [
+            "Sunday",
+            "One large picture and two small ones from a day when nothing happened."
+          ],
+          [
+            "Summer",
+            "The holidays get a chapter of their own, opened by one wide photo."
+          ],
+          [
+            "Everyone chooses one",
+            "Each person picks a small photo and writes the caption for it."
+          ],
+          [
+            "Said at home",
+            "The sentence everyone in the family can repeat, and one last photo together."
+          ]
+        ]
       },
       {
         "slug": "travel",
@@ -212,7 +602,37 @@
           "uppercase": true,
           "tracking": 0.02,
           "color": "#FFFFFF"
-        }
+        },
+        "inside": [
+          [
+            "Opening page",
+            "The view that made you stop, with the route and the contents on the facing page."
+          ],
+          [
+            "The big landscape",
+            "It crosses the fold, with a large title and one line about where it was taken."
+          ],
+          [
+            "Travel notes",
+            "The weather, the wrong turn and the meal you still talk about, in two columns beside a full-page photo."
+          ],
+          [
+            "On the road",
+            "One large picture and two smaller ones for the days between two places."
+          ],
+          [
+            "Arrival",
+            "A new chapter for the next city or coast, opened by a single wide photo."
+          ],
+          [
+            "Things seen",
+            "Doors, markets, plates, signs. Small pictures show what a place is really like."
+          ],
+          [
+            "The way home",
+            "A thought from your notebook as a quotation, and the last view before the airport."
+          ]
+        ]
       },
       {
         "slug": "pets",
@@ -228,7 +648,37 @@
           "uppercase": true,
           "tracking": 0.02,
           "color": "#FFFFFF"
-        }
+        },
+        "inside": [
+          [
+            "Opening page",
+            "The face that waits behind the door, with a short introduction in their own voice."
+          ],
+          [
+            "Full speed",
+            "One run on the beach gets a full page, and the title gets the sky."
+          ],
+          [
+            "A day in the life",
+            "Breakfast, barking, nap, breakfast. Write it beside a full-page portrait."
+          ],
+          [
+            "Partners in crime",
+            "One large photo and two smaller ones with the humans, the cat next door and the stolen sock."
+          ],
+          [
+            "Two full pages",
+            "Nose on the left, paws on the right."
+          ],
+          [
+            "One quiet picture",
+            "Asleep in the sun, with as much white space as they take up of the sofa."
+          ],
+          [
+            "Good dog, good cat",
+            "What you say to them every day as a quotation, and two last pictures."
+          ]
+        ]
       },
       {
         "slug": "sports",
@@ -244,7 +694,37 @@
           "uppercase": true,
           "tracking": -0.01,
           "color": "#FFFFFF"
-        }
+        },
+        "inside": [
+          [
+            "Opening page",
+            "The empty pitch, the start line or the kit on its hook, with the season in a few lines."
+          ],
+          [
+            "The decisive second",
+            "One action photo fills the page, and the score can be the title."
+          ],
+          [
+            "Match report",
+            "Write what the result does not show, beside a full-page portrait of the player of the day."
+          ],
+          [
+            "The bench",
+            "One large team photo and two smaller ones from the warm-up and the changing room."
+          ],
+          [
+            "Two full pages",
+            "Effort on the left, joy on the right."
+          ],
+          [
+            "One quiet picture",
+            "Muddy boots after the last whistle."
+          ],
+          [
+            "Next season",
+            "The coach's favourite sentence as a quotation, and two pictures with the medal."
+          ]
+        ]
       },
       {
         "slug": "food-and-friends",
@@ -258,7 +738,37 @@
         "masthead": {
           "font": "Spectral-Italic",
           "color": "#FFFFFF"
-        }
+        },
+        "inside": [
+          [
+            "Opening page",
+            "The table before anyone sits down, with a few lines about the evening and the contents."
+          ],
+          [
+            "The main course",
+            "The dish of the evening runs over the fold."
+          ],
+          [
+            "The recipe",
+            "Everyone asked for it, so set it in two columns beside a full-page photo."
+          ],
+          [
+            "Around the table",
+            "One large picture and two small ones of people talking with their hands."
+          ],
+          [
+            "Dessert",
+            "A new chapter for the second half of the evening, opened by one close photo."
+          ],
+          [
+            "Empty plates",
+            "Glasses, crumbs, candles, the corkscrew nobody could find. Small pictures on one spread."
+          ],
+          [
+            "Who cooks next?",
+            "The best line of the night as a quotation, and the last guests at the door."
+          ]
+        ]
       },
       {
         "slug": "fashion",
@@ -274,7 +784,37 @@
           "uppercase": true,
           "tracking": 0.12,
           "color": "#FFFFFF"
-        }
+        },
+        "inside": [
+          [
+            "Opening page",
+            "One look, full page, with the names of the people behind the shoot beside the contents."
+          ],
+          [
+            "The cover story",
+            "A single figure takes the page and the title sits in white space."
+          ],
+          [
+            "Behind the look",
+            "A few paragraphs about the idea, the fabric or the season, beside a full-length portrait."
+          ],
+          [
+            "Details",
+            "One large photo and two smaller frames for a collar, a seam and a shoe."
+          ],
+          [
+            "Two full pages",
+            "The same outfit from two sides, or two looks that answer each other."
+          ],
+          [
+            "One quiet picture",
+            "A jacket on a chair can say as much as a person wearing it."
+          ],
+          [
+            "Credits",
+            "A short remark from the shoot as a quotation, with two last frames."
+          ]
+        ]
       },
       {
         "slug": "lifestyle",
@@ -288,7 +828,37 @@
         "masthead": {
           "font": "Spectral-Italic",
           "color": "#FFFFFF"
-        }
+        },
+        "inside": [
+          [
+            "Opening page",
+            "The corner with the best light, with a few lines about the season and the contents."
+          ],
+          [
+            "At home",
+            "One room takes a full page under a calm title."
+          ],
+          [
+            "A slow morning",
+            "Write about a habit, a recipe or a walk, beside a full-page photo."
+          ],
+          [
+            "Weekend",
+            "One large picture and two smaller ones: the market, the table, the garden."
+          ],
+          [
+            "Two full pages",
+            "A wide view next to a close detail in the same colours."
+          ],
+          [
+            "One quiet picture",
+            "A cup, a book, a window. Leave it alone on the page."
+          ],
+          [
+            "Keep this",
+            "A sentence you live by as a quotation, with two pictures of the things that stay."
+          ]
+        ]
       }
     ],
     "also": [
@@ -315,7 +885,37 @@
           "uppercase": true,
           "tracking": 0.06,
           "color": "#FFFFFF"
-        }
+        },
+        "inside": [
+          [
+            "Opening page",
+            "One composed picture, with a short introduction in fine serif type beside it."
+          ],
+          [
+            "A wide opening",
+            "A single photo crosses the fold and the title stands alone on white."
+          ],
+          [
+            "The long read",
+            "Two narrow columns and generous margins, beside a full-page photo."
+          ],
+          [
+            "Three pictures",
+            "One large and two smaller, aligned with care and captioned in a few words."
+          ],
+          [
+            "A new chapter",
+            "A page turn brings a title, a pause and one strong image."
+          ],
+          [
+            "A measured gallery",
+            "Several photos share a spread, with enough space left between them."
+          ],
+          [
+            "A quiet ending",
+            "One sentence in large italics on a dark ground, then the closing pages."
+          ]
+        ]
       },
       {
         "slug": "minimalist",
@@ -330,7 +930,37 @@
           "font": "FiraSans-Light",
           "tracking": -0.01,
           "color": "#12212B"
-        }
+        },
+        "inside": [
+          [
+            "Opening page",
+            "One picture, one paragraph and a short contents list."
+          ],
+          [
+            "Title and space",
+            "Most of the page stays empty, so the photo beside it looks larger."
+          ],
+          [
+            "Few words",
+            "A single column of text with a small picture under it, beside a full-page photo."
+          ],
+          [
+            "Two sizes",
+            "One large photo and two smaller ones with plenty of air between them."
+          ],
+          [
+            "Two full pages",
+            "No text, no margins, only two pictures."
+          ],
+          [
+            "One picture",
+            "It sits in the middle of the page with white all around it."
+          ],
+          [
+            "The end",
+            "One line of light italics under a photo, and two last pictures."
+          ]
+        ]
       },
       {
         "slug": "glamour",
@@ -344,7 +974,37 @@
         "masthead": {
           "font": "DMSerifDisplay-Italic",
           "color": "#FFFFFF"
-        }
+        },
+        "inside": [
+          [
+            "Opening page",
+            "The arrival, full page, with the names and the contents on the facing side."
+          ],
+          [
+            "The star",
+            "One portrait crosses the fold next to a title as large as a headline."
+          ],
+          [
+            "The interview",
+            "Five questions and five honest answers, set in two columns beside a full-page portrait."
+          ],
+          [
+            "Backstage",
+            "One large picture and two small ones of mirrors, make-up and laughter."
+          ],
+          [
+            "After dark",
+            "A new chapter for the party, opened by one dramatic photo."
+          ],
+          [
+            "Flashlight",
+            "Small frames together on one spread, like a contact sheet from the evening."
+          ],
+          [
+            "Exit",
+            "A bold remark as a quotation on a dark page, and the last look back."
+          ]
+        ]
       },
       {
         "slug": "modern",
@@ -360,7 +1020,37 @@
           "uppercase": true,
           "tracking": 0.08,
           "color": "#FFFFFF"
-        }
+        },
+        "inside": [
+          [
+            "Opening page",
+            "A picture above, the introduction below and a clear list of contents."
+          ],
+          [
+            "A strong start",
+            "A full-page photo beside a short title in light type."
+          ],
+          [
+            "Text and picture",
+            "One readable column with a small photo, beside a full-page picture."
+          ],
+          [
+            "Change of pace",
+            "One large photo, then two smaller ones with short captions."
+          ],
+          [
+            "Two full pages",
+            "Two pictures side by side, from different days if you like."
+          ],
+          [
+            "Breathing space",
+            "A single photo and a few words before the story goes on."
+          ],
+          [
+            "Last pages",
+            "A quotation in italics, then two pictures and a closing title."
+          ]
+        ]
       },
       {
         "slug": "classic",
@@ -376,7 +1066,37 @@
           "uppercase": true,
           "tracking": 0.04,
           "color": "#FFFFFF"
-        }
+        },
+        "inside": [
+          [
+            "Opening page",
+            "A full-page photo, an editorial and a real contents page with page numbers."
+          ],
+          [
+            "The main story",
+            "A serif headline and a picture that runs over the fold."
+          ],
+          [
+            "The feature",
+            "A headline, a short introduction and two columns of text, beside a full-page photo."
+          ],
+          [
+            "Pictures in order",
+            "One large photo faces two smaller ones, with captions underneath."
+          ],
+          [
+            "A new chapter",
+            "A title page of its own tells the reader that something else begins."
+          ],
+          [
+            "The photo pages",
+            "Pictures in different sizes, held together by a short text."
+          ],
+          [
+            "Closing pages",
+            "A quotation set large, and a last article under two photographs."
+          ]
+        ]
       },
       {
         "slug": "vintage",
@@ -390,7 +1110,37 @@
         "masthead": {
           "font": "IBMPlexSerif-Italic",
           "color": "#F2E8D5"
-        }
+        },
+        "inside": [
+          [
+            "Opening page",
+            "The oldest print in the box, full page, with the names of the people in it."
+          ],
+          [
+            "The old street",
+            "One wide scan crosses the fold with the year as its title."
+          ],
+          [
+            "What we know",
+            "Write down the family story as it was told to you, in two columns beside a portrait."
+          ],
+          [
+            "Three generations",
+            "One large photo and two smaller ones of the same faces, years apart."
+          ],
+          [
+            "Another time",
+            "A new chapter for the next decade, opened by a single print."
+          ],
+          [
+            "From the album",
+            "Small prints together on a spread, with a date and a place under each."
+          ],
+          [
+            "Remembered",
+            "Something a grandparent used to say as a quotation, and the last photo of the roll."
+          ]
+        ]
       },
       {
         "slug": "bold",
@@ -406,7 +1156,37 @@
           "uppercase": true,
           "tracking": -0.015,
           "color": "#FFE14D"
-        }
+        },
+        "inside": [
+          [
+            "Opening page",
+            "Your strongest colour, edge to edge, before a single word is read."
+          ],
+          [
+            "Big title",
+            "A headline in the largest size shares the spread with one picture across the fold."
+          ],
+          [
+            "Say it plainly",
+            "Short paragraphs and a firm opinion, beside a full-page photo."
+          ],
+          [
+            "One against two",
+            "A large photo on one side and two smaller ones on the other."
+          ],
+          [
+            "Start again",
+            "A new chapter, a new colour and one picture that fills what is left."
+          ],
+          [
+            "All at once",
+            "Several photos on one spread, in different sizes and different directions."
+          ],
+          [
+            "The last line",
+            "A single sentence in large type on a dark page, above one last photo."
+          ]
+        ]
       },
       {
         "slug": "playful",
@@ -420,7 +1200,37 @@
         "masthead": {
           "font": "AlegreyaSans-Bold",
           "color": "#FF5A36"
-        }
+        },
+        "inside": [
+          [
+            "Opening page",
+            "The funniest face you have, with an introduction written by the youngest."
+          ],
+          [
+            "Jump!",
+            "One photo in mid-air gets a full page, and the title gets plenty of room to land."
+          ],
+          [
+            "A true story",
+            "Let a child tell what happened and write it down word for word, beside a full-page photo."
+          ],
+          [
+            "Caught",
+            "One large picture and two smaller ones of people who thought nobody was looking."
+          ],
+          [
+            "Two full pages",
+            "A tongue out on the left and an innocent face on the right."
+          ],
+          [
+            "One picture, no explanation",
+            "Every family has one. It belongs in the middle of the page."
+          ],
+          [
+            "Who said that?",
+            "The strangest sentence of the year as a quotation, with two suspects."
+          ]
+        ]
       }
     ],
     "also": [

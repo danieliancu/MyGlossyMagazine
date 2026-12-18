@@ -31,6 +31,7 @@ class Setting:
     facts: dict = field(default_factory=dict)      # asset id -> Facts
     captions: dict = field(default_factory=dict)   # asset id -> words of the user
     suggested: dict = field(default_factory=dict)  # asset id -> caption proposed by the AI, left out when it does not fit
+    everywhere: bool = False                       # the proposed captions also stand where otherwise only the user's words do
     masthead: dict = field(default_factory=dict)   # the look's typeface and colour for the name on the cover
     tone: object = None                            # (asset id, box 0..1) -> colours of the patches beneath; None: not known
     barcode_at: str = ""                           # a place the bar code should take when it is free: corner, beside_name...
@@ -70,7 +71,7 @@ def text_for(element, content, setting, first_page):
         if photo and photo.asset_id in setting.captions:
             return setting.captions[photo.asset_id]
         if element.own_only:
-            return ""
+            return setting.suggested.get(photo.asset_id, "") if photo and setting.everywhere else ""
         return setting.suggested.get(photo.asset_id) or content.placeholder.get(slot, "") if photo else ""
     if slot in ("folio", "folio_left"):
         return str(first_page)
