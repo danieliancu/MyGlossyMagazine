@@ -11,8 +11,8 @@ from django.utils.safestring import mark_safe
 from .collections import collections, everyone, find, someone
 from .legal import PAGES, company
 
-NAME = "ANEDITION"
-SLOGAN = "Exceptional stories. Exquisite editions."
+NAME = "SHELFEDITION"
+SLOGAN = "Exquisite editions. Extraordinarily yours."
 
 # The address's name in config/urls.py: (title, description). The magazines, the people and the legal pages have their own.
 PUBLIC = {
@@ -20,8 +20,8 @@ PUBLIC = {
              f"Your photos, made into a magazine. Choose a template, give it a title, add your photos and print it. {SLOGAN}"),
     "new": ("Make a Magazine from Your Photos",
             "Choose a cover, give your magazine a title and add your photos. We arrange the pages, and you can change any text or photo before you print."),
-    "all_magazines": ("All Photo Magazine Templates",
-                      "Every magazine you can make from your own photos: weddings, birthdays, travel, family and more, by occasion, theme and style."),
+    "all_magazines": ("Make Your Own Magazine: Photo Magazine Templates",
+                      "Make your own magazine from your photos. Choose a template for a wedding, birthday, trip or family year, add your photos and see a free preview."),
     "editions": ("Standard or Premium Photo Magazine",
                  "Compare Standard and Premium: photos, pages, binding, paper and price. With more than 50 photos a magazine becomes Premium, because it needs more pages."),
     "help": ("Help with Photos, Print PDF and Languages",
@@ -61,7 +61,7 @@ def _data(name, base, trail):
     """Structured data (schema.org), as search engines read it."""
     if name == "home":
         owner = company()
-        graph = [{"@type": "WebSite", "@id": f"{base}/#site", "url": f"{base}/", "name": NAME, "alternateName": ["Anedition", "ANEDITION.com"],
+        graph = [{"@type": "WebSite", "@id": f"{base}/#site", "url": f"{base}/", "name": NAME, "alternateName": ["Shelfedition", "SHELFEDITION.com"],
                   "description": PUBLIC["home"][1], "inLanguage": "en-GB", "publisher": {"@id": f"{base}/#company"}},
                  {"@type": "Organization", "@id": f"{base}/#company", "url": f"{base}/", "name": NAME, "legalName": owner["name"], "slogan": SLOGAN,
                   "email": owner["email"], "logo": base + static("icon-180.png")}]
@@ -84,7 +84,8 @@ def seo(request):
     title, description, shared, picture, trail = page
     base = origin(request)
     return {"title": f"{title} | {NAME}", "description": description, "shared": shared, "address": base + request.path,
-            "image": f"{base}{static(f'share/{picture}.jpg')}", "listed": not tunnelled(request), "data": _data(match.url_name, base, trail)}
+            "image": f"{base}{static(f'share/{picture}.jpg')}", "listed": not tunnelled(request) and match.url_name != "new",      # the form itself is nothing to find
+            "data": _data(match.url_name, base, trail)}
 
 
 def robots(request):
@@ -93,7 +94,7 @@ def robots(request):
 
 
 def sitemap(request):
-    paths = [reverse(name) for name in ("home", "new", "all_magazines")]
+    paths = [reverse(name) for name in ("home", "all_magazines")]
     paths += [reverse("collection", args=[page["slug"]]) for group in collections() for page in group["pages"]]
     paths += [reverse("someone", args=[who]) for who in everyone()]
     paths += [reverse(name) for name in ("editions", "help", *(page["name"] for page in PAGES))]

@@ -24,6 +24,37 @@ menus.forEach(menu => {
   menu.addEventListener("pointerleave", e => { if (e.pointerType === "mouse") leaving = setTimeout(() => { menu.open = false; }, 150); });
   menu.querySelector("summary").addEventListener("click", e => { if (e.pointerType === "mouse") { e.preventDefault(); menu.open = true; } });
 });
+// At the right of an open panel: the cover of the magazine pointed at, or the magazines for that person. Not on a phone.
+const roomy = matchMedia("(min-width: 701px)"), magazines = new Map([...document.querySelectorAll(".menu [data-cover]")].map(a => [a.getAttribute("href"), a]));
+const front = (link, name) => {
+  const a = Object.assign(document.createElement("a"), { href: link.href }), img = Object.assign(document.createElement("img"), { src: link.dataset.cover, alt: "", width: 720, height: 1018 });
+  a.append(img);
+  if (name) a.append(link.textContent); else Object.assign(a, { className: "front", tabIndex: -1, ariaHidden: "true" });      // the link itself says it already
+  return a;
+};
+menus.forEach(menu => {
+  const links = [...menu.querySelectorAll("[data-cover], [data-holds]")], beside = menu.querySelector(".beside");
+  let resting, shown;
+  const show = link => {
+    if (link === shown || !roomy.matches) return;
+    shown = link;
+    links.forEach(a => a.classList.toggle("on", a === link));
+    const several = link.dataset.holds?.split(" ").map(to => magazines.get(to)).filter(Boolean);
+    beside.classList.toggle("several", !!several);
+    beside.replaceChildren(...(several ? several.map(a => front(a, true)) : [front(link)]));
+  };
+  menu.addEventListener("toggle", () => {
+    if (!menu.open || !roomy.matches) return;
+    show(shown ?? links[0]);
+    links.forEach(a => { if (a.dataset.cover) new Image().src = a.dataset.cover; });      // ready before they are pointed at
+  });
+  links.forEach(link => {
+    // only where the pointer rests: on its way to the pictures it crosses other links
+    link.addEventListener("pointerenter", () => { clearTimeout(resting); resting = setTimeout(show, 90, link); });
+    link.addEventListener("pointerleave", () => clearTimeout(resting));
+    link.addEventListener("focus", () => show(link));
+  });
+});
 // My Magazines and Edit: the mouse opens the list by itself (site.css), a finger or the keyboard with the button.
 const unroll = which => document.querySelectorAll(".unrolls").forEach(door => {
   door.classList.toggle("unrolled", door === which);

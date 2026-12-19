@@ -24,7 +24,7 @@
     <div class="frame" id="frame" tabindex="0" role="application" aria-label="Photo in its frame. Drag it, or use the arrow keys." hidden><img alt="" draggable="false"><i></i><i></i></div></div></div></div>
   {% include "arrow.html" with way="1" turn=True %}
   <aside class="spreads" id="spreads" aria-label="All pages" data-arrange="{% url 'arrange' issue.pk %}"><header><b>Pages</b><button type="button" class="shut" aria-label="Close" title="Close">×</button></header><ol></ol></aside>
-  <button type="button" class="spreads-open" id="spreads-open" aria-controls="spreads" aria-expanded="false">Pages</button></div>
+  <div class="paging"><button type="button" id="spreads-open" aria-controls="spreads" aria-expanded="false">Pages</button><span id="count" aria-hidden="true"></span></div></div>
 <p class="unseen" id="where" role="status"></p>
 <form class="editor" id="words" hidden>{% csrf_token %}
   <label for="value" id="label"></label>
@@ -33,7 +33,7 @@
   <p class="problem" id="error" role="alert"></p>
   <div class="row"><button>Save</button><button type="button" id="cancel">Cancel</button>{% if ai %}<button type="button" id="rewrite">Let us rewrite it</button>{% endif %}<button type="button" id="shorten" hidden>Shorten</button><button type="button" id="leave" hidden>Leave it empty</button></div>
 </form>
-<form class="editor" id="picture" hidden data-photos="{% url 'photos' issue.pk %}" data-large="{% url 'photo_image' issue.pk issue.pk %}">{% csrf_token %}
+<form class="editor" id="picture" hidden data-photos="{% url 'photos' issue.pk %}" data-upload="{% url 'upload' issue.pk %}" data-large="{% url 'photo_image' issue.pk issue.pk %}">{% csrf_token %}
   <label id="telling">Caption of this photo<textarea id="photo-words" rows="2" maxlength="120" placeholder="Printed with the photo"></textarea></label>
   <label class="zoom">Zoom <input type="range" id="zoom" min="1" max="4" step="0.01"></label>
   <div class="row"><button>Save</button><button type="button" id="replace">Replace photo</button><button type="button" id="picture-cancel">Cancel</button></div>

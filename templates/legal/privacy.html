@@ -5,7 +5,7 @@
   <li>We do not sell your data or show advertising, and we do not track you.</li>
   <li>Without an account, a magazine is deleted after {{ kept.hours }} hours without use. With one, it is deleted {{ kept.months }} months after your last change, and we email you {{ kept.warning }} days before. Unlocked magazines are kept. You can delete one yourself at any time.</li></ul></section>
 <section id="who"><h2>Who is responsible</h2>
-  <p>ANEDITION is operated by the company below, which is the controller of your personal data under UK law.</p>
+  <p>SHELFEDITION is operated by the company below, which is the controller of your personal data under UK law.</p>
   {% include "legal/company.html" %}</section>
 <section id="data"><h2>What we hold</h2>
   <ul><li><b>Photos:</b> the files you upload, their names, the date on which they were taken, and measurements such as sharpness.</li>
@@ -14,7 +14,8 @@
   {% if ai %}<li><b>Photo descriptions:</b> what is in each picture and where faces, people and animals are, so that we do not crop them. We do not recognise whose face it is.</li>{% endif %}
   <li><b>Account:</b> your email address and a protected form of your password that we cannot read. You only need an account to unlock a magazine.</li>
   <li><b>Unlocking:</b> which magazine and edition you chose, and when.</li>
-  <li><b>Protection against misuse:</b> a coded form of your internet address and the number of requests made from it.</li></ul></section>
+  <li><b>Protection against misuse:</b> a coded form of your internet address and the number of requests made from it.</li>
+  <li><b>Searches that found nothing:</b> the words that were typed and how often, so that we can improve the search. We do not note who typed them.</li></ul></section>
 <section id="why"><h2>Why we are allowed to use it</h2>
   <ul><li><b>To give you the service you asked for</b> (contract): making, showing, storing and unlocking your magazine, and running your account.</li>
   <li><b>To keep the site safe and working</b> (our legitimate interests): limiting misuse and finding faults.</li>
@@ -23,7 +24,7 @@
   <p>Only upload photos that you may share with us. If other people can be recognised in them, make sure they are happy with it. For a child, ask a parent or guardian.</p>
   <p>Photos can show private matters, such as health or religion. Leave out any that you do not want us to handle. If you are in a photo that somebody else uploaded and want it removed, <a href="{% url 'contact' %}">write to us</a>.</p></section>
 <section id="shared"><h2>Who else receives it</h2>
-  <p><b>People you share a cover with.</b> If you press “Share the cover”, we make a link to the cover of that magazine. Anyone with the link can see the cover and its title, and a network where you post it, such as Facebook, fetches a copy. The pages inside stay private. “Stop sharing” takes the link back, but not the copies that were already posted.</p>
+  <p><b>People you share a cover with.</b> If you press “Share the cover”, we make a link to the cover of that magazine. Anyone with the link can see the cover and its title, and a network where you post it, such as Facebook, fetches a copy. The pages inside stay private. “Turn off this link” makes it stop working for everyone, but copies that were already posted stay where they are.</p>
   {% if ai %}<p><b>OpenAI.</b> We send a reduced copy of each photo, without its location or other hidden data, to this automated outside service, which describes the picture. A photo with small faces or a group may be sent a second time in a larger size. If you ask us to write or rewrite a text, we also send the descriptions, your title, your answers and your own words.</p>
   <p>We ask OpenAI not to store the results. It says that it does not use data sent this way to train its models by default, and that it can keep it for up to 30 days to check for misuse, or longer where the law requires it. <a href="https://developers.openai.com/api/docs/guides/your-data" rel="noopener">OpenAI’s data policy</a></p>
   <p>OpenAI may handle the data outside the United Kingdom, including in the United States. Ask us if you want to know which safeguards apply.</p>
@@ -35,6 +36,7 @@
   <li><b>Magazines in an account that are not unlocked:</b> deleted in the same way {{ kept.months }} months after your last change. We email you {{ kept.warning }} days before, and any change keeps them.</li>
   <li><b>Unlocked magazines:</b> kept until you delete them or ask us to.</li>
   <li><b>Your account:</b> kept until you ask us to delete it.</li>
+  <li><b>Searches that found nothing:</b> deleted {{ kept.searches }} days after the words were last typed.</li>
   <li><b>Records of sales:</b> kept for as long as tax law requires.</li></ul>
   <p>When you delete a magazine, its photos and print files go with it. Records of what it cost us to process remain, but hold no photos or texts.</p></section>
 <section id="cookies"><h2>Cookies</h2>

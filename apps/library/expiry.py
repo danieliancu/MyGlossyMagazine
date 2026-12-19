@@ -93,6 +93,7 @@ def warn(now):
 
 def purge():
     from apps.jobs.models import Job
+    from apps.magazines.search import forget_old as forget_searches
 
     now, removed = timezone.now(), 0
     warn(now)
@@ -108,4 +109,5 @@ def purge():
         if path.is_file() and path.stat().st_mtime < old:
             path.unlink(missing_ok=True)
     forget_old()
+    forget_searches()
     return removed

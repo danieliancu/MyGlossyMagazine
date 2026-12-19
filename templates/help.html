@@ -6,17 +6,19 @@
     <p>JPEG, PNG and WebP photos of up to {{ max_mb }} MB each. The shortest side needs at least {{ min_px }} pixels. HEIC photos from an iPhone have to be saved as JPEG first.</p>
     <p>For sharp print we recommend {{ ppi }} pixels per inch. A full page at that sharpness needs about 2550 × 3580 pixels.</p></section>
   <section id="sources"><h2>Connecting your photos</h2>
-    <p>On a phone, you choose photos from your gallery. On a computer, you can also use a folder or Facebook. Your browser opens all of them itself. ANEDITION never asks for your Facebook password.</p>
+    <p>On a phone, you choose photos from your gallery. On a computer, you can also use a folder or Facebook. Your browser opens all of them itself. SHELFEDITION never asks for your Facebook password.</p>
     <ul>{% for s in all_sources %}<li><b>{{ s.name }}.</b> {{ s.help }}</li>{% endfor %}</ul>
     <p>Only the photos you tick are uploaded. Photos exported from Facebook are often smaller than the originals.</p></section>
   <section id="print"><h2>Print PDF</h2>
     <p>The pages are A4, 210 × 297 mm, with 3 mm of bleed on every side, so the file measures 216 × 303 mm.</p>
     <ul>{% for p in products %}<li><b>{{ p.name }}.</b> {{ p.binding }}, {{ p.about_pages }}, up to {{ p.max_photos }} photos. Inside paper: {{ p.paper }}. Cover: {{ p.cover }}.</li>{% endfor %}</ul></section>
+  <section id="countries"><h2>Where we print</h2>
+    <p>{% if print_places.names %}Printed magazines are coming soon in {% for name in print_places.names %}{{ name }}{% if not forloop.last %}, {% endif %}{% endfor %}.{% else %}Printed magazines are not available yet.{% endif %} In every other country you can get the PDF, and a print shop near you can print it.</p></section>
   <section id="languages"><h2>Languages</h2><p>A magazine can be written in {% for l in languages %}{{ l.name }}{% if not forloop.last %}, {% endif %}{% endfor %}.</p></section>
   <section id="your-photos"><h2>How we use your photos</h2>
     {% if ai %}<p>A reduced copy of each photo, without location or other hidden data, is sent once to an automated outside service that describes it. The description helps us to place the photo and to write your story. Trying another template does not send it again.</p>{% else %}<p>Photo descriptions are switched off here. Photos are arranged by simple measurements and are not sent to an outside service.</p>{% endif %}</section>
   <section id="sharing"><h2>Sharing the cover</h2>
-    <p>The share sign inside a magazine makes a link to its cover. Anyone with that link sees the cover, and the pages stay private. “Stop sharing” takes the link back at any time. Pictures that were already posted stay where they were posted.</p></section>
+    <p>The share sign inside a magazine makes a link to its cover. Anyone with that link sees the cover, and the pages stay private. “Turn off this link”, in the same window, makes it stop working for everyone who has it. Pictures that were already posted stay where they were posted.</p></section>
   <section id="storage"><h2>Storage and deletion</h2>
     <p>Without an account, a magazine is deleted after {{ kept.hours }} hours without use. With one, it is deleted {{ kept.months }} months after your last change, and we email you {{ kept.warning }} days before. Unlocked magazines are kept. You can delete one yourself at any time, with its photos and print files.</p>
     <p>Without an account, only this browser knows your magazines, and only until you close it. Sign in or create an account before that, and they move into it.</p>

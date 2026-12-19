@@ -1,9 +1,9 @@
 {% extends "base.html" %}{% load static %}
 {% block content %}
 <article class="shelf-page">
-  <header><h1>{{ title }}</h1><p class="intro">{{ words }}</p></header>
+  <header><h1>{{ title }}</h1><p class="intro">{{ words }}</p>{% if kin %}<p>Is it for {{ kin.name }}? <a href="{% url 'collection' kin.slug %}">See the {{ kin.name }} magazine</a></p>{% endif %}</header>
   {% for name, covers in shelves %}<section>{% if name %}<h2>{{ name }}</h2>{% endif %}
-    <ul class="covers grid">{% for page, design in covers %}<li><a href="{% url 'collection' page.slug %}"><img src="{% static 'covers/' %}{{ design.id }}/{{ page.slug }}.webp" alt="{{ page.name }} magazine" width="720" height="1018" loading="lazy"></a><a class="make" href="{% url 'new' %}?design={{ design.id }}&amp;look={{ page.slug }}">Make a{% if page.name|slice:":1" in "AEIOU" %}n{% endif %} {{ page.name }} magazine</a></li>{% endfor %}</ul></section>{% endfor %}
+    <ul class="covers grid">{% for page, design in covers %}<li><a class="see" href="{% url 'collection' page.slug %}"><img src="{% static 'covers/' %}{{ design.id }}/{{ page.slug }}.webp" alt="{{ page.name }} magazine" width="720" height="1018" loading="lazy"><span>See what’s inside</span></a><a class="make" href="{% url 'new' %}?design={{ design.id }}&amp;look={{ page.slug }}"><i></i><span>Make a{% if page.name|slice:":1" in "AEIOU" %}n{% endif %} {{ page.name }} Magazine</span><span aria-hidden="true">Make this magazine</span></a></li>{% endfor %}</ul></section>{% endfor %}
   {% if others %}<nav class="also" aria-label="For someone else"><h2>For someone else</h2><ul>{% for who, name in others %}<li><a href="{% url 'someone' who %}">{{ name }}</a></li>{% endfor %}</ul></nav>{% endif %}
 </article>
 {% endblock %}

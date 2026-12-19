@@ -3,9 +3,12 @@ import json
 from functools import lru_cache
 
 from django.conf import settings
+from django.utils.functional import SimpleLazyObject
 
 from .collections import collections, everyone, menu
+from .countries import places
 from .legal import PAGES, company
+from .products import catalogue
 from .seo import seo
 
 
@@ -38,4 +41,6 @@ def site(request):
     mine = own_magazines(request)
     return {"all_sources": sources().values(), "collections": collections(), "menu": menu(), "everyone": everyone(), "my_count": len(mine), "my_magazines": mine,
             "company": company(), "legal_pages": PAGES, "seo": seo(request),
-            "kept": {"hours": round(settings.GUEST_PROJECT_HOURS), "months": round(settings.ACCOUNT_PROJECT_MONTHS), "warning": settings.DELETE_WARNING_DAYS}}
+            "kept": {"hours": round(settings.GUEST_PROJECT_HOURS), "months": round(settings.ACCOUNT_PROJECT_MONTHS), "warning": settings.DELETE_WARNING_DAYS,
+                     "searches": settings.MISSED_SEARCH_DAYS},
+            "pdf_price": catalogue().pdf_price, "print_places": SimpleLazyObject(places)}

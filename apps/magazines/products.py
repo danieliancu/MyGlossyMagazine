@@ -46,7 +46,12 @@ class Product(BaseModel):
 
 class Catalogue(BaseModel):
     model_config = ConfigDict(extra="forbid")
+    pdf_pence: int | None = None         # the print file alone, for a magazine of any size
     products: list[Product]              # from the smallest to the largest
+
+    @property
+    def pdf_price(self):
+        return f"£{self.pdf_pence / 100:.2f}" if self.pdf_pence else "Price not set yet"
 
     @property
     def standard(self):

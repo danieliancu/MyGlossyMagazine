@@ -3,15 +3,17 @@
 <article class="collection">
   <header>
     <div><p class="small">{{ group.name }}</p>
-      <h1>{{ page.name }} Magazine</h1>
+      <h1 style="--letters: {{ page.name|length }} + 9">{{ page.name }} Magazine</h1>
       <p class="intro">{{ page.intro }}</p>
-      <a class="button primary" href="{% url 'new' %}?design={{ design.id }}&amp;look={{ page.slug }}">Make this magazine</a></div>
+      <div class="acts"><a class="button primary" href="{% url 'new' %}?design={{ design.id }}&amp;look={{ page.slug }}">Make this magazine</a></div>
+      <p class="facts-line">{{ fewest_pages }} to {{ most_pages }} pages, up to {{ most }} photos.</p></div>
     <img src="{% static 'covers/' %}{{ design.id }}/{{ page.slug }}.webp" alt="Example cover for a {{ page.name|lower }} magazine" width="720" height="1018">
   </header>
-  <section class="words">{% for text in page.text %}<p>{{ text }}</p>{% endfor %}</section>
+  <section class="words">{% for text in page.text %}<p>{{ text }}</p>{% endfor %}{% if kin %}<p><a href="{% url 'someone' page.kin %}">See all magazines {{ kin }}</a></p>{% endif %}</section>
   <section class="pages"><h2>Inside the magazine</h2>{% for names, title, text in spreads %}
     <div class="inside"><div class="sheets-two">{% for name in names %}<img src="{% url 'example' design.id name %}" alt="" width="909" height="1286" loading="lazy">{% endfor %}</div>
-      <div><h3>{{ title }}</h3><p>{{ text }}</p></div></div>{% endfor %}</section>
+      <div><h3>{{ title }}</h3><p>{{ text }}</p></div></div>{% endfor %}
+    <p class="again"><a class="button primary" href="{% url 'new' %}?design={{ design.id }}&amp;look={{ page.slug }}">Make this magazine</a></p></section>
 </article>
 {% include "every.html" with open=group.id %}
 {% endblock %}

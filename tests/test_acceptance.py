@@ -95,7 +95,7 @@ def buy(client, issue, product="premium"):
     user, _ = User.objects.get_or_create(username="a@example.com")
     if "_auth_user_id" not in client.session:
         client.post("/sign-up/", {"email": f"{issue.pk}@example.com", "password": "correct-horse-9"})
-    client.post(f"/magazine/{issue.pk}/unlock/", {"action": "start", "product": product})
+    client.post(f"/magazine/{issue.pk}/unlock/", {"action": "start", "product": product, "country": "GB"})
     issue.refresh_from_db()
     assert issue.access == "checkout_pending"
     client.post(f"/magazine/{issue.pk}/unlock/", {"action": "pay", "agree": "1"})
@@ -182,6 +182,21 @@ def test_4_editing_cropping_and_replacing_keep_the_design(client, issue):
     assert len(used(issue)) == len(set(used(issue))) and errors(issue) == []
     switch(client, issue)                                                                # and it survives composing again
     assert unit_of(issue, "story").content["photos"]["hero"]["asset_id"] == other
+
+
+def test_4_a_photo_from_the_device_takes_the_place_of_another(client, issue):
+    unit, url = unit_of(issue, "story"), f"/magazine/{issue.pk}"
+    old, pages = unit.content["photos"]["hero"]["asset_id"], issue.units.count()
+    before = client.get(f"{url}/photos/").json()
+    new = send(client, issue.pk, tiny(4321)).json()["id"]
+    after = client.get(f"{url}/photos/").json()
+    assert (after["admitted"], after["room"]) == (before["admitted"] + 1, before["room"] - 1)
+    assert client.post(f"{url}/photo/{unit.pk}/", {"slot": "hero", "asset": new}).status_code == 200
+    assert unit_of(issue, "story").content["photos"]["hero"]["asset_id"] == new and issue.units.count() == pages and errors(issue) == []
+    free = {p["id"]: p["used"] for p in client.get(f"{url}/photos/").json()["photos"]}
+    assert free[new] and not free[old]                      # the old one stays at hand
+    client.post(f"{url}/undo/")
+    assert unit_of(issue, "story").content["photos"]["hero"]["asset_id"] == old
 
 
 @pytest.mark.parametrize("fields", [{"x": "2", "y": "0", "zoom": "1"}, {"x": "nan", "y": "0", "zoom": "1"}, {"x": ".5", "y": ".5", "zoom": "9"},
@@ -344,8 +359,8 @@ def test_6_more_photos_turn_a_magazine_into_premium(client, monkeypatch):
     switch(client, issue)
     assert not any("now Premium" in note for note in issue.notes)                # said once
     client.post("/sign-up/", {"email": "reader@example.com", "password": "correct-horse-9"})
-    assert "too many for Standard" in client.get(f"/magazine/{issue.pk}/unlock/").content.decode()
-    client.post(f"/magazine/{issue.pk}/unlock/", {"action": "start", "product": "standard"})
+    assert "too many for Standard" in client.get(f"/magazine/{issue.pk}/unlock/?country=GB").content.decode()
+    client.post(f"/magazine/{issue.pk}/unlock/", {"action": "start", "product": "standard", "country": "GB"})
     assert not Payment.objects.exists()
 
 
@@ -415,7 +430,7 @@ def test_7_premium_keeps_everything_and_analyses_only_what_is_new(client):
     client.post("/sign-up/", {"email": "reader@example.com", "password": "correct-horse-9"})
     issue.refresh_from_db()
     assert issue.owner.username == "reader@example.com"                             # the magazine moved into it
-    client.post(f"/magazine/{issue.pk}/unlock/", {"action": "start", "product": "premium"})
+    client.post(f"/magazine/{issue.pk}/unlock/", {"action": "start", "product": "premium", "country": "GB"})
     client.post(f"/magazine/{issue.pk}/unlock/", {"action": "pay"})
     issue.refresh_from_db()
     assert issue.access == "checkout_pending"                                       # the right to cancel was not given up
@@ -440,6 +455,60 @@ def test_7_the_print_file_needs_unlocking(client, issue):
     assert client.get(f"/pdf/{job.result['export']}/").status_code == 200
     Issue.objects.update(product="premium")                          # unlocked as Standard only
     assert client.get(f"/pdf/{job.result['export']}/").status_code == 404
+
+
+def test_7_printed_magazines_only_where_the_admin_ticked_the_country(client, issue):
+    from apps.magazines.models import Country
+
+    assert Country.objects.count() == 249 and [c.code for c in Country.objects.filter(prints=True)] == ["GB"]
+    url = f"/magazine/{issue.pk}/unlock/"
+    client.post("/sign-up/", {"email": "reader@example.com", "password": "correct-horse-9"})
+
+    def start(product, country=""):
+        return client.post(url, {"action": "start", "product": product, "country": country})
+
+    def offered(query=""):
+        return re.findall(r'name="product" value="(\w+)"', client.get(url + query).content.decode())
+
+    assert offered() == ["pdf"] and offered("?country=FR") == ["pdf"]
+    assert offered("?country=GB") == ["pdf", "standard", "premium"] == offered()              # remembered
+    for country in ("FR", "", "XX"):
+        start("standard", country)
+    assert not Payment.objects.exists()                                                       # also when the form is not ours
+    start("pdf", "FR")
+    page = client.get(url).content.decode()
+    assert "<b>PDF</b>" in page and "printed magazine" not in page
+    client.post(url, {"action": "pay", "agree": "1"})
+    bought = Payment.objects.get()
+    issue.refresh_from_db()
+    assert (bought.format, bought.country, bought.amount_pence, bought.state) == ("pdf", "FR", 999, "paid")
+    assert issue.access == "unlocked" and issue.unlocked_product == issue.product == "standard"
+    assert "/job/" in client.post(f"/magazine/{issue.pk}/pdf/").url
+    work()
+
+    start("standard", "GB")
+    assert "Delivered in the United Kingdom" in client.get(url).content.decode()
+    Country.objects.filter(code="GB").update(prints=False)                                    # switched off before it was paid
+    client.post(url, {"action": "pay", "agree": "1"})
+    assert Payment.objects.filter(format="print").get().state == "cancelled" and offered() == ["pdf"]
+    assert "Coming soon." in client.get("/").content.decode()
+    assert "Printed magazines are not available yet" in client.get("/help/").content.decode()
+
+    boss(client)
+    files = client.get("/magazines/export/", HTTP_HOST="admin.localhost").content.decode()
+    assert "PDF only" in files and "Countries where we print" in files
+    at = "/magazines/country/"
+    rows = list(Country.objects.all())
+    form = {"form-TOTAL_FORMS": len(rows), "form-INITIAL_FORMS": len(rows), "_save": "Save"} | {f"form-{i}-code": c.code for i, c in enumerate(rows)}
+    form |= {f"form-{i}-prints": "on" for i, c in enumerate(rows) if c.code in ("GB", "IE")}
+    assert client.post(at, form, HTTP_HOST="admin.localhost").status_code == 302
+    assert {c.code for c in Country.objects.filter(prints=True)} == {"GB", "IE"}
+    assert client.get(f"{at}add/", HTTP_HOST="admin.localhost").status_code == 403
+    for address in ("/", "/help/", "/terms/", "/standard-or-premium/"):
+        assert re.search("Ireland(,| and) the United Kingdom", client.get(address).content.decode()), address
+    Payment.objects.filter(format="print").update(state="paid")
+    assert "Print, Ireland" not in files
+    assert "Print, United Kingdom" in client.get("/magazines/export/", HTTP_HOST="admin.localhost").content.decode()
 
 
 # 8. sizes and bleed ----------------------------------------------------------------------------
@@ -635,10 +704,11 @@ def test_human_check_then_refusal(client, settings):
     fields = {"title": "x", "design": "modern_visual", "product": "standard"}
     assert [client.post("/new/create/", fields).status_code for _ in range(3)] == [201, 201, 403]
     challenge = client.session["challenge"]
-    assert client.post("/human/", {"answer": "wrong"}).status_code == 403
+    solves = lambda n: int(sha256(f"{challenge['nonce']}:{n}".encode()).hexdigest(), 16) >> (256 - challenge["bits"]) == 0      # noqa: E731
+    assert client.post("/human/", {"answer": next(str(n) for n in range(10**6) if not solves(n))}).status_code == 403
     client.post("/new/create/", fields)
     challenge = client.session.get("challenge", challenge)
-    answer = next(str(n) for n in range(10**6) if int(sha256(f"{challenge['nonce']}:{n}".encode()).hexdigest(), 16) >> (256 - challenge["bits"]) == 0)
+    answer = next(str(n) for n in range(10**6) if solves(n))
     client.post("/human/", {"answer": answer})
     assert client.session["human_until"] and client.post("/new/create/", fields).status_code == 429
 
@@ -1182,12 +1252,15 @@ def test_every_magazine_can_be_made_from_the_shelves(client):
     import re
 
     page = client.get("/magazines/").content.decode()
-    links = re.findall(r'<a class="make" href="([^"]+)">(.+?)</a>', page)
-    assert len(links) == page.count('<img src=') and "Make a Wedding magazine" in dict(map(reversed, links)) and "Make an Anniversary magazine" in dict(map(reversed, links))
+    links = re.findall(r'<a class="make" href="([^"]+)"><i></i><span>(.+?)</span>', page)
+    assert "<h1>Make your own magazine</h1>" in page
+    assert len(links) == page.count('<img src=') == page.count("See what’s inside") and "Make a Wedding Magazine" in dict(map(reversed, links)) and "Make an Anniversary Magazine" in dict(map(reversed, links))
     assert 'alt="Wedding magazine"' in page
     for address, _ in links[:3]:
         form = client.get(address.replace("&amp;", "&")).content.decode()
         assert f'name="look" value="{address.split("look=")[1]}"' in form and '<link rel="canonical" href="http://testserver/new/">' in form
+        assert 'content="noindex"' in form and "Change</a>" not in form and form.count("data-stage=") == 4 and 'href="#cover" data-stage="cover"' in form and 'class="every"' not in form      # nothing to find here, and nothing else to choose
+    assert "<h1>Make a Wedding Magazine</h1>" in client.get("/new/?look=wedding").content.decode()
 
 
 def test_several_answers_to_who_is_in_it_go_together_but_not_with_just_me():
@@ -1259,7 +1332,7 @@ def test_the_first_page_shows_the_templates_and_all_magazines(client):
     assert [len(g["pages"]) for g in collections()] == [12, 7, 8] and len({p["slug"] for p in entries}) == len({p["intro"] for p in entries}) == 27
     for entry in entries:
         own = client.get(f"/magazines/{entry['slug']}/")
-        assert own.status_code == 200 and f"<h1>{escape(entry['name'])} Magazine</h1>" in own.content.decode() and registry.examples(entry["design"])
+        assert own.status_code == 200 and f"""<h1 style="--letters: {len(entry['name'])} + 9">{escape(entry['name'])} Magazine</h1>""" in own.content.decode() and registry.examples(entry["design"])
         assert page.count(f'href="/magazines/{entry["slug"]}/"') >= 2
     assert page.count("data-group=") == 3 and 'id="racks"' in page
     folder = settings.BASE_DIR / "static" / "covers"
@@ -1392,6 +1465,44 @@ def test_the_search_finds_every_page_and_only_ones_own_magazines(client, setting
     assert page.count('role="search"') == 1 and page.count('class="seek"') == 1
 
 
+@pytest.mark.parametrize("asked, first", [
+    ("weding", "Wedding"), ("tie the knot", "Wedding"), ("hubby", "For your partner"), ("gift for my wife", "For your partner"), ("chrismas", "Christmas"),
+    ("50th birthday", "Birthday"), ("soccer team", "Sports"), ("holiday photos", "Travel"), ("photos from our trip to italy", "Travel"), ("puppy", "Pets"),
+    ("cookbook", "Food and Friends"), ("bestie", "For friends"), ("nan", "For grandparents"), ("how much does it cost", "Prices"), ("money back", "Returns and refunds"),
+    ("forgot password", "Sign in"), ("old photos", "Vintage"), ("Mother’s Day", "Mother's Day"), ("we", "Wedding")])
+def test_the_search_understands_other_words_and_misspellings(client, asked, first):
+    assert client.get("/search.json", {"q": asked}).json()["entries"][0]["name"] == first
+
+
+def test_the_search_says_when_nothing_suits(client):
+    assert client.get("/search.json", {"q": "qwxzv"}).json()["entries"] == [] and client.get("/search.json", {"q": "?!"}).json()["entries"] == []
+
+
+def test_searches_without_an_answer_are_listed_in_the_admin_without_who_asked(client, issue, settings):
+    from apps.magazines.models import MissedSearch
+    from apps.magazines.search import forget_old
+
+    stranger = Client(enforce_csrf_checks=True)
+    tell = lambda text: stranger.post("/search/missed/", {"q": text}).status_code
+    assert [tell(t) for t in ("Qwxzv  blorf", "qwxzv blorf!", "wedding", "x", "zzqq@example.com", "07700 900123", "q" * 500)] == [204] * 7
+    assert {m.text: m.count for m in MissedSearch.objects.all()} == {"qwxzv blorf": 2, "q" * 60: 1}
+    assert not stranger.cookies and client.get("/search/missed/").status_code == 405
+    assert {f.name for f in MissedSearch._meta.fields} == {"id", "text", "count", "first_at", "last_at"}
+    settings.MISSED_SEARCHES_PER_HOUR = 3
+    tell("another blorf"), tell("yet another qqzx")
+    assert MissedSearch.objects.count() == 2                          # one address cannot fill the list
+    MissedSearch.objects.create(text="weding", count=9)               # something that is found by now
+    boss(client)
+    page = client.get("/magazines/missedsearch/", HTTP_HOST="admin.localhost").content.decode()
+    assert page.index("weding") < page.index("qwxzv blorf") and "Nothing" in page and ">Wedding<" in re.sub(r">\s+|\s+<", lambda m: m[0].strip(), page)
+    row = MissedSearch.objects.get(text="weding")
+    assert client.get(f"/magazines/missedsearch/{row.pk}/change/", HTTP_HOST="admin.localhost").status_code == 200
+    assert client.get("/magazines/missedsearch/add/", HTTP_HOST="admin.localhost").status_code == 403
+    MissedSearch.objects.filter(pk=row.pk).update(last_at=timezone.now() - timedelta(days=181))
+    forget_old()
+    assert not MissedSearch.objects.filter(pk=row.pk).exists() and MissedSearch.objects.count() == 2
+
+
 def test_the_progress_page_moves_with_the_magazines_own_photos_and_words(client):
     pk = start(client)
     for i in range(3):
@@ -1422,6 +1533,10 @@ def test_the_menu_leads_to_every_magazine_and_to_shelves_for_someone(client):
     page = client.get("/").content.decode()
     for door in ("Occasions", "For someone", "Themes", "Styles", "Christmas"):
         assert f">{door}<" in page
+    covers = dict(re.findall(r'<a href="([^"]+)" data-cover="([^"]+)"', page))            # shown beside the links
+    held = dict(re.findall(r'<a href="([^"]+)" data-holds="([^"]+)"', page))
+    assert len(covers) == 27 and all(client.get(cover).status_code == 200 for cover in covers.values())
+    assert set(held) == {f"/magazines/for/{who}/" for who in everyone()} and all(set(holds.split()) <= set(covers) for holds in held.values())
     slugs = {p["slug"] for g in collections() for p in g["pages"]}
     for slug in slugs:
         assert f'href="/magazines/{slug}/"' in page
@@ -1434,10 +1549,12 @@ def test_the_menu_leads_to_every_magazine_and_to_shelves_for_someone(client):
         assert shelf["name"] in found and all(f'href="/magazines/{slug}/"' in found for slug in shelf["slugs"])
         assert set(shelf["slugs"]) <= slugs
     assert client.get("/magazines/for/nobody/").status_code == 404
-    for address in ("/", "/new/", "/magazines/wedding/"):          # the templates can also be chosen by the person they are for
+    for address in ("/", "/magazines/wedding/"):          # the templates can also be chosen by the person they are for
         tab = client.get(address).content.decode().split('id="by-someone"')[1].split("</section>")[0]
         assert all(f'href="/magazines/for/{who}/"' in tab for who in everyone())
-        assert ("data-look" in tab) == (address == "/new/")        # the form is not left, its cover changes
+        assert "data-look" not in tab
+    assert 'href="/magazines/for/mum/">See all magazines for Mum' in client.get("/magazines/mothers-day/").content.decode()       # one gift, two pages
+    assert 'href="/magazines/mothers-day/">See the Mother&#x27;s Day magazine' in client.get("/magazines/for/mum/").content.decode()
 
 
 def test_a_tick_puts_the_written_captions_on_every_photo(client, issue):
@@ -1485,7 +1602,7 @@ def test_the_admin_answers_only_on_its_own_subdomain(client):
     assert client.get("/admin/").status_code == 404
     login = client.get("/", HTTP_HOST="admin.localhost")
     assert login.status_code == 302 and login["Location"].startswith("/login/")
-    assert "ANEDITION admin" in client.get("/login/", HTTP_HOST="admin.localhost").content.decode()
+    assert "SHELFEDITION admin" in client.get("/login/", HTTP_HOST="admin.localhost").content.decode()
 
 
 def test_the_admin_dashboard_shows_the_figures_and_every_list_opens(client, issue):
@@ -1494,7 +1611,7 @@ def test_the_admin_dashboard_shows_the_figures_and_every_list_opens(client, issu
     home = client.get("/", HTTP_HOST="admin.localhost").content.decode()
     assert "mgd-kpi-value" in home and "AI spend, last 30 days" in home and issue.title in home
     for path in ("/magazines/issue/", "/magazines/unit/", "/library/photo/", "/jobs/job/", "/access/aicost/",
-                 "/access/ratehit/", "/access/payment/", "/analysis/photoanalysis/", "/auth/user/"):
+                 "/access/ratehit/", "/access/payment/", "/magazines/missedsearch/", "/magazines/country/", "/analysis/photoanalysis/", "/auth/user/"):
         assert client.get(path, HTTP_HOST="admin.localhost").status_code == 200, path
 
 
@@ -1670,7 +1787,7 @@ def test_every_public_page_tells_search_engines_and_shared_links_what_it_is(clie
 
     settings.PUBLIC_SITE_URL = ""
     paths = _public(client)
-    assert len(paths) == len(set(paths)) == 5 + sum(len(g["pages"]) for g in collections()) + len(everyone()) + len(PAGES) + 2
+    assert len(paths) == len(set(paths)) == 4 + sum(len(g["pages"]) for g in collections()) + len(everyone()) + len(PAGES) + 2
     titles, descriptions = set(), set()
     for path in paths:
         reply = client.get(path)
@@ -1678,7 +1795,7 @@ def test_every_public_page_tells_search_engines_and_shared_links_what_it_is(clie
         head = reply.content.decode().split("</head>")[0]
         (title,), (description,) = re.findall("<title>(.*?)</title>", head), re.findall('<meta name="description" content="([^"]+)">', head)
         titles.add(title), descriptions.add(description)
-        assert title.endswith(" | ANEDITION") and 50 <= len(unescape(description)) <= 165, (path, len(unescape(description)))
+        assert title.endswith(" | SHELFEDITION") and 50 <= len(unescape(description)) <= 165, (path, len(unescape(description)))
         assert f'<link rel="canonical" href="http://testserver{path}">' in head and "noindex" not in head
         assert 'property="og:title"' in head and f'property="og:url" content="http://testserver{path}"' in head
         picture = re.search('property="og:image" content="http://testserver([^"]+[.]jpg)"', head)[1]
@@ -1686,7 +1803,7 @@ def test_every_public_page_tells_search_engines_and_shared_links_what_it_is(clie
         for data in re.findall(r'<script type="application/ld\+json">(.*?)</script>', head):
             assert json.loads(data)["@context"] == "https://schema.org"
     assert len(titles) == len(descriptions) == len(paths)
-    assert "Personalised Photo Magazine from Your Photos | ANEDITION" in titles
+    assert "Personalised Photo Magazine from Your Photos | SHELFEDITION" in titles
     home = client.get("/").content.decode()
     assert '"@type": "Organization"' in home and "Ola Technologies Ltd" in home.split("</head>")[0]
     assert '"@type": "BreadcrumbList"' in client.get("/magazines/wedding/").content.decode()
@@ -1718,6 +1835,7 @@ def test_each_magazine_says_something_of_its_own_beside_its_pages(client):
     assert len(texts) == len(set(texts)) == 7 * len(pages)
     for page in pages:
         shown = client.get(f"/magazines/{page['slug']}/").content.decode()
+        assert "Look inside" not in shown and '<dialog class="look"' not in shown and shown.count(f'look={page["slug"]}">Make this magazine') == 2 and "12 to 64 pages, up to 100 photos" in shown
         assert shown.count('class="inside"') == 7 and "Lorem" not in shown and "Maecenas" not in shown
 
 

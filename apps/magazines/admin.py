@@ -1,16 +1,18 @@
 from django.contrib import admin
 from django.db.models import OuterRef, Subquery, Sum
 from django.http import Http404
-from django.shortcuts import get_object_or_404
-from django.urls import path
+from django.shortcuts import get_object_or_404, redirect
+from django.urls import path, reverse
 from unfold.admin import ModelAdmin
+from unfold.decorators import action
 
 from apps.access import show
 from apps.access.money import exact
 from apps.jobs.admin import Costs, JobInline
 
 from .brief import QUESTIONS
-from .models import AdmittedPhoto, Export, Issue, Revision, Unit
+from .countries import names
+from .models import AdmittedPhoto, Country, Export, Issue, MissedSearch, Revision, Unit
 from .products import catalogue
 
 ACCESS = {Issue.PREVIEW: (show.PLAIN, "Not paid"), Issue.CHECKOUT: (show.WARN, "Payment started"), Issue.UNLOCKED: (show.OK, "Paid")}
@@ -185,9 +187,23 @@ TONES = {"error": show.BAD, "serious": show.WARN, "warning": show.NEW}      # th
 
 @admin.register(Export)
 class ExportAdmin(show.OnlyShown, ModelAdmin):
-    list_display = ("issue", "download_name", "pages", "checked", "revision", "created_at")
+    list_display = ("issue", "download_name", "wanted", "pages", "checked", "revision", "created_at")
     list_display_links = ("issue", "download_name")
     list_select_related = ("issue",)
+    actions_list = ["where"]
+
+    def get_queryset(self, request):
+        return super().get_queryset(request).prefetch_related("issue__payments")
+
+    @action(description="Countries where we print", url_path="countries", icon="public")
+    def where(self, request):
+        return redirect(reverse("admin:magazines_country_changelist"))
+
+    @admin.display(description="Ordered as")
+    def wanted(self, row):
+        """A printed copy has to be made; with the PDF the customer goes to a print shop."""
+        places = dict.fromkeys(names().get(p.country, p.country) for p in row.issue.payments.all() if p.printed and p.state == p.PAID)
+        return show.chip(show.NEW, f"Print, {', '.join(places)}") if places else show.chip(show.PLAIN, "PDF only")
     fieldsets = [("Technical details", {"fields": ("issue", "filename", "revision")})]
 
     @admin.display(description="Pages")
@@ -229,3 +245,35 @@ class ExportAdmin(show.OnlyShown, ModelAdmin):
 class AdmittedPhotoAdmin(ModelAdmin):
     list_display = ("issue", "sha256")
     list_select_related = ("issue",)
+
+
+@admin.register(MissedSearch)
+class MissedSearchAdmin(show.OnlyShown, ModelAdmin):
+    """What to add to config/meanings.json: the words people searched for in vain."""
+    list_display = ("text", "count", "now", "first_at", "last_at")
+    search_fields = ("text",)
+    fields = ("text", "count", "now", "first_at", "last_at")
+
+    @admin.display(description="Finds now")
+    def now(self, row):
+        from .search import answers
+
+        found = answers(row.text)
+        return show.chip(show.OK, found[0]["name"]) if found else show.chip(show.WARN, "Nothing")
+
+
+@admin.register(Country)
+class CountryAdmin(ModelAdmin):
+    """Tick the countries where a printed magazine can be ordered, and save. Everywhere else customers are offered the PDF alone."""
+    list_display = ("name", "code", "prints")
+    list_editable = ("prints",)
+    list_filter = ("prints",)
+    search_fields = ("name", "code")
+    readonly_fields = ("name", "code")
+    list_per_page = 300
+
+    def has_add_permission(self, request):
+        return False
+
+    def has_delete_permission(self, request, obj=None):
+        return False

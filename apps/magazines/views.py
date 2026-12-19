@@ -161,7 +161,7 @@ def new(request):
     return render(request, "new.html", {
         "least": least, "editions": [(p, least[design.id][p.id]) for p in catalogue().products], "min_px": settings.MIN_PHOTO_PIXELS,
         "design": design, "look": look, "inside": {d.id: [reverse("example", args=[d.id, name]) for name in names[1:]] for d, names in _designs()},
-        "covers": _covers(), "people": _people(), "choosing": True, "questions": brief.QUESTIONS, "mastheads": _mastheads(), "languages": languages().values(), "most": catalogue().most_photos, "standard": catalogue().standard.max_photos,
+        "questions": brief.QUESTIONS, "mastheads": _mastheads(), "languages": languages().values(), "most": catalogue().most_photos, "standard": catalogue().standard.max_photos,
         "max_mb": settings.MAX_PHOTO_BYTES // 2**20, "ai": enabled()})
 
 
@@ -174,7 +174,11 @@ def collection(request, slug):
     design = registry.get_design(page["design"])
     inside = [p.name for p in registry.examples(design.id)][1:-1]           # without the cover and the back
     spreads = [(inside[i:i + 2], *words) for i, words in zip(range(0, len(inside), 2), page["inside"])]
-    return render(request, "collection.html", {"group": group, "page": page, "design": design, "spreads": spreads, "covers": _covers(), "people": _people()})
+    kin = someone(page.get("kin"))                 # Mother's Day and For Mum: two pages for the same gift lead to each other
+    products = catalogue().products
+    return render(request, "collection.html", {"group": group, "page": page, "design": design, "spreads": spreads, "covers": _covers(), "people": _people(),
+                                               "kin": kin and kin["name"].replace("For ", "for ", 1),
+                                               "fewest_pages": products[0].pages[0], "most_pages": products[-1].last_page, "most": catalogue().most_photos})
 
 
 def _shelf(slugs):
@@ -202,12 +206,13 @@ def someone_shelf(request, who):
     if found is None:
         raise Http404
     return render(request, "shelf.html", {"title": found["name"], "head": found["title"], "description": found["description"], "words": found["words"], "shelves": [("", _shelf(found["slugs"]))],
+                                          "kin": next((p for group in collections() for p in group["pages"] if p.get("kin") == who), None),
                                           "others": [(k, v["name"]) for k, v in everyone().items() if k != who]})
 
 
 def all_magazines(request):
     """Every magazine, by occasion, theme and style."""
-    return render(request, "shelf.html", {"title": "All magazines", "description": "Every magazine you can make from your own photos: weddings, birthdays, travel, family and more, by occasion, theme and style.", "words": "Pick the one that fits your photos. Every one can be changed afterwards.",
+    return render(request, "shelf.html", {"title": "Make your own magazine", "description": "Every magazine you can make from your own photos: weddings, birthdays, travel, family and more, by occasion, theme and style.", "words": "Pick the one that fits your photos. Every one can be changed afterwards.",
                                           "shelves": [(group["name"], covers) for group, covers in _covers()],
                                           "others": [(k, v["name"]) for k, v in everyone().items()]})
 
@@ -462,12 +467,14 @@ def _controls(request, issue):
 
 
 def photos(request, pk):
-    """All photographs of this magazine, to choose a replacement from."""
+    """All photographs of this magazine, to choose a replacement from; `room`: how many new ones it can still take."""
     issue = get_issue(request, pk)
     used = {p["asset_id"] for u in issue.units.all() for p in u.content["photos"].values()}
     admitted = set(issue.admitted.values_list("sha256", flat=True))
     rows = {p.sha256: p for p in services.issue_photos(issue).order_by("rel_path") if p.sha256 in admitted or issue.origin == "upload"}
-    return JsonResponse({"photos": sorted(({
+    turns = _turns(issue)
+    return JsonResponse({"admitted": len(admitted), "room": max(photo_limit(issue) - len(admitted), 0), "full": services.limit_message(issue),
+                         "premium": turns is not None and len(admitted) >= turns, "photos": sorted(({
         "id": str(p.pk), "name": p.name, "used": str(p.pk) in used, "thumb": reverse("photo_image", args=[issue.pk, p.pk])}
         for p in rows.values()), key=lambda r: r["used"])})
 

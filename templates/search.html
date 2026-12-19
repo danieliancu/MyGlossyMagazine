@@ -1,4 +1,4 @@
-<form class="search" role="search" action="{% url 'all_magazines' %}" data-index="{% url 'search' %}">
+<form class="search" role="search" action="{% url 'all_magazines' %}" data-index="{% url 'search' %}" data-missed="{% url 'search_missed' %}">
   <label><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.500 15.500L21 21"/></svg>
     <input type="search" id="search" placeholder="Search" aria-label="Search" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="found" autocomplete="off" autocapitalize="none" spellcheck="false" enterkeyhint="search" maxlength="60"></label>
   <div class="found" hidden><div id="found" role="listbox" aria-label="Search results"></div><p class="nothing" hidden>Nothing found. <a href="{% url 'all_magazines' %}">See all magazines</a></p></div>

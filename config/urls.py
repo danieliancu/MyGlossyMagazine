@@ -12,6 +12,7 @@ urlpatterns = [
     path("new/create/", views.create, name="create"),
     path("new/title.json", views.title_letters, name="title_letters"),
     path("search.json", search.index, name="search"),
+    path("search/missed/", search.missed, name="search_missed"),
     path("help/", views.help_page, name="help"),
     *(path(f"{page['name']}/", legal.page, {"name": page["name"]}, name=page["name"]) for page in legal.PAGES),
     path("magazines/", views.all_magazines, name="all_magazines"),

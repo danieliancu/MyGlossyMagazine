@@ -1,12 +1,22 @@
-"""What the search in the menu can find. The browser gets the whole list once and looks through it while one types."""
+"""What the search in the menu can find. Which of it answers a question is decided in semantic.py."""
 import json
+import re
+from datetime import timedelta
 from functools import lru_cache
 
 from django.conf import settings
-from django.http import JsonResponse
+from django.db.models import F
+from django.http import HttpResponse, JsonResponse
 from django.urls import reverse
+from django.utils import timezone
+from django.views.decorators.csrf import csrf_exempt
+from django.views.decorators.http import require_POST
+
+from apps.access import limits
 
 from .collections import collections, everyone
+from .models import MissedSearch
+from .semantic import find, plain, prepared
 from .sources import own_magazines
 
 
@@ -24,16 +34,47 @@ def _public():
              for group in collections() for page in group["pages"]]
     found += [{"group": "By Person", "name": shelf["name"], "href": reverse("someone", args=[who]),
                "words": words["people"].get(who, ""), "text": shelf["words"]} for who, shelf in everyone().items()]
-    return found + [page | {"text": ""} for page in words["pages"]]
+    return [prepared(entry) for entry in found + [page | {"text": ""} for page in words["pages"]]]
 
 
 def _own(request):
     """The visitor's own magazines."""
-    return [{"group": "My Magazines", "name": issue.title, "href": reverse("magazine", args=[issue.pk]), "words": "", "text": ""}
+    return [prepared({"group": "My Magazines", "name": issue.title, "href": reverse("magazine", args=[issue.pk]), "words": "", "text": ""})
             for issue, _ in own_magazines(request) if issue]
 
 
 def index(request):
-    reply = JsonResponse({"entries": _own(request) + _public()})
+    """The answers to ?q=, the best first; without a question, everything there is."""
+    question, entries = request.GET.get("q"), _own(request) + _public()
+    reply = JsonResponse({"entries": [{k: e[k] for k in ("group", "name", "href", "text")} for e in (entries if question is None else find(question, entries))]})
     reply["Cache-Control"] = "private, no-store"           # it holds the titles of somebody's own magazines
     return reply
+
+
+MOST_MISSED = 2000             # different searches that are kept
+
+
+def answers(question):
+    """The public pages that answer a question; the admin shows whether a missed one is found by now."""
+    return find(question, _public())
+
+
+@csrf_exempt                   # no cookie is needed to search, and nothing but a counter changes
+@require_POST
+def missed(request):
+    """The browser tells which search found nothing, once somebody has stopped typing. Only the words are kept, never who
+    asked; what looks like an email address or a phone number is not kept at all."""
+    asked = request.POST.get("q", "")[:60]
+    text = plain(asked)
+    if len(text) < 3 or "@" in asked or len(re.findall(r"\d", asked)) > 5 or find(asked, _own(request) + _public()):
+        return HttpResponse(status=204)
+    if limits.often(request, "missed", settings.MISSED_SEARCHES_PER_HOUR):
+        return HttpResponse(status=204)
+    if MissedSearch.objects.filter(text=text).exists() or MissedSearch.objects.count() < MOST_MISSED:
+        MissedSearch.objects.get_or_create(text=text)
+        MissedSearch.objects.filter(text=text).update(count=F("count") + 1, last_at=timezone.now())
+    return HttpResponse(status=204)
+
+
+def forget_old():
+    MissedSearch.objects.filter(last_at__lt=timezone.now() - timedelta(days=settings.MISSED_SEARCH_DAYS)).delete()

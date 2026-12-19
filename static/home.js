@@ -1,4 +1,4 @@
-import { Flip } from "./flip.js";
+import "./look.js";
 
 const deleting = document.getElementById("deleting");
 
@@ -34,60 +34,37 @@ deleting.querySelector("form").addEventListener("submit", async event => {
   } catch { form.submit(); } finally { go.disabled = false; }
 });
 
-// --- look inside a template
-const looks = {};
-document.addEventListener("click", e => {
-  const opener = e.target.closest("[data-look]");
-  if (!opener || e.ctrlKey || e.metaKey || e.shiftKey) return;   // a new tab shows the page of its own
-  e.preventDefault();
-  looks[opener.dataset.look](opener);
-});
-document.querySelectorAll(".look").forEach(look => {
-  const stage = look.querySelector(".open"), pages = stage.dataset.pages.split(" ");
-  const title = look.querySelector("header b"), template = title.textContent;
-  const flip = new Flip(stage, pages, (shown, first, last) => {
-    const text = `${shown.length > 1 ? `Pages ${shown[0]} and ${shown[1]}` : `Page ${shown[0]}`} of ${pages.length}`;
-    look.querySelector(".where").textContent = text;
-    stage.setAttribute("aria-label", text);
-    look.querySelector("[data-turn='-1']").disabled = first;
-    look.querySelector("[data-turn='1']").disabled = last;
-  });
-  looks[look.id.slice(5)] = opener => {
-    title.textContent = [opener.dataset.name, template].filter(Boolean).join(", ");
-    flip.finish?.();
-    pages[0] = opener.querySelector("img").src;                // the cover that was clicked
-    const link = look.querySelector("a.button"), to = new URL(link.href);      // what is made starts with the same cover
-    to.searchParams.set("look", opener.querySelector("img").src.match(/([^/]+)\.webp/)?.[1] ?? "");
-    link.href = to;
-    flip.show(0); look.showModal();
-  };
-  look.addEventListener("click", e => {
-    if (e.target.dataset.turn) flip.turn(+e.target.dataset.turn);
-    if (e.target === look || "close" in e.target.dataset) look.close();
-  });
-  look.addEventListener("keydown", e => {
-    const step = { ArrowLeft: -1, ArrowRight: 1 }[e.key];
-    if (step) { e.preventDefault(); flip.turn(step); }
-  });
-});
-
 // --- by occasion, theme or style: the shelves show the covers that belong to it
 // The shelves stand side by side like a carousel: they move towards the group that was clicked, one shelf for every
-// group passed, and stop on its covers.
+// group passed, and stop on its covers. Until a group is clicked they also move on by themselves, always forwards.
 const racks = JSON.parse(document.getElementById("racks").textContent);
 const rack = document.querySelector(".rack"), groups = [...document.querySelectorAll("[data-group]")];
-let moving = Promise.resolve();
+let moving = Promise.resolve(), picked = false, rested = 0;
 document.querySelector(".groups").addEventListener("click", e => {
   const chosen = e.target.closest("[data-group]");
   if (!chosen) return;
+  picked = true;
   moving = moving.then(() => slide(chosen));
 });
-async function slide(chosen) {
+const REST = 12;                                             // half seconds each group stays
+setInterval(() => {
+  const box = rack.getBoundingClientRect(), middle = box.top + box.height / 2, used = [rack, document.querySelector(".groups")];
+  const wait = picked || phone.matches || still.matches || document.hidden || middle < 0 || middle > innerHeight || document.querySelector("dialog[open]")
+    || used.some(part => part.matches(":hover") || part.querySelector(":focus-visible"));      // someone is looking or choosing
+  rested = wait ? 0 : rested + 1;
+  if (rested < REST) return;
+  rested = 0;
+  moving = moving.then(() => {
+    const now = groups.findIndex(b => b.getAttribute("aria-pressed") === "true");
+    return picked ? null : slide(groups[(now + 1) % groups.length], true);
+  });
+}, 500);
+async function slide(chosen, onwards = false) {
   const from = groups.findIndex(b => b.getAttribute("aria-pressed") === "true"), to = groups.indexOf(chosen);
   if (from === to) return;
   groups.forEach(b => b.setAttribute("aria-pressed", b === chosen));
   if (matchMedia("(prefers-reduced-motion: reduce)").matches) { fillRack(rack, chosen.dataset.group); return; }
-  const way = Math.sign(to - from), steps = Math.abs(to - from), gap = 24;
+  const way = onwards ? 1 : Math.sign(to - from), steps = onwards ? 1 : Math.abs(to - from), gap = 24;
   // The rack stays where it is, a window onto the shelves: a strip holding this shelf, the ones passed on the way and the
   // chosen one slides through it, and whatever is outside the window is cut off.
   const strip = document.createElement("div");
@@ -97,7 +74,7 @@ async function slide(chosen) {
     copy.removeAttribute("id");
     copy.classList.add("passing");
     copy.style.left = `calc(${-way * k} * (100% + ${gap}px))`;
-    if (k) fillRack(copy, groups[from + way * k].dataset.group);
+    if (k) fillRack(copy, groups[(from + way * k) % groups.length].dataset.group);
     strip.append(copy);
   }
   await Promise.all([...strip.querySelectorAll(".place:not([hidden]) img")].map(i => i.decode().catch(() => {})));
@@ -146,16 +123,80 @@ setInterval(() => {
   turns.forEach(group => group.forEach((one, i) => one.classList.toggle("on", i === shown)));
 }, 4000);
 
-// --- on a phone one cover is seen at a time, and the button under it makes that magazine
-const every = document.querySelector(".every"), make = document.querySelector(".begin.this");
+// --- on a phone the covers are a carousel: one in the middle, its neighbours at the sides, and no end. The button under it
+// makes the one in the middle. It turns by itself until it is touched, and again when another group is chosen.
+const every = document.querySelector(".every"), make = document.querySelector(".begin.this"), phone = matchMedia("(max-width: 800px)");
+const tracks = [...every.querySelectorAll(".track")], SPARE = 4;
+const inView = () => tracks.find(track => track.clientWidth);
+const stepOf = track => track.children[SPARE + 1].offsetLeft - track.children[SPARE].offsetLeft;
+const placeOf = track => Math.min(Math.max(Math.round(track.scrollLeft / stepOf(track)), 0), track.children.length - 1);
+const goTo = (track, place, behavior) => track.scrollTo({ left: place * stepOf(track), behavior });
+let touching = false, touched = false, resting, turning;
+
+for (const track of tracks) {
+  // The last covers stand once more before the first and the first after the last; only a phone shows these copies.
+  const own = [...track.children], copy = (li, nth) => {
+    const twin = li.cloneNode(true);
+    twin.className = "twin"; twin.dataset.nth = nth; twin.setAttribute("aria-hidden", "true");
+    twin.querySelector("a").tabIndex = -1;
+    return twin;
+  };
+  own.forEach((li, nth) => { li.dataset.nth = nth; });
+  track.prepend(...own.slice(-SPARE).map((li, i) => copy(li, own.length - SPARE + i)));
+  track.append(...own.slice(0, SPARE).map(copy));
+  track.dataset.now = 0;
+  track.classList.add("round");
+  new ResizeObserver(() => stand(track)).observe(track);     // also when a hidden row is shown
+}
+/** Puts the cover that was in the middle there again, without moving: its own place, not that of a copy. */
+function stand(track) {
+  if (phone.matches && track.clientWidth) { goTo(track, SPARE + +track.dataset.now, "instant"); follow(); }
+}
 function follow() {
-  const track = every.querySelector(".slider:not([hidden]) .track"), [first, second] = track.children;
-  const step = second ? second.offsetLeft - first.offsetLeft : 1;
-  const cover = track.children[Math.round(track.scrollLeft / (step || 1))]?.querySelector("a");
-  if (!cover || make.getAttribute("href") === cover.dataset.make) return;
+  const track = inView();
+  if (!phone.matches || !track) return;
+  const { nth } = track.children[placeOf(track)].dataset;
+  track.dataset.now = nth;
+  for (const li of track.children) li.classList.toggle("now", li.dataset.nth === nth);       // the copy too, so that changing places is not seen
+  const cover = track.querySelector("li.now:not(.twin) a");
+  if (make.getAttribute("href") === cover.dataset.make) return;
   make.href = cover.dataset.make;
   make.querySelector("span").textContent = `: ${cover.querySelector("b").textContent}`;
 }
-every.addEventListener("scroll", follow, { passive: true, capture: true });      // of the rows inside it
-for (const kind of ["click", "keydown"]) every.addEventListener(kind, follow);      // after the tabs have changed the row
-follow();
+function rest() {                                            // once it lies still on a copy, it goes on from the cover itself
+  clearTimeout(resting);
+  resting = setTimeout(() => {
+    const track = inView();
+    if (phone.matches && track && !touching && track.children[placeOf(track)].classList.contains("twin")) stand(track);
+  }, 140);
+}
+every.addEventListener("scroll", () => { follow(); rest(); }, { passive: true, capture: true });      // of the rows inside it
+every.addEventListener("touchstart", () => { touching = true; }, { passive: true });
+for (const kind of ["touchend", "touchcancel"]) every.addEventListener(kind, () => { touching = false; rest(); }, { passive: true });
+every.addEventListener("click", e => {                       // an arrow or a neighbour moves it on; the cover in the middle opens
+  const arrow = e.target.closest(".slide");
+  if (arrow && phone.matches) {
+    e.stopPropagation();
+    const track = inView();
+    goTo(track, placeOf(track) + +arrow.dataset.slide, still.matches ? "instant" : "smooth");
+    return;
+  }
+  const li = e.target.closest(".track li"), track = li?.parentElement;
+  if (!li || !phone.matches || li.classList.contains("now")) return;
+  e.preventDefault(); e.stopPropagation();
+  goTo(track, [...track.children].indexOf(li), still.matches ? "instant" : "smooth");
+}, true);
+for (const place of [every, make]) for (const kind of ["pointerdown", "keydown", "focusin"]) place.addEventListener(kind, e => {
+  touched = !e.target.closest(".tabs");
+  if (!touched) goOn();
+});
+function goOn() { clearInterval(turning); turning = setInterval(turn, 4000); }
+function turn() {
+  const track = inView();
+  if (touched || !phone.matches || !track || document.hidden || still.matches || document.querySelector("dialog[open], .menu.unfolded")) return;
+  const box = track.getBoundingClientRect();
+  if (box.top < 0 || box.bottom > innerHeight) return;       // only while the whole of it is seen
+  goTo(track, placeOf(track) + 1, "smooth");
+}
+goOn();
+tracks.forEach(stand);

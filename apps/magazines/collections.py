@@ -21,10 +21,14 @@ def href(link):
 
 
 def menu():
-    """The doors of the menu, each with its columns of links, or a single link (Christmas)."""
+    """The doors of the menu, each with its columns of links, or a single link (Christmas). A link to a magazine knows its
+    cover, one to a shelf for someone the magazines on it: static/site.js shows them at the right of the panel."""
+    def link(name, to):
+        who = to.removeprefix("for/")
+        return {"name": name, "href": href(to)} | ({"holds": " ".join(href(slug) for slug in someone(who)["slugs"])} if who != to else
+                                                   {"cover": f"covers/{find(to)[1]['design']}/{to}.webp"})
     return [{"name": door["name"], "href": href(door["link"])} if "link" in door else
-            {"name": door["name"], "columns": [{"name": c["name"], "links": [{"name": n, "href": href(l)} for n, l in c["links"]]}
-                                               for c in door["columns"]]}
+            {"name": door["name"], "columns": [{"name": c["name"], "links": [link(*pair) for pair in c["links"]]} for c in door["columns"]]}
             for door in _menu()["menu"]]
 
 

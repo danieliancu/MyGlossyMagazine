@@ -120,7 +120,7 @@ def post(cover, heading):
     cover = _high(cover, 1160)
     picture = stand(POST, cover, (POST[0] - cover.width) // 2, 64)
     draw = ImageDraw.Draw(picture)
-    brand(draw, (POST[0] - draw.textlength("AN EDITION", font=_brand())) // 2, 1262)
+    brand(draw, (POST[0] - brand_width(draw)) // 2, 1262)
     return picture
 
 
@@ -147,13 +147,18 @@ def lines(draw, text, face, width):
 
 
 def _brand():
-    return font("bodonimoda/BodoniModa.ttf", 40, 600, optical=28)
+    """The two halves of the name, the second bold."""
+    return [("SHELF", font("bodonimoda/BodoniModa.ttf", 40, 450, optical=28), INK), ("EDITION", font("bodonimoda/BodoniModa.ttf", 40, 800, optical=28), GOLD)]
+
+
+def brand_width(draw):
+    return sum(draw.textlength(half, font=face) for half, face, _ in _brand())
 
 
 def brand(draw, x, y):
-    face = _brand()
-    draw.text((x, y), "AN ", font=face, fill=INK)
-    draw.text((x + draw.textlength("AN ", font=face), y), "EDITION", font=face, fill=GOLD)
+    for half, face, ink in _brand():
+        draw.text((x, y), half, font=face, fill=ink)
+        x += draw.textlength(half, font=face)
 
 
 def words(draw, x, width, heading, under):

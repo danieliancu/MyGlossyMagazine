@@ -2,6 +2,8 @@ from django.contrib import admin
 from unfold.admin import ModelAdmin
 
 from . import show
+from apps.magazines.countries import names
+
 from .models import AICost, Payment, RateHit
 from .money import exact
 
@@ -45,7 +47,12 @@ class AICostAdmin(show.OnlyShown, ModelAdmin):
 
 @admin.register(Payment)
 class PaymentAdmin(ModelAdmin):
-    list_display = ("created_at", "issue", "product", "amount", "state", "simulated")
+    list_display = ("created_at", "issue", "product", "format", "where", "amount", "state", "simulated")
+    list_filter = ("format", "state")
+
+    @admin.display(description="Country", ordering="country")
+    def where(self, row):
+        return names().get(row.country, "")
 
     @admin.display(description="Amount", ordering="amount_pence")
     def amount(self, row):

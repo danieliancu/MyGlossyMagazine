@@ -52,6 +52,11 @@ def check(request, action):
         raise Refused("Please wait a moment while we check that you are not a robot.", 403, new_challenge(request))
 
 
+def often(request, action, most):
+    """Whether this address has already done it more than `most` times this hour. It asks for nothing and needs no session."""
+    return _hit(f"{action}:a:{address_hash(request)}", int(time.time() // 3600)) > most
+
+
 def new_challenge(request):
     """Proof of work, checked locally. A service such as Turnstile can replace these two functions later."""
     challenge = {"nonce": secrets.token_hex(16), "bits": settings.CHALLENGE_BITS}

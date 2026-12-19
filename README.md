@@ -1,4 +1,4 @@
-# ANEDITION
+# SHELFEDITION
 
 Alegi un template, dai un titlu, pui pozele și primești o revistă A4 gata de răsfoit și de corectat. Rulează pe
 calculatorul tău. Singurul serviciu extern este AI-ul, și numai dacă pui o cheie.

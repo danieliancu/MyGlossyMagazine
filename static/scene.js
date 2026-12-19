@@ -19,7 +19,7 @@ function watch() {
     mode = wanted;
     const turn = ++run;
     stage.replaceChildren();
-    stage.className = `scene ${mode}`;
+    stage.classList.toggle("words", mode === "words");      // not "photos": that is a part of the first page in site.css
     (mode === "words" ? words : photos)(() => turn === run);
   }
 }

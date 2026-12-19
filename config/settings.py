@@ -189,6 +189,8 @@ AI_BUDGET = {   # USD
 # --- Abuse. Requests per hour: (one session, one network address)
 RATE_LIMITS = {"create": (10, 40), "upload": (400, 1600), "build": (60, 240), "rewrite": (60, 240),
                "account": (20, 60)}
+MISSED_SEARCHES_PER_HOUR = 30      # from one address; more are not written down
+MISSED_SEARCH_DAYS = 180           # a search without an answer is forgotten when nobody repeats it
 CHALLENGE_AT = 0.5        # share of a limit above which a human check is asked for
 CHALLENGE_BITS = 14
 # --- How long magazines are kept that were uploaded and never unlocked. Unlocked ones and folders are never deleted.
@@ -221,8 +223,8 @@ from django.templatetags.static import static as _static  # noqa: E402
 from django.urls import reverse_lazy as _url  # noqa: E402
 
 UNFOLD = {
-    "SITE_TITLE": "ANEDITION admin",
-    "SITE_HEADER": "ANEDITION",
+    "SITE_TITLE": "SHELFEDITION admin",
+    "SITE_HEADER": "SHELFEDITION",
     "SITE_SUBHEADER": "Admin",
     "SITE_URL": os.environ.get("PUBLIC_SITE_URL", "http://127.0.0.1:8010/"),
     "SITE_SYMBOL": "auto_stories",
@@ -251,8 +253,12 @@ UNFOLD = {
                 {"title": "Magazines", "icon": "menu_book", "link": _url("admin:magazines_issue_changelist")},
                 {"title": "Pages", "icon": "description", "link": _url("admin:magazines_unit_changelist")},
                 {"title": "Photos", "icon": "photo_library", "link": _url("admin:library_photo_changelist")},
-                {"title": "Print files", "icon": "picture_as_pdf", "link": _url("admin:magazines_export_changelist")},
                 {"title": "Versions", "icon": "history", "link": _url("admin:magazines_revision_changelist")},
+                {"title": "Searches without an answer", "icon": "search_off", "link": _url("admin:magazines_missedsearch_changelist")},
+            ]},
+            {"title": "Printing", "icon": "print", "separator": True, "collapsible": True, "items": [
+                {"title": "Print files", "icon": "picture_as_pdf", "link": _url("admin:magazines_export_changelist")},
+                {"title": "Countries for print", "icon": "public", "link": _url("admin:magazines_country_changelist")},
             ]},
             {"title": "AI", "icon": "psychology", "separator": True, "collapsible": True, "items": [
                 {"title": "AI costs", "icon": "payments", "link": _url("admin:access_aicost_changelist")},

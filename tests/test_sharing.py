@@ -8,6 +8,7 @@ import pytest
 from django.test import Client
 from PIL import Image
 
+from apps.library.expiry import delete_magazine
 from apps.magazines import services, sharing
 from apps.magazines.models import Issue
 
@@ -46,9 +47,14 @@ def test_the_cover_is_shared_with_a_link_that_shows_nothing_else(client):
     assert stranger.get(f"/magazine/{issue.pk}/").status_code == 404
     assert stranger.get(f"/cover/{issue.share}/pages/abc.jpg").status_code == 404
 
+    assert client.post(f"/magazine/{issue.pk}/share/").json()["address"] == address      # always the same link
+    assert "Turn off this link" in page
     assert client.post(f"/magazine/{issue.pk}/share/", {"stop": "1"}).json() == {}
     assert stranger.get(f"/cover/{issue.share}/").status_code == 404 and stranger.get(told["picture"]).status_code == 404
-    assert client.post(f"/magazine/{issue.pk}/share/").json()["address"] != address      # the old link stays dead
+    again = client.post(f"/magazine/{issue.pk}/share/").json()["address"]
+    assert again != address and stranger.get(urlsplit(address).path).status_code == 404 and stranger.get(urlsplit(again).path).status_code == 200      # the old link stays dead
+    delete_magazine(issue)
+    assert stranger.get(urlsplit(again).path).status_code == 404
 
 
 def test_the_shared_cover_follows_the_magazine_and_has_no_blind_text(client, settings):

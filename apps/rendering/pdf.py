@@ -65,10 +65,10 @@ class PdfRenderer:
             self.assets = load_assets(e.asset_id for i in instances for e in i.elements if e.type == "image")
         canvas = Canvas(str(target) if isinstance(target, Path) else target, pageCompression=1)
         metadata = metadata or {}
-        canvas.setTitle(metadata.get("title", "ANEDITION"))
+        canvas.setTitle(metadata.get("title", "SHELFEDITION"))
         canvas.setAuthor(metadata.get("author", ""))
         canvas.setSubject(metadata.get("subject", "Personal magazine"))
-        canvas.setCreator("ANEDITION")
+        canvas.setCreator("SHELFEDITION")
         total, done = sum(i.span for i in instances), 0
         for instance in instances:
             self.images = {}

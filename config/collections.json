@@ -275,7 +275,7 @@
         ]
       },
       {
-        "slug": "mothers-day",
+        "slug": "mothers-day", "kin": "mum",
         "name": "Mother's Day",
         "design": "editorial_classic",
         "intro": "A magazine for her, made from the photos she was too busy taking to be in.",
@@ -320,7 +320,7 @@
         ]
       },
       {
-        "slug": "fathers-day",
+        "slug": "fathers-day", "kin": "dad",
         "name": "Father's Day",
         "design": "modern_visual",
         "intro": "A magazine for him: the games, the trips, the shoulders everyone rode on.",

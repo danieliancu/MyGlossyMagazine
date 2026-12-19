@@ -43,11 +43,18 @@ class RateHit(models.Model):
 class Payment(models.Model):
     """A simulated checkout. No payment service is connected."""
     PENDING, PAID, CANCELLED = "pending", "paid", "cancelled"
+    PDF, PRINT = "pdf", "print"
 
     issue = models.ForeignKey("magazines.Issue", on_delete=models.CASCADE, related_name="payments")
     user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE)
     product = models.CharField(max_length=20)
+    format = models.CharField(max_length=5, choices=[(PDF, "PDF"), (PRINT, "Printed, with the PDF")], default=PDF)
+    country = models.CharField(max_length=2, blank=True, default="")      # where it is delivered or, for a PDF, what the buyer chose
     amount_pence = models.PositiveIntegerField(null=True)
     state = models.CharField(max_length=10, default=PENDING)
     simulated = models.BooleanField(default=True)
     created_at = models.DateTimeField(auto_now_add=True)
+
+    @property
+    def printed(self):
+        return self.format == self.PRINT

@@ -1,4 +1,4 @@
-import { post } from "./api.js";
+import { post, send } from "./api.js";
 import { chips } from "./chips.js";
 import { Flip } from "./flip.js";
 import { Picker } from "./picker.js";
@@ -12,14 +12,19 @@ const $ = id => document.getElementById(id);
 // --- more photographs
 
 const adding = $("adding");
+let counted = () => {};                      // a photograph that came from elsewhere on this page counts here too
 if (adding) {
-  const room = Math.max(adding.dataset.limit - adding.dataset.admitted, 0);
-  const picker = new Picker(adding.querySelector("[data-picker]"), room, 25, `There is room for ${room} more.`);
+  const room = () => Math.max(adding.dataset.limit - adding.dataset.admitted, 0), why = () => `There is room for ${room()} more.`;
+  const picker = new Picker(adding.querySelector("[data-picker]"), room(), 25, why());
   const turns = +adding.dataset.turns, said = $("turned");
   picker.changed = () => {                  // announced before the photos are sent
     const all = +adding.dataset.admitted + picker.chosen.length;
     said.hidden = !turns || all <= turns;
     if (!said.hidden) said.textContent = `With these photos there are ${all}, so your magazine will be Premium.`;
+  };
+  counted = all => {
+    adding.dataset.admitted = $("admitted").textContent = all;
+    Object.assign(picker, { limit: room(), why: why() });
   };
   const sending = new Sending(adding.dataset.upload, $("adding-told"));      // inside the dialog: what lies under it cannot be clicked
   $("add").addEventListener("click", () => adding.showModal());
@@ -77,7 +82,8 @@ function editing() {
       sheet.classList.toggle("shown", shown.includes(i + 1));
       sheet.classList.toggle("right", !flip.wide || i % 2 === 0);
     });
-    $("where").textContent = `${shown.length > 1 ? `Pages ${shown[0]} and ${shown[1]}` : `Page ${shown[0]}`} of ${flip.pages.length}`;
+    $("where").textContent = `${shown.length > 1 ? `Pages ${shown[0]}-${shown[1]}` : `Page ${shown[0]}`} of ${flip.pages.length}`;
+    $("count").textContent = `${shown.join("–")} of ${flip.pages.length}`;
     document.querySelector("[data-turn='-1']").disabled = first;
     document.querySelector("[data-turn='1']").disabled = last;
     sessionStorage.setItem(place_, flip.first);
@@ -200,6 +206,15 @@ function editing() {
     let left = (view?.offsetLeft ?? 0) + EDGE, right = left + (view?.width ?? innerWidth) - 2 * EDGE;
     const top = (view?.offsetTop ?? 0) + EDGE;
     let bottom = top + (view?.height ?? innerHeight) - 2 * EDGE;
+    if (panel === picture && !flip.wide) {  // on a phone always at the foot of the screen, over the arrows and the Pages button
+      bottom += EDGE - 5;
+      panel.style.maxHeight = `${bottom - top}px`;
+      panel.style.left = `${(left + right - w) / 2}px`;
+      panel.style.top = `${bottom - panel.offsetHeight}px`;
+      open.side = panel.dataset.side = "";
+      document.body.style.setProperty("--lift", `${innerHeight - bottom + panel.offsetHeight + EDGE}px`);      // messages stand above it
+      return;
+    }
     const [back, on] = [...document.querySelectorAll(".turn")].map(b => b.getBoundingClientRect());     // never over the arrows:
     if (flip.wide) { left = Math.max(left, back.right); right = Math.min(right, on.left); }              // they stand at the sides,
     else bottom = Math.min(bottom, back.top - EDGE);                                                     // on a phone below the page
@@ -420,20 +435,58 @@ function editing() {
     e.preventDefault();
     if (await savePhoto()) close();
   });
-  $("picture-cancel").addEventListener("click", close);
+  // Another photograph in this place: one of the magazine, or a new one from the phone or the computer.
+  let coming = null;                        // the place a new photograph is on its way to
+  const bring = async (file, tile) => {
+    const target = coming = open, said = tile.textContent;
+    tile.lastChild.textContent = "Uploading...";
+    tile.setAttribute("aria-busy", "true");
+    tray.inert = true;
+    const sent = await send(picture.dataset.upload, { file });
+    const stopped = coming !== target;      // Cancel was pressed in the meantime
+    if (!stopped) coming = null;
+    tray.inert = false;
+    tile.removeAttribute("aria-busy");
+    tile.lastChild.textContent = said;
+    if (!sent.ok) { if (!stopped) refused(sent.error); return; }
+    fetch(picture.dataset.photos).then(r => r.json()).then(all => counted(all.admitted)).catch(() => {});
+    if (stopped) return;
+    await queue(async () => {
+      const reply = await post(url(target, "photo"), { slot: target.slot, asset: sent.data.id });
+      if (!reply.ok) { refused(reply.error); return false; }
+      await redraw(reply.text);
+      return true;
+    });
+    if (open === target && find(target)) openPhoto(find(target));
+  };
+  const elsewhere = () => {
+    const tile = Object.assign(document.createElement("label"), { className: "bring" });
+    const input = Object.assign(document.createElement("input"), { type: "file", accept: "image/jpeg,image/png,image/webp", className: "unseen" });
+    tile.append(input, document.createTextNode("From your device"));
+    input.addEventListener("change", () => { const [file] = input.files; input.value = ""; if (file && open) bring(file, tile); });
+    return tile;
+  };
+  let forewarned = false;
+  const cancelPhoto = () => { coming = null; close(); };
+  $("picture-cancel").addEventListener("click", cancelPhoto);
   $("replace").addEventListener("click", async () => {
     tray.hidden = !tray.hidden;
     if (tray.hidden) return;
     tray.textContent = "Loading...";
-    const { photos } = await (await fetch(picture.dataset.photos)).json();
-    tray.replaceChildren(...photos.filter(p => p.id !== open.asset).map(p => {
+    const target = open, { photos, admitted, room, full, premium } = await (await fetch(picture.dataset.photos)).json();
+    if (open !== target) return;
+    if (!forewarned && (!room || premium)) {      // told before a photo is sent
+      forewarned = true;
+      refused(room ? `A new photo would make ${admitted + 1}. The next time we arrange your pages, your magazine would become Premium.` : `${full} You can still choose one of the photos already in it.`);
+    }
+    tray.replaceChildren(...(room ? [elsewhere()] : []), ...photos.filter(p => p.id !== open.asset).map(p => {
       const button = Object.assign(document.createElement("button"), { type: "button", title: p.used ? `${p.name}: change places` : p.name });
       button.append(Object.assign(document.createElement("img"), { src: p.thumb, alt: p.name, loading: "lazy" }));
       if (p.used) button.append(Object.assign(document.createElement("span"), { textContent: "in use" }));
       button.addEventListener("click", async () => { if (await sendPhoto({ asset: p.id }) && open && find(open)) openPhoto(find(open)); });
       return button;
     }));
-    if (!tray.children.length) tray.textContent = "There are no other photos. Use Add more photos above.";
+    if (!tray.children.length) tray.textContent = "There are no other photos.";
   });
 
   const keep = () => open.kind === "words" ? queue(saveWords) : savePhoto();
@@ -470,7 +523,7 @@ function editing() {
   $("cancel").addEventListener("click", close);
   document.addEventListener("keydown", e => {
     if (!open) return;
-    if (e.key === "Escape") close();
+    if (e.key === "Escape") cancelPhoto();
     if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) (open.kind === "words" ? words : picture).requestSubmit();
   });
   window.addEventListener("beforeunload", e => { if (changed()) e.preventDefault(); });

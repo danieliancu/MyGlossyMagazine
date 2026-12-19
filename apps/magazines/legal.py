@@ -11,13 +11,13 @@ from .products import catalogue
 
 PAGES = [
     {"name": "privacy", "title": "Privacy notice", "short": "Privacy", "dated": True,
-     "description": "What ANEDITION does with your photos and personal data, who receives them, how long we keep them, and your rights."},
+     "description": "What SHELFEDITION does with your photos and personal data, who receives them, how long we keep them, and your rights."},
     {"name": "terms", "title": "Terms of use", "short": "Terms", "dated": True,
-     "description": "The terms for making a magazine with ANEDITION: your photos, your account, the print file, payment and our responsibility."},
+     "description": "The terms for making a magazine with SHELFEDITION: your photos, your account, the print file, payment and our responsibility."},
     {"name": "returns", "title": "Returns and refunds", "short": "Returns", "dated": True,
-     "description": "When you can cancel or have your money back for a ANEDITION magazine, and how to ask for a refund."},
+     "description": "When you can cancel or have your money back for a SHELFEDITION magazine, and how to ask for a refund."},
     {"name": "contact", "title": "Contact", "short": "Contact", "dated": False,
-     "description": "How to contact ANEDITION about a magazine, a refund, your account or your personal data."},
+     "description": "How to contact SHELFEDITION about a magazine, a refund, your account or your personal data."},
 ]
 
 

@@ -45,7 +45,7 @@ form.addEventListener("submit", async event => {
 addEventListener("beforeunload", e => { if (!stay.hidden) e.preventDefault(); });      // the browser asks before the upload is lost
 
 // --- the chosen magazine can be leafed through. Open it is twice as wide, so it moves aside, away from the form.
-let sample = "";                                  // the cover as it stands in the rows below
+let sample = "";                                  // the cover as it was chosen, with its own title
 const front = document.getElementById("front"), inside = JSON.parse(document.getElementById("inside").textContent);
 const beside = matchMedia("(min-width: 801px)"), leaves = document.querySelectorAll(".leafing [data-turn]");
 const flip = new Flip(front, [], (shown, first, last) => {
@@ -69,7 +69,7 @@ function fill(design, cover) {
   flip.show(0);
   name_();
   preview();
-  ready();                                         // another template can need more or fewer photos
+  ready();
 }
 // The title appears on the cover while it is typed. The newest one wins, and the page changes only when it is drawn.
 const typed = form.elements.title; let own = typed.defaultValue;      // the title the chosen magazine comes with
@@ -103,28 +103,7 @@ document.getElementById("continue").addEventListener("click", () => {
 addEventListener("resize", () => aside(flip.at));
 queueMicrotask(() => fill(form.elements.design.value, front.dataset.cover));
 
-// --- another cover, from the rows below the form; what was filled in stays
-document.querySelector(".every").addEventListener("click", e => {
-  const cover = e.target.closest("[data-look]");
-  if (!cover || e.ctrlKey || e.metaKey || e.shiftKey) return;
-  e.preventDefault();
-  const { look, name, template, intro } = cover.dataset, src = cover.querySelector("img").src;
-  form.elements.design.value = look;
-  form.elements.look.value = src.match(/([^/]+)\.webp/)?.[1] ?? "";
-  if (!typed.value.trim() || typed.value === own) typed.value = name;       // a title of one's own stays
-  own = name;
-  fill(look, src);
-  document.getElementById("chosen").textContent = `${name}, ${template}`;
-  document.getElementById("intro").textContent = intro;
-  const address = new URL(location.href);
-  address.searchParams.set("design", look);
-  address.searchParams.set("look", src.match(/([^/]+)\.webp/)?.[1] ?? "");
-  address.hash = "";
-  history.replaceState(null, "", address);           // the same cover after a reload
-  document.getElementById("details").scrollIntoView({ behavior: calm(), block: "start" });
-});
 const calm = () => matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth";
-document.querySelector("a[href='#every']").addEventListener("click", e => { e.preventDefault(); document.querySelector(".every").scrollIntoView({ behavior: calm() }); });
 
 // --- where the photos come from
 const there = document.getElementById("there"), asked = new URLSearchParams(location.search);
@@ -194,7 +173,7 @@ function frontOf(row) {
     small.width = row.canvas.width; small.height = row.canvas.height;
     small.getContext("2d").drawImage(row.canvas, 0, 0);
   });
-  button.addEventListener("click", () => { picker.cover = row === picker.cover ? null : row; showFronts(); preview(); });
+  button.addEventListener("click", () => { picker.cover = row === picker.cover ? null : row; showFronts(); tickOff(); preview(); });
   return button;
 }
 function showFronts() {
@@ -232,11 +211,12 @@ function turn(n) {                                // only an edition that these 
 function tickOff() {                              // the parts of the form at the foot of the window: each opens the next one
   const enough = picker.chosen.length >= fewest(), chosen = enough && editions.some(edition => edition.checked);
   const told = asks.every(ask => ask.dataset.told !== undefined);
-  const done = [enough, chosen, chosen && !!way && (way.value !== "1" || told)];
+  const done = [enough, chosen, chosen && !!way && (way.value !== "1" || told), enough && !!picker.cover];
+  const open = [true, enough, chosen, enough];    // the cover can be chosen as soon as there are enough photos
   stages.forEach((stage, i) => {
     stage.classList.toggle("done", done[i]);
     stage.querySelector("[data-done]").hidden = !done[i];
-    if (i && !done[i - 1]) stage.setAttribute("aria-disabled", "true"); else stage.removeAttribute("aria-disabled");
+    if (!open[i]) stage.setAttribute("aria-disabled", "true"); else stage.removeAttribute("aria-disabled");
   });
 }
 stages.forEach(stage => stage.addEventListener("click", e => {

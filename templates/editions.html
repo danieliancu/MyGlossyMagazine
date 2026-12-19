@@ -14,6 +14,7 @@
       <tr><th scope="row">Size</th>{% for p, fewest in editions %}<td>{{ p.size }}</td>{% endfor %}</tr>
       <tr><th scope="row">Price</th>{% for p, fewest in editions %}<td>{% if p.from_price %}From {{ p.from_price }}{% else %}{{ p.price }}{% endif %}</td>{% endfor %}</tr>
     </tbody></table>
+  <section id="where"><p>{% if print_places.text %}These are the prices of printed magazines, which are coming soon in {{ print_places.text }}.{% else %}These are the prices of printed magazines, which are coming soon.{% endif %} In every other country you can get the PDF for {{ pdf_price }} and have it printed near you. <a href="{% url 'help' %}#countries">Where we print</a></p></section>
   <section id="benefits"><h2>What you get with Premium</h2>
     <ul><li><b>A flat, glued spine</b>, like the thick magazines in the shops. Standard is stapled through the fold.</li>
       <li><b>More pages</b>, {{ premium.about_pages }}, with room for up to {{ premium.max_photos }} photos.</li>
@@ -26,6 +27,6 @@
     <p>You can also choose Premium yourself with fewer photos.</p></section>
   <section id="free"><h2>What it costs to try</h2>
     <p>Nothing. Making your magazine and looking through it is free with both. The price only matters when you get your magazine.</p></section>
-  <p><a class="button primary" href="{% url 'new' %}">Make a magazine</a></p>
+  <p><a class="button primary" href="{% url 'all_magazines' %}">Make a magazine</a></p>
 </article>
 {% endblock %}

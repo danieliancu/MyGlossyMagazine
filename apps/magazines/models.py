@@ -132,3 +132,32 @@ class AdmittedPhoto(models.Model):
 
     class Meta:
         constraints = [models.UniqueConstraint(fields=["issue", "sha256"], name="admitted_once")]
+
+
+class MissedSearch(models.Model):
+    """Words somebody searched for and nothing answered: what to add to config/meanings.json. Not who it was."""
+    text = models.CharField("searched for", max_length=60, unique=True)
+    count = models.PositiveIntegerField("times", default=0)
+    first_at = models.DateTimeField("first time", auto_now_add=True)
+    last_at = models.DateTimeField("last time", auto_now=True)
+
+    class Meta:
+        ordering = ["-count", "-last_at"]
+        verbose_name, verbose_name_plural = "search without an answer", "searches without an answer"
+
+    def __str__(self):
+        return self.text
+
+
+class Country(models.Model):
+    """Every country, from config/countries.json. A printed magazine can be ordered where `prints` is ticked; the PDF everywhere."""
+    code = models.CharField(max_length=2, primary_key=True)
+    name = models.CharField("country", max_length=60)
+    prints = models.BooleanField("printing available", default=False)
+
+    class Meta:
+        ordering = ["-prints", "name"]
+        verbose_name, verbose_name_plural = "country for print", "countries for print"
+
+    def __str__(self):
+        return self.name

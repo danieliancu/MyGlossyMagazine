@@ -5,7 +5,7 @@
 <div class="home">
   <section class="lead">
     <div>
-      <p class="motto"><span>Exceptional stories.</span> <span>Exquisite editions.</span></p>
+      <p class="motto"><span>Exquisite editions.</span> <span>Extraordinarily yours.</span></p>
       <h1>Your photos, made into a magazine.</h1>
       <p>Choose a template, give it a title and add your photos. You get a finished magazine to look through and correct.</p>
       <ul class="groups" aria-label="Show on the shelves">{% for group, row in covers %}
@@ -28,8 +28,8 @@
 <div class="home band rates">
   <section aria-labelledby="prices">{% heading "h2" "Prices" id="prices" %}
     <ul class="prices">
-      <li>{% heading "h3" "PDF" %}<p class="price">£9.99</p><p>The finished magazine as an A4 file with bleed and embedded fonts, for the print shop of your choice. Up to {{ most }} photos.</p></li>{% for p in products %}
-      <li>{% with title=p.name|add:" Magazine" %}{% heading "h3" title %}{% endwith %}<p class="price"><small>From</small> {{ p.from_price }}</p><p>{% if p.id == "standard" %}Printed on {{ p.paper }} paper and stapled through the fold, like a classic magazine.{% else %}A thicker magazine on {{ p.paper }} paper, with a flat glued spine and a firm, glossy cover.{% endif %} {{ p.about_pages }}, up to {{ p.max_photos }} photos. Coming soon.</p></li>{% endfor %}
+      <li>{% heading "h3" "PDF" %}<p class="price">{{ pdf_price }}</p><p>The finished magazine as an A4 file with bleed and embedded fonts, for the print shop of your choice. Up to {{ most }} photos. Available in every country.</p></li>{% for p in products %}
+      <li>{% with title=p.name|add:" Magazine" %}{% heading "h3" title %}{% endwith %}<p class="price"><small>From</small> {{ p.from_price }}</p><p>{% if p.id == "standard" %}Printed on {{ p.paper }} paper and stapled through the fold, like a classic magazine.{% else %}A thicker magazine on {{ p.paper }} paper, with a flat glued spine and a firm, glossy cover.{% endif %} {{ p.about_pages }}, up to {{ p.max_photos }} photos. Coming soon{% if print_places.text %}, in {{ print_places.text }}{% endif %}.</p></li>{% endfor %}
     </ul></section>
 </div>
 <section class="landscape">
@@ -44,7 +44,7 @@
       <p><span>The vows, the</span> <b>first dance</b> <span>and all the happy tears, in</span> <b>one magazine</b></p></a></div>
     <div><a class="story" href="{% url 'collection' 'sports' %}"><h2><b>Sport</b> <b>Magazine</b></h2>
       <p><span>The early mornings, the</span> <b>winning run</b> <span>and the team behind you, in</span> <b>one magazine</b></p></a></div>
-    </div><a class="button primary" href="{% url 'new' %}">Start your magazine for free</a></div></section>
+    </div><a class="button primary" href="{% url 'all_magazines' %}">Start your magazine for free</a></div></section>
 {% if reviews %}<section class="onwhite said" aria-labelledby="reviews"><h2 id="reviews">What people say</h2>
   <div class="slider">{% include "arrow.html" with way="-1" %}
     <ul class="reviews track">{% for review in reviews %}
@@ -70,12 +70,7 @@
       <li><div class="sign"><img src="{% static 'step-4.webp' %}" alt="" width="520" height="500" loading="lazy"><b>04</b></div><h3>Bring it to print</h3><p>Download an A4 PDF, ready for the print shop you choose.</p></li>
     </ol></div></section>
 
-{% for design, examples in designs %}<dialog class="look" id="look-{{ design.id }}" aria-label="Example magazine, {{ design.name }}">
-  <header><b>{{ design.name }}</b><span class="where" role="status"></span><a class="button primary" href="{% url 'new' %}?design={{ design.id }}">Make this magazine</a><button type="button" data-close>Close</button></header>
-  <div class="book">{% include "arrow.html" with way="-1" turn=True %}
-    <div class="open" role="img" data-pages="{% for name in examples %}{% url 'example' design.id name %}{% if not forloop.last %} {% endif %}{% endfor %}"></div>
-    {% include "arrow.html" with way="1" turn=True %}</div>
-</dialog>{% endfor %}
+{% for design, examples in designs %}{% include "look.html" %}{% endfor %}
 <dialog id="deleting" aria-labelledby="deleting-title"><form method="post">{% csrf_token %}
   <h2 id="deleting-title"></h2>
   <p id="for-good">The magazine, the photos you uploaded for it and its print PDFs are deleted for good. This cannot be undone.</p>

@@ -51,7 +51,7 @@ $("[data-stop]").addEventListener("click", async () => {
   dialog.close();
   const toast = document.createElement("div"), words = document.createElement("p");
   toast.className = "toast";
-  words.textContent = "The cover is no longer shared. The old link does not work any more.";
+  words.textContent = "The link is turned off, so nobody can open it any more. If you share the cover again, you get a new link.";
   toast.append(words);
   document.getElementById("toasts").append(toast);
 });

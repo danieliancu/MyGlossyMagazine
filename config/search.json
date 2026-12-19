@@ -39,7 +39,7 @@
     "yourself": "gift present me myself"
   },
   "pages": [
-    {"group": "Pages", "name": "Make a magazine", "href": "/new/", "words": "create start upload photos new template"},
+    {"group": "Pages", "name": "Make a magazine", "href": "/magazines/", "words": "create start upload photos new template"},
     {"group": "Pages", "name": "My Magazines", "href": "/#magazines", "words": "saved mine open"},
     {"group": "Pages", "name": "All magazines", "href": "/magazines/", "words": "templates covers browse everything"},
     {"group": "Pages", "name": "Prices", "href": "/#prices", "words": "cost price pay payment buy order pdf standard premium printed hardcover pounds"},
@@ -51,6 +51,7 @@
     {"group": "Help", "name": "Photo formats and sizes", "href": "/help/#photos", "words": "jpeg jpg png webp heic iphone resolution pixels mb"},
     {"group": "Help", "name": "Connecting your photos", "href": "/help/#sources", "words": "facebook folder zip browser upload"},
     {"group": "Help", "name": "Print PDF", "href": "/help/#print", "words": "printing a4 bleed download file paper"},
+    {"group": "Help", "name": "Where we print", "href": "/help/#countries", "words": "countries country delivery printed abroad"},
     {"group": "Help", "name": "Languages", "href": "/help/#languages", "words": "english romanian french german spanish italian portuguese dutch polish hungarian translate"},
     {"group": "Help", "name": "How we use your photos", "href": "/help/#your-photos", "words": "privacy data gdpr safe"},
     {"group": "Help", "name": "Storage and deletion", "href": "/help/#storage", "words": "delete remove days expire privacy"},

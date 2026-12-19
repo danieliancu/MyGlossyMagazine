@@ -14,6 +14,7 @@ from django.utils.http import url_has_allowed_host_and_scheme
 from django.views.decorators.http import require_POST
 
 from apps.jobs.runner import enqueue
+from apps.magazines import countries
 from apps.magazines.models import Issue
 from apps.magazines.products import catalogue, get_product, may_print, product_ids, too_small
 
@@ -83,6 +84,9 @@ def _too_small(product):
     return f"{product.name} holds at most {product.max_photos} photos, and this magazine has more."
 
 
+NOT_THERE = "We do not print in this country yet. You can take the PDF instead."
+
+
 def unlock(request, pk):
     """preview -> checkout_pending -> unlocked. One payment for one magazine; simulated, nothing leaves this computer."""
     issue = get_issue(request, pk)
@@ -91,19 +95,32 @@ def unlock(request, pk):
     if not request.user.is_authenticated:
         return redirect(f"{reverse('sign_up')}?next={request.path}")
     if request.method != "POST":
-        return render(request, "unlock.html", {"issue": issue, "products": [(p, too_small(issue, p)) for p in catalogue().products], "admitted": issue.admitted.count(), "unlocked": may_print(issue),
-                                               "pending": issue.payments.filter(state=Payment.PENDING, user=request.user).first()})
+        if "country" in request.GET:
+            request.session["country"] = request.GET["country"] if request.GET["country"] in countries.names() else ""
+        country = request.session.get("country", "")
+        pending = issue.payments.filter(state=Payment.PENDING, user=request.user).first()
+        return render(request, "unlock.html", {
+            "issue": issue, "products": [(p, too_small(issue, p)) for p in catalogue().products], "edition": get_product(issue.product),
+            "admitted": issue.admitted.count(), "unlocked": may_print(issue),
+            "countries": countries.names().items(), "country": country, "place": countries.said(country), "prints": countries.prints_in(country),
+            "pending": pending, "pending_name": pending and get_product(pending.product).name, "pending_place": pending and countries.said(pending.country)})
     action = request.POST.get("action")
     with transaction.atomic():
         issue = Issue.objects.select_for_update().get(pk=issue.pk)
         pending = issue.payments.filter(state=Payment.PENDING, user=request.user)
-        if action == "start" and request.POST.get("product") in product_ids():
-            product = get_product(request.POST["product"])
+        wanted, country = request.POST.get("product"), request.POST.get("country", "")
+        if action == "start" and wanted in (Payment.PDF, *product_ids()):
+            printed = wanted != Payment.PDF                     # the PDF is of the magazine as it is now
+            product = get_product(wanted if printed else issue.product)
+            if printed and not countries.prints_in(country):
+                messages.error(request, NOT_THERE)
+                return redirect("unlock", pk=pk)
             if too_small(issue, product):
                 messages.error(request, _too_small(product))
                 return redirect("unlock", pk=pk)
             pending.update(state=Payment.CANCELLED)
-            Payment.objects.create(issue=issue, user=request.user, product=product.id, amount_pence=product.price_pence)
+            Payment.objects.create(issue=issue, user=request.user, product=product.id, format=Payment.PRINT if printed else Payment.PDF,
+                                   country=country if country in countries.names() else "", amount_pence=product.price_pence if printed else catalogue().pdf_pence)
             if issue.access != Issue.UNLOCKED:
                 issue.access = Issue.CHECKOUT
                 issue.save(update_fields=["access"])
@@ -121,6 +138,10 @@ def unlock(request, pk):
             pending.update(state=Payment.CANCELLED)
             messages.error(request, _too_small(get_product(payment.product)))
             return redirect("unlock", pk=pk)
+        if payment.printed and not countries.prints_in(payment.country):       # it was switched off in the meantime
+            pending.update(state=Payment.CANCELLED)
+            messages.error(request, NOT_THERE)
+            return redirect("unlock", pk=pk)
         if not request.POST.get("agree"):       # without it the right to cancel within 14 days is not lost
             messages.error(request, "Please confirm first that you want the print file straight away.")
             return redirect("unlock", pk=pk)
@@ -130,7 +151,9 @@ def unlock(request, pk):
         changed = issue.product != payment.product
         issue.access, issue.unlocked_product, issue.product = Issue.UNLOCKED, better, payment.product
         issue.save(update_fields=["access", "unlocked_product", "product"])
-    messages.success(request, f"{get_product(payment.product).name} is unlocked. Your pages, texts and analyses are kept.")
+    name = get_product(payment.product).name
+    messages.success(request, f"Your printed {name} magazine for {countries.said(payment.country)} is ordered, as a simulation. The print PDF is yours too." if payment.printed
+                     else f"{name} is unlocked. Your pages, texts and analyses are kept.")
     if changed and issue.units.exists():
         return redirect("job", pk=enqueue("build", issue).pk)
     return redirect("magazine", pk=pk)
