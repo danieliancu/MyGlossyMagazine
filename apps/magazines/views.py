@@ -113,7 +113,7 @@ def home(request):
         "rows": uploaded + folders, "uploaded": uploaded, "local": local, "folder_root": settings.IMPORT_ROOT,
         "loose": loose_photos() if local else 0, "designs": _designs(), "shelves": _shelves(covers[0][1]),
         "covers": covers, "people": _people(),
-        "reviews": _reviews(local), "racks": {group["id"]: [c and [c[1].id, c[0]["slug"], c[0]["name"]] for board in _shelves(row) for c in board] for group, row in covers}, "most": catalogue().most_photos, "ai": enabled(),
+        "reviews": _reviews(local), "racks": {group["id"]: [c and [c[1].id, c[0]["slug"], c[0]["name"]] for board in _shelves(row) for c in board] for group, row in covers}, "most": catalogue().most_photos, "products": catalogue().products, "ai": enabled(),
         "max_mb": settings.MAX_PHOTO_BYTES // 2**20})
 
 

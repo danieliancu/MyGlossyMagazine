@@ -35,7 +35,7 @@ def lines(draw, text, face, width):
 def brand(draw, x, y):
     face = font("bodonimoda/BodoniModa.ttf", 40, 600, optical=28)
     draw.text((x, y), "AN", font=face, fill=INK)
-    draw.text((x + draw.textlength("AN", font=face), y), "EDITION.com", font=face, fill=GOLD)
+    draw.text((x + draw.textlength("AN", font=face), y), "EDITION", font=face, fill=GOLD)
 
 
 def words(draw, x, width, heading, under):

@@ -8,7 +8,7 @@
 {% include "edit.html" %}
 {% include "menu.html" %}
 {% if printable %}<form method="post" action="{% url 'make_pdf' issue.pk %}" class="book-form">{% csrf_token %}<button class="get">Print PDF</button></form>
-{% elif payments %}<a class="button get" href="{% url 'unlock' issue.pk %}">Get Your Book</a>{% endif %}
+{% elif payments %}<a class="button get" href="{% url 'unlock' issue.pk %}">Get your Magazine</a>{% endif %}
 <form id="undoing" method="post" action="{% url 'undo' issue.pk %}">{% csrf_token %}<button id="undo" aria-label="Undo" title="Undo" {% if not can_undo %}disabled{% endif %}><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M6 2.5L2.5 6 6 9.5M2.5 6h7a4 4 0 0 1 0 8H6"/></svg></button></form>
 {% endblock %}
 {% block told %}{% if active %}<div class="toast stay"><p>This magazine is being composed again. <a href="{% url 'job' active.pk %}">Show progress</a></p><button type="button" class="shut" aria-label="Close" title="Close">×</button></div>{% endif %}

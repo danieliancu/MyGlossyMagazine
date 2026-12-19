@@ -1,4 +1,4 @@
-{% extends "base.html" %}{% load static %}
+{% extends "base.html" %}{% load static optical %}
 {% block scripts %}<script type="module" src="{% static 'home.js' %}"></script>{% endblock %}
 {% block page %}first{% endblock %}
 {% block content %}
@@ -26,10 +26,10 @@
 </div>
 {% include "every.html" %}
 <div class="home band rates">
-  <section aria-labelledby="prices"><h2 id="prices">Prices</h2>
+  <section aria-labelledby="prices">{% heading "h2" "Prices" id="prices" %}
     <ul class="prices">
-      <li><h3>Print-ready</h3><p class="price">£9.99</p><p>The finished magazine as an A4 PDF with bleed and embedded fonts, for the print shop of your choice.</p></li>
-      <li><h3>Hardcover Magazine</h3><p class="price"><small>From</small> £34.99</p><p>Your magazine printed and bound in a hard cover. Coming soon.</p></li>
+      <li>{% heading "h3" "PDF" %}<p class="price">£9.99</p><p>The finished magazine as an A4 file with bleed and embedded fonts, for the print shop of your choice. Up to {{ most }} photos.</p></li>{% for p in products %}
+      <li>{% with title=p.name|add:" Magazine" %}{% heading "h3" title %}{% endwith %}<p class="price"><small>From</small> {{ p.from_price }}</p><p>{% if p.id == "standard" %}Printed on {{ p.paper }} paper and stapled through the fold, like a classic magazine.{% else %}A thicker magazine on {{ p.paper }} paper, with a flat glued spine and a firm, glossy cover.{% endif %} {{ p.about_pages }}, up to {{ p.max_photos }} photos. Coming soon.</p></li>{% endfor %}
     </ul></section>
 </div>
 <section class="landscape">

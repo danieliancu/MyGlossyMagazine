@@ -1248,7 +1248,7 @@ def test_the_first_page_shows_the_templates_and_all_magazines(client):
     assert 'name="design" value="modern_visual"' in client.get("/new/?design=modern_visual").content.decode()
     assert 'name="title" value="Birthday"' in client.get("/new/?design=modern_visual&look=birthday").content.decode()
     assert 'name="design" value="editorial_classic"' in client.get("/new/?design=unknown").content.decode()
-    assert "£9.99" in page and "£34.99" in page
+    assert "£9.99" in page and "£24.99" in page
     from django.conf import settings
 
     from django.utils.html import escape
@@ -1861,3 +1861,22 @@ def test_older_jpeg_working_copies_are_still_read(client):
     copy = working_copy(photo.pk)
     client.post(f"/magazine/{issue.pk}/delete/")
     assert not copy.exists()
+
+
+def test_the_home_page_sells_the_pdf_and_both_magazines_at_one_price_everywhere(client, db):
+    page = client.get("/").content.decode()
+    prices = page[page.index('class="prices"'):page.index("</ul>", page.index('class="prices"'))]
+    assert re.findall(r'<h3 class="even" aria-label="([^"]+)"', prices) == ["PDF", "Standard Magazine", "Premium Magazine"]
+    assert re.findall(r"£[0-9.]+", prices) == ["£9.99", *(p.from_price for p in catalogue().products)]
+    assert "hardcover" not in page.lower()
+
+
+def test_the_letters_of_a_heading_are_spaced_by_eye():
+    from apps.rendering import optical
+    for text in ("Prices", "PDF", "Standard Magazine", "Premium Magazine"):
+        change = optical.spacing(text)
+        assert len(change) == len(text) and change[-1] == 0 and max(map(abs, change)) <= optical.MOST
+        pairs = [(i, optical._pair("bodoni", 500, *text[i:i + 2])) for i in range(len(text) - 1) if " " not in text[i:i + 2]]
+        before, after = [white for _, (white, _) in pairs], [white + change[i] for i, (white, _) in pairs]
+        assert max(after) - min(after) < max(before) - min(before), text          # the white between the letters is more even
+    assert optical.spacing("") == [] and optical.spacing("A") == [0.0] and len(optical.spacing("a  b, é")) == 7
