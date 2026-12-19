@@ -9,6 +9,7 @@ from .collections import collections
 # WCAG contrast that large display type needs to be read without effort.
 READABLE = 3.0
 WHITE, INK = "#FFFFFF", "#12212B"
+DEEP = 52       # the brightest channel of a shade, 0..255
 
 
 def looks():
@@ -63,8 +64,12 @@ def legible(colour, beneath):
 
 
 def shade_for(beneath):
-    """The shade behind a title that no colour can make readable: a deep version of the photograph's own darks."""
-    return INK
+    """The shade behind a title that no colour can make readable: the photograph's own tone there, made deep."""
+    if isinstance(beneath[0], (int, float)):
+        beneath = [beneath]
+    tone = [sum(c) / len(beneath) for c in zip(*beneath)]
+    light = max(*tone, 1)
+    return "#" + "".join(f"{round((c / light) ** 3 * min(light, DEEP)):02X}" for c in tone)      # ** 3: richer, not grey
 
 
 def readable(preferred, beneath):

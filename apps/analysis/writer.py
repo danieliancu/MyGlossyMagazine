@@ -58,6 +58,8 @@ repeat each other or anything in "already_used", which holds the beginnings of t
 
 REWRITE = f"""You rewrite one text of a personal printed magazine. Write in the language given as "language". Keep its
 meaning and its kind: a headline stays a headline in sentence case. No exclamation marks, quotation marks around it or emoji.
+Always answer with a text. When little is known, write about a feeling or a moment that needs no facts. "must_have", if it
+is there, is the room on the page: the text has to fill it exactly. "earlier_tries" did not, for the reason given.
 {VOICE}
 {FACTS}"""
 
@@ -188,8 +190,14 @@ def write_story(issue, places, everything, written=(), magazine=None):
     return found
 
 
-def rewrite(issue, kind, text, limit, descriptions, shorter=False, owner_says=()):
-    """Another version of one text, from words and saved descriptions only: no photograph, no other texts."""
+LONG = 400          # characters: an article, whose room is met by leaving out a sentence
+REWRITES = 8        # an answer may come back empty, unusable or in the wrong size: ask again, quietly, but not for ever
+
+
+def rewrite(issue, kind, text, limit, descriptions, shorter=False, owner_says=(), blind=None):
+    """Another version of one text, from words and saved descriptions only: no photograph, no other texts.
+    Empty when no usable answer came. `blind`: the place shows blind text, and the words take the same room as it does
+    (services.blind_place); when none does, the nearest that is not larger."""
     if not enabled():
         raise WritingError("Story writing is switched off here: no key is set in .env.")
     data = {"language": get_language(issue.language).write_in, "kind": kind, "text": text, "longest_allowed_characters": limit, "magazine_title": issue.title, **_about(issue),
@@ -199,15 +207,34 @@ def rewrite(issue, kind, text, limit, descriptions, shorter=False, owner_says=()
                      f"{round(limit * 0.92)} and {limit} characters. Keep the rest as it is, word for word where you can; "
                      "take out the least important clause or sentence first.") if shorter else
                     "Write a fresh version of similar length." if text else "Write this text for the page."}
+    sources = " ".join([issue.title, text, *issue.brief.values(), *descriptions, *owner_says])
+    if blind:
+        size, paragraphs, compare, cut = blind
+        # A long text is asked for a little longer and loses its last sentence; a short one has to be right at once.
+        low, high = (round(size * 1.08), round(size * 1.25)) if size > LONG else (round(size * 0.9), max(round(size * 1.1), 8))
+        data |= {"longest_allowed_characters": high, "must_have": f"between {low} and {high} characters, about {max(round(size / 5.8), 2)} words"
+                 + (f", in {paragraphs} paragraphs of about {round(size / 5.8 / paragraphs)} words, each on a line of its own" if paragraphs > 1 else ""),
+                 "task": "Write this text for the page." if not text else "Write a fresh version that fills the place."}
+        limit = max(limit, high)
+    found, tries = "", []
     try:
-        found = _ask(issue, REWRITE, data, Rewrite, min(limit // 2 + 1200, 4000)).text
-    except budget.BudgetExhausted as exc:
-        raise WritingError("Our writing budget for now is used up. Please try again later.") from exc
-    except ProviderError as exc:
-        raise WritingError(f"{exc} Your text was not changed.") from exc
-    found = verified(found.strip().strip('"“”'), " ".join([issue.title, text, *issue.brief.values(), *descriptions, *owner_says]), issue.language)
-    if not found:
-        raise WritingError("The new version mentioned things nobody has confirmed, so it was not used. Try again.")
+        for _ in range(REWRITES // 2 if blind and blind[0] > LONG else REWRITES):      # an article takes longer to write
+            again = {"earlier_tries": [{"text": t[:300], "characters": len(t), "problem": p} for t, p in tries[-2:]]} if tries else {}
+            found = verified(_ask(issue, REWRITE, data | again, Rewrite, min(limit // 2 + 1200, 4000)).text.strip().strip('"“”'), sources, issue.language)
+            if not found or not blind:
+                if found:
+                    break
+                continue
+            found = cut(found)
+            if not (off := compare(found)):
+                return found
+            tries.append((found, "too long" if off > 0 else "too short"))
+    except (budget.BudgetExhausted, ProviderError) as exc:
+        if not tries:
+            raise WritingError("Our writing budget for now is used up. Please try again later." if isinstance(exc, budget.BudgetExhausted)
+                               else f"{exc} Your text was not changed.") from exc
+    if blind:
+        return max((t for t, p in tries if p == "too short"), key=len, default="")
     if shorter and len(found) > limit:              # it has to fit now: whole sentences, as far as the room goes
         from apps.rendering.text import split_to_fit
         found = split_to_fit(found, lambda t: len(t) <= limit, whole_sentences=True)[0] or short(found, limit)

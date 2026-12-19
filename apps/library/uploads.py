@@ -109,5 +109,6 @@ def remove_files(photo):
     """Only ever removes an upload and the small copies made from it, never a file from a folder of the user."""
     if photo.origin == Photo.UPLOAD:
         (settings.UPLOAD_ROOT / photo.rel_path).unlink(missing_ok=True)
-        for kind in ("proxy", "thumb"):
-            derived_path(photo.id, kind).unlink(missing_ok=True)
+        proxy = derived_path(photo.id, "proxy")
+        for path in (proxy, proxy.with_suffix(".jpg"), derived_path(photo.id, "thumb")):
+            path.unlink(missing_ok=True)

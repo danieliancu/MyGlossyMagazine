@@ -11,7 +11,7 @@ from django.utils.safestring import mark_safe
 from .collections import collections, everyone, find, someone
 from .legal import PAGES, company
 
-NAME = "CRÈMÉDITION"
+NAME = "ANEDITION"
 SLOGAN = "Exceptional stories. Exquisite editions."
 
 # The address's name in config/urls.py: (title, description). The magazines, the people and the legal pages have their own.
@@ -23,7 +23,7 @@ PUBLIC = {
     "all_magazines": ("All Photo Magazine Templates",
                       "Every magazine you can make from your own photos: weddings, birthdays, travel, family and more, by occasion, theme and style."),
     "editions": ("Standard or Premium Photo Magazine",
-                 "Compare our two editions: photos, pages, binding, paper and price. With more than 50 photos a magazine becomes Premium, because it needs more pages."),
+                 "Compare Standard and Premium: photos, pages, binding, paper and price. With more than 50 photos a magazine becomes Premium, because it needs more pages."),
     "help": ("Help with Photos, Print PDF and Languages",
              "Which photo formats and sizes work, how to add photos from your phone, what the A4 print PDF contains and how long we keep your magazine."),
     "sign_in": ("Sign In", f"Sign in to {NAME} to open your magazines on any device, change their texts and photos, and download the print PDF."),
@@ -61,7 +61,7 @@ def _data(name, base, trail):
     """Structured data (schema.org), as search engines read it."""
     if name == "home":
         owner = company()
-        graph = [{"@type": "WebSite", "@id": f"{base}/#site", "url": f"{base}/", "name": NAME, "alternateName": ["Cremedition", "Crème Édition"],
+        graph = [{"@type": "WebSite", "@id": f"{base}/#site", "url": f"{base}/", "name": NAME, "alternateName": ["Anedition", "ANEDITION.com"],
                   "description": PUBLIC["home"][1], "inLanguage": "en-GB", "publisher": {"@id": f"{base}/#company"}},
                  {"@type": "Organization", "@id": f"{base}/#company", "url": f"{base}/", "name": NAME, "legalName": owner["name"], "slogan": SLOGAN,
                   "email": owner["email"], "logo": base + static("icon-180.png")}]

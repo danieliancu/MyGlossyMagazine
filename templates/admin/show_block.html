@@ -1,0 +1,65 @@
+{% comment %}One block of the dashboard above a record, see show.html.{% endcomment %}
+  {% if p.type == "beside" %}
+  <div class="mgs-wide mgs-beside{% if p.broad %} is-broad{% elif p.even %} is-even{% endif %}">
+    <div>{% for p in p.left %}{% include "admin/show_block.html" %}{% endfor %}</div>
+    <div>{% for p in p.right %}{% include "admin/show_block.html" %}{% endfor %}</div>
+  </div>
+  {% elif p.type == "head" %}
+  <header class="mgs-wide mgs-head">
+    {% if p.image %}<img src="{{ p.image }}" alt="" loading="lazy">{% endif %}
+    <div>
+      <h2 class="mgd-title">{% if p.href %}<a href="{{ p.href }}">{{ p.title }}</a>{% else %}{{ p.title }}{% endif %}</h2>
+      <p class="mgd-muted">{{ p.sub }}</p>
+      {% if p.pill %}<span class="mgs-pill is-{{ p.pill.tone }}">{% if p.pill.icon %}<span class="material-symbols-outlined" aria-hidden="true">{{ p.pill.icon }}</span>{% endif %}{{ p.pill.text }}</span>{% endif %}
+    </div>
+  </header>
+  {% elif p.type == "tiles" %}
+  <section class="mgs-wide mgs-tiles">
+    {% for t in p.rows %}
+    <{% if t.href %}a href="{{ t.href }}"{% else %}div{% endif %} class="mgd-card mgd-kpi{% if t.alert %} is-alert{% endif %}">
+      <div class="mgd-kpi-top"><span class="mgd-kpi-label">{{ t.title }}</span><span class="material-symbols-outlined mgd-kpi-icon" aria-hidden="true">{{ t.icon }}</span></div>
+      <div class="mgd-kpi-value">{{ t.value }}{% if t.unit %}<small>{{ t.unit }}</small>{% endif %}</div>
+      {% if t.note %}<div class="mgd-kpi-note">{{ t.note }}</div>{% endif %}
+    </{% if t.href %}a{% else %}div{% endif %}>
+    {% endfor %}
+  </section>
+  {% elif p.type == "note" %}
+  <section class="mgs-wide mgs-note is-{{ p.tone }}"><span class="material-symbols-outlined" aria-hidden="true">{{ p.icon }}</span><div><strong>{{ p.title }}</strong><p>{{ p.text }}</p></div></section>
+  {% else %}
+  <section class="mgd-card{% if p.wide %} mgs-wide{% endif %}">
+    <div class="mgd-card-head"><h2>{{ p.title }}</h2>{% if p.sub %}<span class="mgd-muted">{{ p.sub }}</span>{% endif %}</div>
+    {% if p.type == "steps" %}
+    <div class="mgs-track" role="progressbar" aria-label="Progress" aria-valuenow="{{ p.percent }}" aria-valuemin="0" aria-valuemax="100"><span class="is-{{ p.tone }}" style="width:{{ p.percent }}%"></span></div>
+    <ol class="mgs-steps">{% for s in p.rows %}<li class="is-{{ s.state }}"><span class="material-symbols-outlined" aria-hidden="true">{{ s.icon }}</span><span><b>{{ s.name }}</b>{% if s.note %}<small>{{ s.note }}</small>{% endif %}</span></li>{% endfor %}</ol>
+    {% elif p.type == "parts" %}
+      {% if p.total %}
+      <div class="mgs-parts" aria-hidden="true">{% for r in p.rows %}{% if r.count %}<span class="is-{{ r.tone }}" style="flex:{{ r.count }}" title="{{ r.label }}: {{ r.count }}"></span>{% endif %}{% endfor %}</div>
+      <ul class="mgs-legend">{% for r in p.rows %}<li{% if not r.count %} class="is-none"{% endif %}><i class="is-{{ r.tone }}"></i>{{ r.label }}<b>{{ r.count }}</b></li>{% endfor %}</ul>
+      {% else %}<p class="mgd-empty"><span class="material-symbols-outlined" aria-hidden="true">task_alt</span>{{ p.empty }}</p>{% endif %}
+    {% elif p.type == "scores" %}
+    <ul class="mgs-scores">{% for r in p.rows %}<li title="{{ r.label }}: {{ r.value }} out of 10"><span>{{ r.label }}</span><b>{{ r.value }}<small> / 10</small></b><div class="mgs-track"><span style="width:{{ r.pct }}%"></span></div></li>{% endfor %}</ul>
+    {% elif p.type == "facts" %}
+    <dl class="mgs-facts">{% for r in p.rows %}<div><dt>{{ r.label }}</dt><dd>{% if r.href %}<a href="{{ r.href }}">{{ r.value }}</a>{% else %}{{ r.value }}{% endif %}</dd></div>{% endfor %}</dl>
+    {% elif p.type == "chips" %}
+      {% if p.values %}<div class="mgs-chips">{% for v in p.values %}<span>{{ v }}</span>{% endfor %}</div>{% else %}<p class="mgd-muted">{{ p.empty }}</p>{% endif %}
+    {% elif p.type == "texts" %}
+      {% if p.rows %}<ul class="mgs-texts">{% for r in p.rows %}<li>{% if r.label %}<small>{{ r.label }}</small>{% endif %}<p>{{ r.text|linebreaksbr }}</p></li>{% endfor %}</ul>{% else %}<p class="mgd-muted">{{ p.empty }}</p>{% endif %}
+    {% elif p.type == "pictures" %}
+    <ul class="mgs-pictures{% if p.large %} is-large{% endif %}{% if p.lines %} is-lines{% endif %}">{% for r in p.rows %}<li{% if r.span %} class="is-spread"{% endif %}>
+      <{% if r.href %}a href="{{ r.href }}"{% else %}div{% endif %}>
+        {% if r.src %}<span class="mgs-shot"><img src="{{ r.src }}" alt="" loading="lazy">{% if r.src2 %}<img src="{{ r.src2 }}" alt="" loading="lazy">{% endif %}</span>
+        {% else %}<span class="mgs-shot is-empty"><span class="material-symbols-outlined" aria-hidden="true">hide_image</span></span>{% endif %}
+        <b title="{{ r.title }}">{{ r.title }}</b>
+      </{% if r.href %}a{% else %}div{% endif %}>
+      {% if r.text %}<p>{{ r.text }}</p>{% endif %}{% if r.small %}<small>{{ r.small }}</small>{% endif %}</li>{% endfor %}</ul>
+    {% elif p.type == "sketches" %}
+    <ul class="mgs-pictures">{% for r in p.rows %}<li{% if r.span %} class="is-spread"{% endif %}>
+      <div class="mgs-sketch" style="aspect-ratio:{{ r.ratio }};background:{{ r.background }}">{% for s in r.shapes %}<span class="is-{{ s.kind }}" style="{{ s.style }}">{% if s.src %}<img src="{{ s.src }}" alt="" loading="lazy" style="object-position:{{ s.at }}">{% endif %}</span>{% endfor %}</div>
+      <b>{{ r.label }}</b><small>{{ r.role }}</small></li>{% endfor %}</ul>
+    {% elif p.type == "marked" %}
+    <div class="mgs-marked"><img src="{{ p.src }}" alt="The photo">{% for m in p.rows %}<span class="is-{{ m.kind }}" style="{{ m.style }}" title="{{ m.label }}"><em>{{ m.label }}</em></span>{% endfor %}</div>
+    {% elif p.type == "findings" %}
+    <ul class="mgs-findings">{% for f in p.rows %}<li><span class="mgs-pill is-{{ f.tone }}">{{ f.severity }}</span><span>{{ f.message }}</span>{% if f.page %}<small>Page {{ f.page }}</small>{% endif %}</li>{% empty %}<li class="mgd-empty"><span class="material-symbols-outlined" aria-hidden="true">task_alt</span>No problems found.</li>{% endfor %}</ul>
+    {% endif %}
+  </section>
+  {% endif %}

@@ -28,6 +28,7 @@ class Setting:
     bleed_mm: float = 3
     title: str = ""
     contents: list = field(default_factory=list)   # [(title, page)]
+    unwritten: frozenset = frozenset()             # first pages of the chapters whose title is still blind text
     facts: dict = field(default_factory=dict)      # asset id -> Facts
     captions: dict = field(default_factory=dict)   # asset id -> words of the user
     suggested: dict = field(default_factory=dict)  # asset id -> caption proposed by the AI, left out when it does not fit
@@ -38,7 +39,7 @@ class Setting:
     barcode: bool = True                           # False: the owner took it off the cover
 
 
-def _bleed(frame, edges, amount, flip=False):
+def bled(frame, edges, amount, flip=False):
     if flip:
         edges = [{"left": "right", "right": "left"}.get(edge, edge) for edge in edges]
     x, y, right, bottom = frame.x, frame.y, frame.right, frame.bottom
@@ -80,6 +81,12 @@ def text_for(element, content, setting, first_page):
     if slot == "running_title":
         return setting.title
     return content.placeholder.get(slot) or element.default_text
+
+
+def _sample(slot, value, content):
+    """Whether these words are the blind text of the preview."""
+    return bool(value) and not content.texts.get(slot) and slot not in content.edited \
+        and value == clean(content.placeholder.get(slot, "")).strip()
 
 
 GAP_MM = 4      # kept free between a text that grew and whatever stands beneath it
@@ -160,11 +167,11 @@ def _veiled(patches, frame, drawn, across=12, down=4):
     return seen
 
 
-SHADE_MM = 14       # how far the shade behind a name reaches beyond its letters
-SHADE = 0.72        # its strength right behind them
+SHADE_MM = 14                           # how far the shade behind a name reaches beyond its letters
+SHADES = [n / 100 for n in range(15, 46, 5)]     # its strengths: the weakest that makes the words readable, or the last
 
 
-def _shade(id_, frame, template, bleed, colour):
+def _shade(id_, frame, template, bleed, colour, strength):
     """A soft shade behind a name, fading out SHADE_MM above and below it. Near the top or the bottom of the page it
     runs out to that edge instead, so no band floats in the picture. It spans its page only, never the facing one."""
     width, height = template.trim_mm.width, template.trim_mm.height
@@ -176,11 +183,34 @@ def _shade(id_, frame, template, bleed, colour):
         frame_mm=Frame(x=left, y=top, w=right - left, h=max(bottom - top, 0.1)))
     top, bottom = frame.y - SHADE_MM, frame.bottom + SHADE_MM
     if frame.y < height / 3:
-        return [band(-bleed, bottom, SHADE, 0, "")]
+        return [band(-bleed, bottom, strength, 0, "")]
     if frame.bottom > height * 2 / 3:
-        return [band(top, height + bleed, 0, SHADE, "")]
+        return [band(top, height + bleed, 0, strength, "")]
     middle = frame.y + frame.h / 2
-    return [band(top, middle, 0, SHADE, "_above"), band(middle, bottom, SHADE, 0, "_below")]
+    return [band(top, middle, 0, strength, "_above"), band(middle, bottom, strength, 0, "_below")]
+
+
+def _shaded(drawn, name, template, setting):
+    """The page with a shade behind its name, no stronger than the words on it need. The small lines that stand on the shade
+    as well (the edition, the date) turn white with the name."""
+    from apps.magazines.looks import READABLE, WHITE, legible, shade_for
+
+    beneath = _beneath(name.frame_mm, drawn, setting)
+    bands = [s.frame_mm for s in _shade(name.id, name.frame_mm, template, setting.bleed_mm, WHITE, 0)]
+    lines = [e for e in drawn if e.type == "text" and e.id != name.id
+             and any(intersect(e.frame_mm, b) and b.y <= e.frame_mm.y and e.frame_mm.bottom <= b.bottom for b in bands)]
+    places = [(name.frame_mm, beneath)]
+    places += [(box, seen) for box in map(_name_box, lines) if (seen := _beneath(box, drawn, setting))]
+    for strength in SHADES:
+        shade = _shade(name.id, name.frame_mm, template, setting.bleed_mm, shade_for(beneath), strength)
+        if all(legible(WHITE, _veiled(seen, box, shade)) >= READABLE for box, seen in places):
+            break
+    white = {name.id, *(e.id for e in lines)}
+    first = next(i for i, e in enumerate(drawn) if e.id in white)
+    drawn = [e.model_copy(update={"color": WHITE}) if e.id in white else e for e in drawn]
+    for band in shade:
+        band.overlaps = [e.id for e in drawn if e.id in white]
+    return drawn[:first] + shade + drawn[first:]
 
 
 def _name_box(name):
@@ -237,7 +267,7 @@ def resolve(content: Content, setting: Setting, first_page: int) -> Instance:
     style = get_style(setting.style_id)
     width = template.canvas_width
     mirrored = template.span == 1 and first_page % 2 == 0
-    boxes, drawn, missing = {}, [], []
+    boxes, drawn, missing, shaded = {}, [], [], None
 
     texts = {e.slot: clean(text_for(e, content, setting, first_page)).strip() for e in template.texts}
     filled = {slot for slot, value in texts.items() if value} | set(content.photos)
@@ -270,14 +300,14 @@ def resolve(content: Content, setting: Setting, first_page: int) -> Instance:
                 facts = setting.facts.get(placement.asset_id) if placement else None
                 crop = Anchor()
                 if facts:
-                    place = _bleed(frame, e.bleed_edges, setting.bleed_mm, flip)
+                    place = bled(frame, e.bleed_edges, setting.bleed_mm, flip)
                     x, y = best_anchor(facts.width, facts.height, place.w / place.h, facts.focus,
                                        facts.keep if e.crop.protect else (), placement.zoom)
                     crop = Anchor(x=min(max(x, 0), 1), y=min(max(y, 0), 1))
             drawn.append(DrawnImage(
                 type="image", slot=e.slot, asset_id=placement.asset_id if placement else None, fit=e.fit,
                 crop=crop, zoom=placement.zoom if placement else 1,
-                frame_mm=_bleed(frame, e.bleed_edges, setting.bleed_mm, flip), **base))
+                frame_mm=bled(frame, e.bleed_edges, setting.bleed_mm, flip), **base))
             continue
 
         if e.type == "text":
@@ -298,6 +328,7 @@ def resolve(content: Content, setting: Setting, first_page: int) -> Instance:
                 if previous and previous.id in boxes:
                     boxes[e.id] = boxes[previous.id]
                 continue
+            sample = _sample(e.slot, value, content)
             if spec.uppercase:
                 value = value.upper()
             align = e.align or spec.align
@@ -325,23 +356,21 @@ def resolve(content: Content, setting: Setting, first_page: int) -> Instance:
                 y = frame.bottom - height if e.valign == "bottom" else frame.y
                 frame = Frame(x=frame.x, y=y, w=frame.w, h=height)
             if e.slot == "masthead":
-                from apps.magazines.looks import READABLE, WHITE, legible, readable, shade_for
+                from apps.magazines.looks import READABLE, legible, readable
                 beneath = _beneath(frame, drawn, setting)     # the name is read first: it has to stand out where it stands
                 colour = readable(colour, beneath)
                 if beneath and legible(colour, [beneath] if isinstance(beneath[0], (int, float)) else beneath) < READABLE:
-                    # Too busy for any colour: a soft shade behind the name only, and the name is white.
-                    drawn.extend(_shade(e.id, frame, template, setting.bleed_mm, shade_for(beneath)))
-                    colour = WHITE
+                    shaded = e.id           # too busy for any colour: it gets a soft shade once all words are in place
             drawn.append(DrawnText(
                 type="text", slot=e.slot, text=value, font=spec.font, size_pt=size, leading_pt=size * spec.leading,
                 tracking=spec.tracking, color=colour, align=align, valign=e.valign,
-                overflow=not layout.fits, frame_mm=frame, room_mm=room,
+                overflow=not layout.fits, sample=sample, frame_mm=frame, room_mm=room,
                 columns=e.columns, column_gap_mm=e.column_gap_mm, max_lines=e.max_lines, ascent=ascent,
                 descent=spec.descent, **base))
             boxes[e.id] = frame
         elif e.type == "contents":
             spec = style.text_styles[e.style]
-            rows = [ContentsRow(title=clean(t).strip(), page=p) for t, p in setting.contents]
+            rows = [ContentsRow(title=clean(t).strip(), page=p, sample=p in setting.unwritten) for t, p in setting.contents]
             row = min(e.row_mm, frame.h / max(len(rows), 1))
             size = min(spec.size_pt[1], row * 2.1)
             number = mm(width_pt("000", spec.font, size)) + 6
@@ -355,12 +384,12 @@ def resolve(content: Content, setting: Setting, first_page: int) -> Instance:
                 rule_color=style.colour(e.rule_color), overflow=overflow, frame_mm=frame, **base))
         elif e.type == "rect":
             drawn.append(DrawnRect(type="rect", color=style.colour(e.color), opacity=e.opacity,
-                                   frame_mm=_bleed(frame, e.bleed_edges, setting.bleed_mm, flip), **base))
+                                   frame_mm=bled(frame, e.bleed_edges, setting.bleed_mm, flip), **base))
         elif e.type == "gradient":
             drawn.append(DrawnGradient(
                 type="gradient", color=style.colour(e.color),
                 top_opacity=e.top_opacity, bottom_opacity=e.bottom_opacity,
-                frame_mm=_bleed(frame, e.bleed_edges, setting.bleed_mm), **base))
+                frame_mm=bled(frame, e.bleed_edges, setting.bleed_mm), **base))
         elif e.type == "barcode" and not setting.barcode:
             continue
         elif e.type == "barcode":
@@ -375,6 +404,8 @@ def resolve(content: Content, setting: Setting, first_page: int) -> Instance:
             boxes[e.id] = frame
             drawn.append(DrawnRule(type="rule", color=style.colour(e.color), frame_mm=frame, **base))
 
+    if shaded:
+        drawn = _shaded(drawn, next(e for e in drawn if e.id == shaded), template, setting)
     return Instance(
         template_id=template.id, template_version=template.version, style_id=style.id, kind=template.kind,
         trim_mm=template.trim_mm, bleed_mm=setting.bleed_mm, safe_margin_mm=template.safe_margin_mm,

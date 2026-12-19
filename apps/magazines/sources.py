@@ -37,4 +37,5 @@ def site(request):
     """For the menu and the footer, which stand on every page."""
     mine = own_magazines(request)
     return {"all_sources": sources().values(), "collections": collections(), "menu": menu(), "everyone": everyone(), "my_count": len(mine), "my_magazines": mine,
-            "company": company(), "legal_pages": PAGES, "seo": seo(request)}
+            "company": company(), "legal_pages": PAGES, "seo": seo(request),
+            "kept": {"hours": round(settings.GUEST_PROJECT_HOURS), "months": round(settings.ACCOUNT_PROJECT_MONTHS), "warning": settings.DELETE_WARNING_DAYS}}

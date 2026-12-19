@@ -1,7 +1,8 @@
-import { post, upload } from "./api.js";
+import { post } from "./api.js";
 import { chips } from "./chips.js";
 import { Flip } from "./flip.js";
 import { Picker } from "./picker.js";
+import { Sending } from "./sending.js";
 import { Spreads } from "./spreads.js";
 
 const $ = id => document.getElementById(id);
@@ -20,6 +21,7 @@ if (adding) {
     said.hidden = !turns || all <= turns;
     if (!said.hidden) said.textContent = `With these photos there are ${all}, so your magazine will be Premium.`;
   };
+  const sending = new Sending(adding.dataset.upload, $("adding-told"));      // inside the dialog: what lies under it cannot be clicked
   $("add").addEventListener("click", () => adding.showModal());
   $("adding-close").addEventListener("click", () => adding.close());
   $("adding-go").addEventListener("click", async event => {
@@ -27,9 +29,10 @@ if (adding) {
     error.textContent = files.length ? "" : "Choose some photos first.";
     if (!files.length) return;
     event.target.disabled = true;
-    const failed = await upload(adding.dataset.upload, files, (done, total) => { $("adding-status").textContent = `${done} of ${total} uploaded`; });
+    const on = await sending.send(files, 1, (done, total) => { $("adding-status").textContent = `Uploading your photos... ${done} of ${total}`; });
     event.target.disabled = false;
-    if (failed.length === files.length) { error.textContent = failed.slice(0, 3).join(" "); return; }
+    $("adding-status").textContent = "";
+    if (!on) return;
     const reply = await post(adding.dataset.build);
     if (reply.ok) location.href = reply.data.job; else error.textContent = reply.error;
   });
@@ -252,7 +255,7 @@ function editing() {
     return !bad;
   }
   async function propose(button, shorter) {
-    const target = open;
+    const target = open, said = error.textContent;
     button.disabled = true;
     button.setAttribute("aria-busy", "true");          // a spinner beside it: we are working
     error.textContent = "";
@@ -261,6 +264,7 @@ function editing() {
     button.removeAttribute("aria-busy");
     if (open !== target) return;
     if (!reply.ok) { error.textContent = reply.error; return; }
+    if (!reply.data.text) { error.textContent = said; return; }       // nothing usable came back: all stays as it was
     field.value = reply.data.text;
     measure();
     error.textContent = "";
@@ -420,7 +424,7 @@ function editing() {
   $("replace").addEventListener("click", async () => {
     tray.hidden = !tray.hidden;
     if (tray.hidden) return;
-    tray.textContent = "Loading…";
+    tray.textContent = "Loading...";
     const { photos } = await (await fetch(picture.dataset.photos)).json();
     tray.replaceChildren(...photos.filter(p => p.id !== open.asset).map(p => {
       const button = Object.assign(document.createElement("button"), { type: "button", title: p.used ? `${p.name}: change places` : p.name });

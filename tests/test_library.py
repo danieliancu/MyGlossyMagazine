@@ -37,7 +37,8 @@ def test_scan_handles_nested_rotated_broken_and_duplicate_files(settings):
     turned = Photo.objects.get(rel_path="a/b/turned.jpg")
     assert (turned.width, turned.height) == (600, 900)
     assert turned.captured_at.isoformat().startswith("2025-07-14T18:30")
-    assert Image.open(importer.derived_path(turned.pk, "proxy")).size == (600, 900)
+    with Image.open(importer.working_copy(turned.pk)) as copy:
+        assert copy.size == (600, 900) and copy.format == "WEBP"         # never enlarged
     assert Photo.objects.get(rel_path="a/one.png").captured_at is None   # file dates are not capture dates
     assert Photo.objects.get(rel_path="copy.png").sha256 == Photo.objects.get(rel_path="a/one.png").sha256
     assert Photo.objects.get(rel_path="broken.jpg").error
@@ -58,10 +59,34 @@ def test_rescan_keeps_identity(settings):
     assert Photo.objects.get().missing   # kept on record, never silently deleted
 
 
-@pytest.mark.parametrize("path", ["../secret.jpg", "a/../../secret.jpg", "C:/Windows/win.ini", "/etc/passwd"])
-def test_paths_cannot_leave_the_import_root(path):
+@pytest.mark.parametrize("path", ["../secret.jpg", "a/../../secret.jpg", "C:/Windows/win.ini", "/etc/passwd", "C:secret.jpg", "..\\secret.jpg",
+                                  "a\\..\\..\\secret.jpg", "C:\\Windows\\win.ini", "\\\\server\\share\\a.jpg", "\\a.jpg", "//server/share/a.jpg"])
+def test_paths_cannot_leave_the_import_root(path, monkeypatch):
+    """Refused by the rules of Windows and of Linux, before the disk is asked."""
+    monkeypatch.setattr(importer.Path, "resolve", lambda self, *a: pytest.fail("looked at the disk"))
     with pytest.raises(importer.UnsafePath):
         importer.safe_path(path)
+
+
+def test_ordinary_paths_are_accepted(settings):
+    assert importer.safe_path("a/b..c/poză 1.jpg") == settings.IMPORT_ROOT.resolve() / "a" / "b..c" / "poză 1.jpg"
+
+
+def test_working_copies_are_webp_of_at_most_2000_pixels_and_print_reads_the_original(settings):
+    from apps.rendering.images import LibrarySource, load_assets
+
+    make_image(settings.IMPORT_ROOT / "big.jpg", (3600, 2400))
+    importer.scan()
+    photo = Photo.objects.get()
+    copy = importer.derived_path(photo.pk, "proxy")
+    with Image.open(copy) as image, Image.open(importer.derived_path(photo.pk, "thumb")) as small:
+        assert (image.format, image.size, small.format, max(small.size)) == ("WEBP", (2000, 1333), "JPEG", 480)
+    asset = load_assets([str(photo.pk)])[str(photo.pk)]
+    assert LibrarySource("proxy").open(asset).size == (2000, 1333) and LibrarySource("source").open(asset).size == (3600, 2400)
+    copy.with_suffix(".jpg").write_bytes(b"older")
+    make_image(settings.IMPORT_ROOT / "big.jpg", (3000, 2400), seed=5)          # changed: the older copy goes
+    importer.scan()
+    assert not copy.with_suffix(".jpg").exists() and Image.open(copy).size == (2000, 1600)
 
 
 def test_links_out_of_the_root_are_not_followed(settings, tmp_path):

@@ -1,0 +1,19 @@
+{% comment %}The dashboard above one record in the admin. Blocks from apps/access/show.py, style in static/css/admin/show.css.{% endcomment %}
+{% if panels %}
+<div class="mgd mgs">
+  {% if cancel_url %}
+  <section class="mgd-card mgs-cancel">
+    <span class="material-symbols-outlined" aria-hidden="true">stop_circle</span>
+    {% if original.cancel_requested %}<p><strong>Stopping...</strong> The job stops at its next step.</p>
+    {% else %}<p><strong>This job is {% if original.status == "queued" %}waiting{% else %}in progress{% endif %}.</strong> You can stop it. What the AI has already cost is not returned.</p>
+    <form method="post" action="{{ cancel_url }}">{% csrf_token %}<button class="mgs-stop">Cancel job</button></form>{% endif %}
+  </section>
+  {% endif %}
+  <div class="mgs-grid">
+  {% for p in panels %}
+    {% include "admin/show_block.html" %}
+  {% endfor %}
+  </div>
+</div>
+{% if reload %}<script>setTimeout(() => location.reload(), 5000);</script>{% endif %}
+{% endif %}

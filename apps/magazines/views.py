@@ -1,6 +1,6 @@
 import json
+import re
 import uuid
-from datetime import timedelta
 
 from django.conf import settings
 from django.contrib import messages
@@ -22,7 +22,7 @@ from apps.layouts import registry
 from apps.layouts.constraints import ERROR
 from apps.layouts.schema import Content, Instance
 from apps.library.expiry import delete_magazine
-from apps.library.importer import derived_path
+from apps.library.importer import derived_path, working_copy
 from apps.library.uploads import UploadError, receive
 from apps.library.watcher import loose_photos
 from apps.rendering.images import load_assets
@@ -34,7 +34,7 @@ from .composer import fewest_photos
 from . import looks
 from .sources import local_folders
 from .models import TITLE_LENGTH, Export, Issue, Unit
-from .languages import languages
+from .languages import get_language, languages
 from .products import catalogue, get_product, may_print, photo_limit, product_ids
 from .sources import sources
 
@@ -113,7 +113,7 @@ def home(request):
         "rows": uploaded + folders, "uploaded": uploaded, "local": local, "folder_root": settings.IMPORT_ROOT,
         "loose": loose_photos() if local else 0, "designs": _designs(), "shelves": _shelves(covers[0][1]),
         "covers": covers, "people": _people(),
-        "reviews": _reviews(local), "racks": {group["id"]: [c and [c[1].id, c[0]["slug"], c[0]["name"]] for board in _shelves(row) for c in board] for group, row in covers}, "most": catalogue().most_photos, "ai": enabled(), "days": round(settings.FREE_PROJECT_DAYS),
+        "reviews": _reviews(local), "racks": {group["id"]: [c and [c[1].id, c[0]["slug"], c[0]["name"]] for board in _shelves(row) for c in board] for group, row in covers}, "most": catalogue().most_photos, "ai": enabled(),
         "max_mb": settings.MAX_PHOTO_BYTES // 2**20})
 
 
@@ -211,7 +211,7 @@ def editions(request):
 def help_page(request):
     return render(request, "help.html", {
         "max_mb": settings.MAX_PHOTO_BYTES // 2**20, "min_px": settings.MIN_PHOTO_PIXELS, "ppi": round(settings.PPI_TARGET),
-        "days": round(settings.FREE_PROJECT_DAYS), "products": catalogue().products,
+        "products": catalogue().products,
         "languages": languages().values(), "ai": enabled()})
 
 
@@ -245,7 +245,7 @@ def create(request):
     issue = Issue.objects.create(
         origin="upload", source=source, title=title, style_id=design, look=look, product=product, language=language,
         story=request.POST.get("story") == "1" and enabled(), edits={"captions": True} if request.POST.get("captions") == "1" else {}, brief=brief.answers(request.POST),
-        owner=request.user if request.user.is_authenticated else None, owner_token=session_token(request))
+        owner=request.user if request.user.is_authenticated else None, owner_token=session_token(request), seen_at=timezone.now())
     return JsonResponse({"id": str(issue.pk), "upload": reverse("upload", args=[issue.pk]),
                          "build": reverse("build", args=[issue.pk]), "limit": photo_limit(issue)}, status=201)
 
@@ -259,8 +259,8 @@ def upload(request, pk):
         if sent is None:
             raise UploadError("No photo was sent.")
         photo = receive(issue, sent, request.POST.get("text", ""), request.POST.get("taken", ""))
-        if request.POST.get("cover") == "1":
-            Issue.objects.filter(pk=issue.pk).update(cover=str(photo.pk))
+        cover = {"cover": str(photo.pk)} if request.POST.get("cover") == "1" else {}
+        Issue.objects.filter(pk=issue.pk).update(updated_at=timezone.now(), **cover)
     except limits.Refused as exc:
         return refusal(exc)
     except UploadError as exc:
@@ -347,7 +347,7 @@ def _percent(f, w, h, half, low=0.0):
             "width": f"{f.w / w * 100:.2f}", "height": f"{min(max(f.h, low), h - f.y) / h * 100:.2f}"}
 
 
-def _spots(unit, assets):
+def _spots(unit, assets, hints):
     """Where words and photographs stand, as percentages of one page, so that they can be clicked in the preview."""
     content, instance = Content.model_validate(unit.content), Instance.model_validate(unit.instance)
     template = registry.get_template(content.template_id)
@@ -375,13 +375,13 @@ def _spots(unit, assets):
         f = (shown or e).frame_mm
         half = int(f.x + f.w / 2 >= w) if instance.span == 2 else 0
         value = content.texts.get(e.slot)
-        dummy = bool(shown) and not value and shown.text.lower() == clean(content.placeholder.get(e.slot, "")).strip().lower()
+        dummy = bool(shown) and not value and (shown.sample or shown.text.lower() == clean(content.placeholder.get(e.slot, "")).strip().lower())
         if not value:
             value = shown.text if shown and not dummy else ""
         for p in (p for page in pages for p in page["photos"] if e.slot == f"caption_{p['slot']}"):
             p["caption"], p["dummy"] = value, dummy
         pages[half]["spots"].append({
-            "slot": e.slot, "label": LABELS.get(e.slot, "Photo caption"), "value": value, "empty": shown is None, "dummy": dummy, "hint": shown.text if dummy else "",
+            "slot": e.slot, "label": LABELS.get(e.slot, "Photo caption"), "value": value, "empty": shown is None, "dummy": dummy, "hint": hints.get(re.sub(r"^(caption|teaser)_.*", r"\1", e.slot), "") if dummy else "",
             "bad": bool(shown and shown.overflow), "long": e.max_lines > 2, "room": TITLE_LENGTH if e.slot == "masthead" else _capacity(e, shown) or "",
             "at": _percent(f, w, h, half, 5)})
     for e in instance.elements:         # the bar code: it can be taken off
@@ -389,7 +389,9 @@ def _spots(unit, assets):
             half = int(e.frame_mm.x + e.frame_mm.w / 2 >= w) if instance.span == 2 else 0
             pages[half]["marks"] = pages[half].get("marks", []) + [{"at": _percent(e.frame_mm, w, h, half)}]
     for page in pages:                  # places without words on this page: say so, outside the image that is printed
-        page["sample"] = any(s["dummy"] for s in page["spots"]) or any(p.get("dummy") for p in page["photos"])
+        page["sample"] = any(s["dummy"] for s in page["spots"]) or any(p.get("dummy") for p in page["photos"]) or any(
+            e.type == "contents" and any(row.sample for row in e.rows) and int(e.frame_mm.x + e.frame_mm.w / 2 >= w) == page["half"]
+            for e in instance.elements)
     return pages
 
 
@@ -403,9 +405,10 @@ def _capacity(element, shown):
 
 def _prepare(issue, units, draw=True):
     assets = load_assets({p["asset_id"] for u in units for p in u.content["photos"].values()})
+    hints = get_language(issue.language).hints
     for unit in units:
         unit.key = services.previews(unit, draw)[0]
-        unit.pages = _spots(unit, assets)
+        unit.pages = _spots(unit, assets, hints)
     return units
 
 
@@ -417,8 +420,6 @@ def magazine(request, pk):
         if active:
             return redirect("job", pk=active.pk)
         return render(request, "problem.html", _controls(request, issue) | {"issue": issue})
-    if issue.updated_at < timezone.now() - timedelta(days=1):
-        issue.save(update_fields=["updated_at"])          # still wanted: the expiry starts again
     _prepare(issue, units)
     record = None
     if may_print(issue):
@@ -462,13 +463,13 @@ def photos(request, pk):
 def photo_image(request, pk, photo_pk):
     issue = get_issue(request, pk)
     photo = get_object_or_404(services.issue_photos(issue), pk=photo_pk)
-    return _picture(derived_path(photo.pk, "proxy" if request.GET.get("size") == "large" else "thumb"))
+    return _picture(working_copy(photo.pk) if request.GET.get("size") == "large" else derived_path(photo.pk, "thumb"))
 
 
 def _picture(path):
     if not path.exists():
         raise Http404
-    response = FileResponse(open(path, "rb"), content_type="image/jpeg")
+    response = FileResponse(open(path, "rb"), content_type="image/webp" if path.suffix == ".webp" else "image/jpeg")
     response["Cache-Control"] = "private, max-age=31536000, immutable"
     return response
 
@@ -562,8 +563,9 @@ def _rewrite(request, issue, unit, slot, value, shorter):
         kind, room, seen, spoken = services.about_text(issue, unit, slot)
         if shorter and not enabled():
             return JsonResponse({"text": services.shortened(issue, unit, slot, value)})
-        found = writer.rewrite(issue, kind, value, room, seen, shorter, spoken)
-        return JsonResponse({"text": services.shortened(issue, unit, slot, found)})
+        blind = None if shorter else services.blind_place(issue, unit, slot)
+        found = writer.rewrite(issue, kind, value, room, seen, shorter, spoken, blind)
+        return JsonResponse({"text": found and services.shortened(issue, unit, slot, found)})
     except limits.Refused as exc:
         return refusal(exc)
     except (services.EditError, writer.WritingError) as exc:
@@ -677,4 +679,4 @@ def pdf_file(request, pk):
     path = settings.OUTPUT_DIR / record.filename
     if not may_print(issue) or not path.exists():
         raise Http404
-    return FileResponse(open(path, "rb"), as_attachment=True, filename=record.filename, content_type="application/pdf")
+    return FileResponse(open(path, "rb"), as_attachment=True, filename=record.download_name, content_type="application/pdf")

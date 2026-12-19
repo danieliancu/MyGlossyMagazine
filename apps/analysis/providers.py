@@ -115,8 +115,13 @@ class SimulatedProvider:
                     text += f"The light changes slowly as we pass {name(text.count("."))} and stay. "
                 return text.strip()
 
-            reply = Story(texts=[{"number": p["number"], "text": paragraph(p) if "paragraph" in p["kind"]
-                                  else f"{'Colour and shape' if p['longest'] > 20 else 'Shape'} {'abcdefghijklmnopqrstuvwxyz'[p['number'] % 26]}"}
+            def line(p):                            # as long as it was asked for
+                text = f"{'Colour and shape' if p['longest'] > 20 else 'Shape'} {'abcdefghijklmnopqrstuvwxyz'[p['number'] % 26]}"
+                while len(text) < p["shortest"]:
+                    text += " and light"[:max(p["longest"] - len(text), 2)].rstrip()
+                return text
+
+            reply = Story(texts=[{"number": p["number"], "text": paragraph(p) if "paragraph" in p["kind"] else line(p)}
                                  for p in json.loads(text)["places"]])
         else:
             reply = Rewrite(text="A simulated rewrite")

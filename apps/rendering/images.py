@@ -133,9 +133,9 @@ class LibrarySource:
         self.profile = profile
 
     def open(self, asset):
-        from apps.library.importer import derived_path, flatten, safe_path
+        from apps.library.importer import flatten, safe_path, working_copy
 
-        path = safe_path(asset.rel_path, asset.origin) if self.profile == "source" else derived_path(asset.id, "proxy")
+        path = safe_path(asset.rel_path, asset.origin) if self.profile == "source" else working_copy(asset.id)
         try:
             with Image.open(path) as image:
                 return flatten(to_srgb(ImageOps.exif_transpose(image)))

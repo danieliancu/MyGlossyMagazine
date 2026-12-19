@@ -6,13 +6,15 @@ facts are read here: composing again, or in another design, never asks the AI fo
 import re
 from dataclasses import dataclass
 from functools import lru_cache
+from heapq import heappop, heappush
+from itertools import product
 
 import numpy as np
 from django.conf import settings
 from PIL import Image
 
 from apps.layouts import registry
-from apps.layouts.resolver import Facts, Setting, resolve
+from apps.layouts.resolver import Facts, Setting, bled, resolve
 from apps.layouts.schema import Anchor, Content, PhotoPlacement
 from apps.library.importer import derived_path
 from apps.rendering.images import best_anchor, crop_box, cut_away, effective_ppi, load_assets
@@ -28,6 +30,8 @@ COVER_NAMES = ("coperta", "cover")
 COVER_CANDIDATES = 40
 UNREST_LIMIT = 0.75      # above this, words on the photograph would cross a face or an edge
 ORDER_WEIGHT = 0.045     # cost of moving a photograph one place away from its turn
+SOFT = 50                # cost of printing below PPI_SERIOUS: more than everything else together
+OTHER_SHARES = 1500      # how many other ways of sharing the photographs out are looked at when some would print too soft
 AUTOMATIC = {"folio", "folio_left", "folio_right", "running_title"}
 
 
@@ -118,6 +122,33 @@ def share_out(positions, total):
     return best[total][1] if total in best else None
 
 
+def share_again(positions, shares, misses, held=frozenset()):
+    """Other numbers for the same photographs, so that fewer of them print too soft: from the best ones found so far, the
+    pages with such a photograph take more or fewer, and another page makes up for it. `misses(shares)`: (how many print too
+    soft, the positions of those). `held`: positions that keep their number. Among equals, the numbers the designer prefers."""
+    choices = [counts(p) for p in positions]
+    home = [c.index(p.photos) for c, p in zip(choices, positions)]
+
+    def weighed(shares):
+        missing, where = misses(shares)
+        return missing, sum((c.index(n) - h) ** 2 for c, n, h in zip(choices, shares, home)), shares, sorted(where)
+
+    open_ = [weighed(list(shares))]
+    best, seen = open_[0], {tuple(shares)}
+    while open_ and best[0] and len(seen) < OTHER_SHARES:
+        _, _, now, where = heappop(open_)
+        for i in (i for i in where if i not in held):
+            for n, j in product(choices[i], (j for j in range(len(positions)) if j not in held)):
+                other = list(now)
+                other[i], other[j] = n, now[j] + now[i] - n
+                if i != j and n != now[i] and other[j] in choices[j] and tuple(other) not in seen and len(seen) < OTHER_SHARES:
+                    seen.add(tuple(other))
+                    heappush(open_, weighed(other))
+        if open_:
+            best = min(best, open_[0])
+    return best[2]
+
+
 def sizes(design, pages):
     """[(pages, running order, fewest, preferred, most photographs)] for the page counts this design can make."""
     base = sum(registry.get_template(p.layouts[0]).span for p in design.front + design.back)
@@ -174,6 +205,12 @@ def slot_cost(pic, element):
     if pic.relevance is not None and element.weight > 1:
         cost += (element.weight - 1) * max(7 - pic.relevance, 0) * 0.05      # the best pictures get the large places
     return cost * (0.6 + 0.4 * element.weight)
+
+
+def too_soft(pic, element, bleed, zoom=1):
+    """Whether the photograph would print below PPI_SERIOUS here: counted on the frame as printed, with its bleed."""
+    frame = bled(element.frame_mm, element.bleed_edges, bleed)
+    return effective_ppi(pic.width, pic.height, frame, zoom=zoom, fit=element.fit) < settings.PPI_SERIOUS
 
 
 @lru_cache(maxsize=512)
@@ -249,14 +286,12 @@ def cover_cost(pic, template, element):
     return cost + title / 14 + lines / 45 - min(middle, 14) / 45 + flat + 0.4 * soft
 
 
-def choose_cover(pics, template, spoken=(), wanted=""):
-    """`spoken`: photographs with words of their own, for which a cover has no place. `wanted`: the user's choice."""
-    named = [p for p in pics if p.id == wanted] or [p for p in pics if p.name.lower().startswith(COVER_NAMES)]
-    if named:
-        return named[0]
-    element = template.images[0]
-    ranked = sorted(pics, key=lambda p: slot_cost(p, element))[:COVER_CANDIDATES]
-    return min(ranked, key=lambda p: cover_cost(p, template, element) + 5 * (p.id in spoken))
+def rank_covers(pics, template, spoken=(), soft=lambda pic: False):
+    """Photographs for the cover, the best first. Those that would print too soft come last, as they are only for a
+    magazine that has nothing else. `spoken`: photographs with words of their own, for which a cover has no place."""
+    element, fine = template.images[0], [p for p in pics if not soft(p)]
+    ranked = sorted(fine or pics, key=lambda p: slot_cost(p, element))[:COVER_CANDIDATES]
+    return sorted(ranked, key=lambda p: cover_cost(p, template, element) + 5 * (p.id in spoken))
 
 
 def match_tales(tales, pages):
@@ -281,31 +316,87 @@ def match_tales(tales, pages):
     return best[len(pages), len(tales)][1]
 
 
-def assign(places, pics, tales=None, spoken=()):
-    """`places`: (layouts to choose from, image element of the first). One photograph each: in reading order, then
-    exchanged while that gives better shapes. `tales`: for each place, the photograph whose text its page tells.
-    `spoken`: photographs with a few words, which like to stand where there is a caption."""
-    n = len(places)
-    cost = np.array([[slot_cost(p, e) + 1.5 * min(unrest(p, t, own) for t in group for own in t.images if own.slot == e.slot)
-                      + ORDER_WEIGHT * abs(i - j) for j, p in enumerate(pics)]
-                     for i, (group, e) in enumerate(places)])
-    silent = np.array([f"caption_{e.slot}" not in {t.slot for t in group[0].texts if not t.own_only} for group, e in places])
-    cost += 2.5 * np.outer(silent, [p.id in spoken for p in pics])
-    if tales:
-        cost -= 3 * np.array([[p.id == t for p in pics] for t in tales])
-    chosen = np.arange(n)
-    for _ in range(40):
-        moved = False
-        for i in range(n):
-            now = cost[i, chosen[i]] + cost[np.arange(n), chosen]
-            swap = cost[i, chosen] + cost[np.arange(n), chosen[i]]
-            j = int(np.argmax(now - swap))
-            if j != i and now[j] - swap[j] > 1e-9:
-                chosen[i], chosen[j] = chosen[j], chosen[i]
-                moved = True
-        if not moved:
-            break
-    return [pics[j] for j in chosen]
+class Places:
+    """How well every photograph suits every place. Remembered, because the same pages are tried in several magazines."""
+
+    def __init__(self, bleed, zooms=None):
+        self.bleed, self.zooms, self.known = bleed, zooms or {}, {}
+
+    def soft(self, pic, element):
+        return too_soft(pic, element, self.bleed, self.zooms.get(pic.id, 1))
+
+    def look(self, pic, group, element):
+        """(cost, whether it prints too soft in every one of these layouts)"""
+        key = group[0].id, len(group), element.slot, pic.id
+        if key not in self.known:
+            own = [(t, e) for t in group for e in t.images if e.slot == element.slot]
+            self.known[key] = (slot_cost(pic, element) + 1.5 * min(unrest(pic, t, e) for t, e in own),
+                               all(self.soft(pic, e) for _, e in own))
+        return self.known[key]
+
+    def table(self, places, pics, tales=None, spoken=()):
+        """(costs, too soft), a row for each place. `places`: (layouts to choose from, image element of the first).
+        `tales`: for each place, the photograph whose text its page tells. `spoken`: photographs with a few words, which
+        like to stand where there is a caption."""
+        looked = np.array([[self.look(p, group, e) for p in pics] for group, e in places], dtype=float).reshape(len(places), len(pics), 2)
+        soft = looked[..., 1] > 0
+        cost = looked[..., 0] + SOFT * soft + ORDER_WEIGHT * np.abs(np.subtract.outer(np.arange(len(places)), np.arange(len(pics))))
+        silent = np.array([f"caption_{e.slot}" not in {t.slot for t in group[0].texts if not t.own_only} for group, e in places])
+        cost += 2.5 * np.outer(silent, [p.id in spoken for p in pics])
+        if tales:
+            cost -= 3 * np.array([[p.id == t for p in pics] for t in tales])
+        return cost, soft
+
+
+def settle(cost, soft, chosen, fixed=()):
+    """One photograph for each place: `chosen` at first, then exchanged while that is better. The places in `fixed` keep theirs."""
+    n, free = len(chosen), np.array([i not in fixed for i in range(len(chosen))], dtype=bool)
+
+    def exchange(chosen):
+        for _ in range(40):
+            moved = False
+            for i in np.flatnonzero(free):
+                now = cost[i, chosen[i]] + cost[np.arange(n), chosen]
+                swap = cost[i, chosen] + cost[np.arange(n), chosen[i]]
+                j = int(np.argmax(np.where(free, now - swap, -np.inf)))
+                if j != i and now[j] - swap[j] > 1e-9:
+                    chosen[i], chosen[j] = chosen[j], chosen[i]
+                    moved = True
+            if not moved:
+                break
+        return chosen
+
+    chosen = exchange(chosen)
+    if (soft[np.arange(n), chosen] & free).any():       # exchanging two at a time can miss a way that moves three or more
+        chosen = exchange(sharpest(cost, soft, chosen, np.flatnonzero(free)))
+    return chosen
+
+
+def give(place, wanted, owner, seen):
+    """Find a photograph for this place among those in wanted[place]; whoever has it already finds another one first.
+    `owner`: photograph -> place, changed here. Returns whether it worked."""
+    for photo in wanted[place]:
+        if photo not in seen:
+            seen.add(photo)
+            if photo not in owner or give(owner[photo], wanted, owner, seen):
+                owner[photo] = place
+                return True
+    return False
+
+
+def sharpest(cost, soft, chosen, free):
+    """The photographs of the places `free` given out again, so that as few as possible print too soft."""
+    mine, free = [int(chosen[i]) for i in free], [int(i) for i in free]
+    wanted = {i: sorted((j for j in mine if not soft[i, j]), key=lambda j: cost[i, j]) for i in free}
+    owner = {int(chosen[i]): i for i in free if not soft[i, chosen[i]]}
+    for i in free:
+        if soft[i, chosen[i]]:
+            give(i, wanted, owner, set())
+    placed, left = {i: j for j, i in owner.items()}, iter([j for j in mine if j not in owner])
+    chosen = chosen.copy()
+    for i in free:
+        chosen[i] = placed[i] if i in placed else next(left)
+    return chosen
 
 
 # --- words ----------------------------------------------------------------------------
@@ -334,6 +425,41 @@ def trimmed(template, content, setting, first_page, element, value):
         return value
     part = split_to_fit(value, fits, whole_sentences=True)[0]
     return part
+
+
+def against_blind(content, setting, page, slot, text):
+    """The room these words take beside the blind text of their place: 0 the same type size and the same lines, 1 more,
+    -1 less. An article is set to fill its columns: half a point and a line or so in each column are not seen."""
+    def drawn(texts):
+        trial = content.model_copy(update={"texts": texts, "edited": [s for s in content.edited if s != slot]})
+        return next((e for e in resolve(trial, setting, page).elements if e.type == "text" and e.slot == slot), None)
+
+    others = {s: t for s, t in content.texts.items() if s != slot}
+    blind, mine = drawn(others), drawn(others | {slot: text})
+    if blind is None or mine is None:
+        return -1
+    long, spare, line = blind.max_lines > 20, blind.frame_mm.h - mine.frame_mm.h, blind.leading_pt * 25.4 / 72
+    if mine.overflow or mine.size_pt < blind.size_pt - 0.01 or spare < (-1.05 * line if long else -0.1):
+        return 1
+    if mine.size_pt > blind.size_pt + (0.51 if long else 0.01) or spare > (1.6 * line if long else 0.1):
+        return -1
+    return 0 if long or len(text) >= 0.8 * len(blind.text) else -1
+
+
+def no_more_than_blind(content, setting, page, slot, text):
+    """The words without the sentences that the blind text has no room for: one within an article, when that leaves exactly
+    its room, or else the last ones. Unchanged when not one sentence fits."""
+    room = lambda t: against_blind(content, setting, page, slot, t)
+    if not text or room(text) <= 0:
+        return text
+    short = split_to_fit(text, lambda t: room(t) <= 0, whole_sentences=True)[0]
+    parts = re.split(r"(?<=[.!?…])(\s+)", text)             # sentence, space, sentence...
+    if short and len(parts) > 12 and room(short) < 0:
+        for i in range(len(parts) - 3, 1, -2):              # the beginning and the end stay
+            less = "".join(parts[:i] + parts[i + 2:])
+            if len(less) > len(short) and room(less) == 0:
+                return less
+    return short or text
 
 
 def wants_text(position):
@@ -402,36 +528,100 @@ def compose(design, pics, order, progress=lambda fraction: None):
     for e in edits.get("texts", []):
         if e["design"] == design.id:
             role_texts.setdefault(e["role"], {})[e["slot"]] = e["value"]
-    options, quote = [], True                   # one quotation for the whole magazine
-    for (role, position), n in zip(rows, shares):
-        own, available = role_texts.get(role, {}), set()
-        if own.get("body") or own.get("body") != "" and wants_text(position):
-            available.add("body")
-        if own.get("quote") or ("quote" not in own and quote):
-            available.add("quote")
-        group = variants(position, n, available)
-        if "quote" in group[0].needs and not own.get("quote"):
-            quote = False
-        options.append(group)
+    def layouts(shares):
+        """The layouts to choose from for each position."""
+        options, quote = [], True                   # one quotation for the whole magazine
+        for (role, position), n in zip(rows, shares):
+            own, available = role_texts.get(role, {}), set()
+            if own.get("body") or own.get("body") != "" and wants_text(position):
+                available.add("body")
+            if own.get("quote") or ("quote" not in own and quote):
+                available.add("quote")
+            group = variants(position, n, available)
+            if "quote" in group[0].needs and not own.get("quote"):
+                quote = False
+            options.append(group)
+        return options
 
     tales = [p.id for p in pics if len(spoken.get(p.id, "")) > SHORT]
-    articles = [i for i, (role, _) in enumerate(rows) if role not in ("cover", "back", "letter")
-                and "body" in options[i][0].text_slots and "body" not in role_texts.get(role, {})]
-    cover = choose_cover(pics, options[0][0], spoken, order.cover)
-    rest = [p for p in pics if p is not cover]
-    places = [(role, group, e) for (role, _), group in zip(rows[1:], options[1:]) for e in group[0].images]
-    at_row = [i for i, group in enumerate(options[1:], 1) for _ in group[0].images]
-    found = assign([(t, e) for _, t, e in places], rest, spoken=spoken)
-    for _ in range(2 if tales else 0):          # photographs and their texts are brought together
-        pages = [{p.id for p, row in zip(found, at_row) if row == i} for i in articles]
-        told = dict(zip(articles, match_tales([t for t in tales if t != cover.id], pages)))
-        found = assign([(t, e) for _, t, e in places], rest, [told.get(row) for row in at_row], spoken)
-    queue = [cover] + found
-    slots = [(rows[0][0], options[0][0].images[0].slot)] + [(role, e.slot) for role, _, e in places]
-    for place, asset in state.pins_for(edits, design.id, slots).items():
-        if asset in by_id and by_id[asset] in queue:
-            i, j = slots.index(place), queue.index(by_id[asset])
-            queue[i], queue[j] = queue[j], queue[i]
+    table = Places(order.bleed, {a: row.get("zoom", 1) for a, row in edits.get("photos", {}).items()})
+    ranked = {}                                     # covers are compared once for each set of photographs that may be there
+
+    def arrange(shares):
+        """(photographs too soft for their place, rows of those, layouts, photographs in running order)"""
+        options = layouts(shares)
+        front = options[0][0].images[0]
+        places = [(role, group, e) for (role, _), group in zip(rows[1:], options[1:]) for e in group[0].images]
+        at_row = [i for i, group in enumerate(options[1:], 1) for _ in group[0].images]
+        slots = [(rows[0][0], front.slot)] + [(role, e.slot) for role, _, e in places]
+        pins, mine = {}, {p.id: p for p in pics}
+        for place, asset in state.pins_for(edits, design.id, slots).items():
+            if asset in mine and asset not in pins.values():
+                pins[place] = asset
+
+        # The cover: what the user chose, or else the best of those that no one placed elsewhere.
+        wanted = pins.pop(slots[0], "")
+        open_ = [p for p in pics if p.id not in pins.values()] or pics
+        chosen = [p for p in open_ if p.id == (wanted or order.cover)] or [p for p in open_ if p.name.lower().startswith(COVER_NAMES)]
+        if not chosen and (key := frozenset(p.id for p in open_)) not in ranked:
+            ranked[key] = rank_covers(open_, options[0][0], spoken, lambda p: table.soft(p, front))
+        covers = chosen[:1] or ranked[key]
+
+        def around(cover):
+            rest = [p for p in pics if p is not cover]
+            articles = [i for i, (role, _) in enumerate(rows) if role not in ("cover", "back", "letter")
+                        and "body" in options[i][0].text_slots and "body" not in role_texts.get(role, {})]
+            spots, found = [(group, e) for _, group, e in places], np.arange(len(places))
+            cost, soft = table.table(spots, rest, spoken=spoken)
+            found = settle(cost, soft, found)
+            for _ in range(2 if tales else 0):      # photographs and their texts are brought together
+                pages = [{rest[j].id for j, row in zip(found, at_row) if row == i} for i in articles]
+                told = dict(zip(articles, match_tales([t for t in tales if t != cover.id], pages)))
+                cost, soft = table.table(spots, rest, [told.get(row) for row in at_row], spoken)
+                found = settle(cost, soft, np.arange(len(places)))
+            fixed, index = set(), {p.id: j for j, p in enumerate(rest)}
+            for place, asset in pins.items():
+                if asset in index:
+                    i, j = slots.index(place) - 1, int(np.flatnonzero(found == index[asset])[0])
+                    found[i], found[j] = found[j], found[i]
+                    fixed.add(i)
+            weak = lambda: [i for i in range(len(found)) if i not in fixed and soft[i, found[i]]]
+            if fixed and weak():                    # whoever had to make room needs a place that suits it too
+                found = settle(cost, soft, found, fixed)
+            bad = weak()
+            front_soft = not chosen and table.soft(cover, front)
+            return len(bad) + front_soft, {at_row[i] for i in bad}, options, [cover] + [rest[j] for j in found]
+
+        best = around(covers[0])
+        others = {(p.width, p.height): p for p in reversed(covers)}        # the best cover of every size
+        for cover in [p for p in covers if others[p.width, p.height] is p and p is not covers[0]][:6]:     # perhaps it took the only one for a spread
+            if not best[0] or table.soft(cover, front):
+                break
+            best = min(best, around(cover), key=lambda found: found[0])
+        return best
+
+    sharp = {}
+
+    def misses(shares):
+        """How many places at least stay without a photograph that prints sharply, and in which positions."""
+        wanted, owner, lost = {}, {}, []
+        for row, group in enumerate(layouts(shares)):
+            for e in group[0].images:
+                key = group[0].id, len(group), e.slot
+                if key not in sharp:
+                    own = [x for t in group for x in t.images if x.slot == e.slot]
+                    sharp[key] = [j for j, p in enumerate(pics) if not all(table.soft(p, x) for x in own)]
+                wanted[row, e.slot] = sharp[key]
+                if not give((row, e.slot), wanted, owner, set()):
+                    lost.append(row)
+        return len(lost), set(lost)
+
+    best = arrange(shares)
+    if best[0]:                                     # other pages for the same photographs, where these would print too soft
+        placed = {p["role"] for p in edits.get("pins", []) if p["design"] == design.id}      # by hand: with another number the place may be gone
+        other = share_again([p for _, p in rows], shares, misses, {i for i, (role, _) in enumerate(rows) if role in placed})
+        best = min(best, arrange(other), key=lambda found: found[0]) if other != shares else best
+    _, _, options, queue = best
 
     placed, at = [], 0
     for group in options:
@@ -530,25 +720,13 @@ def fill(template, content, setting, page, filler):
             content.placeholder[e.slot] = value
 
 
-def hint(template, content, setting, page, hints):
-    """What can stand here, in place of the lorem ipsum that has measured it."""
-    for e in template.texts:
-        if e.slot not in content.placeholder:
-            continue
-        value = hints.get(re.sub(r"^(caption|teaser)_.*", r"\1", e.slot), "")
-
-        def fits(text):
-            trial = content.model_copy(update={"placeholder": content.placeholder | {e.slot: text}})
-            return not any(getattr(d, "overflow", False) and d.id == e.id for d in resolve(trial, setting, page).elements)
-
-        content.placeholder[e.slot] = value if fits(value) else split_to_fit(value, fits)[0]
-
-
 def clearest(group, content, setting, page, assets, pics):
-    """Layouts for the same photographs: take the first one whose words stand clear and read well."""
+    """Layouts for the same photographs: take the first one where they print sharply and the words stand clear and read well."""
     def problems(template):
         busy = any(unrest(pics[content.photos[e.slot].asset_id], template, e) > UNREST_LIMIT for e in template.images)
         instance = resolve(content.model_copy(update={"template_id": template.id}), setting, page)
-        return busy, len(contrast_findings(instance, assets, page))
+        soft = sum(effective_ppi(pics[e.asset_id].width, pics[e.asset_id].height, e.frame_mm, (e.crop.x, e.crop.y), e.zoom, e.fit)
+                   < settings.PPI_SERIOUS for e in instance.elements if e.type == "image" and e.asset_id)
+        return soft, busy, len(contrast_findings(instance, assets, page))
 
     return min(group, key=problems).id

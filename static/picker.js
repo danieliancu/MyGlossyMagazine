@@ -6,7 +6,6 @@ export class Picker {
   constructor(root, limit, maxMb, why, minPx = 0) {           // minPx: the shortest side a photo needs
     Object.assign(this, { limit, maxMb, why, minPx, rows: [] });
     this.count = root.querySelector(".count");
-    this.hint = root.querySelector(".hint");
     this.thumbs = root.querySelector(".thumbs");
     this.more = root.querySelector(".add");   // stays last, after the photos
     const input = root.querySelector("input[type=file]"), drop = root.querySelector(".drop");
@@ -72,7 +71,6 @@ export class Picker {
     this.rows.forEach(r => { r.box.disabled = r.small || !r.box.checked && n >= this.limit; r.words.disabled = !r.box.checked; });
     this.more.classList.toggle("small-add", this.rows.length > 0);
     this.more.querySelector("b").textContent = total ? "Add photos" : touch ? "Choose from your gallery" : "Choose photos";
-    this.hint.hidden = !total;
     const parts = [];
     if (total) parts.push(`${n} of ${total} photos will be used.`);
     if (total > this.limit) parts.push(`${this.why} Untick a photo to choose another one instead.`);

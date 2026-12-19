@@ -3,9 +3,9 @@
 <section id="short"><h2>In short</h2>
   <ul><li>We use your photos to make your magazine, and for nothing else.</li>
   <li>We do not sell your data or show advertising, and we do not track you.</li>
-  <li>Magazines that are not unlocked are deleted after {{ days }} days without use. You can delete one yourself at any time.</li></ul></section>
+  <li>Without an account, a magazine is deleted after {{ kept.hours }} hours without use. With one, it is deleted {{ kept.months }} months after your last change, and we email you {{ kept.warning }} days before. Unlocked magazines are kept. You can delete one yourself at any time.</li></ul></section>
 <section id="who"><h2>Who is responsible</h2>
-  <p>CRÈMÉDITION is operated by the company below, which is the controller of your personal data under UK law.</p>
+  <p>ANEDITION is operated by the company below, which is the controller of your personal data under UK law.</p>
   {% include "legal/company.html" %}</section>
 <section id="data"><h2>What we hold</h2>
   <ul><li><b>Photos:</b> the files you upload, their names, the date on which they were taken, and measurements such as sharpness.</li>
@@ -27,17 +27,18 @@
   <p>We ask OpenAI not to store the results. It says that it does not use data sent this way to train its models by default, and that it can keep it for up to 30 days to check for misuse, or longer where the law requires it. <a href="https://developers.openai.com/api/docs/guides/your-data" rel="noopener">OpenAI’s data policy</a></p>
   <p>OpenAI may handle the data outside the United Kingdom, including in the United States. Ask us if you want to know which safeguards apply.</p>
   {% else %}<p>Photo descriptions and story writing are switched off here, so your photos are not sent to an outside service.</p>{% endif %}
-  <p><b>Companies that run the site for us,</b> such as hosting, may handle data on our instructions. <b>Authorities</b> receive data only where the law requires it.</p>
+  <p><b>Companies that run the site for us,</b> such as hosting and sending email, may handle data on our instructions. <b>Authorities</b> receive data only where the law requires it.</p>
   <p>If you bring photos from Facebook, your own browser opens them. We never receive your Facebook password.</p></section>
 <section id="kept"><h2>How long we keep it</h2>
-  <ul><li><b>Magazines that are not unlocked:</b> deleted with their photos and print files after {{ days }} days without use.</li>
+  <ul><li><b>Magazines made without an account:</b> deleted with their photos and print files after {{ kept.hours }} hours without use.</li>
+  <li><b>Magazines in an account that are not unlocked:</b> deleted in the same way {{ kept.months }} months after your last change. We email you {{ kept.warning }} days before, and any change keeps them.</li>
   <li><b>Unlocked magazines:</b> kept until you delete them or ask us to.</li>
   <li><b>Your account:</b> kept until you ask us to delete it.</li>
   <li><b>Records of sales:</b> kept for as long as tax law requires.</li></ul>
   <p>When you delete a magazine, its photos and print files go with it. Records of what it cost us to process remain, but hold no photos or texts.</p></section>
 <section id="cookies"><h2>Cookies</h2>
   <p>We use two cookies. The site cannot work without them, so we do not ask for consent.</p>
-  <ul><li><b>{{ cookies.session }}</b> remembers which magazines are yours and keeps you signed in, for up to 30 days.</li>
+  <ul><li><b>{{ cookies.session }}</b> remembers which magazines are yours and keeps you signed in, for up to 30 days. Without an account it ends when you close the browser.</li>
   <li><b>{{ cookies.csrf }}</b> protects the forms against misuse, for up to one year.</li></ul></section>
 <section id="rights"><h2>Your rights</h2>
   <p>You can ask us for a copy of your data, to correct or delete it, to limit how we use it, or to move it to another service. You can also object to uses based on our legitimate interests. This is free, and we normally answer within one month.</p>

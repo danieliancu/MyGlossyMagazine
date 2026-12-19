@@ -1,4 +1,4 @@
-# CRÈMÉDITION: raport
+# ANEDITION: raport
 
 16 decembrie 2026. Aplicația rulează local. Cum se folosește: [README](../README.md).
 
@@ -17,12 +17,12 @@ Un folder din `data/input` devenea revistă într-un singur design (`nord`), cu 
 - **Analiza AI**, o singură dată pentru fiecare poză și revistă. Se trimite o copie de 1024 px fără date ascunse, rezultatul se
   păstrează, iar alt template, altă limbă sau alt text nu o repetă. Furnizorul se poate înlocui.
 - **Texte:** întâi cuvintele utilizatorului, apoi, numai la cerere, „Generate my story”, la persoana I și pe lungimea locului din
-  pagină. Restul arată o indicație scurtă, doar în previzualizare.
+  pagină. Restul arată text blind estompat, doar în previzualizare.
 - **Zece limbi** pentru tot ce se tipărește. Interfața este în engleză.
 - **Corecturi:** texte, poziție, zoom și înlocuire la poze, rescriere cu AI, undo. Template-ul se alege la creare; serverul îl poate schimba și ulterior
   fără analiză nouă, dar pagina revistei nu mai are buton pentru asta, la cererea proprietarului.
 - **Limite și costuri:** 50 de poze gratuit, 100 cu Premium, plată simulată, plafoane de buget pe zi și total, limite pe sesiune
-  și IP, verificare anti-robot, acces numai pentru proprietar, ștergere manuală și după 14 zile.
+  și IP, verificare anti-robot, acces numai pentru proprietar, ștergere manuală și automată (fără cont după 24 de ore, cu cont la șase luni, după un e-mail).
 
 ## Măsurat cu OpenAI (`gpt-5.4-nano`, poze la 1.024 px), înainte de 17 decembrie 2026
 

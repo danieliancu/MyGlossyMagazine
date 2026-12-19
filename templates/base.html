@@ -9,7 +9,7 @@
   <meta name="robots" content="noindex">{% endif %}
   <link rel="canonical" href="{{ seo.address }}">
   <meta property="og:type" content="website">
-  <meta property="og:site_name" content="CRÈMÉDITION">
+  <meta property="og:site_name" content="ANEDITION">
   <meta property="og:locale" content="en_GB">
   <meta property="og:title" content="{{ seo.shared }}">
   <meta property="og:description" content="{{ seo.description }}">
@@ -20,7 +20,7 @@
   <meta property="og:image:alt" content="{{ seo.shared }}">
   <meta name="twitter:card" content="summary_large_image">{% if seo.data %}
   <script type="application/ld+json">{{ seo.data }}</script>{% endif %}
-  {% else %}<title>{% block title %}CRÈMÉDITION | Exceptional stories. Exquisite editions.{% endblock %}</title>
+  {% else %}<title>{% block title %}ANEDITION | Exceptional stories. Exquisite editions.{% endblock %}</title>
   <meta name="robots" content="noindex">{% endif %}
   <link rel="icon" href="{% static 'icon.svg' %}" type="image/svg+xml">
   <link rel="icon" href="{% static 'icon-96.png' %}" type="image/png" sizes="96x96">
@@ -34,7 +34,7 @@
 </head>
 <body class="{% block page %}{% endblock %}" data-human="{% url 'human' %}">
   <header class="bar">
-    <a class="brand" href="{% url 'home' %}">CRÈM<span>ÉDITION</span></a>
+    <a class="brand" href="{% url 'home' %}">AN<span>EDITION<i>.com</i></span></a>
     {% block bar %}{% include "menu.html" %}{% endblock %}
     {% if user.is_authenticated %}<form method="post" action="{% url 'sign_out' %}" class="who">{% csrf_token %}<span>{{ user.email }}</span><button class="plain" aria-label="Sign out" title="Sign out"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 4H5v16h9M10 12h11M17 8l4 4-4 4"/></svg><span>Sign out</span></button></form>
     {% else %}<a class="who" href="{% url 'sign_in' %}?next={{ request.path|urlencode }}"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4.2"/><path d="M4 21c.6-4.600 3.800-7 8-7s7.400 2.400 8 7"/></svg><span>Sign in</span></a>{% endif %}
@@ -44,7 +44,7 @@
   </main>
   <div class="toasts" id="toasts" role="status">{% for message in messages %}<div class="toast"><p>{{ message }}</p><button type="button" class="shut" aria-label="Close" title="Close">×</button></div>{% endfor %}{% block told %}{% endblock %}</div>
   {% block foot %}<footer class="foot"><div>
-    <section class="about"><a class="brand" href="{% url 'home' %}">CRÈM<span>ÉDITION</span></a><p class="motto"><span>Exceptional stories.</span> <span>Exquisite editions.</span></p></section>
+    <section class="about"><a class="brand" href="{% url 'home' %}">AN<span>EDITION<i>.com</i></span></a><p class="motto"><span>Exceptional stories.</span> <span>Exquisite editions.</span></p></section>
     <nav aria-label="Make"><h2>Make</h2><ul>
       <li><a href="{% url 'new' %}">Make a magazine</a></li><li><a class="mine" href="{% url 'home' %}#magazines">My Magazines <span class="count" aria-label="{{ my_count }} magazine{{ my_count|pluralize }}">{{ my_count }}</span></a></li>
       <li><a href="{% url 'editions' %}">Standard or Premium</a></li>{% if not user.is_authenticated %}
@@ -59,7 +59,7 @@
       <li><a href="{% url 'help' %}#print">Print PDF</a></li><li><a href="{% url 'help' %}#languages">Languages</a></li>
       <li><a href="{% url 'help' %}#your-photos">How we use your photos</a></li><li><a href="{% url 'help' %}#storage">Storage and deletion</a></li>
       <li><a href="{% url 'help' %}#cookies">Cookies</a></li></ul></nav>
-    <div class="end"><small>© {% now "Y" %} CRÈMÉDITION, operated by {{ company.name }}, {{ company.city }}. Facebook is a trademark of its owner.</small>
+    <div class="end"><small>© {% now "Y" %} ANEDITION, operated by {{ company.name }}, {{ company.city }}. Facebook is a trademark of its owner.</small>
       <nav aria-label="Legal"><ul>{% for page in legal_pages %}<li><a href="{% url page.name %}">{{ page.short }}</a></li>{% endfor %}</ul></nav></div>
   </div></footer>{% endblock %}
 </body>

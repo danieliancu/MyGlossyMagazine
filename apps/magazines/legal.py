@@ -11,13 +11,13 @@ from .products import catalogue
 
 PAGES = [
     {"name": "privacy", "title": "Privacy notice", "short": "Privacy", "dated": True,
-     "description": "What CRÈMÉDITION does with your photos and personal data, who receives them, how long we keep them, and your rights."},
+     "description": "What ANEDITION does with your photos and personal data, who receives them, how long we keep them, and your rights."},
     {"name": "terms", "title": "Terms of use", "short": "Terms", "dated": True,
-     "description": "The terms for making a magazine with CRÈMÉDITION: your photos, your account, the print file, payment and our responsibility."},
+     "description": "The terms for making a magazine with ANEDITION: your photos, your account, the print file, payment and our responsibility."},
     {"name": "returns", "title": "Returns and refunds", "short": "Returns", "dated": True,
-     "description": "When you can cancel or have your money back for a CRÈMÉDITION magazine, and how to ask for a refund."},
+     "description": "When you can cancel or have your money back for a ANEDITION magazine, and how to ask for a refund."},
     {"name": "contact", "title": "Contact", "short": "Contact", "dated": False,
-     "description": "How to contact CRÈMÉDITION about a magazine, a refund, your account or your personal data."},
+     "description": "How to contact ANEDITION about a magazine, a refund, your account or your personal data."},
 ]
 
 
@@ -28,5 +28,5 @@ def company():
 
 def page(request, name):
     return render(request, f"legal/{name}.html", {
-        "legal": next(p for p in PAGES if p["name"] == name), "ai": enabled(), "days": round(settings.FREE_PROJECT_DAYS),
+        "legal": next(p for p in PAGES if p["name"] == name), "ai": enabled(),
         "most": catalogue().most_photos, "cookies": {"session": settings.SESSION_COOKIE_NAME, "csrf": settings.CSRF_COOKIE_NAME}})

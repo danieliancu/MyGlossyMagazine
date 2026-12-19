@@ -1,8 +1,9 @@
 <dialog id="adding" data-limit="{{ limit }}"{% if turns %} data-turns="{{ turns }}"{% endif %} data-admitted="{{ admitted }}" data-upload="{% url 'upload' issue.pk %}" data-build="{% url 'build' issue.pk %}"><form method="dialog">{% csrf_token %}
   <h2>Add more photos</h2>
   <p>This magazine has used {{ admitted }} of {{ limit }} photos.{% if turns %} {% include "premium.html" with above=turns %}{% endif %}</p>
+  <p class="hint">Write a few words under a photo and we print them with it.{% if ai %} They also help us write your story.{% endif %}</p>
   {% include "picker.html" %}
   <p id="turned" role="status" hidden></p>
   <p class="problem" id="adding-error" role="alert"></p>
   <div class="go"><button type="button" class="primary" id="adding-go">Add to the magazine</button><button type="button" id="adding-close">Cancel</button><span id="adding-status" role="status"></span></div>
-</form></dialog>
+</form><div class="toasts" id="adding-told"></div></dialog>

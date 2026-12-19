@@ -1,7 +1,7 @@
 {% extends "legal/page.html" %}
 {% block words %}
 <section id="us"><h2>Who we are</h2>
-  <p>These terms are an agreement between you and the company that operates CRÈMÉDITION. They apply when you make a magazine or create an account.</p>
+  <p>These terms are an agreement between you and the company that operates ANEDITION. They apply when you make a magazine or create an account.</p>
   {% include "legal/company.html" %}</section>
 <section id="service"><h2>What you get</h2>
   <p>You bring photos, and we arrange them as a magazine that you can change. The preview is free with up to {{ most }} photos, and you do not need an account for it.</p>
@@ -25,7 +25,7 @@
   <p>Payments are not open yet. For now, unlocking a magazine is a trial and takes no money.</p>
   <p>Once they open, you will see the full price, including any tax, before you pay. It is one payment for one magazine, not a subscription. Our <a href="{% url 'returns' %}">returns and refunds</a> page explains when you can have your money back.</p></section>
 <section id="storage"><h2>Keep your own copies</h2>
-  <p>A magazine that is not unlocked is deleted after {{ days }} days without use. Keep your original photos, and save your print file once you have it. We are not a backup service.</p></section>
+  <p>Without an account, a magazine is deleted after {{ kept.hours }} hours without use. With one, it is deleted {{ kept.months }} months after your last change, and we email you {{ kept.warning }} days before. Unlocked magazines are kept. Keep your original photos, and save your print file once you have it. We are not a backup service.</p></section>
 <section id="liability"><h2>If something goes wrong</h2>
   <p>We provide the service with reasonable care and skill. If we do not, we are responsible for loss that you and we could have foreseen when you agreed to these terms. The service is for private use, so we are not responsible for business losses.</p>
   <p>Nothing here limits our responsibility for death or injury caused by our negligence, for fraud, or for anything else the law does not let us limit. Your rights as a consumer stay as they are.</p></section>

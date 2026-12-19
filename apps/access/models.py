@@ -21,6 +21,9 @@ class AICost(models.Model):
     class Meta:
         verbose_name, verbose_name_plural = "AI cost", "AI costs"
 
+    def __str__(self):
+        return {self.PHOTO: "Looking at a photo", self.TEXT: "Writing"}.get(self.purpose, self.purpose)
+
 
 class BudgetLock(models.Model):
     """A single row that serialises reservations on databases with row locks."""

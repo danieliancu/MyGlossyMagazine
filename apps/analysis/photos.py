@@ -12,7 +12,7 @@ from pydantic import ValidationError
 
 from apps.access import budget
 from apps.access.models import AICost
-from apps.library.importer import derived_path
+from apps.library.importer import working_copy
 
 from .models import PhotoAnalysis
 from .providers import ProviderError, enabled, get_provider
@@ -38,7 +38,7 @@ cover_score: 0 to 10, how well it would work as a cover with a large title over 
 def picture(photo, px=None):
     """A reduced copy without any metadata: no location, device or date leaves this computer. The proportions are kept;
     the original and the copy used for print are not touched."""
-    with Image.open(derived_path(photo.id, "proxy")) as image:
+    with Image.open(working_copy(photo.id)) as image:
         image = image.convert("RGB")
         image.thumbnail((px or settings.AI["image_px"],) * 2, Image.Resampling.LANCZOS)
     buffer = io.BytesIO()

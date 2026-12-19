@@ -2,6 +2,7 @@
 import hashlib
 import io
 import json
+from dataclasses import replace
 
 from django.conf import settings
 from django.db import transaction
@@ -18,9 +19,10 @@ from apps.library.models import Photo
 from apps.library.uploads import admit, limit_message
 from apps.rendering.images import LibrarySource, effective_ppi, load_assets
 from apps.rendering.pdf import RENDERER_VERSION, rasterise, render_bytes, write_atomic
+from apps.rendering.text import split_to_fit
 
 from . import state
-from .composer import AUTOMATIC, SHORT, fill, hint, own_words, pics_from, say, setting_from
+from .composer import AUTOMATIC, SHORT, against_blind, fill, no_more_than_blind, own_words, pics_from, say, setting_from
 from .languages import get_language
 from .models import TITLE_LENGTH, Issue, Revision, Unit
 from .placeholder import Filler
@@ -90,11 +92,12 @@ def setting_for(issue, contents):
     contents = list(contents)
     ids = {p.asset_id for _, c in contents for p in c.photos.values()}
     photos = list(Photo.objects.filter(pk__in=ids))
-    return setting_from(
+    setting = setting_from(
         issue.style_id, issue.bleed_mm, issue.title, pics_from(photos, ai_reports(issue)),
         {str(p.pk): p.caption for p in photos if p.caption}, issue.edits,
         [(" ".join(title.split()), page) for page, c in contents if c.chapter and (title := _headline(c))],
         issue.copy if issue.story else None, issue.language, issue.look)
+    return replace(setting, unwritten=frozenset(page for page, c in contents if c.chapter and not c.texts.get("headline")))
 
 
 def _headline(content):
@@ -102,7 +105,7 @@ def _headline(content):
 
 
 def without_placeholders(issue, units):
-    """Resolve the units as they are printed: without the hints. Nothing is saved. Returns the labels of the pages concerned."""
+    """Resolve the units as they are printed: without the blind text. Nothing is saved. Returns the labels of the pages concerned."""
     parsed, pages = [], []
     for unit in units:
         content = Content.model_validate(unit.content)
@@ -124,13 +127,27 @@ def without_placeholders(issue, units):
     return pages
 
 
+def _resolved(content, setting, page):
+    """The page as the preview shows it. Blind text that no longer fits beside the user's own words is shown shorter."""
+    instance, cut = resolve(content, setting, page), False
+    for slot in [e.slot for e in instance.elements if e.type == "text" and e.sample and e.overflow]:
+        def shorter(text):
+            return content.model_copy(update={"placeholder": content.placeholder | {slot: text}})
+
+        def fits(text):
+            return not any(e.type == "text" and e.slot == slot and e.overflow for e in resolve(shorter(text), setting, page).elements)
+
+        content, cut = shorter(split_to_fit(content.placeholder[slot], fits)[0]), True
+    return resolve(content, setting, page) if cut else instance
+
+
 def refresh(issue):
     """Resolve all pages again; the contents follow the headlines. Returns the units that look different."""
     parsed = [(u, Content.model_validate(u.content)) for u in issue.units.all()]
     setting = setting_for(issue, [(u.first_page, c) for u, c in parsed])
     changed = []
     for unit, content in parsed:
-        instance = resolve(content, setting, unit.first_page).model_dump(mode="json")
+        instance = _resolved(content, setting, unit.first_page).model_dump(mode="json")
         if instance != unit.instance:
             unit.instance = instance
             changed.append(unit)
@@ -179,9 +196,6 @@ def undo(issue):
 @transaction.atomic
 def save_pages(issue, pages, notes):
     issue = lock_issue(issue)
-    setting, hints = setting_for(issue, [(p.first_page, p.content) for p in pages]), get_language(issue.language).hints
-    for p in pages:
-        hint(registry.get_template(p.content.template_id), p.content, setting, p.first_page, hints)
     issue.units.all().delete()
     Unit.objects.bulk_create([Unit(issue=issue, first_page=p.first_page, span=p.span, instance={},
                                    content=p.content.model_dump(mode="json")) for p in pages])
@@ -368,10 +382,20 @@ def about_text(issue, unit, slot):
             [spoken[str(p.pk)] for p in photos if str(p.pk) in spoken])
 
 
+def blind_place(issue, unit, slot):
+    """For a place that still shows blind text: (its characters, its paragraphs, how words compare with it, the words cut to it)."""
+    content = Content.model_validate(unit.content)
+    text = content.placeholder.get(slot, "")
+    if not text or content.texts.get(slot) or slot in content.edited:
+        return None
+    if any(h.startswith(text) for h in get_language(issue.language).hints.values()):
+        return None                     # a magazine from before the blind text: its short hint says nothing about the room
+    about = content, setting_for(issue, [(unit.first_page, content)]), unit.first_page, slot
+    return len(text), text.count("\n") + 1, lambda words: against_blind(*about, words), lambda words: no_more_than_blind(*about, words)
+
+
 def shortened(issue, unit, slot, value):
     """The user's text cut at the last sentence, or else word, that fits. Only when asked for; nothing is saved."""
-    from apps.rendering.text import split_to_fit
-
     content = Content.model_validate(unit.content)
     setting = setting_for(issue, [(unit.first_page, content)])
     if slot.startswith("caption_"):
@@ -402,8 +426,9 @@ def _retell(issue, unit, content):
     """Place the words of the photographs on this page again. Returns the photographs whose words found no place."""
     template, setting = registry.get_template(content.template_id), setting_for(issue, [(unit.first_page, content)])
     silent = say(template, content, setting, unit.first_page, words_of(issue))
+    stood = dict(content.placeholder)
     fill(template, content, setting, unit.first_page, Filler())
-    hint(template, content, setting, unit.first_page, get_language(issue.language).hints)
+    content.placeholder |= stood                    # the blind text that is there does not change under the reader's eyes
     return silent
 
 

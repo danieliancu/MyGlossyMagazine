@@ -10,12 +10,12 @@ from apps.analysis import writer
 from apps.layouts import registry
 from apps.rendering.text import split_to_fit
 
-from .composer import caption_key, own_words, trimmed
+from .composer import against_blind, caption_key, no_more_than_blind, own_words, trimmed
 
 KEPT = 900          # texts remembered per magazine, enough for several templates and sizes
-ENOUGH = 0.85       # of the room: a shorter article is asked for once more
+ENOUGH = 0.95       # of the room: a shorter article is asked for once more
 PARAGRAPH = 360     # characters. Articles are written in paragraphs, whose length a model can keep to
-ATTEMPTS = 3
+ATTEMPTS = 5        # only what does not take the room of the blind text is asked for again
 CALL = 11000         # characters written in one request, so that a long magazine does not run into the time limit
 
 
@@ -43,10 +43,9 @@ def places(pages, design, pics, spoken, language):
                 parts = max(round(size / PARAGRAPH), 1)
                 seen = common["pictures"]           # each paragraph has its own picture, so they do not circle around one
                 requests = [{"pictures": seen[i * len(seen) // parts:][:1]} | {"key": f"{key}:{i}", "kind": f"{kind}, paragraph {i + 1} of {parts}",
-                                      "shortest": round(size / parts), "longest": round(size / parts * 1.25)} for i in range(parts)]
+                                      "shortest": round(size / parts), "longest": round(size / parts * 1.15)} for i in range(parts)]
             else:
-                longest = max(min(round(size * 1.3), e.capacity or 10**6), 12)
-                requests = [common | {"key": key, "kind": kind, "shortest": round(longest * 0.5), "longest": longest}]
+                requests = [common | {"key": key, "kind": kind, "shortest": round(size * 0.9), "longest": max(round(size * 1.1), 12)}]
             found.append((page, e, requests))
     return found
 
@@ -97,29 +96,31 @@ def tell(issue, pages, design, pics, setting, captions, again=False):
     asked = [r for _, _, requests in wanted for r in requests] + lines
     known = {} if again else {r["key"]: issue.copy[r["key"]] for r in asked if r["key"] in issue.copy}
     everything = [n for p in pics if (n := note(p, spoken, p.caption))]
-    by_id, spare, problem = {p.id: p for p in pics}, {}, ""
+    by_id, spare, problem, fresh = {p.id: p for p in pics}, {}, "", set()
 
     def put(page, e, requests):
         """Whether the place is filled well."""
         page.content.texts.pop(e.slot, None)
         whole = "\n".join(known[r["key"]] for r in requests if known.get(r["key"]))
-        text = trimmed(registry.get_template(page.content.template_id), page.content, setting, page.first_page, e, whole)
+        place = page.content, setting, page.first_page, e.slot
+        text = no_more_than_blind(*place, trimmed(registry.get_template(page.content.template_id), page.content, setting, page.first_page, e, whole))
         if text:
             page.content.texts[e.slot] = text
         if e.slot == "body":
             return len(whole) >= ENOUGH * len(page.content.placeholder[e.slot])
-        return 0 < len(text) <= 1.25 * requests[0]["longest"]
+        return bool(text) and against_blind(*place, text) == 0
 
     for attempt in range(ATTEMPTS):
         missing = [r for r in asked if r["key"] not in known]
+        fresh |= {r["key"] for r in missing}        # what was written before is paid for and stays as it is
         if missing:
             try:
                 for portion in portions(missing):
                     known |= writer.write_story(issue, portion, everything, list(known.values()), summary(pics))
             except (writer.budget.BudgetExhausted, writer.ProviderError):
                 problem = "The story could not be written completely just now. You can generate the story again."
-        for key, text in spare.items():             # the longer of two short paragraphs
-            if len(text) > len(known.get(key, "")):
+        for key, (text, size) in spare.items():     # of two that are not right, the one nearer to its length
+            if abs(len(text) - size) < abs(len(known.get(key, "")) - size):
                 known[key] = text
         spare = {}
         for _, e, requests in wanted:
@@ -127,17 +128,13 @@ def tell(issue, pages, design, pics, setting, captions, again=False):
                 without_echoes(known, requests)
             elif known.get(requests[0]["key"], "").strip(" .").lower() == issue.title.strip().lower():
                 del known[requests[0]["key"]]       # the title stands there already
-        poor = [(e, requests) for page, e, requests in wanted if not put(page, e, requests)]
-        if problem or attempt == ATTEMPTS - 1:
+        poor = [(e, requests) for page, e, requests in wanted if not put(page, e, requests) and any(r["key"] in fresh for r in requests)]
+        if problem or not poor or attempt == ATTEMPTS - 1:
             break
         for e, requests in poor:
             for r in requests:
-                if e.slot != "body":                # it was too long for its place
-                    known.pop(r["key"], None)
-                    r["longest"] = max(round(r["longest"] * 0.75), 12)
-                    r["shortest"] = round(r["longest"] * 0.4)
-                elif len(known.get(r["key"], "")) < r["shortest"]:
-                    spare[r["key"]] = known.pop(r["key"], "")
+                if e.slot != "body" or len(known.get(r["key"], "")) < r["shortest"]:
+                    spare[r["key"]] = known.pop(r["key"], ""), (r["shortest"] + r["longest"]) / 2
     for page, e, requests in wanted:                # a headline that failed three times: the caption of the first picture
         if e.slot == "headline" and not page.content.texts.get(e.slot):
             first = next((by_id[p.asset_id] for p in page.content.photos.values() if p.asset_id in by_id), None)

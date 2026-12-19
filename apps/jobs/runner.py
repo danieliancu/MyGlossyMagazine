@@ -4,7 +4,7 @@ import threading
 from datetime import timedelta
 
 from django.conf import settings
-from django.db import connection
+from django.db import IntegrityError, connection, transaction
 from django.db.models import F
 from django.utils import timezone
 
@@ -64,11 +64,18 @@ def recover_stale():
 
 
 def claim():
+    """The next job, for this worker alone. Two workers can pick jobs of the same magazine at the same moment: the database
+    lets only one of them start, and the other looks further."""
     recover_stale()
     busy = Job.objects.filter(status=Job.RUNNING, issue__isnull=False).values("issue")    # one job at a time for a magazine
     for job in Job.objects.filter(status=Job.QUEUED).exclude(issue__in=busy).order_by("created_at")[:5]:
-        if Job.objects.filter(pk=job.pk, status=Job.QUEUED).update(
-                status=Job.RUNNING, heartbeat=timezone.now(), attempts=F("attempts") + 1):
+        try:
+            with transaction.atomic():
+                taken = Job.objects.filter(pk=job.pk, status=Job.QUEUED).update(
+                    status=Job.RUNNING, heartbeat=timezone.now(), attempts=F("attempts") + 1)
+        except IntegrityError:
+            continue
+        if taken:
             job.refresh_from_db()
             return job
     return None

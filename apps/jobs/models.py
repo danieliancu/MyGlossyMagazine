@@ -25,6 +25,7 @@ class Job(models.Model):
 
     class Meta:
         ordering = ["-created_at"]
+        constraints = [models.UniqueConstraint(fields=["issue"], condition=models.Q(status="running"), name="one_running_job_per_issue")]
 
     def __str__(self):
         return f"{self.kind}, {timezone.localtime(self.created_at):%d %b %H:%M}"

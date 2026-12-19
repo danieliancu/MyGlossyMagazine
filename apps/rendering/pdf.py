@@ -47,6 +47,9 @@ def ean13_modules(digits):
     return out + [(c == "1", True) for c in "101"]
 
 
+SAMPLE = 0.46       # how strongly blind text is drawn: its shape can be judged, but nobody takes it for finished words
+
+
 class PdfRenderer:
     """The replaceable rendering interface: render(instances, target)."""
 
@@ -62,10 +65,10 @@ class PdfRenderer:
             self.assets = load_assets(e.asset_id for i in instances for e in i.elements if e.type == "image")
         canvas = Canvas(str(target) if isinstance(target, Path) else target, pageCompression=1)
         metadata = metadata or {}
-        canvas.setTitle(metadata.get("title", "CRÈMÉDITION"))
+        canvas.setTitle(metadata.get("title", "ANEDITION"))
         canvas.setAuthor(metadata.get("author", ""))
         canvas.setSubject(metadata.get("subject", "Personal magazine"))
-        canvas.setCreator("CRÈMÉDITION")
+        canvas.setCreator("ANEDITION")
         total, done = sum(i.span for i in instances), 0
         for instance in instances:
             self.images = {}
@@ -120,6 +123,8 @@ class PdfRenderer:
             align=e.align, valign=e.valign, columns=e.columns, gap_mm=e.column_gap_mm, max_lines=e.max_lines,
             ascent=e.ascent, descent=e.descent)
         canvas.setFillColor(HexColor(e.color))
+        if e.sample:
+            canvas.setFillAlpha(SAMPLE)
         for line in layout.lines:
             typography.draw_line(canvas, line.text, e.font, e.size_pt, e.tracking,
                                  space.x(e.frame_mm.x + line.x_mm), space.y(e.frame_mm.y + line.baseline_mm))
@@ -132,6 +137,7 @@ class PdfRenderer:
                 break
             base = space.y(top + e.row_mm * 0.66)
             canvas.setFillColor(HexColor(e.color))
+            canvas.setFillAlpha(SAMPLE if row.sample else 1)
             typography.draw_line(canvas, row.title, e.font, e.size_pt, 0, space.x(f.x), base)
             number = str(row.page)
             typography.draw_line(canvas, number, e.font, e.size_pt, 0,

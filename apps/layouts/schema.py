@@ -333,12 +333,14 @@ class DrawnText(Drawn):
     ascent: float = 0.95
     descent: float = 0.27
     overflow: bool = False
+    sample: bool = False            # blind text: drawn faded in the preview, never part of the print file
     room_mm: float = 0               # height the text may take on this page: its frame, or the free room it may grow into
 
 
 class ContentsRow(Strict):
     title: str
     page: int
+    sample: bool = False
 
 
 class DrawnContents(Drawn):

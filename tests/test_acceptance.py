@@ -238,6 +238,48 @@ def test_4_rewrite_uses_saved_words_not_the_photograph(client, issue):
     assert "headline" not in unit_of(issue, "story").content["texts"]          # only proposed
 
 
+def answering(monkeypatch, answers):
+    """The writer answers with these texts, one after the other, and then with nothing."""
+    from types import SimpleNamespace
+
+    calls = []
+    monkeypatch.setattr(writer, "_ask", lambda *a: calls.append(a) or SimpleNamespace(text=(answers[len(calls) - 1:] or [""])[0]))
+    return calls
+
+
+def test_4_words_for_blind_text_take_exactly_its_room(client, issue, monkeypatch):
+    element = lambda slot: next(e for e in unit_of(issue, "story").instance["elements"] if e.get("slot") == slot)
+    for slot in ("headline", "body"):
+        story = unit_of(issue, "story")
+        url, before, size = f"/magazine/{issue.pk}/rewrite/{story.pk}/", element(slot), len(story.content["placeholder"][slot])
+        words = "we walked on and the day was long "
+        right = (words * 200)[:size].strip() if slot == "headline" else "We walked on and the day was long and good. " * (size // 44 + 4)
+        calls = answering(monkeypatch, ["", "Too short", "far too long for this place " * 9 if slot == "headline" else "Short.", right])
+        found = client.post(url, {"slot": slot, "value": ""}).json()["text"]
+        assert len(calls) == 4 and found and right.startswith(found) and calls[-1][2]["earlier_tries"], slot
+        client.post(f"/magazine/{issue.pk}/text/{story.pk}/", {"slot": slot, "value": found})
+        after = element(slot)
+        assert 0 <= after["size_pt"] - before["size_pt"] <= (0.51 if slot == "body" else 0) and not after["overflow"]
+        assert abs(before["frame_mm"]["h"] - after["frame_mm"]["h"]) <= (after["leading_pt"] * 0.6 if slot == "body" else 0.1)
+        client.post(f"/magazine/{issue.pk}/undo/")
+
+
+def test_4_when_nothing_has_the_right_size_the_nearest_smaller_one_is_offered(client, issue, monkeypatch):
+    story = unit_of(issue, "story")
+    calls = answering(monkeypatch, ["A day", "A quiet", "wide and endless words " * 12])
+    reply = client.post(f"/magazine/{issue.pk}/rewrite/{story.pk}/", {"slot": "headline", "value": ""})
+    assert reply.json() == {"text": "A quiet"} and len(calls) == writer.REWRITES
+
+
+@pytest.mark.parametrize("answers,expected,asked", [(["", "A quiet day"], "A quiet day", 2), (["", "We met Zorblax"], "", writer.REWRITES)])
+def test_4_a_rewrite_without_a_usable_answer_is_asked_again_quietly(client, issue, monkeypatch, answers, expected, asked):
+    story = unit_of(issue, "story")
+    client.post(f"/magazine/{issue.pk}/text/{story.pk}/", {"slot": "headline", "value": "Our own words"})
+    calls = answering(monkeypatch, answers)
+    reply = client.post(f"/magazine/{issue.pk}/rewrite/{story.pk}/", {"slot": "headline", "value": "Old"})
+    assert reply.status_code == 200 and reply.json() == {"text": expected} and len(calls) == asked
+
+
 def test_4_undo_brings_back_photographs_and_decisions(client, issue):
     before = used(issue)
     unit = unit_of(issue, "story")
@@ -278,9 +320,10 @@ def test_6_a_magazine_has_up_to_a_hundred_photos_and_is_premium_above_fifty(clie
 
     assert [p.max_photos for p in catalogue().products] == [50, 100]
     words = lambda url: " ".join(re.sub(r"<[^>]*>", " ", client.get(url).content.decode()).split())
-    for url in ("/new/", "/standard-or-premium/"):
-        assert "becomes Premium" in words(url) and "newsstand" in words(url) and "nlock" not in words(url)
-    assert "so you will receive" in words("/new/") and "because more photos need more pages" in words("/standard-or-premium/")
+    compared, form = words("/standard-or-premium/"), words("/new/")
+    assert "becomes Premium" in compared and "newsstand" in compared and "because more photos need more pages" in compared
+    assert re.search(r"Standard holds up to 50 photos\. Premium starts at \d+ and holds up to 100\.", form)
+    assert "nlock" not in compared + form
     assert "/standard-or-premium/" in client.get("/new/").content.decode()
 
 
@@ -544,7 +587,7 @@ def test_the_ceiling_stops_before_anything_is_sent(client, settings):
 def test_photo_and_text_costs_are_counted_apart(client, issue, settings):
     tell_story(client, issue)
     report = budget.report(issue)
-    assert report["photo"]["requests"] == 16 and report["text"]["requests"] == 1
+    assert report["photo"]["requests"] == 16 and report["text"]["requests"] == paid("Story")
     price = settings.AI["price_input"], settings.AI["price_output"]
     assert price == (0.10, 0.50)
     assert report["photo"]["usd"] == pytest.approx(16 * (1500 * price[0] + 300 * price[1]) / 1e6)
@@ -608,12 +651,99 @@ def test_the_address_is_a_separate_signal(settings):
     assert Client(REMOTE_ADDR="10.0.0.9").post("/new/create/", fields).status_code == 201
 
 
-def test_abandoned_projects_expire_but_folders_never(client, issue, settings):
-    old, kept = make(client, 7), make(client, 7, seed=60)
-    Issue.objects.filter(pk__in=[old.pk, issue.pk]).update(updated_at=timezone.now() - timedelta(days=30))
-    assert purge() == 1
+def age(issue, **days):
+    Issue.objects.filter(pk=issue.pk).update(**{k: timezone.now() - timedelta(days=v) for k, v in days.items()})
+
+
+def project(**fields):
+    issue = Issue.objects.create(origin="upload", **({"title": "x", "owner_token": "t"} | fields))
+    receive(issue, SimpleUploadedFile("a.jpg", tiny(issue.pk.int % 1000)))
+    return issue
+
+
+@pytest.fixture
+def mail(settings):
+    from django.core import mail
+
+    settings.EMAIL_READY, settings.PUBLIC_SITE_URL, settings.DEFAULT_FROM_EMAIL = True, "https://www.example.com", "hello@example.com"
+    return mail.outbox
+
+
+def test_projects_without_an_account_go_after_a_day_but_folders_never(client, issue, settings):
+    old, kept, paid_for, before = project(), project(), project(access="unlocked"), project()
+    age(old, seen_at=1.1), age(kept, seen_at=.9, updated_at=20), age(paid_for, seen_at=400, updated_at=400), age(before, updated_at=13)
+    age(issue, updated_at=400)
+    assert purge() == 1 and not Issue.objects.filter(pk=old.pk).exists()
     assert not (settings.UPLOAD_ROOT / str(old.pk)).exists() and (settings.UPLOAD_ROOT / str(kept.pk)).exists()
     assert Issue.objects.filter(pk=issue.pk).exists() and len(list((settings.IMPORT_ROOT / "Țărm").iterdir())) == 16
+    age(before, updated_at=15)                                       # made before the day was counted
+    assert purge() == 1 and not Issue.objects.filter(pk=before.pk).exists()
+
+
+def test_using_a_project_without_an_account_keeps_it_for_another_day(client):
+    pk = start(client)
+    issue = Issue.objects.get(pk=pk)
+    assert issue.seen_at
+    age(issue, seen_at=.9)
+    client.get(f"/magazine/{pk}/")
+    age(issue, updated_at=400)
+    assert purge() == 0 and Issue.objects.get(pk=pk).seen_at > timezone.now() - timedelta(minutes=1)
+    age(issue, seen_at=2)
+    job = Job.objects.create(kind="build", issue=issue)              # being made right now
+    assert purge() == 0
+    job.delete()
+    assert purge() == 1
+
+
+def test_an_account_is_warned_a_month_before_and_a_change_keeps_the_magazine(client, mail):
+    client.post("/sign-up/", {"email": "ana@example.com", "password": "correct-horse-9"})
+    user = User.objects.get(email="ana@example.com")
+    issue, other, paid_for = project(title="Summer", owner=user), project(title="Winter", owner=user), project(owner=user, access="unlocked")
+    age(issue, updated_at=150, seen_at=150), age(paid_for, updated_at=900)
+    assert purge() == 0 and not mail and "We will delete it" not in client.get("/").content.decode()
+    age(issue, updated_at=400), age(other, updated_at=160)
+    assert purge() == purge() == 0 and len(mail) == 1                # both in one message, sent once
+    assert mail[0].to == ["ana@example.com"] and "Summer" in mail[0].body and "Winter" in mail[0].body
+    assert f"https://www.example.com/magazine/{issue.pk}/" in mail[0].body and str(paid_for.pk) not in mail[0].body
+    assert client.get("/").content.decode().count("We will delete it on") == 2
+    client.get(f"/magazine/{issue.pk}/")                             # looking at it is not a change
+    age(issue, warned_at=29), age(other, warned_at=31)
+    assert purge() == 0                                              # one was warned too recently, the other is not six months old
+    age(issue, warned_at=31)
+    send(client, other.pk, tiny(900))
+    assert Issue.objects.get(pk=other.pk).deletes_on is None
+    assert purge() == 1 and set(Issue.objects.all()) == {other, paid_for}
+
+
+def test_without_a_sent_email_nothing_of_an_account_is_deleted(mail, settings, monkeypatch):
+    from apps.library import expiry
+
+    issue = project(owner=User.objects.create_user("a@example.com", "a@example.com"))
+    age(issue, updated_at=400)
+
+    def broken(*args):
+        raise ConnectionRefusedError
+
+    with monkeypatch.context() as patch:
+        patch.setattr(expiry, "send_mail", broken)
+        assert purge() == 0 and Issue.objects.get().warned_at is None
+    settings.EMAIL_READY = False
+    assert purge() == 0 and not mail
+    age(issue, warned_at=100)
+    assert purge() == 0 and Issue.objects.get().deletes_on is None
+    settings.EMAIL_READY = True
+    assert purge() == 1
+
+
+def test_the_session_ends_with_the_browser_unless_signed_in(client):
+    start(client)
+    assert client.session.get_expire_at_browser_close() and not client.cookies["glossy_session"]["max-age"]
+    client.post("/sign-up/", {"email": "a@example.com", "password": "correct-horse-9"})
+    assert client.cookies["glossy_session"]["max-age"] == 30 * 86400
+    assert Issue.objects.get().owner                                 # what was made before moved into the account
+    client.post("/sign-out/")
+    start(client)
+    assert client.session.get_expire_at_browser_close()
 
 
 # --- at the same moment ------------------------------------------------------------------------------------
@@ -683,14 +813,20 @@ def without_ai(client, settings):
 
 
 @pytest.mark.parametrize("design", ["editorial_classic", "modern_visual"])
-def test_the_preview_says_what_can_stand_where_nothing_was_written(client, without_ai, design):
+def test_the_preview_shows_faded_blind_text_where_nothing_was_written(client, without_ai, design):
     issue = without_ai
     switch(client, issue, design=design)
     texts = shown_texts(issue)
-    assert texts["cover", "headline"].lower() == "your headline" and texts["story", "body"].startswith("Tell what happened here")
-    assert texts["cover", "masthead"].lower() == "summer" and "ipsum" not in " ".join(texts.values()).lower()
+    assert texts["cover", "headline"].lower() == "lorem ipsum dolor sit amet" and len(texts["story", "body"]) > 300
+    assert texts["cover", "masthead"].lower() == "summer"
+    for u in issue.units.all():                                     # exactly the blind text is faded
+        for e in u.instance["elements"]:
+            if e["type"] == "text":
+                assert e["sample"] == (e["text"].lower() == u.content["placeholder"].get(e["slot"], "").lower()), e["slot"]
+            elif e["type"] == "contents":
+                assert e["rows"] and all(row["sample"] for row in e["rows"])
     switch(client, issue, language="ro")
-    assert shown_texts(issue)["story", "body"].startswith("Povestește")
+    assert "Povestește" in client.get(f"/magazine/{issue.pk}/").content.decode()        # the hint waits in the empty field
     assert errors(issue) == []
 
 
@@ -707,12 +843,22 @@ def test_own_words_take_the_place_of_hints_and_removed_ones_stay_away(client, wi
 def test_pages_with_empty_places_say_so(client, without_ai):
     issue = without_ai
     page = client.get(f"/magazine/{issue.pk}/").content.decode()
-    assert 0 < page.count("Not written yet. Not printed.") <= sum(u.span for u in issue.units.all() if u.content["placeholder"])
+    assert 0 < page.count("Faded text is a sample. It is not printed.") <= sum(u.span for u in issue.units.all() if u.content["placeholder"])
     unit = unit_of(issue, "story")
     for slot in unit.content["placeholder"]:
         client.post(f"/magazine/{issue.pk}/text/{unit.pk}/", {"slot": slot, "value": "Ours"})
     after = client.get(f"/magazine/{issue.pk}/").content.decode()
-    assert after.count("Not written yet. Not printed.") < page.count("Not written yet. Not printed.")
+    assert after.count("Faded text is a sample. It is not printed.") < page.count("Faded text is a sample. It is not printed.")
+
+
+def test_blind_text_makes_room_for_own_words_and_comes_back(client, without_ai):
+    issue, story = without_ai, unit_of(without_ai, "story")
+    url, before = f"/magazine/{issue.pk}/text/{story.pk}/", shown_texts(issue)["story", "body"]
+    client.post(url, {"slot": "standfirst", "value": "We walked along the shore until the evening came. " * 5})
+    body = next(e for e in unit_of(issue, "story").instance["elements"] if e.get("slot") == "body")
+    assert body["sample"] and not body["overflow"] and before.startswith(body["text"][:100])
+    client.post(url, {"slot": "standfirst", "value": "Short."})
+    assert len(shown_texts(issue)["story", "body"]) >= len(body["text"])
 
 
 def test_hints_are_never_printed(client, without_ai, settings):
@@ -738,15 +884,13 @@ def test_hints_are_never_printed(client, without_ai, settings):
 # --- generated story ------------------------------------------------------------------------------------------
 
 @pytest.mark.parametrize("design", ["editorial_classic", "modern_visual"])
-def test_the_story_fills_every_place_as_it_is_in_the_magazine(client, issue, design, monkeypatch):
-    with monkeypatch.context() as patch:                            # the lorem ipsum that measures the places, before it makes way
-        patch.setattr("apps.magazines.services.hint", lambda *a: None)
-        switch(client, issue, design=design)
+def test_the_story_fills_every_place_as_it_is_in_the_magazine(client, issue, design):
+    switch(client, issue, design=design)
     lorem = {(u.content["role"], s): t for u in issue.units.all() for s, t in u.content["placeholder"].items()}
     looked = paid()
     tell_story(client, issue)
     shown = shown_texts(issue)
-    assert paid("Story") == 1 and paid() == looked and errors(issue) == []
+    assert 1 <= paid("Story") <= 5 and paid() == looked and errors(issue) == []        # again only for what has another size
     for (role, slot), filler in lorem.items():
         if (role, slot) in shown:
             assert shown[role, slot].lower() != filler.lower()
@@ -761,24 +905,25 @@ def test_the_story_is_paid_once_for_each_layout_and_keeps_own_words(client, issu
     tell_story(client, issue)
     assert shown_texts(issue)["story", "headline"] == "Mine"
     switch(client, issue, design="modern_visual")
+    once = paid("Story")
     switch(client, issue, design="editorial_classic")
     switch(client, issue, design="modern_visual")
-    assert paid("Story") == 2 and paid() == 16
+    assert 2 <= once == paid("Story") and paid() == 16
     tell_story(client, issue)                                       # asked again: written again
-    assert paid("Story") == 3
+    assert paid("Story") > once
 
 
 def test_undo_takes_the_story_back(client, issue):
     tell_story(client, issue)
     client.post(f"/magazine/{issue.pk}/undo/")
     issue.refresh_from_db()
-    assert not issue.story and shown_texts(issue)["cover", "headline"].lower() == "your headline"
+    assert not issue.story and shown_texts(issue)["cover", "headline"].lower() == "lorem ipsum dolor sit amet"
 
 
-def test_without_budget_the_places_keep_their_hints(client, issue, settings):
+def test_without_budget_the_places_keep_their_blind_text(client, issue, settings):
     settings.AI_BUDGET = settings.AI_BUDGET | {"free_daily": 0}
     tell_story(client, issue)
-    assert shown_texts(issue)["cover", "headline"].lower() == "your headline" and any("generate the story again" in n for n in issue.notes)
+    assert shown_texts(issue)["cover", "headline"].lower() == "lorem ipsum dolor sit amet" and any("generate the story again" in n for n in issue.notes)
 
 
 # --- words for a photograph ---------------------------------------------------------------------------------------
@@ -941,12 +1086,15 @@ def test_the_story_asks_first_and_again_later(client, issue, monkeypatch):
     assert issue.brief["mood"] == "Warm"
 
 
-def test_the_form_writes_the_story_unless_told_otherwise(client, settings):
+def test_the_form_leaves_open_who_writes(client, settings):
     page = client.get("/new/").content.decode()
-    assert 'name="story" value="1" checked' in page and "I will write it myself" in page and "orem ipsum" not in page
+    editions = page[page.index('class="products"'):page.index('class="either"')]
+    assert editions.count('name="product"') == 2 and " checked" not in editions
+    ways = page[page.index('class="either"'):page.index('id="brief"')]
+    assert 'name="story" value="1">' in ways and "I will write it myself" in ways and " checked" not in ways and "orem ipsum" not in page
     settings.AI = settings.AI | {"provider": "off"}
     page = client.get("/new/").content.decode()
-    assert 'name="story" value="1" disabled' in page and 'name="story" value="" checked' in page
+    assert 'name="story" value="1" disabled' in page and 'name="story" value="">' in page
 
 
 def test_every_language_has_its_hints():
@@ -1058,7 +1206,7 @@ def test_the_legal_pages_name_the_company_and_say_what_the_settings_say(client, 
 
     from apps.magazines import legal
 
-    settings.FREE_PROJECT_DAYS = 9
+    settings.GUEST_PROJECT_HOURS = 9
     titles = set()
     for page in legal.PAGES:
         text = client.get(f"/{page['name']}/").content.decode()
@@ -1072,7 +1220,7 @@ def test_the_legal_pages_name_the_company_and_say_what_the_settings_say(client, 
             assert reply.status_code == 200, link
             assert path.startswith("/static/") or not place or f'id="{place}"' in reply.content.decode(), link
     assert len(titles) == 4
-    assert "after 9 days without use" in client.get("/privacy/").content.decode()
+    assert "after 9 hours without use" in client.get("/privacy/").content.decode()
     for url in ("/", "/new/", "/sign-up/"):
         assert client.get(url).content.decode().count('href="/privacy/"') == 2     # where data is asked for, and in the footer
     monkeypatch.setattr(legal, "enabled", lambda: False)
@@ -1337,7 +1485,7 @@ def test_the_admin_answers_only_on_its_own_subdomain(client):
     assert client.get("/admin/").status_code == 404
     login = client.get("/", HTTP_HOST="admin.localhost")
     assert login.status_code == 302 and login["Location"].startswith("/login/")
-    assert "CRÈMÉDITION admin" in client.get("/login/", HTTP_HOST="admin.localhost").content.decode()
+    assert "ANEDITION admin" in client.get("/login/", HTTP_HOST="admin.localhost").content.decode()
 
 
 def test_the_admin_dashboard_shows_the_figures_and_every_list_opens(client, issue):
@@ -1375,6 +1523,94 @@ def test_the_admin_shows_what_every_job_and_magazine_cost(client, issue):
         assert exact(made) in shown(path), path
     for path in ("/", "/magazines/issue/", f"/magazines/issue/{issue.pk}/change/"):
         assert exact(made + single) in shown(path), path
+    assert f'field-pages">{sum(u.span for u in issue.units.all())}<' in re.sub(r'\s*(class="field-pages)[^>]*>\s*', r'\1">', shown("/magazines/issue/"))
+
+
+def boss(client):
+    from django.contrib.auth.models import User
+    client.force_login(User.objects.create_superuser("boss", "boss@example.test", "not-a-real-password-1"))
+
+
+def test_the_admin_shows_every_record_in_words_and_pictures(client, issue):
+    """No raw JSON anywhere, and every picture it asks for is there."""
+    import re
+
+    from apps.access.models import AICost
+    from apps.analysis.models import PhotoAnalysis
+    from apps.library.models import Photo
+    from apps.magazines.models import Export
+    tell_story(client, issue)
+    issue.refresh_from_db()
+    photo = Photo.objects.first()
+    unit = issue.units.filter(span=2).first()
+    issue.edits = {"texts": [{"id": "x", "design": issue.style_id, "role": "cover", "slot": "headline", "value": "<b>Mine</b>", "photo": None}],
+                   "photos": {str(photo.pk): {"caption": "By the lake", "zoom": 1.4, "crop": {"x": .25, "y": .5}}},
+                   "pins": [{"design": issue.style_id, "role": "opener", "slot": "hero", "asset": str(photo.pk)}]}
+    issue.brief, issue.selection, issue.cover = {"occasion": "A trip: to Wales"}, [str(photo.pk)], str(photo.pk)
+    issue.save()
+    export = Export.objects.create(issue=issue, revision=1, filename="a.pdf", report={
+        "counts": {"error": 0, "serious": 1, "warning": 0}, "findings": [{"code": "ppi", "severity": "serious", "message": "Too small here.", "page": 3, "element": "a"}],
+        "facts": {"pages": 12, "file_mb": 4.2, "pages_with_ink": 12, "boxes_mm": [dict.fromkeys(("media_w", "media_h", "bleed_w", "bleed_h", "trim_w", "trim_h"), 210)],
+                  "fonts": [{"name": "ABC+Inter", "embedded": True}], "image_colour_spaces": ["DeviceRGB"], "ppi_target": 300, "ppi_serious": 200}})
+    job = issue.jobs.filter(status="done").first()
+    boss(client)
+    for path, wanted in ((f"jobs/job/{job.pk}", ["Pages made", "What the AI did with the photos", "Signs of life"]),
+                         (f"magazines/issue/{issue.pk}", ["By the lake", "to Wales", "Zoom 1.4×", "&lt;b&gt;Mine&lt;/b&gt;"]),
+                         (f"magazines/unit/{unit.pk}", ["How it looks", "Page size"]),
+                         (f"magazines/revision/{issue.revisions.first().pk}", ["mgs-sketch", "Undo goes back to"]),
+                         (f"magazines/export/{export.pk}", ["Too small here.", "DeviceRGB", "210 × 210 mm"]),
+                         (f"analysis/photoanalysis/{PhotoAnalysis.objects.filter(state='done').first().pk}", ["Good for a cover", "mgs-marked"]),
+                         (f"access/aicost/{AICost.objects.filter(state='settled').first().pk}", ["Sent to the AI", "The real cost of the request."]),
+                         (f"library/photo/{photo.pk}", ["Measured here", "Centre of interest"])):
+        page = client.get(f"/{path}/change/", HTTP_HOST="admin.localhost")
+        html = page.content.decode()
+        assert page.status_code == 200 and all(w in html for w in wanted), path
+        assert "&quot;:" not in html.split('class="mgd mgs"')[1].split("<form")[0], path
+        for src in set(re.findall(r'src="(/[^"]*/picture/[^"]*)"', html)):
+            assert client.get(src, HTTP_HOST="admin.localhost").status_code == 200, src
+    for path in ("magazines/revision", "magazines/export", "analysis/photoanalysis", "library/photo", "magazines/unit"):
+        assert client.get(f"/{path}/", HTTP_HOST="admin.localhost").status_code == 200, path
+    client.logout()
+    assert client.get(f"/library/photo/{photo.pk}/picture/", HTTP_HOST="admin.localhost").status_code == 302
+
+
+def test_a_job_is_cancelled_from_the_admin(client, issue):
+    from apps.jobs import runner
+    from apps.jobs.models import Job
+    boss(client)
+
+    def press(job, method="post"):
+        return getattr(client, method)(f"/jobs/job/{job.pk}/cancel/", HTTP_HOST="admin.localhost")
+    waiting = runner.enqueue("build", issue)
+    assert "Cancel job" in client.get(f"/jobs/job/{waiting.pk}/change/", HTTP_HOST="admin.localhost").content.decode()
+    assert press(waiting, "get").status_code == 405                             # never by following a link
+    press(waiting)
+    waiting.refresh_from_db()
+    assert waiting.status == Job.CANCELLED and runner.claim() is None
+    assert "Cancel job" not in client.get(f"/jobs/job/{waiting.pk}/change/", HTTP_HOST="admin.localhost").content.decode()
+    # one in progress stops at its next step; the pages it had stay and nothing is reported as wrong
+    runner.enqueue("build", issue)
+    running, pages = runner.claim(), issue.units.count()
+    press(running)
+    running.refresh_from_db()
+    assert running.cancel_requested and running.status == Job.RUNNING
+    assert "Stopping..." in client.get(f"/jobs/job/{running.pk}/change/", HTTP_HOST="admin.localhost").content.decode()
+    assert runner.run(running, heartbeat=False).status == Job.CANCELLED
+    issue.refresh_from_db()
+    assert pages and issue.units.count() == pages and issue.problem == ""
+    # a magazine without pages says why it has none
+    issue.units.all().delete()
+    runner.enqueue("build", issue)
+    running = runner.claim()
+    press(running)
+    runner.run(running, heartbeat=False)
+    issue.refresh_from_db()
+    assert "stopped" in issue.problem
+    done = issue.jobs.filter(status=Job.DONE).first()
+    if done:
+        press(done)
+        done.refresh_from_db()
+        assert done.status == Job.DONE and not done.cancel_requested
 
 
 def test_through_a_tunnel_the_admin_answers_at_admin(client, settings):
@@ -1436,7 +1672,7 @@ def test_every_public_page_tells_search_engines_and_shared_links_what_it_is(clie
         head = reply.content.decode().split("</head>")[0]
         (title,), (description,) = re.findall("<title>(.*?)</title>", head), re.findall('<meta name="description" content="([^"]+)">', head)
         titles.add(title), descriptions.add(description)
-        assert title.endswith(" | CRÈMÉDITION") and 50 <= len(unescape(description)) <= 165, (path, len(unescape(description)))
+        assert title.endswith(" | ANEDITION") and 50 <= len(unescape(description)) <= 165, (path, len(unescape(description)))
         assert f'<link rel="canonical" href="http://testserver{path}">' in head and "noindex" not in head
         assert 'property="og:title"' in head and f'property="og:url" content="http://testserver{path}"' in head
         picture = re.search('property="og:image" content="http://testserver([^"]+[.]jpg)"', head)[1]
@@ -1444,7 +1680,7 @@ def test_every_public_page_tells_search_engines_and_shared_links_what_it_is(clie
         for data in re.findall(r'<script type="application/ld\+json">(.*?)</script>', head):
             assert json.loads(data)["@context"] == "https://schema.org"
     assert len(titles) == len(descriptions) == len(paths)
-    assert "Personalised Photo Magazine from Your Photos | CRÈMÉDITION" in titles
+    assert "Personalised Photo Magazine from Your Photos | ANEDITION" in titles
     home = client.get("/").content.decode()
     assert '"@type": "Organization"' in home and "Ola Technologies Ltd" in home.split("</head>")[0]
     assert '"@type": "BreadcrumbList"' in client.get("/magazines/wedding/").content.decode()
@@ -1506,3 +1742,122 @@ def test_a_magazine_is_changed_from_the_edit_list(client, issue):
     issue.units.all().delete()                              # nothing to change yet: photos can still be added
     page = client.get(f"/magazine/{issue.pk}/").content.decode()
     assert page.count('id="add"') == page.count('id="adding"') == 1 and "edit-list" not in page
+
+
+@pytest.mark.django_db(transaction=True)
+def test_one_magazine_never_has_two_running_jobs():
+    from apps.jobs.runner import claim
+
+    issues = [Issue.objects.create(origin="upload", title=str(i)) for i in range(2)]
+    for issue in issues:
+        for kind in ("build", "export", "build"):
+            Job.objects.create(kind=kind, issue=issue)
+    results = together(lambda i: claim(), 6)
+    taken = [r for r in results if r]
+    assert not [r for r in taken if isinstance(r, Exception)]
+    assert len(taken) == 2 and {j.issue_id for j in taken} == {i.pk for i in issues}
+    taken[0].status = "done"
+    taken[0].save()
+    assert claim().issue_id == taken[0].issue_id and claim() is None
+
+
+def test_the_database_itself_refuses_a_second_running_job():
+    from django.db import IntegrityError, transaction
+
+    issue = Issue.objects.create(origin="upload", title="x")
+    Job.objects.create(kind="build", issue=issue, status="running")
+    with pytest.raises(IntegrityError), transaction.atomic():
+        Job.objects.create(kind="export", issue=issue, status="running")
+    Job.objects.create(kind="scan", status="running")
+    Job.objects.create(kind="scan", status="running")                # jobs of no magazine do not stand in each other's way
+
+
+# --- print files -----------------------------------------------------------------------------------------------
+
+def test_print_files_with_the_same_name_do_not_replace_each_other(client, settings, monkeypatch):
+    from apps.jobs import handlers
+    from apps.jobs.runner import run
+    from apps.library.expiry import delete_magazine
+
+    one, two = make(client, 7), make(client, 7, seed=60)
+    Issue.objects.update(access="unlocked", unlocked_product="standard")
+    now = timezone.now()
+    jobs = [Job.objects.create(kind="export", issue=i) for i in (one, two)]
+    Job.objects.update(created_at=now)
+    for job in jobs:
+        job.refresh_from_db()
+        assert run(job, heartbeat=False).status == "done", job.error
+    files = [settings.OUTPUT_DIR / i.exports.get().filename for i in (one, two)]
+    assert files[0] != files[1] and all(f.exists() for f in files)
+    reply = client.get(f"/pdf/{one.exports.get().pk}/")
+    assert b"".join(reply.streaming_content).startswith(b"%PDF")
+    assert f'filename="Summer-{timezone.localtime(now):%Y-%m-%d}.pdf"' in reply["Content-Disposition"]
+    assert run(jobs[0], heartbeat=False).status == "done" and one.exports.count() == 1      # again after an interruption: the same file
+    delete_magazine(one)
+    assert not files[0].exists() and files[1].exists()
+
+    three = Issue.objects.create(origin="upload", title="x")          # a name from before, shared by two records
+    three.exports.create(revision=1, filename=files[1].name)
+    delete_magazine(three)
+    assert files[1].exists()
+
+
+# --- other addresses -------------------------------------------------------------------------------------------
+
+def test_online_only_the_public_address_and_its_admin_are_answered(tmp_path, settings):
+    import os
+    import subprocess
+    import sys
+
+    code = """
+import django
+django.setup()
+from django.conf import settings
+from django.core.management import call_command
+from django.test import Client
+call_command("migrate", verbosity=0)
+get = lambda host: Client(raise_request_exception=False).get("/sign-up/", HTTP_HOST=host, secure=True).status_code
+print(get("www.example.com"), get("evil.example.com"), get("example.org"), Client().get("/login/", HTTP_HOST="admin.example.com", secure=True).status_code)
+for origin in ("https://www.example.com", "https://evil.com"):
+    c = Client(enforce_csrf_checks=True)
+    c.get("/sign-up/", HTTP_HOST="www.example.com", secure=True)
+    token = c.cookies[settings.CSRF_COOKIE_NAME].value
+    print(c.post("/sign-up/", {"email": "x", "password": "y", "csrfmiddlewaretoken": token}, HTTP_HOST="www.example.com", HTTP_ORIGIN=origin).status_code)
+"""
+    env = os.environ | {"DJANGO_SETTINGS_MODULE": "config.settings", "DEBUG": "0", "PUBLIC_SITE_URL": "https://www.example.com/", "DATABASE_URL": "",
+                        "PYTHONPATH": str(settings.BASE_DIR)} | {n: str(tmp_path / n) for n in ("WORKING_DIR", "IMPORT_ROOT", "OUTPUT_DIR", "UPLOAD_ROOT")}
+    done = subprocess.run([sys.executable, "-c", code], env=env, capture_output=True, text=True, cwd=settings.BASE_DIR)
+    assert done.stdout.split() == ["200", "400", "400", "200", "422", "403"], done.stdout + done.stderr
+
+
+# --- the cover and the working copies ----------------------------------------------------------------------------
+
+def test_the_chosen_cover_is_used_without_a_story(client):
+    pk = start(client, story="")
+    for i in range(9):
+        assert send(client, pk, tiny(i), f"p{i}.jpg", **({"cover": "1"} if i == 6 else {})).status_code == 201
+    client.post(f"/magazine/{pk}/build/")
+    work()
+    issue = Issue.objects.get(pk=pk)
+    assert not issue.story and Photo.objects.get(pk=used(issue)[0]).name == "p6.jpg"
+    page = client.get("/new/").content.decode()
+    assert page.index('id="cover"') > page.index('id="brief"') and "data-ask=\"cover\"" not in page
+
+
+def test_older_jpeg_working_copies_are_still_read(client):
+    from apps.library.importer import derived_path, working_copy
+
+    issue = make(client, 7)
+    for photo in Photo.objects.all():
+        new = derived_path(photo.pk, "proxy")
+        Image.open(new).save(new.with_suffix(".jpg"))
+        new.unlink()
+        assert working_copy(photo.pk).suffix == ".jpg"
+    photo = Photo.objects.first()
+    url = f"/magazine/{issue.pk}/photos/{photo.pk}.jpg?size=large"
+    reply = client.get(url)
+    assert reply.status_code == 200 and reply["Content-Type"] == "image/jpeg" and b"".join(reply.streaming_content)[:2] == b"\xff\xd8"
+    switch(client, issue, design="modern_visual")
+    copy = working_copy(photo.pk)
+    client.post(f"/magazine/{issue.pk}/delete/")
+    assert not copy.exists()

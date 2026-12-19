@@ -1,3 +1,4 @@
+import logging
 import time
 
 from django.core.management.base import BaseCommand
@@ -5,6 +6,8 @@ from django.core.management.base import BaseCommand
 from apps.jobs.runner import claim, run
 from apps.library.expiry import purge
 from apps.library.watcher import Watcher
+
+log = logging.getLogger(__name__)
 
 
 class Command(BaseCommand):
@@ -22,8 +25,11 @@ class Command(BaseCommand):
                     watcher.look()
                     last = time.monotonic()
                 if time.monotonic() - purged > 3600 or not purged:
-                    purge()
                     purged = time.monotonic()
+                    try:
+                        purge()
+                    except Exception:               # magazines are still made; it is tried again in an hour
+                        log.exception("Old magazines could not be cleaned up")
                 job = claim()
                 if job:
                     self.stdout.write(f"{job.kind} {job.pk} started")

@@ -3,7 +3,7 @@ import hashlib
 import json
 import os
 from datetime import datetime, timedelta, timezone
-from pathlib import Path
+from pathlib import Path, PurePosixPath, PureWindowsPath
 
 import numpy as np
 from django.conf import settings
@@ -35,10 +35,11 @@ def _is_link(entry: Path):
 
 def safe_path(rel_path: str, origin: str = Photo.FOLDER) -> Path:
     """Resolve a stored relative path, refusing anything that leaves the root of its kind."""
+    for path in (PureWindowsPath(rel_path), PurePosixPath(rel_path)):     # by the rules of both, wherever this runs
+        if path.drive or path.root or ".." in path.parts:
+            raise UnsafePath(rel_path)
     root = (settings.UPLOAD_ROOT if origin == Photo.UPLOAD else settings.IMPORT_ROOT).resolve()
     candidate = root / rel_path
-    if Path(rel_path).is_absolute() or ".." in Path(rel_path).parts:
-        raise UnsafePath(rel_path)
     if not candidate.resolve().is_relative_to(root):
         raise UnsafePath(rel_path)
     return candidate
@@ -63,8 +64,16 @@ def walk(root: Path):
 
 
 def derived_path(photo_id, kind) -> Path:
+    """Where a copy made here is written: "proxy", the working copy, or "thumb"."""
     key = str(photo_id)
-    return settings.WORKING_DIR / kind / key[:2] / f"{key}.jpg"
+    return settings.WORKING_DIR / kind / key[:2] / f"{key}.{'webp' if kind == 'proxy' else 'jpg'}"
+
+
+def working_copy(photo_id) -> Path:
+    """The working copy to read: WebP, or the JPEG that was made for older photographs."""
+    path = derived_path(photo_id, "proxy")
+    older = path.with_suffix(".jpg")
+    return older if older.exists() and not path.exists() else path
 
 
 def sha256_of(path: Path):
@@ -131,10 +140,13 @@ def looks(image):
     return float(np.asarray(grey).std()), f"{int(''.join('1' if b else '0' for b in bits), 2):016x}"
 
 
-def _save_jpeg(image, path, quality):
+def _save(image, path, quality):
     path.parent.mkdir(parents=True, exist_ok=True)
     temp = path.with_suffix(".tmp")
-    image.save(temp, "JPEG", quality=quality, optimize=True)
+    if path.suffix == ".webp":
+        image.save(temp, "WEBP", quality=quality, method=4)
+    else:
+        image.save(temp, "JPEG", quality=quality, optimize=True)
     os.replace(temp, path)
 
 
@@ -151,9 +163,11 @@ def ingest(photo, path):
         image.thumbnail((PROXY_PX, PROXY_PX), Image.Resampling.LANCZOS)
     photo.sharpness, photo.focus_x, photo.focus_y = measure(image)
     photo.contrast, photo.dhash = looks(image)
-    _save_jpeg(image, derived_path(photo.id, "proxy"), 88)
+    proxy = derived_path(photo.id, "proxy")
+    _save(image, proxy, 88)
+    proxy.with_suffix(".jpg").unlink(missing_ok=True)       # made from an earlier version of the file
     image.thumbnail((THUMB_PX, THUMB_PX), Image.Resampling.LANCZOS)
-    _save_jpeg(image, derived_path(photo.id, "thumb"), 80)
+    _save(image, derived_path(photo.id, "thumb"), 80)
 
 
 def read_sidecars(root: Path):
@@ -201,7 +215,7 @@ def scan(progress=lambda fraction, message: None):
         try:
             stat = path.stat()
             unchanged = photo and photo.file_size == stat.st_size and photo.file_mtime == stat.st_mtime
-            fresh = bool(unchanged and (photo.error or photo.dhash and derived_path(photo.id, "proxy").exists()))
+            fresh = bool(unchanged and (photo.error or photo.dhash and working_copy(photo.id).exists()))
             if not fresh:
                 digest = sha256_of(path)
                 if photo is None:

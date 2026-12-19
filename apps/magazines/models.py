@@ -1,4 +1,6 @@
+import re
 import uuid
+from datetime import timedelta
 
 from django.conf import settings
 from django.db import models
@@ -42,12 +44,23 @@ class Issue(models.Model):
     notes = models.JSONField(default=list)
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
+    # How long it is kept, see apps/library/expiry.py
+    seen_at = models.DateTimeField(null=True, blank=True)     # without an account: last used; None: made before this was counted
+    warned_at = models.DateTimeField(null=True, blank=True)   # with an account: when the email about its deletion was sent
 
     class Meta:
         ordering = ["-updated_at"]
 
     def __str__(self):
         return self.title
+
+    @property
+    def deletes_on(self):
+        """When a magazine whose owner was warned is deleted. None: not announced, or changed since."""
+        if not (settings.EMAIL_READY and self.owner_id and self.access != self.UNLOCKED and self.warned_at and self.warned_at > self.updated_at):
+            return None
+        return max(self.updated_at + timedelta(days=settings.ACCOUNT_PROJECT_MONTHS * 30.5),
+                   self.warned_at + timedelta(days=settings.DELETE_WARNING_DAYS))
 
 
 class Unit(models.Model):
@@ -62,6 +75,9 @@ class Unit(models.Model):
 
     class Meta:
         ordering = ["first_page"]
+
+    def __str__(self):
+        return f"{self.issue}, {'page' if self.span == 1 else 'pages'} {self.label}"
 
     @property
     def last_page(self):
@@ -84,6 +100,9 @@ class Revision(models.Model):
         ordering = ["-number"]
         constraints = [models.UniqueConstraint(fields=["issue", "number"], name="unique_revision")]
 
+    def __str__(self):
+        return f"{self.issue}, version {self.number}"
+
 
 class Export(models.Model):
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
@@ -95,6 +114,14 @@ class Export(models.Model):
 
     class Meta:
         ordering = ["-created_at"]
+
+    def __str__(self):
+        return self.download_name
+
+    @property
+    def download_name(self):
+        """Without the id of the job, which only keeps the files apart here."""
+        return re.sub(r"-[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}(?=\.pdf$)", "", self.filename)
 
 
 class AdmittedPhoto(models.Model):

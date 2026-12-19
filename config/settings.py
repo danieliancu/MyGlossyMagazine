@@ -3,6 +3,7 @@ import secrets
 from pathlib import Path
 from urllib.parse import unquote, urlparse
 
+from django.core.exceptions import ImproperlyConfigured
 from dotenv import load_dotenv
 
 BASE_DIR = Path(__file__).resolve().parent.parent
@@ -55,6 +56,13 @@ PUBLIC_SITE_URL = os.environ.get("PUBLIC_SITE_URL", "").rstrip("/")
 CSRF_TRUSTED_ORIGINS = [f"https://*{domain}" for domain in TUNNELS]
 # The administration answers only on a host of its own, e.g. admin.localhost:8010 here and admin.<domain> online.
 ADMIN_HOST_PREFIX = os.environ.get("ADMIN_HOST_PREFIX", "admin.")
+_public = urlparse(PUBLIC_SITE_URL)
+if PUBLIC_SITE_URL and not (_public.scheme in ("http", "https") and _public.hostname):
+    raise ImproperlyConfigured("PUBLIC_SITE_URL must be a whole address, e.g. https://www.example.com")
+if PUBLIC_SITE_URL:
+    for _host in (_public.hostname, ADMIN_HOST_PREFIX + _public.hostname.removeprefix("www.")):
+        ALLOWED_HOSTS.append(_host)
+        CSRF_TRUSTED_ORIGINS.append(f"{_public.scheme}://{_host}{f':{_public.port}' if _public.port else ''}")
 
 INSTALLED_APPS = [
     "unfold",                                        # the admin's look, as on the Target Zero staff admin
@@ -137,7 +145,8 @@ AUTH_PASSWORD_VALIDATORS = [{"NAME": f"django.contrib.auth.password_validation.{
 # Cookies on 127.0.0.1 are shared by every port, so another Django app there would sign visitors out.
 SESSION_COOKIE_NAME = os.environ.get("COOKIE_PREFIX", "glossy") + "_session"
 CSRF_COOKIE_NAME = os.environ.get("COOKIE_PREFIX", "glossy") + "_csrf"
-SESSION_COOKIE_AGE = 60 * 60 * 24 * 30
+SESSION_COOKIE_AGE = 60 * 60 * 24 * 30          # for accounts, set when signing in
+SESSION_EXPIRE_AT_BROWSER_CLOSE = True          # for everyone else
 SESSION_COOKIE_SECURE = CSRF_COOKIE_SECURE = not DEBUG
 
 PPI_TARGET = env_float("PPI_TARGET", 300)      # recommended for print
@@ -182,7 +191,23 @@ RATE_LIMITS = {"create": (10, 40), "upload": (400, 1600), "build": (60, 240), "r
                "account": (20, 60)}
 CHALLENGE_AT = 0.5        # share of a limit above which a human check is asked for
 CHALLENGE_BITS = 14
-FREE_PROJECT_DAYS = env_float("FREE_PROJECT_DAYS", 14)
+# --- How long magazines are kept that were uploaded and never unlocked. Unlocked ones and folders are never deleted.
+GUEST_PROJECT_HOURS = env_float("GUEST_PROJECT_HOURS", 24)          # without an account: since it was last used
+ACCOUNT_PROJECT_MONTHS = env_float("ACCOUNT_PROJECT_MONTHS", 6)     # with an account: since it was last changed
+DELETE_WARNING_DAYS = 30                                            # the email goes out this long before
+FREE_PROJECT_DAYS = env_float("FREE_PROJECT_DAYS", 14)              # page previews, and guests' magazines from before December 2026
+
+# --- Email, only for the warning above. Until it is set up, nothing is sent and no magazine of an account is deleted.
+EMAIL_HOST = os.environ.get("EMAIL_HOST", "").strip()
+EMAIL_PORT = int(env_float("EMAIL_PORT", 587))
+EMAIL_HOST_USER = os.environ.get("EMAIL_HOST_USER", "")
+EMAIL_HOST_PASSWORD = os.environ.get("EMAIL_HOST_PASSWORD", "")
+EMAIL_USE_SSL = EMAIL_PORT == 465
+EMAIL_USE_TLS = not EMAIL_USE_SSL and os.environ.get("EMAIL_USE_TLS", "1") == "1"
+EMAIL_TIMEOUT = 20
+DEFAULT_FROM_EMAIL = os.environ.get("EMAIL_FROM", "").strip() or EMAIL_HOST_USER
+EMAIL_READY = bool(EMAIL_HOST and DEFAULT_FROM_EMAIL and PUBLIC_SITE_URL)      # the email links to the site
+
 SIMULATED_PAYMENTS = os.environ.get("SIMULATED_PAYMENTS", "1" if DEBUG else "0") == "1"
 
 JOB_STALE_SECONDS = 60
@@ -196,14 +221,15 @@ from django.templatetags.static import static as _static  # noqa: E402
 from django.urls import reverse_lazy as _url  # noqa: E402
 
 UNFOLD = {
-    "SITE_TITLE": "CRÈMÉDITION admin",
-    "SITE_HEADER": "CRÈMÉDITION",
+    "SITE_TITLE": "ANEDITION admin",
+    "SITE_HEADER": "ANEDITION",
     "SITE_SUBHEADER": "Admin",
     "SITE_URL": os.environ.get("PUBLIC_SITE_URL", "http://127.0.0.1:8010/"),
     "SITE_SYMBOL": "auto_stories",
     "SHOW_HISTORY": True,
     "BORDER_RADIUS": "4px",
-    "STYLES": [lambda request: _static("css/admin/theme.css")],
+    "STYLES": [lambda request: _static("css/admin/theme.css"), lambda request: _static("css/admin/dashboard.css"),
+               lambda request: _static("css/admin/show.css")],
     "ENVIRONMENT": "apps.access.admin_theme.environment",
     "DASHBOARD_CALLBACK": "apps.access.dashboard.dashboard_callback",
     "COLORS": {

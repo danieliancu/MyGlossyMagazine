@@ -11,41 +11,44 @@
     <input type="hidden" name="design" value="{{ design.id }}"><input type="hidden" name="look" value="{{ look.slug }}"></section>
   <fieldset id="photos"><legend>Bring Your Photos</legend>
     {% include "sources.html" %}<input type="hidden" name="source" value="browser">
-    <div class="from-there by-mouse" id="there"><p id="there-help"></p><div class="row"><button type="button" class="primary" data-way="connect">Connect Facebook</button><button type="button" data-way="folder">Choose a folder</button><button type="button" data-way="zip">Choose a ZIP file</button></div><p class="small" id="there-note" role="status"></p>
+    <div class="telling"><p class="by-mouse" id="there-help"></p>
+      <p class="hint">Write a few words under a photo and we print them with it.{% if ai %} They also help us write your story.{% endif %}</p></div>
+    <div class="from-there by-mouse" id="there"><div class="row"><button type="button" class="primary" data-way="connect">Connect Facebook</button><button type="button" data-way="folder">Choose a folder</button><button type="button" data-way="zip">Choose a ZIP file</button></div><p class="small" id="there-note" role="status"></p>
       <input type="file" id="way-folder" webkitdirectory multiple hidden><input type="file" id="way-zip" accept=".zip,application/zip" multiple hidden></div>
     {% include "picker.html" %}
     <p class="few" id="first" hidden></p>
     <p id="turned" role="status" hidden></p>
-    <p>A magazine can have up to {{ most }} photos. {% include "premium.html" with above=standard %}</p>
   </fieldset>
-  <fieldset id="edition"><legend>Choose your edition</legend>
-    <p>Your photos decide. With up to {{ standard }} photos your magazine is Standard, with more it is Premium. From <span data-least="premium">{% for p, fewest in editions %}{% if p.id == "premium" %}{{ fewest }}{% endif %}{% endfor %}</span> photos you can choose Premium yourself.</p>
+  <fieldset id="edition"><legend>Choose your paper and binding</legend>
+    <p>Standard holds up to {{ standard }} photos. Premium starts at <span data-least="premium">{% for p, fewest in editions %}{% if p.id == "premium" %}{{ fewest }}{% endif %}{% endfor %}</span> and holds up to {{ most }}. <a href="{% url 'editions' %}" target="_blank">Compare Standard and Premium</a>.</p>
     <div class="products">{{ least|json_script:"least" }}{% for p, fewest in editions %}
-      <label class="product"><input type="radio" name="product" value="{{ p.id }}" data-name="{{ p.name }}" data-most="{{ p.max_photos }}" {% if forloop.first %}checked{% endif %}>
+      <label class="product"><input type="radio" name="product" value="{{ p.id }}" data-name="{{ p.name }}" data-most="{{ p.max_photos }}">
         <img src="{% static 'products/' %}{{ p.id }}.webp" alt="" width="725" height="469"><div><b class="pick"><span class="box"><svg class="tick" viewBox="0 0 16 16" aria-hidden="true"><path d="M2 8.500l4 4 8-9"/></svg></span>{{ p.name }}</b>
         <p class="when" data-when="{{ p.id }}" hidden></p><ul class="specs"><li>{{ p.size }}</li><li>{{ p.about_pages }}, {{ p.binding|lower }}</li></ul></div>
         <ul class="specs more"><li>Inside paper: {{ p.paper }}</li><li>Cover: {{ p.cover }}</li>
         <li><span data-least="{{ p.id }}">{{ fewest }}</span> to {{ p.max_photos }} photos{% if p.id == "premium" %}, best with {{ p.recommended_photos.0 }} to {{ p.recommended_photos.1 }}{% endif %}</li><li>The number of pages follows from your photos</li>{% if p.from_price %}<li class="from">From <b>{{ p.from_price }}</b></li>{% endif %}</ul></label>{% endfor %}</div>
   </fieldset>
   <fieldset id="texts"><legend>Words</legend>
-    <p>What you write under a photo above is always used. Choose who writes the rest.</p>
+    <p>What you write under a photo above is always used. Choose who writes the rest, or decide later.</p>
     <div class="either">
-      <label><input type="radio" name="story" value="1"{% if ai %} checked{% else %} disabled{% endif %}><span><b>Write my story for me</b> {% if ai %}We write the headlines, articles and captions as if you told them, from what the photos show and from your own words. You can change every text afterwards.{% else %}Story writing is switched off here, so this is not available yet.{% endif %}</span></label>
-      <label><input type="radio" name="story" value=""{% if not ai %} checked{% endif %}><span><b>I will write it myself</b> Every place for a text shows a short hint of what can stand there. Tap it in the magazine and write. Places you leave empty are not printed.</span></label></div>
+      <label><input type="radio" name="story" value=""><span class="box"><svg class="tick" viewBox="0 0 16 16" aria-hidden="true"><path d="M2 8.500l4 4 8-9"/></svg></span><span><b>I will write it myself</b> The pages show faded sample text, so you can see where your words go and how much fits. Tap it in the magazine and write. Sample text is never printed.</span></label>
+      <label><input type="radio" name="story" value="1"{% if not ai %} disabled{% endif %}><span class="box"><svg class="tick" viewBox="0 0 16 16" aria-hidden="true"><path d="M2 8.500l4 4 8-9"/></svg></span><span><b>Write my story for me</b> {% if ai %}We write the headlines, articles and captions as if you told them, from what the photos show and from your own words. You can change every text afterwards.{% else %}Story writing is switched off here, so this is not available yet.{% endif %}</span></label></div>
     {% if ai %}<label class="captions"><input type="checkbox" name="captions" value="1"><span><b>Add a caption to every photo</b> A short line is also printed over the large photos, except on the cover. Your own words always come first.</span></label>{% endif %}
     <div class="brief" id="brief" hidden><h3>Help us tell it right</h3>
       <p>It only uses names, places and dates that you give it. Skip whatever you like.</p>
       <ol>{% for q in questions %}<li data-ask><button type="button" class="asked" hidden><b>{{ q.ask }}</b><span></span></button>
         <div class="asking"><h4 id="ask-{{ q.id }}">{{ q.ask }}</h4>
-          {% include "question.html" %}          <div class="row"><button type="button" data-next>Next</button><button type="button" class="skip" data-skip>Skip</button></div></div></li>{% endfor %}
-        <li data-ask="cover"><button type="button" class="asked" hidden><b>Which photo goes on the cover?</b><span></span></button>
-        <div class="asking choosing"><div><h4>Which photo goes on the cover?</h4><p>Tap one, or leave it to us.</p><div class="fronts"></div>
-          <div class="row"><button type="button" data-next>Done</button><button type="button" class="skip" data-skip>Leave it to you</button></div></div><canvas id="preview" width="720" height="1018" role="img" aria-label="Your cover" hidden></canvas></div></li></ol></div>
+          {% include "question.html" %}          <div class="row"><button type="button" data-next>Next</button><button type="button" class="skip" data-skip>Skip</button></div></div></li>{% endfor %}</ol></div>
     <p class="small">{% if ai %}Reduced copies of your photos, without location or other hidden data, are sent once to an automated outside service that describes them, so that the pages can be arranged.{% else %}Photo descriptions are switched off here. Photos are arranged by simple measurements and are not sent to an outside service.{% endif %}</p>
   </fieldset>
+  <fieldset id="cover" hidden><legend>Your cover</legend>
+    <div class="choosing"><div><p id="cover-said" role="status">Tap one, or leave it to us.</p><div class="fronts"></div></div>
+      <canvas id="preview" width="720" height="1018" role="img" aria-label="Your cover" hidden></canvas></div>
+  </fieldset>
   <p class="small agree">By making a magazine you accept our <a href="{% url 'terms' %}" target="_blank">terms of use</a> and confirm that you may use these photos. The <a href="{% url 'privacy' %}" target="_blank">privacy notice</a> explains what happens to them.</p>
-  <div class="go making"><p class="problem" id="error" role="alert"></p>
-    <p class="sum"><span class="small">By making it you accept our <a href="{% url 'terms' %}" target="_blank">terms of use</a>.</span></p>
+  <div class="go making held"><p class="problem" id="error" role="alert"></p>
+    <div class="sum"><nav class="stages" aria-label="Parts of this form"><a href="#photos" data-stage="photos"><svg class="tick" viewBox="0 0 16 16" aria-hidden="true"><path d="M2 8.500l4 4 8-9"/></svg><span class="full" data-text="Bring Your Photos">Bring Your Photos</span><span class="brief-name" data-text="Photos">Photos</span><span class="unseen" data-done hidden>, done</span></a><i></i><a href="#edition" data-stage="edition"><svg class="tick" viewBox="0 0 16 16" aria-hidden="true"><path d="M2 8.500l4 4 8-9"/></svg><span class="full" data-text="Paper and binding">Paper and binding</span><span class="brief-name" data-text="Paper">Paper</span><span class="unseen" data-done hidden>, done</span></a><i></i><a href="#texts" data-stage="texts"><svg class="tick" viewBox="0 0 16 16" aria-hidden="true"><path d="M2 8.500l4 4 8-9"/></svg><span class="full" data-text="Words">Words</span><span class="brief-name" data-text="Words">Words</span><span class="unseen" data-done hidden>, done</span></a></nav>
+      <span class="small">By making it you accept our <a href="{% url 'terms' %}" target="_blank">terms of use</a>.</span></div>
     <button class="primary" id="go" aria-describedby="first">Make my magazine</button>
     <div class="sending"><progress id="progress" max="100" value="0" hidden aria-label="Upload"></progress><span id="status" role="status"></span><strong id="stay" hidden>Don’t close this page until your photos are uploaded.</strong></div></div>
 </form>

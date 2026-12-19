@@ -1,4 +1,4 @@
-# CRÈMÉDITION
+# ANEDITION
 
 Alegi un template, dai un titlu, pui pozele și primești o revistă A4 gata de răsfoit și de corectat. Rulează pe
 calculatorul tău. Singurul serviciu extern este AI-ul, și numai dacă pui o cheie.
@@ -35,7 +35,7 @@ Qwen are nevoie de `QWEN_API_KEY`. Până nu sunt verificate regiunea și condi�
 1. Pe prima pagină apeși pe o copertă de pe raft ca să răsfoiești exemplul, apoi **Make this magazine**. Alegi
    titlul, limba, pozele și Standard sau Premium. Sub fiecare poză poți scrie câteva cuvinte.
 2. Aplicația alege coperta, ordinea și numărul de pagini.
-3. Apeși pe un text sau pe o poză ca să le schimbi. Locurile necompletate arată o indicație scurtă, care nu ajunge în PDF.
+3. Apeși pe un text sau pe o poză ca să le schimbi. Locurile necompletate arată text blind, estompat și cu contur punctat, care nu ajunge în PDF.
 4. **Edit → Generate my story** întreabă câteva lucruri, toate opționale, apoi umple locurile rămase, la persoana I, din ce se vede în poze și din cuvintele tale.
    Bifa **Add a caption to every photo** (la „Write my story for me” și în fereastra **Rewrite my story**) pune captionul scris și pe pozele mari, fără cost nou.
 5. Limba se schimbă oricând din bara revistei; textele scrise de tine rămân. Template-ul și produsul se aleg la creare.
@@ -89,7 +89,11 @@ Schema este în `apps/layouts/schema.py`. Testele verifică fiecare layout: supr
 | `docs` | Raportul și exemplele |
 | `backup` | Versiuni vechi. Nu intră în git |
 
-Revistele încărcate din browser, nedeblocate și nefolosite 14 zile, se șterg singure. Folderele din `data/input`, niciodată.
+Revistele încărcate din browser se șterg singure așa:
+
+- **fără cont:** după 24 de ore fără activitate; după închiderea browserului nu se mai regăsesc, dacă nu te-ai conectat înainte;
+- **cu cont, nedeblocate:** la șase luni de la ultima modificare, numai după un e-mail trimis cu 30 de zile înainte. Cât timp serverul de e-mail (`EMAIL_*` și `PUBLIC_SITE_URL` în `.env`) nu este configurat, nu se șterg;
+- **deblocate și folderele din `data/input`:** niciodată.
 
 ## Teste
 

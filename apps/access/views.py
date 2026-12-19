@@ -54,6 +54,7 @@ def account(request, creating):
         return render(request, "account.html", context | {"errors": exc.messages}, status=422)
     adopt(request, user)            # before login() renews the session
     login(request, user)
+    request.session.set_expiry(settings.SESSION_COOKIE_AGE)     # without an account it ends with the browser
     return redirect(context["next"])
 
 

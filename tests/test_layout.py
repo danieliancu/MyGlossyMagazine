@@ -297,3 +297,22 @@ def test_a_name_on_a_busy_photo_is_shaded_only_where_it_stands(template):
         assert f.h <= name.frame_mm.h + 2 * 14 + t.trim_mm.height / 3      # near the name, or out to the nearer edge
         assert f.y <= name.frame_mm.bottom and f.bottom >= name.frame_mm.y  # and behind it
         assert f.w <= t.trim_mm.width + 2 * 3 + 0.01                        # on its own page only
+
+
+@pytest.mark.parametrize("light, strongest", [(160, 0.3), (235, 0.45)])
+def test_the_shade_behind_a_name_is_as_weak_as_it_can_be_and_its_small_lines_turn_white(light, strongest):
+    from apps.layouts.resolver import Facts
+
+    warm = lambda asset, box: [(70, 45, 30), (light, light - 10, light - 30)] * 24       # dark hair on a light wall
+    content = Content(template_id="editorial_classic_cover_red", photos={"hero": PhotoPlacement(asset_id="a")},
+                      texts={"masthead": "Adam", "issue_label": "Personal edition", "date_label": "May 2026"})
+    setting = Setting("editorial_classic", title="Adam", facts={"a": Facts(8400, 5940, (0.5, 0.5))}, tone=warm)
+    elements = resolve(content, setting, 1).elements
+    order = [e.id for e in elements]
+    shade = next(e for e in elements if e.id == "masthead_shade")
+    assert 0 < shade.top_opacity <= strongest and shade.bottom_opacity == 0
+    red, green, blue = (int(shade.color[i:i + 2], 16) for i in (1, 3, 5))
+    assert red > green > blue and red <= 52                                 # the photograph's own warm tone, made deep
+    for line in ("masthead", "issue_label", "date_label"):
+        assert next(e for e in elements if e.id == line).color == "#FFFFFF"
+        assert order.index("masthead_shade") < order.index(line)            # the shade lies behind the words, never on them

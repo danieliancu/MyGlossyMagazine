@@ -1,10 +1,12 @@
 """Who may see a magazine. Every view gets its magazine from here; strangers get the same 404 as for a wrong address."""
 import hashlib
 import secrets
+from datetime import timedelta
 
 from django.conf import settings
 from django.http import Http404
 from django.shortcuts import get_object_or_404
+from django.utils import timezone
 
 
 def session_token(request):
@@ -33,7 +35,18 @@ def get_issue(request, pk):
     issue = get_object_or_404(Issue, pk=pk)
     if not may_open(request, issue):
         raise Http404
+    _used(issue)
     return issue
+
+
+def _used(issue):
+    """A magazine without an account is kept while somebody uses it. One of an account counts from its last change instead."""
+    if issue.origin != "upload" or issue.owner_id:
+        return
+    name, after = ("seen_at", timedelta(minutes=30)) if issue.seen_at else ("updated_at", timedelta(days=1))
+    if getattr(issue, name) < timezone.now() - after:          # not at every picture of a page
+        setattr(issue, name, timezone.now())
+        type(issue).objects.filter(pk=issue.pk, owner=None).update(**{name: getattr(issue, name)})
 
 
 def own_issues(request):

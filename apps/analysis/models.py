@@ -21,3 +21,6 @@ class PhotoAnalysis(models.Model):
     class Meta:
         constraints = [models.UniqueConstraint(fields=["issue", "sha256", "model", "version"], name="one_analysis_per_photo")]
         verbose_name_plural = "photo analyses"
+
+    def __str__(self):
+        return (self.data or {}).get("subject") or f"Photo analysis, {self.state}"

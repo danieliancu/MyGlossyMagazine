@@ -27,7 +27,7 @@ export async function post(url, fields = {}, again = true) {
   try {
     response = await fetch(url, { method: "POST", body, headers: { "X-CSRFToken": token(), Accept: "application/json" } });
   } catch {
-    return { ok: false, status: 0, error: "The application does not answer. Check that its window is still open." };
+    return { ok: false, status: 0, error: "We cannot be reached right now. Check your connection and try again." };
   }
   const raw = await response.text();
   let data = null;
@@ -42,17 +42,19 @@ export async function post(url, fields = {}, again = true) {
   return { note, ok: response.ok, status: response.status, data, text: raw, error };
 }
 
-// Send [{file, words}] a few at a time. Returns the messages of those that were refused.
+// Send [{file, words}] a few at a time. Returns [{item, error, final}] for every one that did not arrive, also for those that
+// were not tried any more. `final`: sending the same photo again would not help.
 export async function upload(url, files, progress) {
   const waiting = [...files], failed = [];
   let done = 0;
   const work = async () => {
     for (let next; (next = waiting.shift());) {
-      const { words, cover } = next;
+      const item = next, { words, cover } = item;
       const { file, taken } = await shrink(next.file);      // smaller before it leaves the phone, see shrink.js
       const reply = await post(url, { photo: file, text: words, ...(taken && { taken }), ...(cover && { cover: "1" }) });
-      if (!reply.ok) failed.push(`${next.file.name}: ${reply.error}`);
-      if (reply.data?.limit || reply.status === 429 || reply.status === 0) waiting.length = 0;
+      if (!reply.ok) failed.push({ item, error: reply.error, final: [409, 413, 422].includes(reply.status) });
+      if (reply.data?.limit || reply.status === 429 || reply.status === 0)
+        failed.push(...waiting.splice(0).map(item => ({ item, error: reply.error, final: !!reply.data?.limit })));
       progress(++done, files.length);
     }
   };

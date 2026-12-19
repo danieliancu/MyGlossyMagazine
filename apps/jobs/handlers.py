@@ -22,7 +22,7 @@ from apps.rendering.images import LibrarySource, MissingSource, load_assets
 from apps.rendering.pdf import PdfRenderer
 from apps.rendering.preflight import contrast_findings, inspect, summarise
 
-from .runner import UserFacingError
+from .runner import Cancelled, UserFacingError
 
 
 def build(ctx):
@@ -84,6 +84,10 @@ def build(ctx):
     except ComposeError as exc:
         Issue.objects.filter(pk=issue.pk).update(problem=str(exc))
         return {"problem": str(exc)}
+    except Cancelled:                               # nothing went wrong, and a magazine that had pages keeps them
+        if not issue.units.exists():
+            Issue.objects.filter(pk=issue.pk).update(problem="This was stopped before the magazine was finished.")
+        raise
     except Exception:
         Issue.objects.filter(pk=issue.pk).update(problem="The magazine could not be composed. Details are in the application window.")
         raise
@@ -142,7 +146,8 @@ def export(ctx):
                 dict.fromkeys(f"{f'Page {f.page}: ' if f.page else ''}{f.message}" for f in errors[:4])))
 
     stop_on_errors(findings)
-    name = f"{slug(issue.title)}-{timezone.localtime():%Y-%m-%d-%H%M%S}"
+    # One file for each job: never the name of another one, and the same when this job is run again.
+    name = f"{slug(issue.title)}-{timezone.localtime(ctx.job.created_at):%Y-%m-%d}-{ctx.job.pk}"
     settings.OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
     partial = settings.OUTPUT_DIR / f"{ctx.job.pk}.partial"
     try:
@@ -160,8 +165,8 @@ def export(ctx):
         os.replace(partial, settings.OUTPUT_DIR / f"{name}.pdf")
     finally:
         partial.unlink(missing_ok=True)
-    record = Export.objects.create(issue=issue, revision=revision, filename=f"{name}.pdf",
-                                   report=summarise(findings + extra) | {"facts": facts})
+    record, _ = Export.objects.update_or_create(issue=issue, filename=f"{name}.pdf", defaults={
+        "revision": revision, "report": summarise(findings + extra) | {"facts": facts}})
     return {"export": str(record.pk)}
 
 
