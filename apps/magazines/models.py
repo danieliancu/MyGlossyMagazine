@@ -44,6 +44,7 @@ class Issue(models.Model):
     notes = models.JSONField(default=list)
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
+    share = models.CharField(max_length=40, blank=True, default="", db_index=True)   # the link to its cover, see apps/magazines/sharing.py
     # How long it is kept, see apps/library/expiry.py
     seen_at = models.DateTimeField(null=True, blank=True)     # without an account: last used; None: made before this was counted
     warned_at = models.DateTimeField(null=True, blank=True)   # with an account: when the email about its deletion was sent

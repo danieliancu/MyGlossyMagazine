@@ -14,6 +14,7 @@
           "Add the photos from your photographer and the ones your guests took. Give the cover the picture you would frame, and write a few words where a photo needs its story."
         ],
         "masthead": {
+          "even": true,
           "font": "DMSerifDisplay-Italic",
           "color": "#FFFFFF"
         },
@@ -58,6 +59,7 @@
           "For a round birthday, go further back. Photos from every decade, side by side, say more than a speech, and the cover line can be the joke the whole family knows."
         ],
         "masthead": {
+          "even": true,
           "font": "AlegreyaSans-Bold",
           "color": "#FFD166"
         },
@@ -102,6 +104,7 @@
           "Add the photos from every phone in the family. Write the time of birth, the weight and the name on the opening page, and the issue becomes the first thing on a long shelf."
         ],
         "masthead": {
+          "even": true,
           "font": "AlegreyaSans-Bold",
           "color": "#FFFFFF"
         },
@@ -146,6 +149,7 @@
           "It makes a present that cannot be bought ready made. Ask the family for photos you have never seen, and leave room for a letter on the opening pages."
         ],
         "masthead": {
+          "even": true,
           "font": "DMSerifDisplay-Regular",
           "color": "#8C1C13"
         },
@@ -190,6 +194,7 @@
           "Make one each winter and put them on the same shelf. After a few years you have a series, and a reason to open last year’s issue before this year’s presents."
         ],
         "masthead": {
+          "even": true,
           "font": "DMSerifDisplay-Regular",
           "color": "#E9C46A"
         },
@@ -234,6 +239,7 @@
           "Share the preview with the people who were there, or print one for grandparents who could not come. A short text about what comes next makes a good closing page."
         ],
         "masthead": {
+          "even": true,
           "font": "DMSerifDisplay-Regular",
           "color": "#0E5A47"
         },
@@ -278,6 +284,7 @@
           "Write a few lines where they matter most. A magazine like this is a thank-you that can be read again every year."
         ],
         "masthead": {
+          "even": true,
           "font": "DMSerifDisplay-Italic",
           "color": "#FFFFFF"
         },
@@ -322,6 +329,7 @@
           "Mix the old prints with the new ones and let the children add their own lines. It is a present that does not end up in a drawer."
         ],
         "masthead": {
+          "even": true,
           "font": "BarlowCondensed-ExtraBold",
           "uppercase": true,
           "tracking": 0.02,
@@ -368,6 +376,7 @@
           "Add the words you never say out loud. On the last page, leave room for the year still to come."
         ],
         "masthead": {
+          "even": true,
           "font": "DMSerifDisplay-Italic",
           "color": "#F4A6A6"
         },
@@ -412,6 +421,7 @@
           "Keep the small things too: the first taste of lemon, the favourite toy, the day the hair finally grew. On the last page, the first birthday cake."
         ],
         "masthead": {
+          "even": true,
           "font": "AlegreyaSans-Bold",
           "color": "#FFD166"
         },
@@ -456,6 +466,7 @@
           "Start with the preparations, follow with the hunt in the garden, and close with the faces around the table. Add the recipe that is made only once a year."
         ],
         "masthead": {
+          "even": true,
           "font": "DMSerifDisplay-Italic",
           "color": "#FFFFFF"
         },
@@ -500,6 +511,7 @@
           "Ask the people who worked alongside for a line each. Close with the plans: the garden, the trips, the grandchildren, the books still unread."
         ],
         "masthead": {
+          "even": true,
           "font": "IBMPlexSerif-Regular",
           "uppercase": true,
           "tracking": 0.04,
@@ -554,6 +566,7 @@
           "Collect a season or a whole year, and let everyone choose a photo. Children like to see their own words in print, so ask them for the captions."
         ],
         "masthead": {
+          "even": true,
           "font": "AlegreyaSans-Bold",
           "color": "#C42E1C"
         },
@@ -598,6 +611,7 @@
           "Wide landscapes can run across two pages. Add a line about where a photo was taken, and the issue becomes a guide you can lend to the next person who goes."
         ],
         "masthead": {
+          "even": true,
           "font": "BarlowCondensed-ExtraBold",
           "uppercase": true,
           "tracking": 0.02,
@@ -644,6 +658,7 @@
           "Write it in their voice if you like. Everybody who has loved an animal will read it to the end."
         ],
         "masthead": {
+          "even": true,
           "font": "BarlowCondensed-ExtraBold",
           "uppercase": true,
           "tracking": 0.02,
@@ -690,6 +705,7 @@
           "Make one for a club at the close of the season, with every player in it, or for a single event, with the result on the cover."
         ],
         "masthead": {
+          "even": true,
           "font": "BarlowCondensed-ExtraBold",
           "uppercase": true,
           "tracking": -0.01,
@@ -736,6 +752,7 @@
           "Add the recipes that everyone asked for. A magazine like this is the invitation to the next dinner."
         ],
         "masthead": {
+          "even": true,
           "font": "Spectral-Italic",
           "color": "#FFFFFF"
         },
@@ -826,6 +843,7 @@
           "Mix close details with wide rooms, keep the texts short, and let one colour or one season hold the issue together."
         ],
         "masthead": {
+          "even": true,
           "font": "Spectral-Italic",
           "color": "#FFFFFF"
         },
@@ -972,6 +990,7 @@
           "It suits a party, a hen weekend, a birthday shoot or a portrait session. Inside, alternate full-page portraits with smaller moments from behind the scenes."
         ],
         "masthead": {
+          "even": true,
           "font": "DMSerifDisplay-Italic",
           "color": "#FFFFFF"
         },
@@ -1062,6 +1081,7 @@
           "Choose it when you have something to tell. A few sentences under your photos are enough to turn them into captions, quotes and short articles."
         ],
         "masthead": {
+          "even": true,
           "font": "IBMPlexSerif-Regular",
           "uppercase": true,
           "tracking": 0.04,
@@ -1198,6 +1218,7 @@
           "Let the captions be funny and the order a little surprising. It is a good first magazine to make together with children."
         ],
         "masthead": {
+          "even": true,
           "font": "AlegreyaSans-Bold",
           "color": "#FF5A36"
         },

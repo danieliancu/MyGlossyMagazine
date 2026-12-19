@@ -218,7 +218,7 @@ def _name_box(name):
     f = name.frame_mm
     if name.max_lines != 1:
         return f
-    wide = min(width_pt(name.text, name.font, name.size_pt, name.tracking) * 25.4 / 72, f.w)
+    wide = min(width_pt(name.text, name.font, name.size_pt, name.tracking, name.even) * 25.4 / 72, f.w)
     x = {"left": f.x, "right": f.right - wide, "center": f.x + (f.w - wide) / 2}[name.align]
     return Frame(x=x, y=f.y, w=wide, h=f.h)
 
@@ -312,11 +312,11 @@ def resolve(content: Content, setting: Setting, first_page: int) -> Instance:
 
         if e.type == "text":
             spec = style.text_styles[e.style]
-            colour = style.colour(e.color or spec.color)
+            colour, even = style.colour(e.color or spec.color), False
             if e.slot == "masthead" and setting.masthead:
                 m = setting.masthead
                 spec = spec.model_copy(update={k: m[k] for k in ("font", "uppercase", "tracking", "ascent", "descent")})
-                colour = m.get("color") or colour
+                colour, even = m.get("color") or colour, m.get("even", False)
             value = texts[e.slot]
             if not value:
                 if not e.optional and e.slot not in content.edited:     # removing a text is the user's right
@@ -337,7 +337,7 @@ def resolve(content: Content, setting: Setting, first_page: int) -> Instance:
             sizes = e.size_pt or spec.size_pt
             # Display type sits tight to its cap height, unless a capital carries an accent.
             ascent = 0.95 if _accented(value) else spec.ascent
-            options = dict(ascent=ascent, descent=spec.descent, columns=e.columns, gap_mm=e.column_gap_mm, max_lines=e.max_lines)
+            options = dict(ascent=ascent, descent=spec.descent, columns=e.columns, gap_mm=e.column_gap_mm, max_lines=e.max_lines, even=even)
             size, layout = fit(value, spec.font, sizes, spec.leading, spec.tracking, frame.w, frame.h, **options)
             room = frame.h
             if e.max_lines > 1:
@@ -366,7 +366,7 @@ def resolve(content: Content, setting: Setting, first_page: int) -> Instance:
                 tracking=spec.tracking, color=colour, align=align, valign=e.valign,
                 overflow=not layout.fits, sample=sample, frame_mm=frame, room_mm=room,
                 columns=e.columns, column_gap_mm=e.column_gap_mm, max_lines=e.max_lines, ascent=ascent,
-                descent=spec.descent, **base))
+                descent=spec.descent, even=even, **base))
             boxes[e.id] = frame
         elif e.type == "contents":
             spec = style.text_styles[e.style]

@@ -10,9 +10,9 @@
       <p>Choose a template, give it a title and add your photos. You get a finished magazine to look through and correct.</p>
       <ul class="groups" aria-label="Show on the shelves">{% for group, row in covers %}
         <li><button type="button" data-group="{{ group.id }}" aria-pressed="{{ forloop.first|yesno:'true,false' }}"><b>{{ group.name }}</b><span>{{ group.words }}</span></button></li>{% endfor %}</ul>
-      <a class="button primary begin" href="{% url 'all_magazines' %}">Make a magazine</a>
+      <a class="button primary begin" href="{% url 'all_magazines' %}">Start your magazine for free</a>
       {# On a phone the covers of "every" stand here instead of the shelves, and the button makes the one that is shown: static/home.js. #}
-      {% with first=covers.0.1.0 %}<a class="button primary begin this" href="{% url 'new' %}?design={{ first.1.id }}&amp;look={{ first.0.slug }}">Make this magazine<span class="unseen">: {{ first.0.name }}</span></a>{% endwith %}
+      {% with first=covers.0.1.0 %}<a class="button primary begin this" href="{% url 'new' %}?design={{ first.1.id }}&amp;look={{ first.0.slug }}">Start this magazine for free<span class="unseen">: {{ first.0.name }}</span></a>{% endwith %}
       {{ racks|json_script:"racks" }}
     </div>
     {% include "rack.html" %}
@@ -44,7 +44,7 @@
       <p><span>The vows, the</span> <b>first dance</b> <span>and all the happy tears, in</span> <b>one magazine</b></p></a></div>
     <div><a class="story" href="{% url 'collection' 'sports' %}"><h2><b>Sport</b> <b>Magazine</b></h2>
       <p><span>The early mornings, the</span> <b>winning run</b> <span>and the team behind you, in</span> <b>one magazine</b></p></a></div>
-    </div><a class="button primary" href="{% url 'new' %}">Make a magazine</a></div></section>
+    </div><a class="button primary" href="{% url 'new' %}">Start your magazine for free</a></div></section>
 {% if reviews %}<section class="onwhite said" aria-labelledby="reviews"><h2 id="reviews">What people say</h2>
   <div class="slider">{% include "arrow.html" with way="-1" %}
     <ul class="reviews track">{% for review in reviews %}

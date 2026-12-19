@@ -73,9 +73,18 @@ def advances(text, font):
     return tuple(out)
 
 
-def width_pt(text, font, size, tracking=0):
+def placed(text, font, tracking=0, even=False):
+    """The advance of each character as it is drawn, without the tracking: kerned by the font, or spaced by eye (optical.py)."""
+    if not even:
+        return advances(text, font)
+    from .optical import spacing
+
+    return tuple(advances(c, font)[0] + change for c, change in zip(text, spacing(text, name=font, tracking=tracking)))
+
+
+def width_pt(text, font, size, tracking=0, even=False):
     """Tracking applies between characters, not after the last one."""
-    return (sum(advances(text, font)) + tracking * max(len(text) - 1, 0)) * size
+    return (sum(placed(text, font, tracking, even)) + tracking * max(len(text) - 1, 0)) * size
 
 
 @dataclass(frozen=True)
@@ -93,7 +102,7 @@ class Layout:
     line_count: int
 
 
-def break_lines(text, font, size, tracking, width, indent=0):
+def break_lines(text, font, size, tracking, width, indent=0, even=False):
     """Greedy, ragged-right. Returns ([(line, indent)], whether every word fits the measure).
 
     `indent` (points) marks the first line of every paragraph after the first.
@@ -105,12 +114,12 @@ def break_lines(text, font, size, tracking, width, indent=0):
             if not word:
                 continue
             trial = f"{current} {word}" if current else word
-            if current and width_pt(trial, font, size, tracking) > width - inset + 0.01:
+            if current and width_pt(trial, font, size, tracking, even) > width - inset + 0.01:
                 lines.append((current, inset))
                 current, inset = word, 0
             else:
                 current = trial
-            if current == word and width_pt(word, font, size, tracking) > width - inset + 0.01:
+            if current == word and width_pt(word, font, size, tracking, even) > width - inset + 0.01:
                 ok = False
         lines.append((current, inset))
     return lines, ok
@@ -122,25 +131,25 @@ def block_height(lines, size, leading, ascent=ASCENT, descent=DESCENT):
 
 
 def lay_out(text, font, size, leading, tracking, width_mm, height_mm, *,
-            align="left", valign="top", columns=1, gap_mm=5, max_lines=200, ascent=ASCENT, descent=DESCENT):
+            align="left", valign="top", columns=1, gap_mm=5, max_lines=200, ascent=ASCENT, descent=DESCENT, even=False):
     col_w = (width_mm - gap_mm * (columns - 1)) / columns
     if col_w <= 1:
         return Layout((), 0, False, 0)
     # Running text marks paragraphs with an indent; short display text does not need one.
     indent = 1.3 * size if max_lines > 20 and align == "left" else 0
-    lines, ok = break_lines(text, font, size, tracking, pt(col_w), indent)
+    lines, ok = break_lines(text, font, size, tracking, pt(col_w), indent, even)
     room = math.floor((pt(height_mm) + 0.05 - (ascent + descent) * size) / leading) + 1
     per_column = max(math.ceil(len(lines) / columns), 1)
     fits = ok and per_column <= room and len(lines) <= max_lines
     height = block_height(min(per_column, len(lines)), size, leading, ascent, descent)
     top = max(height_mm - height, 0) if valign == "bottom" else 0
-    placed = []
+    set_lines = []
     for index, (line, inset) in enumerate(lines):
         column, row = divmod(index, per_column)
-        slack = col_w - mm(width_pt(line, font, size, tracking))
+        slack = col_w - mm(width_pt(line, font, size, tracking, even))
         shift = {"left": mm(inset), "center": slack / 2, "right": slack}[align]
-        placed.append(Line(line, column * (col_w + gap_mm) + shift, top + mm(ascent * size + row * leading)))
-    return Layout(tuple(placed), height, fits, len(lines))
+        set_lines.append(Line(line, column * (col_w + gap_mm) + shift, top + mm(ascent * size + row * leading)))
+    return Layout(tuple(set_lines), height, fits, len(lines))
 
 
 def fit(text, font, sizes, leading_ratio, tracking, width_mm, height_mm, **options):
@@ -154,7 +163,7 @@ def fit(text, font, sizes, leading_ratio, tracking, width_mm, height_mm, **optio
         size = max(low, size - (0.25 if size <= 14 else 1))
 
 
-def draw_line(canvas, text, font, size, tracking, x, y):
+def draw_line(canvas, text, font, size, tracking, x, y, even=False):
     """Draw one kerned line at a PDF position. Runs without kerning stay whole, so text remains selectable."""
     load_font(font)
     face = pdfmetrics.getFont(font).face
@@ -164,7 +173,7 @@ def draw_line(canvas, text, font, size, tracking, x, y):
     out.setCharSpace(tracking * size)
     start = cursor = x
     run = ""
-    for char, advance in zip(text, advances(text, font)):
+    for char, advance in zip(text, placed(text, font, tracking, even)):
         run += char
         cursor += (advance + tracking) * size
         if abs(advance - widths.get(ord(char), default) / 1000) > 0.002:

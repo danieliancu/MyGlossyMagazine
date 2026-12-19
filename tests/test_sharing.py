@@ -1,0 +1,72 @@
+"""Sharing the cover: a link that shows the cover and nothing else, and that its owner can take back."""
+import io
+import re
+from html import unescape
+from urllib.parse import parse_qs, urlsplit
+
+import pytest
+from django.test import Client
+from PIL import Image
+
+from apps.magazines import services, sharing
+from apps.magazines.models import Issue
+
+from .test_acceptance import make
+
+pytestmark = pytest.mark.django_db
+
+
+def test_the_cover_is_shared_with_a_link_that_shows_nothing_else(client):
+    issue, stranger = make(client), Client()
+    page = client.get(f"/magazine/{issue.pk}/").content.decode()
+    assert 'aria-label="Share magazine"' in page and "Share the cover" in page and not Issue.objects.get().share     # no link before it is asked for
+
+    assert client.get(f"/magazine/{issue.pk}/share/").status_code == 405
+    assert stranger.post(f"/magazine/{issue.pk}/share/").status_code == 404 and not Issue.objects.get().share
+    changed = Issue.objects.get().updated_at
+    told = client.post(f"/magazine/{issue.pk}/share/").json()
+    assert told == client.post(f"/magazine/{issue.pk}/share/").json()                    # the same link every time
+    issue = Issue.objects.get()
+    assert len(issue.share) >= 20 and issue.updated_at == changed                       # sharing is no change to the magazine
+    address = f"http://testserver/cover/{issue.share}/"
+    assert told["address"] == address
+    query = lambda name: {k: v[0] for k, v in parse_qs(urlsplit(told["to"][name]).query).items()}
+    assert query("facebook") == {"u": address} and query("x")["url"] == address and address in query("whatsapp")["text"]
+    assert query("pinterest")["url"] == address and query("pinterest")["media"] == f"http://testserver{told['picture']}"
+    assert address in query("email")["body"] and "+" not in told["to"]["email"]
+
+    seen = stranger.get(f"/cover/{issue.share}/").content.decode()
+    assert str(issue.pk) not in seen and "noindex" in seen and "<h1>Summer</h1>" in seen
+    meta = {k: unescape(v) for k, v in re.findall(r'<meta (?:property|name)="([^"]+)" content="([^"]*)"', seen)}
+    assert meta["og:title"] == "Summer" and meta["og:url"] == address and meta["twitter:card"] == "summary_large_image"
+    for url, size in ((meta["og:image"], (1200, 630)), (f"http://testserver{told['picture']}", (1080, 1350))):
+        reply = stranger.get(urlsplit(url).path)
+        assert reply["Content-Type"] == "image/jpeg" and "public" in reply["Cache-Control"]
+        assert Image.open(io.BytesIO(b"".join(reply.streaming_content))).size == size
+    assert stranger.get(f"/magazine/{issue.pk}/").status_code == 404
+    assert stranger.get(f"/cover/{issue.share}/pages/abc.jpg").status_code == 404
+
+    assert client.post(f"/magazine/{issue.pk}/share/", {"stop": "1"}).json() == {}
+    assert stranger.get(f"/cover/{issue.share}/").status_code == 404 and stranger.get(told["picture"]).status_code == 404
+    assert client.post(f"/magazine/{issue.pk}/share/").json()["address"] != address      # the old link stays dead
+
+
+def test_the_shared_cover_follows_the_magazine_and_has_no_blind_text(client, settings):
+    settings.AI = settings.AI | {"provider": "off"}
+    issue = make(client)
+    cover = issue.units.first()
+    assert any(e.get("sample") for e in cover.instance["elements"])                      # in the preview
+    instance, _ = sharing._cover(issue)
+    assert not any(getattr(e, "sample", False) for e in instance.elements)
+    assert Issue.objects.get().units.first().instance == cover.instance                  # and nothing of it is saved
+    before = client.post(f"/magazine/{issue.pk}/share/").json()
+    services.change_title(issue, "Autumn") if hasattr(services, "change_title") else client.post(
+        f"/magazine/{issue.pk}/text/{cover.pk}/", {"slot": "masthead", "value": "Autumn"})
+    after = client.post(f"/magazine/{issue.pk}/share/").json()
+    assert after["address"] == before["address"] and after["picture"] != before["picture"] and after["title"] == "Autumn"
+
+
+def test_a_wrong_or_empty_link_leads_nowhere(client):
+    make(client)                                                                          # never shared: its token is empty
+    assert client.get("/cover/").status_code == 404 and client.get("/cover/wrong/").status_code == 404
+    assert client.get("/cover/wrong/card/abc.jpg").status_code == 404

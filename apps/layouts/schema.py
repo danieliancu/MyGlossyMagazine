@@ -332,6 +332,7 @@ class DrawnText(Drawn):
     max_lines: int
     ascent: float = 0.95
     descent: float = 0.27
+    even: bool = False               # letters spaced by eye (apps/rendering/optical.py), not by the font
     overflow: bool = False
     sample: bool = False            # blind text: drawn faded in the preview, never part of the print file
     room_mm: float = 0               # height the text may take on this page: its frame, or the free room it may grow into

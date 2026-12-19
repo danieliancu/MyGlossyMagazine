@@ -34,17 +34,17 @@
 </head>
 <body class="{% block page %}{% endblock %}" data-human="{% url 'human' %}">
   <header class="bar">
-    <a class="brand" href="{% url 'home' %}">AN<span>EDITION</span></a>
+    <a class="brand" href="{% url 'home' %}">AN <span>EDITION</span></a>
     {% block bar %}{% include "menu.html" %}{% endblock %}
-    {% if user.is_authenticated %}<form method="post" action="{% url 'sign_out' %}" class="who">{% csrf_token %}<span>{{ user.email }}</span><button class="plain" aria-label="Sign out" title="Sign out"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 4H5v16h9M10 12h11M17 8l4 4-4 4"/></svg><span>Sign out</span></button></form>
-    {% else %}<a class="who" href="{% url 'sign_in' %}?next={{ request.path|urlencode }}"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4.2"/><path d="M4 21c.6-4.600 3.800-7 8-7s7.400 2.400 8 7"/></svg><span>Sign in</span></a>{% endif %}
+    {% if user.is_authenticated %}<form method="post" action="{% url 'sign_out' %}" class="who">{% csrf_token %}<span>{{ user.email }}</span><button class="plain" data-tip="Sign out" aria-label="Sign out"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 4H5v16h9M10 12h11M17 8l4 4-4 4"/></svg><span>Sign out</span></button></form>
+    {% else %}<a class="who" data-tip="Sign in" href="{% url 'sign_in' %}?next={{ request.path|urlencode }}"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4.2"/><path d="M4 21c.6-4.600 3.800-7 8-7s7.400 2.400 8 7"/></svg><span>Sign in</span></a>{% endif %}
   </header>
   <main>
     {% block content %}{% endblock %}
   </main>
   <div class="toasts" id="toasts" role="status">{% for message in messages %}<div class="toast"><p>{{ message }}</p><button type="button" class="shut" aria-label="Close" title="Close">×</button></div>{% endfor %}{% block told %}{% endblock %}</div>
   {% block foot %}<footer class="foot"><div>
-    <section class="about"><a class="brand" href="{% url 'home' %}">AN<span>EDITION</span></a><p class="motto"><span>Exceptional stories.</span> <span>Exquisite editions.</span></p></section>
+    <section class="about"><a class="brand" href="{% url 'home' %}">AN <span>EDITION</span></a><p class="motto"><span>Exceptional stories.</span> <span>Exquisite editions.</span></p></section>
     <nav aria-label="Make"><h2>Make</h2><ul>
       <li><a href="{% url 'new' %}">Make a magazine</a></li><li><a class="mine" href="{% url 'home' %}#magazines">My Magazines <span class="count" aria-label="{{ my_count }} magazine{{ my_count|pluralize }}">{{ my_count }}</span></a></li>
       <li><a href="{% url 'editions' %}">Standard or Premium</a></li>{% if not user.is_authenticated %}

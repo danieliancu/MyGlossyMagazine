@@ -1873,10 +1873,47 @@ def test_the_home_page_sells_the_pdf_and_both_magazines_at_one_price_everywhere(
 
 def test_the_letters_of_a_heading_are_spaced_by_eye():
     from apps.rendering import optical
-    for text in ("Prices", "PDF", "Standard Magazine", "Premium Magazine"):
-        change = optical.spacing(text)
-        assert len(change) == len(text) and change[-1] == 0 and max(map(abs, change)) <= optical.MOST
-        pairs = [(i, optical._pair("bodoni", 500, *text[i:i + 2])) for i in range(len(text) - 1) if " " not in text[i:i + 2]]
-        before, after = [white for _, (white, _) in pairs], [white + change[i] for i, (white, _) in pairs]
-        assert max(after) - min(after) < max(before) - min(before), text          # the white between the letters is more even
-    assert optical.spacing("") == [] and optical.spacing("A") == [0.0] and len(optical.spacing("a  b, é")) == 7
+    from apps.rendering.text import advances
+
+    def look(text, font, tracking=0):
+        """(white, nearest distance) of every pair, as the font has it and as it becomes"""
+        kern = [a - advances(c, font)[0] for a, c in zip(advances(text, font), text)]
+        new = optical.spacing(text, 500, font, tracking)
+        assert len(new) == len(text)
+        pairs = {text[i:i + 2]: (i, optical._pair(font, 500, *text[i:i + 2])) for i in range(len(text) - 1)}
+        return [{k: (p[0] + by[i], optical._distance(p[1], by[i] + tracking)) for k, (i, p) in pairs.items()} for by in (kern, new)]
+
+    for font in ("DMSerifDisplay-Italic", "IBMPlexSerif-Italic", "Spectral-Italic"):
+        before, after = look("TRAVEL", font)
+        assert after["AV"][0] < before["AV"][0] - 0.04                       # A and V come closer
+        assert before["RA"][1] < 0.03 and after["RA"][1] > 0.04              # R and A no longer touch
+    for font in ("DMSerifDisplay-Regular", "BarlowCondensed-ExtraBold", "AlegreyaSans-Bold"):
+        before, after = look("TRAVEL", font)
+        assert after["AV"][0] <= before["AV"][0] + 0.001                     # already close: not pulled apart
+    for font, tracking in (("BarlowCondensed-ExtraBold", -0.01), ("BarlowCondensed-ExtraBold", 0.02), ("DMSerifDisplay-Regular", 0.06)):
+        before, after = look("LAURA", font, tracking)
+        assert after["UR"][1] < before["UR"][1] + 0.01                       # straight sides do not drift apart beside L and A
+    before, after = look("Prices", "BodoniModa")
+    spread = lambda pairs: max(w for w, _ in pairs.values()) - min(w for w, _ in pairs.values())
+    assert spread(after) < spread(before) / 2
+    assert optical.spacing("") == [] and optical.spacing("A") == [0.0] and len(optical.spacing("a  b, é - Ă'ș")) == 13
+
+
+def test_the_title_of_a_cover_is_spaced_by_eye_where_the_look_asks_for_it(client):
+    from apps.magazines import looks
+    from apps.rendering.text import advances, lay_out, placed, width_pt
+
+    for look, even in (("travel", True), ("wedding", True), ("bold", False), ("vintage", False)):
+        assert looks.masthead(look)["even"] is even
+    font = "IBMPlexSerif-Regular"
+    assert placed("TRAVEL", font) == advances("TRAVEL", font) != placed("TRAVEL", font, 0.04, True)
+    wide = width_pt("TRAVEL", font, 100, 0.04, True)
+    assert wide != width_pt("TRAVEL", font, 100, 0.04)
+    right = lay_out("TRAVEL", font, 100, 100, 0.04, 300, 100, align="right", even=True).lines[0]
+    assert abs(right.x_mm + wide * 25.4 / 72 - 300) < 0.01                   # what is measured is what is drawn
+
+    reply = client.get("/new/title.json", {"look": "travel", "title": "Laura"}).json()
+    assert reply["text"] == "LAURA" and reply["advances"] == list(placed("LAURA", "BarlowCondensed-ExtraBold", 0.02, True))
+    assert client.get("/new/title.json", {"look": "travel", "title": "日本"}).json()["advances"] == []     # the browser finds another font
+    assert client.get("/new/title.json", {"look": "bold", "title": "Laura"}).status_code == 404
+    assert '"letters": "/new/title.json"' in client.get("/new/?look=travel").content.decode()

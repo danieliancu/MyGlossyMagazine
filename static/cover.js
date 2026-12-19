@@ -2,7 +2,7 @@
 // as large as the width and the height allow.
 const WIDTH = 720, HEIGHT = 1018, MM = WIDTH / 210, PT = 25.4 / 72 * MM;
 const given = document.getElementById("mastheads"), mastheads = given ? JSON.parse(given.textContent) : {};
-const fonts = {};
+const fonts = {}, spaced = {}, newest = new WeakMap();
 
 function font({ font: name, file }) {
   return fonts[name] ??= new FontFace(name, `url("${file}")`).load().then(face => document.fonts.add(face));
@@ -30,18 +30,30 @@ function patches(pen, x, y, w, h, across = 12, down = 4) {
   return found;
 }
 
+// The letters spaced by eye, as the print file has them; without an answer the font's own spacing is used.
+function letters(look, title) {
+  const address = `${mastheads.letters}?${new URLSearchParams({ look, title })}`;
+  return spaced[address] ??= fetch(address).then(r => r.ok ? r.json() : null).catch(() => { delete spaced[address]; return null; });
+}
+
 export async function draw(canvas, image, title, design, look = "") {
   const m = { ...mastheads[design], ...(mastheads.looks?.[look] ?? {}) }, pen = canvas.getContext("2d", { willReadFrequently: true });
-  await font(m).catch(() => {});                      // without it the title still shows, in another typeface
+  const turn = {};
+  newest.set(canvas, turn);
+  const [, by] = await Promise.all([font(m).catch(() => {}), m.even ? letters(look, title) : null]);      // without the font the title still shows, in another typeface
+  if (newest.get(canvas) !== turn) return;            // a newer title is on its way
   canvas.width = WIDTH; canvas.height = HEIGHT;
   const scale = Math.max(WIDTH / image.width, HEIGHT / image.height);
   pen.drawImage(image, (WIDTH - image.width * scale) / 2, (HEIGHT - image.height * scale) / 2, image.width * scale, image.height * scale);
-  const text = m.uppercase ? title.toUpperCase() : title;
+  const places = by?.advances.length ? by.advances : null, text = places ? by.text : m.uppercase ? title.toUpperCase() : title;
   const set = size => { pen.font = `${size}px "${m.font}", sans-serif`; pen.letterSpacing = `${m.tracking * size}px`; };
   set(100);
-  const wide = (pen.measureText(text).width - m.tracking * 100) / 100;      // of one em; nothing follows the last letter
+  const wide = places ? places.reduce((sum, a) => sum + a + m.tracking, -m.tracking) : (pen.measureText(text).width - m.tracking * 100) / 100;      // of one em; nothing follows the last letter
   const size = Math.min(m.largest * PT, m.w * MM / wide, m.h * MM / (m.ascent + m.descent));
   set(size);
-  pen.fillStyle = readable(m.color, patches(pen, m.x * MM, m.y * MM, m.w * MM, m.h * MM));
-  pen.fillText(text, m.x * MM, m.y * MM + m.ascent * size);
+  pen.fillStyle = readable(m.color, patches(pen, m.x * MM, m.y * MM, m.w * MM, (m.ascent + m.descent) * size));      // only the line it stands on, as in print
+  const line = m.y * MM + m.ascent * size;
+  if (!places) { pen.fillText(text, m.x * MM, line); return; }
+  let x = m.x * MM;
+  Array.from(text).forEach((letter, i) => { pen.fillText(letter, x, line); x += (places[i] + m.tracking) * size; });
 }

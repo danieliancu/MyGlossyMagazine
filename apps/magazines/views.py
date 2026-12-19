@@ -26,9 +26,9 @@ from apps.library.importer import derived_path, working_copy
 from apps.library.uploads import UploadError, receive
 from apps.library.watcher import loose_photos
 from apps.rendering.images import load_assets
-from apps.rendering.text import clean, font_files
+from apps.rendering.text import clean, font_files, missing_glyphs, placed
 
-from . import brief, services
+from . import brief, services, sharing
 from .collections import collections, everyone, find, someone
 from .composer import fewest_photos
 from . import looks
@@ -137,7 +137,19 @@ def _mastheads():
         if m:
             file = font_files()[m["font"]].relative_to(settings.BASE_DIR / "static").as_posix()
             found["looks"][slug] = {k: v for k, v in m.items() if v is not None} | {"file": static(file)}
+    found["letters"] = reverse("title_letters")
     return found
+
+
+def title_letters(request):
+    """Where the letters of a title stand when they are spaced by eye, for static/cover.js: the print file's own numbers."""
+    look = looks.masthead(request.GET.get("look"))
+    title = clean(request.GET.get("title", ""))[:TITLE_LENGTH].replace("\n", " ")
+    if not look.get("even"):
+        raise Http404
+    text = title.upper() if look["uppercase"] else title
+    letters = [] if missing_glyphs(text, look["font"]) else placed(text, look["font"], look["tracking"], True)
+    return JsonResponse({"text": text, "advances": letters})
 
 
 def new(request):
@@ -650,6 +662,43 @@ def delete(request, pk):
         delete_magazine(issue)
         messages.success(request, f"“{issue.title}” was deleted.")
     return redirect("home")
+
+
+# --- sharing the cover ---------------------------------------------------------------------
+
+@require_POST
+def share(request, pk):
+    """The link to the cover and where it can be posted; with `stop` the link is taken back."""
+    issue = get_issue(request, pk)
+    if request.POST.get("stop"):
+        sharing.close_link(issue)
+        return JsonResponse({})
+    if not issue.units.exists():
+        return JsonResponse({"error": "This magazine has no cover yet."}, status=409)
+    sharing.open_link(issue)
+    return JsonResponse(sharing.outlets(request, issue))
+
+
+def _shared(token):
+    issue = get_object_or_404(Issue, share=token)
+    if not issue.units.exists():                        # it is being composed again
+        raise Http404
+    return issue
+
+
+def shared(request, token):
+    """What anyone with the link sees."""
+    issue = _shared(token)
+    return render(request, "shared.html", {"issue": issue, "picture": sharing.picture_path(issue, "post"), "seo": sharing.about(request, issue)})
+
+
+def shared_picture(request, token, kind, key):
+    """Always the cover as it is now; the key only makes the networks fetch it again after a change."""
+    if kind not in sharing.KINDS:
+        raise Http404
+    response = FileResponse(open(sharing.picture(_shared(token), kind), "rb"), content_type="image/jpeg")
+    response["Cache-Control"] = "public, max-age=3600"
+    return response
 
 
 # --- the print file ------------------------------------------------------------------------

@@ -1,0 +1,9 @@
+{% extends "base.html" %}
+{% block content %}
+<article class="shared">
+  <img src="{{ picture }}" alt="The cover of {{ issue.title }}" width="1080" height="1350">
+  <div><h1>{{ issue.title }}</h1>
+    <p>A magazine made from photos. Yours can look like this too.</p>
+    <a class="button primary" href="{% url 'new' %}?design={{ issue.style_id }}{% if issue.look %}&amp;look={{ issue.look }}{% endif %}">Make your own magazine</a></div>
+</article>
+{% endblock %}
