@@ -1531,7 +1531,7 @@ def boss(client):
     client.force_login(User.objects.create_superuser("boss", "boss@example.test", "not-a-real-password-1"))
 
 
-def test_the_admin_shows_every_record_in_words_and_pictures(client, issue):
+def test_the_admin_shows_every_record_in_words_and_pictures(client, issue, settings):
     """No raw JSON anywhere, and every picture it asks for is there."""
     import re
 
@@ -1555,7 +1555,7 @@ def test_the_admin_shows_every_record_in_words_and_pictures(client, issue):
     job = issue.jobs.filter(status="done").first()
     boss(client)
     for path, wanted in ((f"jobs/job/{job.pk}", ["Pages made", "What the AI did with the photos", "Signs of life"]),
-                         (f"magazines/issue/{issue.pk}", ["By the lake", "to Wales", "Zoom 1.4×", "&lt;b&gt;Mine&lt;/b&gt;"]),
+                         (f"magazines/issue/{issue.pk}", ["By the lake", "to Wales", "Zoom 1.4×", "&lt;b&gt;Mine&lt;/b&gt;", "Chosen for the cover", "Opener · Main photo", "The part that shows on the page"]),
                          (f"magazines/unit/{unit.pk}", ["How it looks", "Page size"]),
                          (f"magazines/revision/{issue.revisions.first().pk}", ["mgs-sketch", "Undo goes back to"]),
                          (f"magazines/export/{export.pk}", ["Too small here.", "DeviceRGB", "210 × 210 mm"]),
@@ -1568,6 +1568,12 @@ def test_the_admin_shows_every_record_in_words_and_pictures(client, issue):
         assert "&quot;:" not in html.split('class="mgd mgs"')[1].split("<form")[0], path
         for src in set(re.findall(r'src="(/[^"]*/picture/[^"]*)"', html)):
             assert client.get(src, HTTP_HOST="admin.localhost").status_code == 200, src
+    html = client.get(f"/magazines/issue/{issue.pk}/change/", HTTP_HOST="admin.localhost").content.decode()
+    changed = html.split("mgs-changes")[1].split("</section>")[0]
+    assert changed.count('<th scope="row">') == 1 and changed.count(f">{photo.name}</a>") == 1        # one line for all that was done to a photo
+    for sheet in (settings.BASE_DIR / "static/css/admin").glob("*.css"):                                # an open comment swallows the rules after it
+        text = re.sub(r"/\*.*?\*/", lambda m: "" if "{\n" not in m[0] else "OPEN", sheet.read_text("utf-8"), flags=re.S)
+        assert "OPEN" not in text and "/*" not in text, sheet.name
     for path in ("magazines/revision", "magazines/export", "analysis/photoanalysis", "library/photo", "magazines/unit"):
         assert client.get(f"/{path}/", HTTP_HOST="admin.localhost").status_code == 200, path
     client.logout()

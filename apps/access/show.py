@@ -166,6 +166,50 @@ def framed(pk, row, found):
             "title": photo.name if photo else "Photo no longer here", "text": row.get("caption") or row.get("text") or ""}
 
 
+def seen_part(photo, drawn):
+    """The part of a photograph that shows in the place it stands in, as a box over the whole picture."""
+    from apps.rendering.images import crop_box
+
+    f, at = drawn["frame_mm"], drawn.get("crop") or {}
+    if not photo or drawn.get("fit") == "contain" or min(photo.width, photo.height, f["w"], f["h"]) <= 0:
+        return ""
+    left, top, right, bottom = crop_box(photo.width, photo.height, f["w"] / f["h"], at.get("x", .5), at.get("y", .5), drawn.get("zoom", 1))
+    return (f"left:{left / photo.width:.2%};top:{top / photo.height:.2%};"
+            f"width:{(right - left) / photo.width:.2%};height:{(bottom - top) / photo.height:.2%}")
+
+
+def changes(edits, design, places, cover=None):
+    """Everything the customer changed: a line for every photograph, with all that was decided for it, and one for every text.
+    places: the pages, [{"role", "label", "href", "instance"}]."""
+    texts, photos, pins, cover = edits.get("texts", []), edits.get("photos", {}), edits.get("pins", []), str(cover or "")
+    found = photos_by_id([*photos, *(p["asset"] for p in pins), cover])
+    slot = lambda name: {"hero": "Main photo", "photo": "Photo"}.get(name) or (f"Place {name.upper()}" if len(name) == 1 else words(name))
+    elsewhere = lambda row: f"In the design {words(row['design'])}" if row.get("design") not in (None, design) else ""
+    stands, lines = {}, []
+    for number, place in enumerate(places):
+        for e in place["instance"].get("elements", []):
+            if e["type"] == "image" and e.get("asset_id"):
+                stands.setdefault(str(e["asset_id"]), []).append((number, place, e))
+    for pk in dict.fromkeys([*([cover] if cover else []), *photos, *(str(p["asset"]) for p in pins)]):
+        row, photo, at = photos.get(pk, {}), found.get(pk), stands.get(pk, [])
+        crop, moved = row.get("crop"), bool(row.get("crop") or row.get("zoom"))
+        lines.append({
+            "src": picture(photo) if photo else None, "href": link(photo) if photo else None, "name": photo.name if photo else "Photo no longer here",
+            "cover": pk == cover, "pages": list({p["label"]: p for _, p, _ in at}.values()),
+            "box": seen_part(photo, at[0][2]) if moved and at else "", "moved": moved, "zoom": f"{row['zoom']:g}×" if row.get("zoom") else "",
+            "centre": f"{crop['x']:.0%} across, {crop['y']:.0%} down" if crop else "",
+            "pins": [{"where": f"{words(p['role'])} · {slot(p['slot'])}", "note": elsewhere(p)} for p in pins if str(p["asset"]) == pk],
+            "caption": row.get("caption") or row.get("text") or "", "first": at[0][0] if at else len(places)})
+    lines.sort(key=lambda r: (not r["cover"], r["first"]))
+    order = {p["role"]: n for n, p in reversed(list(enumerate(places)))}
+    said = sorted(({"place": next((p for p in places if p["role"] == t["role"]), None) if not elsewhere(t) else None, "role": words(t["role"]),
+                    "slot": words(t["slot"]), "text": t["value"], "note": elsewhere(t), "first": order.get(t["role"], len(places))} for t in texts),
+                  key=lambda r: r["first"])
+    return {"type": "changes", "texts": said, "photos": lines, "counts": [
+        ("Texts changed", len(texts), "edit_note"), ("Photos reframed", sum(r["moved"] for r in lines), "crop"),
+        ("Photos placed by hand", len(pins), "pan_tool"), ("Photo captions", sum(bool(r["caption"]) for r in lines), "subtitles")]}
+
+
 def sketches(units):
     """The pages of an earlier version, drawn from their measures: photographs where they stood, words as lines."""
     found = photos_by_id(e["asset_id"] for u in units for e in u["instance"].get("elements", []) if e.get("asset_id"))

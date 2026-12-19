@@ -20,11 +20,6 @@ def edition(product):
     return next((p.name for p in catalogue().products if p.id == product), show.words(product))
 
 
-def changed_words(edits):
-    return show.texts("Words changed by hand", [
-        (f"{show.words(t['role'])} · {show.words(t['slot'])}", t["value"] or "(left empty)") for t in edits.get("texts", [])])
-
-
 @admin.register(Issue)
 class IssueAdmin(Costs, show.Shown, ModelAdmin):
     list_display = ("title", "pages", "paid", "cost", "for_photos", "for_words", "requests", "design", "look", "language", "origin", "created_at", "updated_at")
@@ -59,9 +54,9 @@ class IssueAdmin(Costs, show.Shown, ModelAdmin):
 
         units, edits = list(issue.units.all()), issue.edits or {}
         photos, pins, chosen = edits.get("photos", {}), edits.get("pins", []), issue.selection or []
-        found = show.photos_by_id([*photos, *(p["asset"] for p in pins), issue.cover, *chosen])
+        found = show.photos_by_id(chosen)
         used = {p["asset_id"] for u in units for p in u.content["photos"].values()}
-        cover, latest = found.get(issue.cover), issue.revisions.defer("data").first()
+        latest = issue.revisions.defer("data").first()
         return [
             show.head(issue.title, " · ".join(t for t in (edition(issue.product), show.words(issue.style_id), show.words(issue.look)) if t),
                       show.pill(*ACCESS.get(issue.access, (show.PLAIN, issue.access))), show.page_picture(units[0], small=True) if units else None),
@@ -78,10 +73,8 @@ class IssueAdmin(Costs, show.Shown, ModelAdmin):
                 "src": show.page_picture(u, 0, small=True), "src2": show.page_picture(u, 1, small=True) if u.span > 1 else None, "span": u.span > 1,
                 "title": f"Page{'s' if u.span > 1 else ''} {u.label}", "small": show.words(u.content.get("role")), "href": show.link(u)} for u in units]) if units else None,
             show.texts("What the customer told us", [(q["ask"], (issue.brief or {}).get(q["id"])) for q in QUESTIONS], "Nothing: the questions were skipped or not asked."),
-            changed_words(edits),
-            show.pictures("Photos changed by hand", [show.framed(pk, row, found) for pk, row in photos.items()]) if photos else None,
-            show.pictures("Photos placed by hand", [show.framed(p["asset"], {"text": f"{show.words(p['role'])}, place {p['slot']}"}, found) for p in pins]) if pins else None,
-            show.pictures("Cover chosen by the customer", [show.framed(cover.pk, {}, found)]) if cover else None,
+            show.changes(edits, issue.style_id, [{"role": u.content.get("role"), "kind": show.words(u.content.get("role")), "label": u.label,
+                                                  "href": show.link(u), "instance": u.instance} for u in units], issue.cover),
             show.pictures("Photos chosen by the customer", [show.framed(pk, {}, found) for pk in chosen], f"{len(chosen)} chosen") if chosen else None,
             show.texts("Words we wrote", [("", t) for t in issue.copy.values() if isinstance(t, str)]) if issue.copy else None,
             show.facts("Settings", ("Story", "Written by us" if issue.story else "Written by the customer"), ("Language", issue.language),
@@ -178,7 +171,9 @@ class RevisionAdmin(show.OnlyShown, ModelAdmin):
                 show.tile("Words changed", len(edits.get("texts", [])), "notes"),
                 show.tile("Photos changed", len(edits.get("photos", {})), "crop")),
             show.sketches(units),
-            changed_words(edits),
+            show.changes(edits, then.get("style_id"), [{
+                "role": u["content"].get("role"), "kind": show.words(u["content"].get("role")), "instance": u["instance"], "href": None,
+                "label": f"{u['first_page']}–{u['first_page'] + u['span'] - 1}" if u.get("span", 1) > 1 else str(u["first_page"])} for u in units], then.get("cover")),
             show.facts("The magazine then", ("Title", then.get("title")), ("Edition", edition(then.get("product"))), ("Design", show.words(then.get("style_id"))),
                        ("Language", then.get("language")), ("Story", "Written by us" if then.get("story") else "Written by the customer"),
                        ("Undo goes back to", f"Version {row.undo_to}" if row.undo_to else "Nothing earlier")),

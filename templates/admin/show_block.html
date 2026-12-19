@@ -25,6 +25,34 @@
   </section>
   {% elif p.type == "note" %}
   <section class="mgs-wide mgs-note is-{{ p.tone }}"><span class="material-symbols-outlined" aria-hidden="true">{{ p.icon }}</span><div><strong>{{ p.title }}</strong><p>{{ p.text }}</p></div></section>
+  {% elif p.type == "changes" %}
+  <section class="mgd-card mgs-wide mgs-changes">
+    <div class="mgd-card-head"><h2>Changed by the customer</h2></div>
+    <ul class="mgs-counts">{% for label, count, icon in p.counts %}<li{% if not count %} class="is-none"{% endif %}><span class="material-symbols-outlined" aria-hidden="true">{{ icon }}</span><b>{{ count }}</b><span>{{ label }}</span></li>{% endfor %}</ul>
+    {% if p.photos %}
+    <h3>Photos <span>{{ p.photos|length }}</span></h3>
+    <table class="mgs-sheet is-photos"><thead><tr><th scope="col">Photo</th><th scope="col">On page</th><th scope="col">Framing</th><th scope="col">Placed by hand</th><th scope="col">Caption</th></tr></thead><tbody>
+      {% for r in p.photos %}<tr>
+        <th scope="row"><div class="mgs-who">
+          <{% if r.href %}a href="{{ r.href }}" aria-label="{{ r.name }}"{% else %}span{% endif %} class="mgs-view">{% if r.src %}<span><img src="{{ r.src }}" alt="" loading="lazy">{% if r.box %}<i style="{{ r.box }}" title="The part that shows on the page"></i>{% endif %}</span>{% else %}<span class="material-symbols-outlined" aria-hidden="true">hide_image</span>{% endif %}</{% if r.href %}a{% else %}span{% endif %}>
+          <div>{% if r.cover %}<span class="mgs-pill is-new">Chosen for the cover</span>{% endif %}{% if r.href %}<a href="{{ r.href }}">{{ r.name }}</a>{% else %}<span>{{ r.name }}</span>{% endif %}</div></div></th>
+        <td data-label="On page">{% for at in r.pages %}<div>{% if at.href %}<a href="{{ at.href }}">{{ at.label }}</a>{% else %}<b>{{ at.label }}</b>{% endif %}<small>{{ at.kind }}</small></div>{% empty %}<span class="mgd-muted">Not used</span>{% endfor %}</td>
+        <td data-label="Framing"{% if not r.moved %} class="is-none"{% endif %}>{% if r.moved %}{% if r.zoom %}<b>Zoom {{ r.zoom }}</b>{% endif %}{% if r.centre %}<small>Centre {{ r.centre }}</small>{% endif %}{% else %}<span class="mgd-muted">–</span>{% endif %}</td>
+        <td data-label="Placed by hand"{% if not r.pins %} class="is-none"{% endif %}>{% for at in r.pins %}<div><b>{{ at.where }}</b>{% if at.note %}<small>{{ at.note }}</small>{% endif %}</div>{% empty %}<span class="mgd-muted">–</span>{% endfor %}</td>
+        <td data-label="Caption"{% if not r.caption %} class="is-none"{% endif %}>{% if r.caption %}<p>{{ r.caption|linebreaksbr }}</p>{% else %}<span class="mgd-muted">–</span>{% endif %}</td>
+      </tr>{% endfor %}</tbody></table>
+    {% endif %}
+    {% if p.texts %}
+    <h3>Texts <span>{{ p.texts|length }}</span></h3>
+    <table class="mgs-sheet is-words"><thead><tr><th scope="col">Page</th><th scope="col">Text</th><th scope="col">New text</th></tr></thead><tbody>
+      {% for r in p.texts %}<tr>
+        <td data-label="Page">{% if r.place %}{% if r.place.href %}<a href="{{ r.place.href }}">{{ r.place.label }}</a>{% else %}<b>{{ r.place.label }}</b>{% endif %}{% endif %}<small>{{ r.role }}</small></td>
+        <td data-label="Text"><b>{{ r.slot }}</b>{% if r.note %}<small>{{ r.note }}</small>{% endif %}</td>
+        <td data-label="New text">{% if r.text %}<p>{{ r.text|linebreaksbr }}</p>{% else %}<span class="mgs-pill is-plain">Removed</span>{% endif %}</td>
+      </tr>{% endfor %}</tbody></table>
+    {% endif %}
+    {% if not p.photos and not p.texts %}<p class="mgd-muted">Nothing was changed.</p>{% endif %}
+  </section>
   {% else %}
   <section class="mgd-card{% if p.wide %} mgs-wide{% endif %}">
     <div class="mgd-card-head"><h2>{{ p.title }}</h2>{% if p.sub %}<span class="mgd-muted">{{ p.sub }}</span>{% endif %}</div>

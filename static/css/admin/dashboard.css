@@ -1,6 +1,6 @@
 /* Staff admin dashboard (templates/admin/index.html). Colours come from the Unfold theme's variables
    (settings.UNFOLD["COLORS"]), so the page follows the admin's palette and its dark mode.
-   The look of the Target Zero staff admin: white cards, soft shadow, 4px corners, the key figures in large type.
+   The look of the Target Zero staff admin: white cards, soft shadow, 4px corners, the key figures in large type. */
 
 .mgd {
   --mgd-border: var(--color-base-200);
