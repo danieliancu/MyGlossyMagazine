@@ -349,3 +349,32 @@ input.mg-secret--set::placeholder { color: inherit; opacity: 1; letter-spacing: 
 .mg-days td { padding: .375rem 1rem .375rem 0; border-bottom: 1px solid var(--color-base-100); }
 .mg-days tr:last-child td { border-bottom: 0; }
 .dark .mg-days th, .dark .mg-days td { border-color: var(--color-base-800); }
+
+/* ---- A date and time (templates/unfold/widgets/split_datetime.html): one field with the date and the time side by
+   side, and beside it the clock it follows. Django's note about the time zone would say the same twice. */
+.mg-when { display: flex; flex-wrap: wrap; align-items: center; gap: .375rem .75rem; max-width: 42rem; }
+.mg-when__box { display: flex; width: 100%; max-width: 21rem; background: #fff; border: 1px solid var(--color-base-300);
+  border-radius: var(--mg-radius); box-shadow: 0 1px 2px rgb(33 40 50 / .04); transition: border-color .15s, box-shadow .15s; }
+.mg-when__box:hover { border-color: var(--color-base-400); }
+.mg-when__box:focus-within { border-color: var(--color-primary-600); box-shadow: var(--mg-ring); }
+.errors .mg-when__box { border-color: #dc3545; }
+.mg-when__box > div { position: relative; flex: 1 1 0; min-width: 0; max-width: none; }
+.mg-when__box > div:has(.vDateField) { flex-grow: 1.15; }
+.mg-when__box > div:has(.vTimeField) { border-left: 1px solid var(--color-base-200); }
+.mg-when__box input.border, .mg-when__box input.border:focus, .mg-when__box input.border:hover:not(:focus):not([disabled]) {
+  width: 100%; min-width: 0; height: 2.25rem; padding: 0 2.5rem 0 .75rem; border: 0 !important; background: transparent;
+  box-shadow: none !important; font-variant-numeric: tabular-nums; }
+.mg-when__box .timezonewarning { display: none; }
+.mg-when__box .datetimeshortcuts { top: 0; bottom: 0; right: .25rem; align-items: center; }
+.mg-when__box .datetimeshortcuts button { display: grid; place-items: center; width: 1.875rem; height: 1.875rem; padding: 0;
+  border-radius: var(--mg-radius); color: var(--color-base-500); cursor: pointer; transition: background-color .12s, color .12s; }
+.mg-when__box .datetimeshortcuts button:hover { background: var(--color-base-100); color: var(--color-primary-600); }
+.mg-when__box .datetimeshortcuts button:focus-visible { outline: none; box-shadow: var(--mg-ring); }
+.mg-when__box .datetimeshortcuts button span { display: grid; place-items: center; width: auto; height: auto; margin: 0; padding: 0; line-height: 1; }
+.mg-when__zone { font-size: .8125rem; color: var(--color-base-500); white-space: nowrap; }
+.dark .mg-when__box { background: var(--color-base-900); border-color: var(--color-base-700); }
+.dark .mg-when__box > div:has(.vTimeField) { border-color: var(--color-base-800); }
+.dark .mg-when__box .datetimeshortcuts button:hover { background: rgb(255 255 255 / .06); color: var(--color-primary-400); }
+
+/* Parts as wide as the window (100vw) count the scroll bar too, and made the page move sideways by as much. */
+html { overflow-x: clip; }

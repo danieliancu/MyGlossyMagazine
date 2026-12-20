@@ -29,15 +29,18 @@
   <link rel="stylesheet" href="{% static 'site.css' %}">
   <script src="{% static 'vendor/htmx.min.js' %}" defer></script>
   <script type="module" src="{% static 'site.js' %}"></script>
-  <script type="module" src="{% static 'search.js' %}"></script>
+  {% block find %}<script type="module" src="{% static 'search.js' %}"></script>{% endblock %}
   {% block scripts %}{% endblock %}
 </head>
 <body class="{% block page %}{% endblock %}" data-human="{% url 'human' %}">
   <header class="bar">
     <a class="brand" href="{% url 'home' %}">SHELF<span>EDITION</span></a>
     {% block bar %}{% include "menu.html" %}{% endblock %}
-    {% if user.is_authenticated %}<form method="post" action="{% url 'sign_out' %}" class="who">{% csrf_token %}<span>{{ user.email }}</span><button class="plain" data-tip="Sign out" aria-label="Sign out"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 4H5v16h9M10 12h11M17 8l4 4-4 4"/></svg><span>Sign out</span></button></form>
-    {% else %}<a class="who" data-tip="Sign in" href="{% url 'sign_in' %}?next={{ request.path|urlencode }}"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4.2"/><path d="M4 21c.6-4.600 3.800-7 8-7s7.400 2.400 8 7"/></svg><span>Sign in</span></a>{% endif %}
+    {% if user.is_authenticated %}{# everything of the account is under the name; on a phone under a lock, green because one is signed in #}
+    <div class="who me unrolls"><button type="button" class="unroll" aria-label="Your account, {{ shown_as }}" aria-expanded="false" aria-controls="me-list"><span>{{ shown_as }}</span><svg class="lock" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="10.500" width="14" height="10" rx="2"/><path d="M8 10.500V7.500a4 4 0 0 1 8 0v3M12 14.500v2.500"/></svg><svg viewBox="0 0 12 8" aria-hidden="true"><path d="M1.500 1.500L6 6l4.500-4.500"/></svg></button>
+      <div class="my-list" id="me-list"><ul><li><a href="{% url 'account' %}">My Magazines</a></li><li><a href="{% url 'orders' %}">Orders</a></li><li><a href="{% url 'settings' %}">Settings</a></li>
+        <li><form method="post" action="{% url 'sign_out' %}">{% csrf_token %}<button>Sign out</button></form></li></ul></div></div>
+    {% else %}<a class="who" data-tip="Sign in" href="{% url 'sign_in' %}{% if back %}?next={{ back|urlencode }}{% endif %}"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4.2"/><path d="M4 21c.6-4.600 3.800-7 8-7s7.400 2.400 8 7"/></svg><span>Sign in</span></a>{% endif %}
   </header>
   <main>
     {% block content %}{% endblock %}
@@ -46,7 +49,7 @@
   {% block foot %}<footer class="foot"><div>
     <section class="about"><a class="brand" href="{% url 'home' %}">SHELF<span>EDITION</span></a><p class="motto"><span>Exquisite editions.</span> <span>Extraordinarily yours.</span></p></section>
     <nav aria-label="Make"><h2>Make</h2><ul>
-      <li><a href="{% url 'all_magazines' %}">Make a magazine</a></li><li><a class="mine" href="{% url 'home' %}#magazines">My Magazines <span class="count" aria-label="{{ my_count }} magazine{{ my_count|pluralize }}">{{ my_count }}</span></a></li>
+      <li><a href="{% url 'all_magazines' %}">Make a magazine</a></li><li><a class="mine" href="{{ my_place }}">My Magazines <span class="count" aria-label="{{ my_count }} magazine{{ my_count|pluralize }}">{{ my_count }}</span></a></li>
       <li><a href="{% url 'editions' %}">Standard or Premium</a></li>{% if not user.is_authenticated %}
       <li><a href="{% url 'sign_in' %}">Sign in</a></li><li><a href="{% url 'sign_up' %}">Create an account</a></li>{% endif %}</ul></nav>
     {% for group in collections %}<nav aria-label="{{ group.name }}"><h2>{{ group.name }}</h2><ul>{% for page in group.pages %}

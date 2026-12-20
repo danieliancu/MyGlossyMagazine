@@ -31,7 +31,7 @@
   <textarea id="value" name="value"></textarea>
   <p class="small" id="room"></p>
   <p class="problem" id="error" role="alert"></p>
-  <div class="row"><button>Save</button><button type="button" id="cancel">Cancel</button>{% if ai %}<button type="button" id="rewrite">Let us rewrite it</button>{% endif %}<button type="button" id="shorten" hidden>Shorten</button><button type="button" id="leave" hidden>Leave it empty</button></div>
+  <div class="row"><button>Save</button><button type="button" id="cancel">Cancel</button>{% if ai %}<button type="button" id="rewrite">Let us rewrite it</button>{% endif %}<button type="button" id="shorten" hidden>Shorten</button><button type="button" id="leave" hidden>Remove this text</button></div>
 </form>
 <form class="editor" id="picture" hidden data-photos="{% url 'photos' issue.pk %}" data-upload="{% url 'upload' issue.pk %}" data-large="{% url 'photo_image' issue.pk issue.pk %}">{% csrf_token %}
   <label id="telling">Caption of this photo<textarea id="photo-words" rows="2" maxlength="120" placeholder="Printed with the photo"></textarea></label>

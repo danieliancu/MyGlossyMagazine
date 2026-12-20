@@ -12,6 +12,7 @@
     "dark": "#111111",
     "on_dark": "#FFFFFF"
   },
+  "drop_cap": { "font": "FiraSans-Light", "lines": 3, "color": "ink" },
   "text_styles": {
     "masthead": {
       "font": "FiraSans-Light",

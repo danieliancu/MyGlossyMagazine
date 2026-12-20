@@ -19,23 +19,23 @@ from apps.magazines.models import Issue
 from apps.magazines.products import catalogue, get_product, may_print, product_ids, too_small
 
 from . import limits
-from .models import Payment
+from .models import Payment, country_of, remember_country, rename
 from .owners import adopt, get_issue
 
 
 def _next(request):
     target = request.POST.get("next") or request.GET.get("next") or ""
     safe = url_has_allowed_host_and_scheme(target, {request.get_host()}, require_https=request.is_secure())
-    return target if safe else reverse("home")
+    return target if safe else reverse("account")
 
 
 def account(request, creating):
     """Sign in, or create an account. Magazines made before in this browser move into it."""
-    context = {"creating": creating, "next": _next(request), "email": ""}
+    context = {"creating": creating, "next": _next(request), "email": "", "name": ""}
     if request.method != "POST":
         return render(request, "account.html", context)
     email, password = request.POST.get("email", "").strip().lower()[:150], request.POST.get("password", "")
-    context["email"] = email
+    context["email"], context["name"] = email, request.POST.get("username", "")[:60]
     try:
         limits.check(request, "account")
         if creating:
@@ -43,6 +43,8 @@ def account(request, creating):
             validate_password(password, User(username=email, email=email))
             with transaction.atomic():
                 user = User.objects.create_user(email, email, password)
+                if context["name"].strip():
+                    rename(user, context["name"])
         else:
             user = authenticate(request, username=email, password=password)
             if user is None:
@@ -96,13 +98,13 @@ def unlock(request, pk):
         return redirect(f"{reverse('sign_up')}?next={request.path}")
     if request.method != "POST":
         if "country" in request.GET:
-            request.session["country"] = request.GET["country"] if request.GET["country"] in countries.names() else ""
-        country = request.session.get("country", "")
+            remember_country(request.user, request.GET["country"] if request.GET["country"] in countries.names() else "")
+        country = country_of(request.user)
         pending = issue.payments.filter(state=Payment.PENDING, user=request.user).first()
         return render(request, "unlock.html", {
             "issue": issue, "products": [(p, too_small(issue, p)) for p in catalogue().products], "edition": get_product(issue.product),
             "admitted": issue.admitted.count(), "unlocked": may_print(issue),
-            "countries": countries.names().items(), "country": country, "place": countries.said(country), "prints": countries.prints_in(country),
+            "countries": countries.names().items(), "country": country, "guess": not country and "country" not in request.GET, "place": countries.said(country), "prints": countries.prints_in(country),
             "pending": pending, "pending_name": pending and get_product(pending.product).name, "pending_place": pending and countries.said(pending.country)})
     action = request.POST.get("action")
     with transaction.atomic():
@@ -119,7 +121,7 @@ def unlock(request, pk):
                 messages.error(request, _too_small(product))
                 return redirect("unlock", pk=pk)
             pending.update(state=Payment.CANCELLED)
-            Payment.objects.create(issue=issue, user=request.user, product=product.id, format=Payment.PRINT if printed else Payment.PDF,
+            Payment.objects.create(issue=issue, title=issue.title, user=request.user, product=product.id, format=Payment.PRINT if printed else Payment.PDF,
                                    country=country if country in countries.names() else "", amount_pence=product.price_pence if printed else catalogue().pdf_pence)
             if issue.access != Issue.UNLOCKED:
                 issue.access = Issue.CHECKOUT

@@ -1,5 +1,5 @@
 {% extends "base.html" %}{% load static optical %}
-{% block scripts %}<script type="module" src="{% static 'home.js' %}"></script>{% endblock %}
+{% block scripts %}<script type="module" src="{% static 'home.js' %}"></script><script type="module" src="{% static 'care.js' %}"></script>{% endblock %}
 {% block page %}first{% endblock %}
 {% block content %}
 <div class="home">
@@ -10,19 +10,21 @@
       <p>Choose a template, give it a title and add your photos. You get a finished magazine to look through and correct.</p>
       <ul class="groups" aria-label="Show on the shelves">{% for group, row in covers %}
         <li><button type="button" data-group="{{ group.id }}" aria-pressed="{{ forloop.first|yesno:'true,false' }}"><b>{{ group.name }}</b><span>{{ group.words }}</span></button></li>{% endfor %}</ul>
-      <a class="button primary begin" href="{% url 'all_magazines' %}">Start your magazine for free</a>
+      <div class="starts"><a class="button primary begin" href="{% url 'all_magazines' %}">Start your magazine for free</a>
       {# On a phone the covers of "every" stand here instead of the shelves, and the button makes the one that is shown: static/home.js. #}
       {% with first=covers.0.1.0 %}<a class="button primary begin this" href="{% url 'new' %}?design={{ first.1.id }}&amp;look={{ first.0.slug }}">Start this magazine for free<span class="unseen">: {{ first.0.name }}</span></a>{% endwith %}
+      <a class="button begin how" href="#how">How it works</a></div>
       {{ racks|json_script:"racks" }}
     </div>
     {% include "rack.html" %}
   </section>
+  {% if not user.is_authenticated %}
   <section id="magazines"{% if local %} hx-get="{% url 'home' %}" hx-select="#magazines" hx-swap="outerHTML" hx-trigger="every 4s"{% endif %}>
   <h2>My Magazines</h2>
-  {% if not user.is_authenticated %}{% if uploaded or not rows %}<p class="device">You can see here the magazines you uploaded only on this device. <a href="{% url 'sign_up' %}">Create an account</a> to open them anywhere.</p>{% endif %}{% endif %}
+  {% if uploaded or not rows %}<p class="device">You can see here the magazines you uploaded only on this device. <a href="{% url 'sign_up' %}">Create an account</a> to open them anywhere.</p>{% endif %}
   {% if loose %}<p class="problem">{{ loose }} photos lie loose in <code>{{ folder_root }}</code> and are not used. Move them into a folder of their own.</p>{% endif %}
   {% if rows %}<ul class="shelf">{% for row in rows %}{% include "card.html" %}{% endfor %}</ul>{% endif %}
-  </section>
+  </section>{% endif %}
 </div>
 {% include "every.html" %}
 <div class="home band rates">
@@ -32,6 +34,7 @@
       <li>{% with title=p.name|add:" Magazine" %}{% heading "h3" title %}{% endwith %}<p class="price"><small>From</small> {{ p.from_price }}</p><p>{% if p.id == "standard" %}Printed on {{ p.paper }} paper and stapled through the fold, like a classic magazine.{% else %}A thicker magazine on {{ p.paper }} paper, with a flat glued spine and a firm, glossy cover.{% endif %} {{ p.about_pages }}, up to {{ p.max_photos }} photos. Coming soon{% if print_places.text %}, in {{ print_places.text }}{% endif %}.</p></li>{% endfor %}
     </ul></section>
 </div>
+{% include "care.html" %}
 <section class="landscape">
   <div class="photos">
     <picture><source media="(max-width: 700px)" srcset="{% static 'landscape-travel-phone.webp' %}"><img class="on" src="{% static 'landscape-travel.webp' %}" alt="" width="2200" height="1232" loading="lazy"></picture>
@@ -67,14 +70,10 @@
       <li><div class="sign"><img src="{% static 'step-1.webp' %}" alt="" width="936" height="594" loading="lazy"><b>01</b></div><h3>Choose your theme</h3><p>Wedding, family, travel or something else. Pick what your magazine is about.</p></li>
       <li><div class="sign"><img src="{% static 'step-2.webp' %}" alt="" width="413" height="452" loading="lazy"><b>02</b></div><h3>Bring your photos</h3><p>Choose them from your phone or computer. Up to {{ most }}, free to try.</p></li>
       <li><div class="sign"><img src="{% static 'step-3.webp' %}" alt="" width="776" height="955" loading="lazy"><b>03</b></div><h3>Make it yours</h3><p>We arrange the pages. You can change any text or photo.</p></li>
-      <li><div class="sign"><img src="{% static 'step-4.webp' %}" alt="" width="520" height="500" loading="lazy"><b>04</b></div><h3>Bring it to print</h3><p>Download an A4 PDF, ready for the print shop you choose.</p></li>
-    </ol></div></section>
+      <li><div class="sign"><img src="{% static 'step-4.webp' %}" alt="" width="520" height="500" loading="lazy"><b>04</b></div><h3>Send it to print</h3><p>Download an A4 PDF, ready for the print shop you choose.</p></li>
+    </ol>
+    <p class="begin-here"><a class="button primary" href="{% url 'all_magazines' %}">Start your magazine for free</a></p></div></section>
 
 {% for design, examples in designs %}{% include "look.html" %}{% endfor %}
-<dialog id="deleting" aria-labelledby="deleting-title"><form method="post">{% csrf_token %}
-  <h2 id="deleting-title"></h2>
-  <p id="for-good">The magazine, the photos you uploaded for it and its print PDFs are deleted for good. This cannot be undone.</p>
-  <p id="off-list">It leaves this list. The folder with its photos stays on your computer, and the magazine comes back if you change something in it.</p>
-  <div class="row"><button class="danger">Delete</button><button type="button" id="keep" autofocus>Keep it</button></div>
-</form></dialog>
+{% if not user.is_authenticated %}{% include "deleting.html" %}{% endif %}
 {% endblock %}

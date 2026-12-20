@@ -1,17 +1,18 @@
 from django.contrib import admin
+from django.utils.html import format_html
 from unfold.admin import ModelAdmin
 
-from . import show
+from . import activity, show
 from apps.magazines.countries import names
 
-from .models import AICost, Payment, RateHit
+from .models import AICost, Payment, RateHit, person_of
 from .money import exact
 
 
 @admin.register(AICost)
 class AICostAdmin(show.OnlyShown, ModelAdmin):
     list_display = ("created_at", "issue", "job", "what", "model", "status", "cost", "input_tokens", "output_tokens")
-    list_filter = ("purpose", "state", "model")
+    list_filter = ("purpose", "state", "model", ("issue__owner", admin.RelatedOnlyFieldListFilter))
     list_select_related = ("issue", "job")
     fieldsets = [("Technical details", {"fields": ("model", "created_at")})]
     # what each state means: (colour, name, explanation)
@@ -47,8 +48,13 @@ class AICostAdmin(show.OnlyShown, ModelAdmin):
 
 @admin.register(Payment)
 class PaymentAdmin(ModelAdmin):
-    list_display = ("created_at", "issue", "product", "format", "where", "amount", "state", "simulated")
-    list_filter = ("format", "state")
+    list_display = ("created_at", "magazine", "product", "format", "where", "amount", "state", "simulated")
+    list_filter = ("format", "state", ("user", admin.RelatedOnlyFieldListFilter))
+    list_select_related = ("issue",)
+
+    @admin.display(description="Magazine", ordering="issue__title")
+    def magazine(self, row):
+        return row.about or "Deleted"
 
     @admin.display(description="Country", ordering="country")
     def where(self, row):
@@ -75,8 +81,47 @@ admin.site.unregister(Group)
 
 
 @admin.register(User)
-class UserAdmin(_UserAdmin, ModelAdmin):
+class UserAdmin(show.Shown, _UserAdmin, ModelAdmin):
+    """The list shows what every account did, and one click on it everything about it; its own fields come after."""
     form, add_form, change_password_form = UserChangeForm, UserCreationForm, AdminPasswordChangeForm
+    list_display = ("person", "called", "magazines_count", "ai_cost", "bought", "active_at", "last_login", "date_joined")
+    list_select_related = ("profile",)
+    ordering = ("-date_joined",)
+    search_fields = ("username", "email", "first_name", "last_name", "profile__username")
+
+    def get_queryset(self, request):
+        return activity.counted(super().get_queryset(request))
+
+    def shown_panels(self, request, row):
+        return activity.panels(row, request.GET.get("show", ""))
+
+    @admin.display(description="Account", ordering="email")
+    def person(self, row):
+        return row.email or row.username
+
+    @admin.display(description="Called", ordering="profile__username")
+    def called(self, row):
+        chosen = getattr(getattr(row, "profile", None), "username", "")          # read with the list, not once for every row
+        return chosen or person_of(row)
+
+    @admin.display(description="Magazines", ordering="magazines_made")
+    def magazines_count(self, row):
+        return self.figure(row, "magazines", row.magazines_made or 0)
+
+    @admin.display(description="AI cost", ordering="ai_spent")
+    def ai_cost(self, row):
+        return self.figure(row, "ai", exact(row.ai_spent))
+
+    @admin.display(description="Bought", ordering="pence_paid")
+    def bought(self, row):
+        return self.figure(row, "orders", show.chip(show.OK, activity.bought(row.orders_paid, row.pence_paid))) if row.orders_paid else show.chip(show.PLAIN, "Nothing yet")
+
+    @admin.display(description="Last change to a magazine", ordering="last_made")
+    def active_at(self, row):
+        return row.last_made
+
+    def figure(self, row, what, text):
+        return format_html('<a href="{}?show={}#activity">{}</a>', show.link(row), what, text)
 
 
 @admin.register(Group)

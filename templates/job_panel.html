@@ -3,7 +3,7 @@
   <h1>{% if job.kind == "export" %}Making the print PDF...{% else %}Making “{{ issue.title }}”{% endif %}</h1>
   <progress max="100" value="{{ job.percent }}" aria-label="Progress">{{ job.percent }}%</progress>
   <p role="status">{{ job.stage|default:"Starting" }}...{% if job.message %} {{ job.message }}{% endif %}</p>
-  {% if job.kind != "export" %}<p class="small">You can leave this page. We carry on, and you will find it in <a href="{% url 'home' %}#magazines">My Magazines</a>.</p>{% endif %}
+  {% if job.kind != "export" %}<p class="small">You can leave this page. We carry on, and you will find it in <a href="{{ my_place }}">My Magazines</a>.</p>{% endif %}
   {% else %}
   <h1>{% if job.kind == "export" %}The PDF was not made{% else %}The magazine was not finished{% endif %}</h1>
   <p class="problem" role="alert">{% if job.status == "cancelled" %}This was stopped before it was finished.{% else %}{{ job.error }}{% endif %}</p>

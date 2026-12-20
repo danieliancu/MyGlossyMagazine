@@ -1,0 +1,33 @@
+{% extends "account/frame.html" %}{% load static %}
+{% block title %}Settings | SHELFEDITION{% endblock %}
+{% block scripts %}<script type="module" src="{% static 'country.js' %}"></script>{% endblock %}
+{% block inside %}
+<h1>Settings</h1>
+<section id="username"><h2>Username</h2>
+  <form method="post" action="{% url 'set_username' %}">{% csrf_token %}
+    <label for="name">Your username</label><input id="name" type="text" name="username" value="{{ shown_as }}" required minlength="2" maxlength="30" autocomplete="nickname">
+    <button>Save username</button></form></section>
+<section><h2>Email address</h2>
+  <p><b>{{ user.email|default:user.username }}</b></p><p class="small">You sign in with it. To change it, <a href="{% url 'contact' %}">write to us</a>.</p></section>
+<section id="country"><h2>Country</h2>
+  <form method="post" action="{% url 'set_country' %}">{% csrf_token %}
+    <label for="where">Your country</label><select id="where" name="country"{% if not country %} data-guess="{% static 'zones.json' %}"{% endif %}><option value="">Choose your country</option>{% for code, name in countries %}<option value="{{ code }}"{% if code == country %} selected{% endif %}>{{ name }}</option>{% endfor %}</select>
+    <button>Save country</button></form></section>
+<section id="password"><h2>Password</h2>
+  <form method="post" action="{% url 'set_password' %}">{% csrf_token %}<input type="email" name="email" value="{{ user.email }}" autocomplete="username" hidden>
+    <label for="current">Current password</label><input id="current" type="password" name="current" required autocomplete="current-password">
+    <label for="new">New password</label><input id="new" type="password" name="new" required minlength="8" autocomplete="new-password">
+    <p class="small">At least 8 characters. Other devices have to sign in again.</p>
+    <button>Change password</button></form></section>
+<section id="data"><h2>Your data</h2>
+  <form method="post" action="{% url 'copy_data' %}">{% csrf_token %}
+    <p>One file with the photos you uploaded, the texts of your magazines, your orders and the details of your account.</p>
+    <button>Download a copy</button></form></section>
+<section id="delete"><h2>Delete account</h2>{% if user.is_staff %}
+  <p>This account belongs to the administration and cannot be deleted here.</p>{% else %}
+  <form method="post" action="{% url 'close_account' %}">{% csrf_token %}<input type="email" name="email" value="{{ user.email }}" autocomplete="username" hidden>
+    <p>{% if own %}{{ own }} magazine{{ own|pluralize }}, with all photos, texts and print PDFs, {{ own|pluralize:"is,are" }} deleted with it{% else %}Everything in it is deleted{% endif %} at once. This cannot be undone. Of your orders we keep only the date, the edition, the country and the amount, without your name.</p>
+    <label for="sure-password">Current password</label><input id="sure-password" type="password" name="current" required autocomplete="current-password">
+    <label class="check"><input type="checkbox" name="sure" value="1" required><span>Delete my account{% if own %} and my magazines{% endif %} for good.</span></label>
+    <button class="danger">Delete my account</button></form>{% endif %}</section>
+{% endblock %}

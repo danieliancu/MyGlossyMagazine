@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{# The frame of the visitor's own pages: no menu of magazines, no search and no links for search engines. #}
+{% block page %}own{% endblock %}
+{% block find %}{% endblock %}
+{% block bar %}<span class="push"></span><a class="button fresh" href="{% url 'all_magazines' %}">Make a magazine</a>{% endblock %}
+{% block content %}
+<div class="area">
+  <nav aria-label="Your account"><ul>
+    <li><a href="{% url 'account' %}"{% if place == "account" %} aria-current="page"{% endif %}>My Magazines</a></li>
+    <li><a href="{% url 'orders' %}"{% if place == "orders" %} aria-current="page"{% endif %}>Orders</a></li>
+    <li><a href="{% url 'settings' %}"{% if place == "settings" %} aria-current="page"{% endif %}>Settings</a></li></ul></nav>
+  <div class="pane">{% block inside %}{% endblock %}</div>
+</div>
+{% endblock %}
+{% block foot %}<footer class="feet"><a href="{% url 'help' %}">Help</a>{% for page in legal_pages %}<a href="{% url page.name %}">{{ page.short }}</a>{% endfor %}</footer>{% endblock %}

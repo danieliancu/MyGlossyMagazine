@@ -251,6 +251,13 @@ class TextStyle(Strict):
         return self
 
 
+class DropCap(Strict):
+    """The large letter at the beginning of a long text."""
+    font: Annotated[str, Field(pattern=r"^[A-Za-z0-9-]{1,60}$")]
+    lines: Annotated[int, Field(ge=2, le=6)] = 3      # how many lines of the text it stands beside
+    color: Colour = "ink"
+
+
 TEXT_STYLES = ("masthead", "cover_line", "cover_name", "kicker", "feature_headline", "chapter_title",
                "standfirst", "body", "caption", "quote", "folio", "contents", "label")
 
@@ -264,6 +271,7 @@ class StylePack(Strict):
     palette: dict[Token, Hex]
     rule_pt: Annotated[float, Field(ge=0.2, le=12)] = 0.5
     text_styles: dict[str, TextStyle]
+    drop_cap: DropCap | None = None
 
     @model_validator(mode="after")
     def check(self):
@@ -335,6 +343,7 @@ class DrawnText(Drawn):
     even: bool = False               # letters spaced by eye (apps/rendering/optical.py), not by the font
     overflow: bool = False
     sample: bool = False            # blind text: drawn faded in the preview, never part of the print file
+    drop: DropCap | None = None      # its first letter, set large; none in what was laid out before there were any
     room_mm: float = 0               # height the text may take on this page: its frame, or the free room it may grow into
 
 

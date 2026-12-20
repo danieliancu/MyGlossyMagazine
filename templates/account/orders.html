@@ -1,0 +1,13 @@
+{% extends "account/frame.html" %}
+{% block title %}Orders | SHELFEDITION{% endblock %}
+{% block inside %}
+<h1>Orders</h1>
+{% if simulated %}<p class="simulated"><b>Simulated payments.</b> No payment service is connected: no money was taken, and nothing is printed or sent.</p>{% endif %}
+{% if rows %}<ul class="orders">{% for row in rows %}
+  <li><div><h2>{% if row.payment.issue %}<a href="{% url 'magazine' row.payment.issue_id %}">{{ row.title }}</a>{% else %}{{ row.title|default:"Magazine" }}{% endif %}</h2>
+      <p>{% if row.payment.printed %}Printed {{ row.edition }} magazine, with the print PDF{% else %}PDF, {{ row.edition }}{% endif %}{% if row.country %}, {{ row.country }}{% endif %}</p>
+      <p>{{ row.payment.created_at|date:"j F Y" }}, order {{ row.payment.pk }}</p></div>
+    <p class="amount">{{ row.amount }}</p>
+    <div class="file">{% if not row.payment.issue %}<p>This magazine was deleted.</p>{% elif row.printable and row.file %}<a class="button" href="{% url 'pdf_file' row.file.pk %}">Download the PDF</a>{% elif row.printable %}<form method="post" action="{% url 'make_pdf' row.payment.issue_id %}">{% csrf_token %}<button>Make the PDF</button></form>{% endif %}</div></li>{% endfor %}</ul>
+{% else %}<p>You have not ordered anything yet. What you order, with its PDF, is listed here.</p>{% endif %}
+{% endblock %}

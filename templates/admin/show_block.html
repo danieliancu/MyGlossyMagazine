@@ -4,6 +4,16 @@
     <div>{% for p in p.left %}{% include "admin/show_block.html" %}{% endfor %}</div>
     <div>{% for p in p.right %}{% include "admin/show_block.html" %}{% endfor %}</div>
   </div>
+  {% elif p.type == "tabs" %}
+  <nav class="mgs-wide mgs-tabs" id="activity" aria-label="{{ p.title }}">{% for t in p.rows %}<a href="{{ t.href }}#activity"{% if t.on %} aria-current="page"{% endif %}>{{ t.name }}{% if t.count is not None %}<span>{{ t.count }}</span>{% endif %}</a>{% endfor %}</nav>
+  {% elif p.type == "table" %}
+  <section class="mgs-wide mgd-card mgd-flush">
+    <div class="mgd-card-head"><h2>{{ p.title }}</h2>{% if p.more %}<a href="{{ p.more.href }}" class="mgd-link">{{ p.more.text }}</a>{% endif %}</div>
+    <table class="mgd-table mgs-table">
+      <thead><tr>{% for c in p.columns %}<th{% if c.num %} class="num"{% endif %}>{{ c.name }}</th>{% endfor %}</tr></thead>
+      <tbody>{% for row in p.rows %}<tr>{% for c in row %}<td data-name="{{ c.name }}"{% if c.num %} class="num"{% endif %}>{% if c.href %}<a href="{{ c.href }}">{{ c.value }}</a>{% else %}{{ c.value }}{% endif %}{% if c.small %}<div class="mgd-sub">{{ c.small }}</div>{% endif %}</td>{% endfor %}</tr>{% empty %}<tr><td colspan="{{ p.columns|length }}" class="mgd-empty-cell">{{ p.empty }}</td></tr>{% endfor %}</tbody>
+    </table>
+  </section>
   {% elif p.type == "head" %}
   <header class="mgs-wide mgs-head">
     {% if p.image %}<img src="{{ p.image }}" alt="" loading="lazy">{% endif %}

@@ -8,5 +8,6 @@
   {% elif row.issue.problem %}<p class="problem">{{ row.issue.problem }}</p>
   {% elif row.cover %}<p>{{ row.issue.page_count }} pages{% if row.issue.access == "unlocked" %}, unlocked{% endif %}</p>
   {% else %}<p>Waiting for photos</p>{% endif %}
+  {% if actions and row.cover %}<div class="does"><a class="button" href="{% url 'magazine' row.issue.pk %}" aria-label="Open {{ row.issue.title }}">Open</a>{% if row.printable %}<form method="post" action="{% url 'make_pdf' row.issue.pk %}">{% csrf_token %}<button aria-label="Print PDF of {{ row.issue.title }}">Print PDF</button></form>{% endif %}<button type="button" data-share="{% url 'share' row.issue.pk %}" aria-label="Share the cover of {{ row.issue.title }}">Share</button></div>{% endif %}
   {% if row.issue.deletes_on %}<p class="problem">We will delete it on {{ row.issue.deletes_on|date:"j F Y" }}. Change anything in it to keep it.</p>{% endif %}
 </li>

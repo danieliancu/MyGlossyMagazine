@@ -87,6 +87,7 @@ Schema este în `apps/layouts/schema.py`. Testele verifică fiecare layout: supr
 | `data/output` | PDF-urile |
 | `data/working` | Baza de date și previzualizările. Dacă îl ștergi, pierzi revistele |
 | `docs` | Raportul și exemplele |
+| `tools/films` | Unealta care filmează editorul pentru prima pagină |
 | `backup` | Versiuni vechi. Nu intră în git |
 
 Revistele încărcate din browser se șterg singure așa:
@@ -94,6 +95,21 @@ Revistele încărcate din browser se șterg singure așa:
 - **fără cont:** după 24 de ore fără activitate; după închiderea browserului nu se mai regăsesc, dacă nu te-ai conectat înainte;
 - **cu cont, nedeblocate:** la șase luni de la ultima modificare, numai după un e-mail trimis cu 30 de zile înainte. Cât timp serverul de e-mail (`EMAIL_*` și `PUBLIC_SITE_URL` în `.env`) nu este configurat, nu se șterg;
 - **deblocate și folderele din `data/input`:** niciodată.
+
+## Filmele de pe prima pagină
+
+Filmele din „See how it comes together” arată editorul adevărat. Când i se schimbă aspectul, se refac așa:
+
+```powershell
+.venv\Scripts\python tools\films\make.py                  # toate opt, doar de privit, în data\working\films\films
+.venv\Scripts\python tools\films\make.py text move        # numai acestea
+.venv\Scripts\python tools\films\make.py text --publish   # și le pune pe site, în static\care
+```
+
+Are nevoie de Node 20, ffmpeg și Edge sau Chrome. Pornește o copie separată a aplicației, cu revista exemplu din `tools/films` și
+un AI simulat: nu costă nimic și nu atinge revistele tale. Scenele sunt la sfârșitul fișierului `tools/films/film.mjs`.
+
+Primii doi pași, „Lay out your photos” și „Write your story”, nu sunt filme. Se desenează în pagină, în `static/care.js`.
 
 ## Teste
 

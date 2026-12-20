@@ -316,3 +316,29 @@ def test_the_shade_behind_a_name_is_as_weak_as_it_can_be_and_its_small_lines_tur
     for line in ("masthead", "issue_label", "date_label"):
         assert next(e for e in elements if e.id == line).color == "#FFFFFF"
         assert order.index("masthead_shade") < order.index(line)            # the shade lies behind the words, never on them
+
+
+def test_a_long_text_begins_with_a_large_letter():
+    from apps.rendering.text import lay_out
+
+    def body(design, words, **more):
+        name = f"{design}_letter_0"
+        content = Content(template_id=name, texts={"body": words, "headline": "Hello"}, **more)
+        return next(e for e in resolve(content, Setting(design, title="x"), 3).elements if e.type == "text" and e.slot == "body")
+
+    long = PROSE[:900].strip()
+    for design in registry.designs():
+        style, e = registry.get_style(design), body(design, long)
+        assert e.drop and e.drop.font == style.drop_cap.font and e.drop.color.startswith("#") and not e.overflow and e.text == long
+        assert body(design, long[:200]).drop is None and body(design, "“" + long).drop is None and body(design, "7 " + long).drop is None
+        for first in "TQÎÀJWI":
+            options = dict(columns=e.columns, gap_mm=e.column_gap_mm, max_lines=e.max_lines, ascent=e.ascent, descent=e.descent)
+            words = first + long[1:]
+            plain = lay_out(words, e.font, e.size_pt, e.leading_pt, 0, e.frame_mm.w, 250, **options)
+            laid = lay_out(words, e.font, e.size_pt, e.leading_pt, 0, e.frame_mm.w, 250, drop=e.drop, **options)
+            cap, n = laid.cap, e.drop.lines
+            assert cap.text == first and cap.baseline_mm <= laid.lines[n - 1].baseline_mm + 0.01                     # nothing hangs into the line under it
+            assert cap.text + " ".join(line.text for line in laid.lines) == " ".join(line.text for line in plain.lines)
+            assert len({round(line.x_mm, 3) for line in laid.lines[:n]}) == 1 and laid.lines[0].x_mm > 2 and laid.lines[n].x_mm == 0
+        full = next(PROSE[:n] for n in range(len(PROSE), 400, -20) if not body(design, PROSE[:n]).overflow)
+        assert body(design, full).text == type_.clean(full).strip()                                                       # the letter never costs words

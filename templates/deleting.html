@@ -1,0 +1,6 @@
+<dialog id="deleting" aria-labelledby="deleting-title"><form method="post">{% csrf_token %}
+  <h2 id="deleting-title"></h2>
+  <p id="for-good">The magazine, the photos you uploaded for it and its print PDFs are deleted for good. This cannot be undone.</p>
+  <p id="off-list">It leaves this list. The folder with its photos stays on your computer, and the magazine comes back if you change something in it.</p>
+  <div class="row"><button class="danger">Delete</button><button type="button" id="keep" autofocus>Keep it</button></div>
+</form></dialog>

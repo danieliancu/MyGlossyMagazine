@@ -12,6 +12,7 @@
   "dark": "#0F2029",
   "on_dark": "#FFFFFF"
  },
+ "drop_cap": { "font": "DMSerifDisplay-Regular", "lines": 4, "color": "accent" },
  "text_styles": {
   "masthead": {
    "font": "BarlowCondensed-ExtraBold",

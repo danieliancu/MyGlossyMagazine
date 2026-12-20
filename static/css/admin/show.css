@@ -197,3 +197,19 @@
   .mgs-tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .mgs .mgd-card { padding: 1rem; }
 }
+
+/* Tabs that leave one table of the page, and the tables: on a narrow screen every row is a card of its own. */
+.mgs-tabs { display: flex; flex-wrap: wrap; gap: .5rem; scroll-margin-top: 5rem; }
+.mgs-tabs a { display: inline-flex; align-items: center; gap: .5rem; padding: .5rem .875rem; border: 1px solid var(--mgd-border); border-radius: 4px; background: #fff; color: var(--mgd-text); font-size: .875rem; font-weight: 600; }
+.dark .mgs-tabs a { background: var(--color-base-900); }
+.mgs-tabs a:hover { border-color: var(--mgd-accent); }
+.mgs-tabs span { color: var(--mgd-muted); font-size: .75rem; font-variant-numeric: tabular-nums; }
+.mgs-tabs [aria-current], .dark .mgs-tabs [aria-current] { background: var(--mgd-accent); border-color: var(--mgd-accent); color: #fff; }
+.mgs-tabs [aria-current] span { color: inherit; }
+.mgs-table td { overflow-wrap: anywhere; } .mgs-table .mgs-pill { white-space: nowrap; }
+@media (max-width: 767px) {
+  .mgs .mgd-flush { padding: 0; }
+  .mgs-table thead { display: none; } .mgs-table :is(tbody, tr) { display: block; } .mgs-table tr { padding: .75rem 1rem; border-bottom: 1px solid var(--mgd-border); } .mgs-table tr:last-child { border-bottom: 0; }
+  .mgs-table td, .mgs-table td.num { display: grid; grid-template-columns: 7rem 1fr; padding: .25rem 0; border: 0; text-align: left; justify-items: start; white-space: normal; } .mgs-table td::before { content: attr(data-name); grid-row: span 2; color: var(--mgd-muted); font-size: .75rem; line-height: 1.6; } .mgs-table .mgd-sub { grid-column: 2; }
+  .mgs-table .mgd-empty-cell { display: block; } .mgs-table .mgd-empty-cell::before { content: none; }
+}

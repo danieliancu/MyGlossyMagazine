@@ -6,6 +6,7 @@
   <p>The magazines you have made in this browser move into your account.</p>
   {% for error in errors %}<p class="problem" role="alert">{{ error }}</p>{% endfor %}
   <label for="email">Email address</label><input id="email" type="email" name="email" value="{{ email }}" required autocomplete="email">
+  {% if creating %}<label for="username">Username</label><input id="username" type="text" name="username" value="{{ name }}" minlength="2" maxlength="30" autocomplete="nickname" aria-describedby="username-why"><p class="small" id="username-why">How we show you on the site, instead of your email address. You can leave it empty.</p>{% endif %}
   <label for="password">Password</label><input id="password" type="password" name="password" required autocomplete="{% if creating %}new-password{% else %}current-password{% endif %}">
   {% if creating %}<p class="small">By creating an account you accept our <a href="{% url 'terms' %}">terms of use</a>. You must be 18 or over. The <a href="{% url 'privacy' %}">privacy notice</a> explains how we use your data.</p>{% endif %}
   <button class="primary">{% if creating %}Create account{% else %}Sign in{% endif %}</button>

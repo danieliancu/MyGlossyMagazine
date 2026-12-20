@@ -70,6 +70,8 @@ class Assets:
             # An old page may still ask with an old version: it gets the file of today, but must not keep it under that address.
             kept = asked and asked[1] == version()
             response["Cache-Control"] = f"public, max-age={YEAR}, immutable" if kept else "no-cache"
+        elif not static and response.get("Content-Type", "").startswith("text/html"):
+            response.setdefault("Cache-Control", "no-cache")           # a page opened again is the page of now, not a kept one
         return self.compress(request, response, static)
 
     def compress(self, request, response, static):

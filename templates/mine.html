@@ -1,2 +1,2 @@
 <ul>{% for issue, name in my_magazines %}
-  <li><a href="{% if issue %}{% url 'magazine' issue.pk %}{% else %}{% url 'home' %}#magazines{% endif %}">{{ name }}</a></li>{% endfor %}</ul>
+  <li><a href="{% if issue %}{% url 'magazine' issue.pk %}{% else %}{{ my_place }}{% endif %}">{{ name }}</a></li>{% endfor %}</ul>

@@ -25,7 +25,7 @@ def edition(product):
 @admin.register(Issue)
 class IssueAdmin(Costs, show.Shown, ModelAdmin):
     list_display = ("title", "pages", "paid", "cost", "for_photos", "for_words", "requests", "design", "look", "language", "origin", "created_at", "updated_at")
-    list_filter = ("style_id", "origin", "language")
+    list_filter = ("style_id", "origin", "language", ("owner", admin.RelatedOnlyFieldListFilter))
     search_fields = ("title",)
     readonly_fields = ("cost", "for_photos", "for_words", "one_at_a_time", "requests")
     exclude = ("selection", "edits", "copy", "brief", "notes")       # shown above the form, in words and pictures
@@ -191,6 +191,7 @@ class ExportAdmin(show.OnlyShown, ModelAdmin):
     list_display_links = ("issue", "download_name")
     list_select_related = ("issue",)
     actions_list = ["where"]
+    list_filter = [("issue__owner", admin.RelatedOnlyFieldListFilter)]
 
     def get_queryset(self, request):
         return super().get_queryset(request).prefetch_related("issue__payments")

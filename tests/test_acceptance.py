@@ -770,12 +770,12 @@ def test_an_account_is_warned_a_month_before_and_a_change_keeps_the_magazine(cli
     user = User.objects.get(email="ana@example.com")
     issue, other, paid_for = project(title="Summer", owner=user), project(title="Winter", owner=user), project(owner=user, access="unlocked")
     age(issue, updated_at=150, seen_at=150), age(paid_for, updated_at=900)
-    assert purge() == 0 and not mail and "We will delete it" not in client.get("/").content.decode()
+    assert purge() == 0 and not mail and "We will delete it" not in client.get("/account/").content.decode()
     age(issue, updated_at=400), age(other, updated_at=160)
     assert purge() == purge() == 0 and len(mail) == 1                # both in one message, sent once
     assert mail[0].to == ["ana@example.com"] and "Summer" in mail[0].body and "Winter" in mail[0].body
     assert f"https://www.example.com/magazine/{issue.pk}/" in mail[0].body and str(paid_for.pk) not in mail[0].body
-    assert client.get("/").content.decode().count("We will delete it on") == 2
+    assert client.get("/account/").content.decode().count("We will delete it on") == 2
     client.get(f"/magazine/{issue.pk}/")                             # looking at it is not a change
     age(issue, warned_at=29), age(other, warned_at=31)
     assert purge() == 0                                              # one was warned too recently, the other is not six months old
@@ -1289,7 +1289,7 @@ def test_the_legal_pages_name_the_company_and_say_what_the_settings_say(client, 
         assert "Company number" not in text and "None" not in text                # not known yet, so not shown
         for link in set(re.findall(r'href="(/[^"]*)"', text)):
             path, _, place = link.partition("#")
-            reply = client.get(path)
+            reply = client.get(path, follow=True)      # the settings lead to Sign in first
             assert reply.status_code == 200, link
             assert path.startswith("/static/") or not place or f'id="{place}"' in reply.content.decode(), link
     assert len(titles) == 4
@@ -2041,3 +2041,42 @@ def test_the_title_of_a_cover_is_spaced_by_eye_where_the_look_asks_for_it(client
     assert client.get("/new/title.json", {"look": "travel", "title": "日本"}).json()["advances"] == []     # the browser finds another font
     assert client.get("/new/title.json", {"look": "bold", "title": "Laura"}).status_code == 404
     assert '"letters": "/new/title.json"' in client.get("/new/?look=travel").content.decode()
+
+
+def test_the_first_page_shows_what_one_can_do_with_a_magazine(client, settings):
+    page = client.get("/").content.decode()
+    part = page[page.index('aria-labelledby="care"'):page.index('class="landscape"')]
+    assert page.index('id="prices"') < page.index('id="care"') and "27 magazines" in part and "each in two templates" in part
+    assert "if you want us to" in part and part.index("What we do") < part.index("Write your story") < part.index("What you can do") < part.index("Reword a text") and "Let us" not in part and " AI" not in part
+    for src in re.findall(r'(?:src|data-film)="([^"]+)"', part):
+        assert client.get(src).status_code == 200, src
+    films = re.findall(r'data-film="[^"]*/(\w+)\.mp4', part)
+    assert films == ["text", "move", "swap", "order", "add", "again", "undo", "share"] and "<video" not in part    # a phone loads none of them
+    from apps.magazines.brief import QUESTIONS
+
+    assert all(f'data-ask="{q["id"]}"' in part for q in QUESTIONS) and re.findall(r'data-scene="(\w+)"', part) == ["flight", "telling"]
+    script = (settings.BASE_DIR / "static" / "care.js").read_text("utf-8")
+    for name in re.findall(r'"((?:fly|loose)-\w+|spread)"', script):
+        assert (settings.BASE_DIR / "static" / "care" / f"{name}.webp").exists(), name
+    for picks in re.findall(r'\["(\w+)", \["([^"]+)"\]', script):                                                 # the scene answers with choices that exist
+        assert picks[1] in next(q["choices"] for q in QUESTIONS if q["id"] == picks[0]), picks
+    steps = page[page.index('id="steps"'):]
+    assert page.count('href="#how">How it works</a>') == 1 and page.index('id="how"') < page.index("Choose where it starts")    # beside the red button
+    assert steps.index('class="steps"') < steps.index("the print shop you choose") < steps.index("Start your magazine for free")
+    settings.AI = settings.AI | {"provider": "off"}
+    page = client.get("/").content.decode()
+    assert "if you want us to" not in page and "another version" not in page and "written again" not in page and "Write your story" not in page and "write, if" not in page        # nothing is promised that is switched off
+
+
+def test_no_comment_of_a_template_reaches_the_page(settings):
+    """Django hides {# ... #} only when it stands on one line; longer ones need the comment tag."""
+    for path in (settings.BASE_DIR / "templates").rglob("*.html"):
+        for line in path.read_text("utf-8").splitlines():
+            assert line.count("{#") == line.count("#}"), (path.name, line[:80])
+
+
+def test_a_page_is_asked_for_again_and_its_files_are_not_refused(client):
+    from django.core.servers.basehttp import WSGIServer
+
+    assert client.get("/")["Cache-Control"] == client.get("/help/")["Cache-Control"] == "no-cache"
+    assert WSGIServer.request_queue_size >= 128                     # through a tunnel a page opens dozens of connections at once

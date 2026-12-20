@@ -100,23 +100,61 @@ class Layout:
     height_mm: float
     fits: bool
     line_count: int
+    cap: object = None      # the large first letter
 
 
-def break_lines(text, font, size, tracking, width, indent=0, even=False):
+@dataclass(frozen=True)
+class Cap:
+    text: str
+    font: str
+    size: float
+    x_mm: float
+    baseline_mm: float
+    beside: float       # points taken from the lines it stands beside
+
+
+@lru_cache(maxsize=2000)
+def _ink(letter, font):
+    """(left, right, top, bottom) of what is seen of a letter, in em."""
+    shaper, upem, glyphs = load_font(font)
+    seen = shaper.get_glyph_extents(glyphs[ord(letter)])
+    return seen.x_bearing / upem, (seen.x_bearing + seen.width) / upem, seen.y_bearing / upem, (seen.y_bearing + seen.height) / upem
+
+
+def may_drop(text, font):
+    """Whether a text begins with a letter that can stand large."""
+    return text[:1].isalpha() and not missing_glyphs(text[:1].upper(), font) and len(text[:1].upper()) == 1
+
+
+def drop_cap(text, font, size, leading, cap, ascent):
+    """The first letter as tall as the lines beside it: from the top of the first one's capitals to the last one's baseline.
+    An accent, or the tail of a Q, stays within that height. `cap` is the DropCap of the style pack."""
+    letter = text[0].upper()
+    height = (cap.lines - 1) * leading + _ink("H", font)[2] * size
+    left, right, top, bottom = _ink(letter, cap.font)
+    flat = _ink("H", cap.font)[2]
+    top, tail = top if top > flat * 1.08 else flat, -bottom if bottom < -flat * 0.08 else 0       # a round letter only overshoots
+    em = height / (top + tail)
+    return Cap(letter, cap.font, em, -mm(left * em), mm(ascent * size + (cap.lines - 1) * leading - tail * em), (right - left) * em + 0.55 * size)
+
+
+def break_lines(text, font, size, tracking, width, indent=0, even=False, beside=0, beside_lines=0):
     """Greedy, ragged-right. Returns ([(line, indent)], whether every word fits the measure).
 
-    `indent` (points) marks the first line of every paragraph after the first.
+    `indent` (points) marks the first line of every paragraph after the first. The first `beside_lines` lines leave room
+    for a drop cap, `beside` points.
     """
     lines, ok = [], True
     for number, paragraph in enumerate(p for p in text.split("\n") if p.strip()):
-        current, inset = "", indent if number else 0
+        start = indent if number else 0
+        current, inset = "", max(start, beside if len(lines) < beside_lines else 0)
         for word in paragraph.split(" "):
             if not word:
                 continue
             trial = f"{current} {word}" if current else word
             if current and width_pt(trial, font, size, tracking, even) > width - inset + 0.01:
                 lines.append((current, inset))
-                current, inset = word, 0
+                current, inset = word, beside if len(lines) < beside_lines else 0
             else:
                 current = trial
             if current == word and width_pt(word, font, size, tracking, even) > width - inset + 0.01:
@@ -131,13 +169,15 @@ def block_height(lines, size, leading, ascent=ASCENT, descent=DESCENT):
 
 
 def lay_out(text, font, size, leading, tracking, width_mm, height_mm, *,
-            align="left", valign="top", columns=1, gap_mm=5, max_lines=200, ascent=ASCENT, descent=DESCENT, even=False):
+            align="left", valign="top", columns=1, gap_mm=5, max_lines=200, ascent=ASCENT, descent=DESCENT, even=False, drop=None):
     col_w = (width_mm - gap_mm * (columns - 1)) / columns
     if col_w <= 1:
         return Layout((), 0, False, 0)
     # Running text marks paragraphs with an indent; short display text does not need one.
     indent = 1.3 * size if max_lines > 20 and align == "left" else 0
-    lines, ok = break_lines(text, font, size, tracking, pt(col_w), indent, even)
+    cap = drop_cap(text, font, size, leading, drop, ascent) if drop else None
+    lines, ok = break_lines(text[1:] if cap else text, font, size, tracking, pt(col_w), indent, even,
+                            cap.beside if cap else 0, drop.lines if cap else 0)
     room = math.floor((pt(height_mm) + 0.05 - (ascent + descent) * size) / leading) + 1
     per_column = max(math.ceil(len(lines) / columns), 1)
     fits = ok and per_column <= room and len(lines) <= max_lines
@@ -149,7 +189,7 @@ def lay_out(text, font, size, leading, tracking, width_mm, height_mm, *,
         slack = col_w - mm(width_pt(line, font, size, tracking, even))
         shift = {"left": mm(inset), "center": slack / 2, "right": slack}[align]
         set_lines.append(Line(line, column * (col_w + gap_mm) + shift, top + mm(ascent * size + row * leading)))
-    return Layout(tuple(set_lines), height, fits, len(lines))
+    return Layout(tuple(set_lines), height, fits, len(lines), cap)
 
 
 def fit(text, font, sizes, leading_ratio, tracking, width_mm, height_mm, **options):

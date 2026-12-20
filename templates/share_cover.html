@@ -1,8 +1,8 @@
 {# Filled in by static/share.js when it is opened: only then is there a link. #}
-<dialog id="sharing" class="sharing" aria-labelledby="sharing-title" data-share="{% url 'share' issue.pk %}">
+<dialog id="sharing" class="sharing" aria-labelledby="sharing-title">
   <header><h2 id="sharing-title">Share the cover</h2><button type="button" class="shut" aria-label="Close" title="Close">×</button></header>
   <div class="sharing-in">
-    <div class="sharing-cover"><img alt="The cover of {{ issue.title }}" width="1080" height="1350" hidden></div>
+    <div class="sharing-cover"><img alt="" width="1080" height="1350" hidden></div>
     <div class="sharing-ways">
       <button type="button" class="primary" data-native hidden>Share the picture</button>
       <div class="outlets">

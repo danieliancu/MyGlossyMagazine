@@ -5,13 +5,17 @@ const dialog = document.getElementById("sharing"), $ = what => dialog.querySelec
 const ways = $(".sharing-ways"), image = $("img"), link = $("input"), error = $(".problem"), native = $("[data-native]"), copy = $("[data-copy]");
 let file = null, told = null, asked = 0;
 
-document.getElementById("share-cover").addEventListener("click", async () => {
+document.addEventListener("click", async e => {
+  const opener = e.target.closest("[data-share]");
+  if (!opener) return;
   const mine = ++asked;
+  dialog.dataset.about = opener.dataset.share;   // in the account there are several magazines
+  image.hidden = true;
   error.textContent = "";
   ways.inert = true;                             // nothing leads anywhere yet
   dialog.setAttribute("aria-busy", "true");
   dialog.showModal();
-  const reply = await post(dialog.dataset.share);
+  const reply = await post(dialog.dataset.about);
   if (mine !== asked) return;
   dialog.removeAttribute("aria-busy");
   if (!reply.ok) { error.textContent = reply.error; return; }
@@ -22,7 +26,8 @@ document.getElementById("share-cover").addEventListener("click", async () => {
   save.href = told.picture;
   save.download = `${told.title}.jpg`;
   ways.inert = false;
-  if (image.getAttribute("src") !== told.picture) { image.hidden = true; image.src = told.picture; }
+  image.alt = `The cover of ${told.title}`;
+  if (image.getAttribute("src") === told.picture) image.hidden = false; else image.src = told.picture;
   // A phone can hand the picture itself to any app, Instagram too. It has to be here before the button is pressed.
   file = null;
   native.hidden = true;
@@ -46,7 +51,7 @@ copy.addEventListener("click", async () => {
 link.addEventListener("focus", () => link.select());
 
 $("[data-stop]").addEventListener("click", async () => {
-  const reply = await post(dialog.dataset.share, { stop: "1" });
+  const reply = await post(dialog.dataset.about, { stop: "1" });
   if (!reply.ok) { error.textContent = reply.error; return; }
   dialog.close();
   const toast = document.createElement("div"), words = document.createElement("p");

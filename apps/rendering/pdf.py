@@ -121,10 +121,15 @@ class PdfRenderer:
         layout = typography.lay_out(
             e.text, e.font, e.size_pt, e.leading_pt, e.tracking, e.frame_mm.w, e.frame_mm.h,
             align=e.align, valign=e.valign, columns=e.columns, gap_mm=e.column_gap_mm, max_lines=e.max_lines,
-            ascent=e.ascent, descent=e.descent, even=e.even)
+            ascent=e.ascent, descent=e.descent, even=e.even, drop=e.drop)
         canvas.setFillColor(HexColor(e.color))
         if e.sample:
             canvas.setFillAlpha(SAMPLE)
+        if cap := layout.cap:
+            canvas.saveState()
+            canvas.setFillColor(HexColor(e.drop.color))
+            typography.draw_line(canvas, cap.text, cap.font, cap.size, 0, space.x(e.frame_mm.x + cap.x_mm), space.y(e.frame_mm.y + cap.baseline_mm))
+            canvas.restoreState()
         for line in layout.lines:
             typography.draw_line(canvas, line.text, e.font, e.size_pt, e.tracking,
                                  space.x(e.frame_mm.x + line.x_mm), space.y(e.frame_mm.y + line.baseline_mm), even=e.even)

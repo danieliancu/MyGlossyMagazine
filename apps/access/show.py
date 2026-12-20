@@ -113,6 +113,23 @@ def texts(title, rows, empty="None."):
     return {"type": "texts", "title": title, "rows": [{"label": a, "text": b} for a, b in rows if b], "wide": True, "empty": empty}
 
 
+def cell(value, small="", href=None):
+    return {"value": value, "small": small, "href": href}
+
+
+def table(title, columns, rows, empty):
+    """Like the tables of the first page. columns: names, with # before those that hold numbers; rows: lists of cell().
+    "more" may be added: {"href", "text"}, the way to all of them."""
+    number = [c.startswith("#") for c in columns]
+    return {"type": "table", "title": title, "wide": True, "empty": empty, "columns": [{"name": c.lstrip("#"), "num": n} for c, n in zip(columns, number)],
+            "rows": [[c | {"num": n, "name": name.lstrip("#")} for c, n, name in zip(row, number, columns)] for row in rows]}
+
+
+def tabs(title, rows):
+    """Ways to see less of the page. rows: (name, how many or None, address, whether it is chosen)"""
+    return {"type": "tabs", "title": title, "rows": [{"name": a, "count": b, "href": c, "on": d} for a, b, c, d in rows]}
+
+
 def beside(left, right, broad=False, even=False):
     """Two columns on a wide window: what one looks at, and what there is to know about it. Broad: more room for the first; even: as much for both."""
     return {"type": "beside", "left": [p for p in left if p], "right": [p for p in right if p], "broad": broad, "even": even}
@@ -240,13 +257,16 @@ class Shown:
     def panels(self, row):
         return []
 
+    def shown_panels(self, request, row):
+        return self.panels(row)
+
     def panel_context(self, request, row):
         return {}
 
     def changeform_view(self, request, object_id=None, form_url="", extra_context=None):
         row = self.get_object(request, object_id) if object_id else None
         if row is not None and self.has_view_permission(request, row):
-            extra_context = (extra_context or {}) | {"panels": [p for p in self.panels(row) if p]} | self.panel_context(request, row)
+            extra_context = (extra_context or {}) | {"panels": [p for p in self.shown_panels(request, row) if p]} | self.panel_context(request, row)
         return super().changeform_view(request, object_id, form_url, extra_context)
 
 

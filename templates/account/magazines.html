@@ -1,0 +1,13 @@
+{% extends "account/frame.html" %}{% load static %}
+{% block title %}My Magazines | SHELFEDITION{% endblock %}
+{% block scripts %}<script type="module" src="{% static 'mine.js' %}"></script><script type="module" src="{% static 'share.js' %}"></script>{% endblock %}
+{% block inside %}
+<h1>My Magazines</h1>
+<section id="magazines"{% if changing %} hx-get="{% url 'account' %}" hx-select="#magazines" hx-swap="outerHTML" hx-trigger="every 4s"{% endif %}>
+  {% if loose %}<p class="problem">{{ loose }} photos lie loose in <code>{{ folder_root }}</code> and are not used. Move them into a folder of their own.</p>{% endif %}
+  {% if rows %}<ul class="shelf">{% for row in rows %}{% include "card.html" with actions=True %}{% endfor %}</ul>
+  {% else %}<p>You have no magazines yet. Choose a template, add your photos, and the finished magazine is kept here.</p><p><a class="button primary" href="{% url 'all_magazines' %}">Start your magazine for free</a></p>{% endif %}
+</section>
+{% include "deleting.html" %}
+{% include "share_cover.html" %}
+{% endblock %}

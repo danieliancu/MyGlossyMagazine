@@ -3,6 +3,7 @@ import json
 from functools import lru_cache
 
 from django.conf import settings
+from django.urls import reverse
 from django.utils.functional import SimpleLazyObject
 
 from .collections import collections, everyone, menu
@@ -38,9 +39,13 @@ def own_magazines(request):
 
 def site(request):
     """For the menu and the footer, which stand on every page."""
-    mine = own_magazines(request)
-    return {"all_sources": sources().values(), "collections": collections(), "menu": menu(), "everyone": everyone(), "my_count": len(mine), "my_magazines": mine,
-            "company": company(), "legal_pages": PAGES, "seo": seo(request),
+    from apps.access.models import name_of
+
+    mine, match, words = own_magazines(request), request.resolver_match, seo(request)
+    return {"shown_as": SimpleLazyObject(lambda: name_of(request.user)), "my_place": SimpleLazyObject(lambda: reverse("account") if request.user.is_authenticated else reverse("home") + "#magazines"),      # the admin has neither
+            "back": request.path if match and (words is None or match.url_name == "new") else "",      # after signing in: only to what one was working on
+            "all_sources": sources().values(), "collections": collections(), "menu": menu(), "everyone": everyone(), "my_count": len(mine), "my_magazines": mine,
+            "company": company(), "legal_pages": PAGES, "seo": words,
             "kept": {"hours": round(settings.GUEST_PROJECT_HOURS), "months": round(settings.ACCOUNT_PROJECT_MONTHS), "warning": settings.DELETE_WARNING_DAYS,
                      "searches": settings.MISSED_SEARCH_DAYS},
             "pdf_price": catalogue().pdf_price, "print_places": SimpleLazyObject(places)}

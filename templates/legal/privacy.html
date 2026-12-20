@@ -12,7 +12,7 @@
   <li><b>Words:</b> titles, captions, your answers to our questions, and every text in the magazine, with earlier versions so that you can undo a change.</li>
   <li><b>Magazines:</b> the pages and the print files made from them.</li>
   {% if ai %}<li><b>Photo descriptions:</b> what is in each picture and where faces, people and animals are, so that we do not crop them. We do not recognise whose face it is.</li>{% endif %}
-  <li><b>Account:</b> your email address and a protected form of your password that we cannot read. You only need an account to unlock a magazine.</li>
+  <li><b>Account:</b> your email address, your username, a protected form of your password that we cannot read, and your country. Your browser guesses it from its time zone, which it does not send us, and you can choose another one. You only need an account to unlock a magazine.</li>
   <li><b>Unlocking:</b> which magazine and edition you chose, and when.</li>
   <li><b>Protection against misuse:</b> a coded form of your internet address and the number of requests made from it.</li>
   <li><b>Searches that found nothing:</b> the words that were typed and how often, so that we can improve the search. We do not note who typed them.</li></ul></section>
@@ -35,16 +35,16 @@
   <ul><li><b>Magazines made without an account:</b> deleted with their photos and print files after {{ kept.hours }} hours without use.</li>
   <li><b>Magazines in an account that are not unlocked:</b> deleted in the same way {{ kept.months }} months after your last change. We email you {{ kept.warning }} days before, and any change keeps them.</li>
   <li><b>Unlocked magazines:</b> kept until you delete them or ask us to.</li>
-  <li><b>Your account:</b> kept until you ask us to delete it.</li>
+  <li><b>Your account:</b> kept until you delete it under <a href="{% url 'settings' %}" rel="nofollow">Settings</a>. Your magazines and photos are deleted with it.</li>
   <li><b>Searches that found nothing:</b> deleted {{ kept.searches }} days after the words were last typed.</li>
-  <li><b>Records of sales:</b> kept for as long as tax law requires.</li></ul>
+  <li><b>Records of sales:</b> kept for as long as tax law requires. If you delete your account, they no longer hold your username, your email address or the title of the magazine.</li></ul>
   <p>When you delete a magazine, its photos and print files go with it. Records of what it cost us to process remain, but hold no photos or texts.</p></section>
 <section id="cookies"><h2>Cookies</h2>
   <p>We use two cookies. The site cannot work without them, so we do not ask for consent.</p>
   <ul><li><b>{{ cookies.session }}</b> remembers which magazines are yours and keeps you signed in, for up to 30 days. Without an account it ends when you close the browser.</li>
   <li><b>{{ cookies.csrf }}</b> protects the forms against misuse, for up to one year.</li></ul></section>
 <section id="rights"><h2>Your rights</h2>
-  <p>You can ask us for a copy of your data, to correct or delete it, to limit how we use it, or to move it to another service. You can also object to uses based on our legitimate interests. This is free, and we normally answer within one month.</p>
+  <p>You can ask us for a copy of your data, to correct or delete it, to limit how we use it, or to move it to another service. You can also object to uses based on our legitimate interests. This is free, and we normally answer within one month. With an account you can download a copy and delete everything yourself, under <a href="{% url 'settings' %}" rel="nofollow">Settings</a>.</p>
   <p>Write to <a href="mailto:{{ company.email }}">{{ company.email }}</a>, from the address of your account if you have one.</p></section>
 <section id="complaints"><h2>Complaints about your data</h2>
   <p>Write to us at the same address with “Data complaint” as the subject. We confirm that we have received it within 30 days, look into it and tell you the outcome.</p>

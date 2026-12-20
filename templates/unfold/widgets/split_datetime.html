@@ -1,0 +1,5 @@
+{% load tz %}{# One date and time in the admin: a single field, and once beside it whose clock it follows. Replaces Unfold's own (settings.FORM_RENDERER). #}
+{% get_current_timezone as zone %}<div class="datetime mg-when">
+  <div class="mg-when__box">{% for widget in widget.subwidgets %}{% include widget.template_name %}{% endfor %}</div>
+  <span class="mg-when__zone">{{ zone|cut:"Europe/" }} time</span>
+</div>

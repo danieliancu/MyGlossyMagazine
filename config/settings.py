@@ -75,6 +75,7 @@ INSTALLED_APPS = [
     "django.contrib.messages",
     "whitenoise.runserver_nostatic",
     "django.contrib.staticfiles",
+    "django.forms",                                  # its own field templates, for FORM_RENDERER
     "apps.access",
     "apps.analysis",
     "apps.library",
@@ -106,6 +107,7 @@ TEMPLATES = [{
         "apps.magazines.sources.site",
     ]},
 }]
+FORM_RENDERER = "django.forms.renderers.TemplatesSetting"      # so templates/unfold/widgets can replace a field of the admin
 
 _db = urlparse(os.environ.get("DATABASE_URL", ""))
 if _db.scheme.startswith("postgres"):

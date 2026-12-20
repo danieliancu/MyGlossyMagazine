@@ -3,7 +3,7 @@ import unicodedata
 from dataclasses import dataclass, field
 
 from apps.rendering.images import best_anchor, crop_box
-from apps.rendering.text import block_height, clean, fit, width_pt
+from apps.rendering.text import block_height, clean, fit, may_drop, width_pt
 from apps.rendering.units import mm
 
 from .constraints import intersect
@@ -87,6 +87,17 @@ def _sample(slot, value, content):
     """Whether these words are the blind text of the preview."""
     return bool(value) and not content.texts.get(slot) and slot not in content.edited \
         and value == clean(content.placeholder.get(slot, "")).strip()
+
+
+LONG = 350      # characters from which a text may begin with a large letter
+
+
+def _drop_cap(e, value, align, style):
+    """The large first letter of this text, or None: only running text that is long enough has one."""
+    cap = style.drop_cap
+    if not cap or e.style != "body" or align != "left" or e.valign != "top" or len(value) < LONG or not may_drop(value, cap.font):
+        return None
+    return cap.model_copy(update={"color": style.colour(cap.color)})
 
 
 GAP_MM = 4      # kept free between a text that grew and whatever stands beneath it
@@ -338,6 +349,12 @@ def resolve(content: Content, setting: Setting, first_page: int) -> Instance:
             # Display type sits tight to its cap height, unless a capital carries an accent.
             ascent = 0.95 if _accented(value) else spec.ascent
             options = dict(ascent=ascent, descent=spec.descent, columns=e.columns, gap_mm=e.column_gap_mm, max_lines=e.max_lines, even=even)
+            drop = _drop_cap(e, value, align, style)
+            if drop:                        # not where it would stand taller than the text beside it, nor at the cost of words
+                with_cap = fit(value, spec.font, sizes, spec.leading, spec.tracking, frame.w, _room(e, frame, template, mirrored, texts, content).h, drop=drop, **options)[1]
+                if with_cap.line_count < (drop.lines + 2) * e.columns or not with_cap.fits:
+                    drop = None
+            options["drop"] = drop
             size, layout = fit(value, spec.font, sizes, spec.leading, spec.tracking, frame.w, frame.h, **options)
             room = frame.h
             if e.max_lines > 1:
@@ -364,7 +381,7 @@ def resolve(content: Content, setting: Setting, first_page: int) -> Instance:
             drawn.append(DrawnText(
                 type="text", slot=e.slot, text=value, font=spec.font, size_pt=size, leading_pt=size * spec.leading,
                 tracking=spec.tracking, color=colour, align=align, valign=e.valign,
-                overflow=not layout.fits, sample=sample, frame_mm=frame, room_mm=room,
+                overflow=not layout.fits, sample=sample, drop=drop, frame_mm=frame, room_mm=room,
                 columns=e.columns, column_gap_mm=e.column_gap_mm, max_lines=e.max_lines, ascent=ascent,
                 descent=spec.descent, even=even, **base))
             boxes[e.id] = frame

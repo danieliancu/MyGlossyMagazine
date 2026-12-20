@@ -456,6 +456,12 @@ def untold(issue, units, most=3):
     return [asset for asset in sizes if asset in largest]
 
 
+def ready_pdf(issue):
+    """The print file of the magazine as it is now, if it was made already."""
+    made = issue.exports.filter(revision=current_revision(issue)).first()
+    return made if made and (settings.OUTPUT_DIR / made.filename).exists() else None
+
+
 def words_of(issue):
     """photo id -> what the user wrote for it."""
     return own_words({str(p.pk): p.caption for p in issue_photos(issue) if p.caption}, issue.edits)

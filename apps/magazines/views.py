@@ -97,6 +97,12 @@ def _card(issue, folder=""):
     return row
 
 
+def own_cards(request):
+    """(the magazines made in the browser, those from folders on this computer), as My Magazines shows them"""
+    folders = local_folders() if is_local(request) else []
+    return [_card(issue) for issue in own_issues(request)], [_card(issue, name) for issue, name in folders]
+
+
 def _reviews(local):
     """config/reviews.json. Samples only show how the section looks: nobody but the owner of this computer sees them."""
     return [r for r in json.loads((settings.BASE_DIR / "config" / "reviews.json").read_text("utf-8")) if local or not r.get("sample")]
@@ -105,14 +111,11 @@ def _reviews(local):
 def home(request):
     covers = _covers()
     local = is_local(request)
-    uploaded = [_card(issue) for issue in own_issues(request)]
-    folders = []
-    if local:
-        folders = [_card(issue, name) for issue, name in local_folders()]
+    uploaded, folders = ([], []) if request.user.is_authenticated else own_cards(request)      # with an account they are there
     return render(request, "home.html", {
         "rows": uploaded + folders, "uploaded": uploaded, "local": local, "folder_root": settings.IMPORT_ROOT,
         "loose": loose_photos() if local else 0, "designs": _designs(), "shelves": _shelves(covers[0][1]),
-        "covers": covers, "people": _people(),
+        "covers": covers, "choices": len({page["slug"] for _, row in covers for page, _ in row}), "people": _people(), "questions": brief.QUESTIONS,
         "reviews": _reviews(local), "racks": {group["id"]: [c and [c[1].id, c[0]["slug"], c[0]["name"]] for board in _shelves(row) for c in board] for group, row in covers}, "most": catalogue().most_photos, "products": catalogue().products, "ai": enabled(),
         "max_mb": settings.MAX_PHOTO_BYTES // 2**20})
 
@@ -658,17 +661,17 @@ def undo(request, pk):
 def delete(request, pk):
     """For good, after a question in the browser. A magazine from a folder only leaves the first page: the photographs on this
     computer are not ours to delete, and it comes back when something in the folder changes."""
-    issue = get_issue(request, pk)
+    issue, back = get_issue(request, pk), "account" if request.user.is_authenticated else "home"
     if issue.origin != "upload":
         Issue.objects.filter(pk=issue.pk).update(hidden=True)
         messages.success(request, f"“{issue.title}” was taken off the list. Its photos are still in the folder.")
-        return redirect("home")
+        return redirect(back)
     if issue.jobs.filter(status__in=[Job.QUEUED, Job.RUNNING]).exists():
         messages.info(request, f"“{issue.title}” is being composed. Delete it when it is ready.")
     else:
         delete_magazine(issue)
         messages.success(request, f"“{issue.title}” was deleted.")
-    return redirect("home")
+    return redirect(back)
 
 
 # --- sharing the cover ---------------------------------------------------------------------
@@ -718,8 +721,7 @@ def make_pdf(request, pk):
         messages.info(request, "The preview is free. The print file comes with the unlocked magazine.")
         return redirect("unlock", pk=pk)
     revision = services.current_revision(issue)
-    ready = issue.exports.filter(revision=revision).first()
-    if ready and (settings.OUTPUT_DIR / ready.filename).exists():
+    if ready := services.ready_pdf(issue):
         return redirect(f"{reverse('magazine', args=[pk])}?pdf={ready.pk}")
     errors = [f for f in services.check_issue(issue) if f.severity == ERROR]
     if errors:

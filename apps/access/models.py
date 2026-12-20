@@ -1,4 +1,7 @@
+import re
+
 from django.conf import settings
+from django.core.exceptions import ValidationError
 from django.db import models
 
 
@@ -45,8 +48,10 @@ class Payment(models.Model):
     PENDING, PAID, CANCELLED = "pending", "paid", "cancelled"
     PDF, PRINT = "pdf", "print"
 
-    issue = models.ForeignKey("magazines.Issue", on_delete=models.CASCADE, related_name="payments")
-    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE)
+    # What was sold stays when the magazine or the account is deleted: the law asks for records of sales.
+    issue = models.ForeignKey("magazines.Issue", null=True, on_delete=models.SET_NULL, related_name="payments")
+    title = models.CharField(max_length=60, blank=True, default="")       # of the magazine, for when it is gone; emptied with the account
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, on_delete=models.SET_NULL)
     product = models.CharField(max_length=20)
     format = models.CharField(max_length=5, choices=[(PDF, "PDF"), (PRINT, "Printed, with the PDF")], default=PDF)
     country = models.CharField(max_length=2, blank=True, default="")      # where it is delivered or, for a PDF, what the buyer chose
@@ -58,3 +63,41 @@ class Payment(models.Model):
     @property
     def printed(self):
         return self.format == self.PRINT
+
+    @property
+    def about(self):
+        return self.issue.title if self.issue else self.title
+
+
+class Profile(models.Model):
+    """What an account holds besides the email address and the password. One signs in with the email address: the username is
+    only how the site calls its owner, and nobody else sees it, so two people may have the same."""
+    user = models.OneToOneField(settings.AUTH_USER_MODEL, primary_key=True, on_delete=models.CASCADE, related_name="profile")
+    username = models.CharField(max_length=30, blank=True, default="")
+    country = models.CharField(max_length=2, blank=True, default="")
+
+
+def country_of(user):
+    return Profile.objects.filter(user=user).values_list("country", flat=True).first() or ""
+
+
+def person_of(user):
+    return (user.email or user.username).split("@")[0][:30]
+
+
+def name_of(user):
+    """Without a username of their own: what stands before the @."""
+    chosen = Profile.objects.filter(user=user).values_list("username", flat=True).first()
+    return chosen or person_of(user)
+
+
+def rename(user, name):
+    """Keeps a username, or raises ValidationError."""
+    name = " ".join(name.split())
+    if not re.fullmatch(r"[\w .'’-]{2,30}", name) or not re.search(r"\w", name):
+        raise ValidationError("A username has 2 to 30 letters, numbers, spaces, dots or dashes.")
+    Profile.objects.update_or_create(user=user, defaults={"username": name})
+
+
+def remember_country(user, code):
+    Profile.objects.update_or_create(user=user, defaults={"country": code})

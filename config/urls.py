@@ -1,6 +1,6 @@
 from django.urls import path
 
-from apps.access import views as access
+from apps.access import area, views as access
 from apps.jobs import views as jobs
 from apps.magazines import legal, search, seo, views
 
@@ -45,6 +45,14 @@ urlpatterns = [
     path("magazine/<uuid:pk>/pdf/", views.make_pdf, name="make_pdf"),
     path("pdf/<uuid:pk>/", views.pdf_file, name="pdf_file"),
     path("job/<uuid:pk>/", jobs.status, name="job"),
+    path("account/", area.magazines, name="account"),
+    path("account/orders/", area.orders, name="orders"),
+    path("account/settings/", area.preferences, name="settings"),
+    path("account/settings/username/", area.username, name="set_username"),
+    path("account/settings/country/", area.country, name="set_country"),
+    path("account/settings/password/", area.password, name="set_password"),
+    path("account/settings/copy/", area.copy, name="copy_data"),
+    path("account/settings/delete/", area.close, name="close_account"),
     path("sign-in/", access.sign_in, name="sign_in"),
     path("sign-up/", access.sign_up, name="sign_up"),
     path("sign-out/", access.sign_out, name="sign_out"),
