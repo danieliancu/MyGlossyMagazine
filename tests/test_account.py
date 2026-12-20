@@ -49,7 +49,8 @@ def test_nobody_else_and_no_search_engine_sees_the_account():
         assert '<meta name="robots" content="noindex">' in head
         assert not any(word in head for word in ("og:", "canonical", "description", "ld+json", "search.js"))
         body = page.content.decode()
-        assert 'id="menu"' not in body and "/magazines/wedding/" not in body and body.count("aria-current") == 1
+        assert all(f">{door}<" in body for door in ("Occasions", "For someone", "Themes", "Styles")) and 'id="search"' not in body
+        assert body.count("aria-current") == 1
     for path in ACTIONS:
         assert client.get(path).status_code == 405
         assert stranger.post(path).url == "/sign-in/?next=/account/"
@@ -90,7 +91,7 @@ def test_orders_list_what_was_bought_with_its_pdf():
     assert "Print PDF" not in read(client, "/account/") and 'aria-label="Share the cover of Summer"' in read(client, "/account/")
     buy(client, issue, "standard")
     page = read(client, "/account/orders/")
-    assert "Printed Standard magazine, with the print PDF, United Kingdom" in page and "Simulated payments." in page and "Make the PDF" in page
+    assert "PDF, Standard, United Kingdom" in page and "Simulated payments." in page and "Make the PDF" in page
     assert "Print PDF" in read(client, "/account/")
     client.post(f"/magazine/{issue.pk}/pdf/")
     work()
@@ -129,7 +130,7 @@ def test_the_country_is_kept_with_the_account():
     client.post("/account/settings/country/", {"country": "GB"})
     again = Client()
     again.post("/sign-in/", {"email": user.email, "password": SECRET})
-    assert '<option value="GB" selected>' in read(again, "/account/settings/") and "Order Standard" in read(again, f"/magazine/{issue.pk}/unlock/")
+    assert '<option value="GB" selected>' in read(again, "/account/settings/") and "Standard, printed" in read(again, f"/magazine/{issue.pk}/unlock/")
     again.get(f"/magazine/{issue.pk}/unlock/?country=FR")
     assert Profile.objects.get().country == "FR"
     client.post("/account/settings/country/", {"country": "<b>"})

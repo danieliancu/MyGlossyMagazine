@@ -24,7 +24,7 @@ form.addEventListener("submit", async event => {
     if (files.length < fewest()) return;
     if (!made) {
       const fields = Object.fromEntries(new FormData(form));
-      if (turned || !fields.product) fields.product = editions[0].value;       // the server makes it Premium, once it has seen the photos
+      if (!fields.product) fields.product = editions[0].value;
       const reply = await post(form.action, fields);
       if (!reply.ok) { error.textContent = reply.error; return; }
       made = reply.data;
@@ -39,6 +39,13 @@ form.addEventListener("submit", async event => {
     stay.hidden = true;
     const reply = await post(made.build);
     if (!reply.ok) { error.textContent = reply.error; return; }
+    const originals = await import(document.body.dataset.later);
+    while (originals.unkept()) {                   // this browser cannot keep them for the next page, so they go from here
+      stay.hidden = false;
+      status.textContent = `Saving your original photos... ${originals.unkept()} to go`;
+      await new Promise(done => setTimeout(done, 500));
+    }
+    stay.hidden = true;
     location.href = reply.data.job;
   } finally { busy = false; stay.hidden = true; ready(); }
 });
@@ -188,31 +195,35 @@ function showFronts() {
 // --- what the AI should know: one question at a time, each can be skipped and changed later
 const brief = document.getElementById("brief"), asks = [...brief.querySelectorAll("[data-ask]")];
 const ways = [...form.querySelectorAll("[name=story]")].filter(way => !way.disabled);
-let way = ways.find(way => way.checked);          // at most one, and none is fine too: then the places for words stay open
+let way = ways.find(way => way.checked);          // at most one; without it nothing is made
 const least = JSON.parse(document.getElementById("least").textContent), first = document.getElementById("first");
 const editions = [...form.elements.product], fewest = (edition = form.elements.product.value || editions[0].value) => least[form.elements.design.value][edition];
 const stages = [...form.querySelectorAll("[data-stage]")];
-let wished = null, turned = false;                // the edition asked for, at most one: without any the photos decide; Premium follows from their number alone
+let wished = null;                                // the edition asked for, at most one: without any it is Standard, as long as that holds the photos
 editions.forEach(edition => edition.addEventListener("click", () => { wished = edition === wished ? null : edition; ready(); }));      // a second click takes it back
 function turn(n) {                                // only an edition that these photos can make can be chosen, so it never has to be refused
   const [small, large] = editions, over = n > +small.dataset.most, under = n < fewest(large.value), said = document.getElementById("turned");
   const few = n < fewest(small.value);            // the edition comes after the photos
   small.disabled = over || few;
   large.disabled = under;
-  large.checked = over || wished === large && !under;
+  large.checked = wished === large && !under;
   small.checked = !over && !few && wished === small;
-  turned = over && wished !== large;
   const when = (edition, text) => { const line = form.querySelector(`[data-when="${edition.value}"]`); line.textContent = text; line.hidden = !text; };
   when(small, over ? `For up to ${small.dataset.most} photos` : few ? `Available from ${fewest(small.value)} photos` : "");
   when(large, under ? `Available from ${fewest(large.value)} photos` : "");
   said.hidden = !over;
-  if (over) said.textContent = `You have chosen ${n} photos, so your magazine will be ${large.dataset.name}.`;
+  if (over) said.textContent = large.checked ? `You have chosen ${n} photos, and ${large.dataset.name} has room for them.`
+    : `You have chosen ${n} photos. ${small.dataset.name} holds up to ${small.dataset.most}: choose ${large.dataset.name} below, ${large.dataset.price}, or fewer photos.`;
+  return over && !large.checked;                  // still to be decided
 }
 function tickOff() {                              // the parts of the form at the foot of the window: each opens the next one
   const enough = picker.chosen.length >= fewest(), chosen = enough && editions.some(edition => edition.checked);
   const told = asks.every(ask => ask.dataset.told !== undefined);
   const done = [enough, chosen, chosen && !!way && (way.value !== "1" || told), enough && !!picker.cover];
   const open = [true, enough, chosen, enough];    // the cover can be chosen as soon as there are enough photos
+  const next = done.slice(0, 3).indexOf(false);   // the cover may be left to us, the other three may not
+  go.disabled = next >= 0 || busy;
+  go.title = ["Add your photos first", "Choose your paper and binding first", way ? "Answer or skip the questions first" : "Choose who writes the words first"][next] ?? "";
   stages.forEach((stage, i) => {
     stage.classList.toggle("done", done[i]);
     stage.querySelector("[data-done]").hidden = !done[i];
@@ -236,18 +247,16 @@ function note(text) {                             // also in the black message a
 }
 function ready() {                                // without photos there is nothing to write about, with too few nothing to make
   const n = picker.chosen.length, some = n > 0;
-  turn(n);
-  const missing = fewest() - n;
+  const undecided = turn(n), missing = fewest() - n;
   editions.forEach(e => form.querySelectorAll(`[data-least="${e.value}"]`).forEach(place => { place.textContent = fewest(e.value); }));
   const open = missing <= 0 && editions.some(edition => edition.checked);      // the words come after the edition; what was chosen is remembered
   ways.forEach(one => { one.disabled = !open; one.checked = open && one === way; });
-  go.disabled = missing > 0 || busy;
   brief.hidden = !open || way?.value !== "1";
   first.hidden = missing <= 0;
   cover.hidden = missing > 0;
   showFronts();
   if (missing > 0) first.textContent = some ? `A magazine needs at least ${fewest()} photos. Add ${missing} more.` : `Add at least ${fewest()} photos.`;
-  note(some && missing > 0 ? first.textContent : "");
+  note(some && missing > 0 ? first.textContent : undecided ? document.getElementById("turned").textContent : "");
   tickOff();
 }
 ways.forEach(one => one.addEventListener("click", () => {       // a second click takes it back

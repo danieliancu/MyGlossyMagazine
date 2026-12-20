@@ -3,6 +3,8 @@ import hashlib
 import io
 import os
 import threading
+import time
+from dataclasses import dataclass
 from pathlib import Path
 
 import numpy as np
@@ -50,6 +52,51 @@ def ean13_modules(digits):
 SAMPLE = 0.46       # how strongly blind text is drawn: its shape can be judged, but nobody takes it for finished words
 
 
+@dataclass
+class Face:
+    """One page of the magazine on a sheet: `x` is where its trimmed left edge stands, and nothing of it is drawn outside low..high.
+    All in millimetres from the left edge of the sheet, bleed included."""
+    instance: object
+    half: int = 0
+    x: float = 0
+    low: float = 0
+    high: float = 0
+
+
+@dataclass
+class Sheet:
+    """One page of a PDF. Usually one page of the magazine; for the cover two of them with the spine between."""
+    width: float            # trimmed
+    height: float
+    bleed: float
+    faces: list
+
+
+def single_sheets(instances):
+    """Every page for itself, in reading order."""
+    return [Sheet(i.trim_mm.width, i.trim_mm.height, i.bleed_mm, [Face(i, half, i.bleed_mm, 0, i.trim_mm.width + 2 * i.bleed_mm)])
+            for i in instances for half in range(i.span)]
+
+
+def inside_sheets(instances):
+    """Without the four faces of the cover, which are printed apart."""
+    return single_sheets(instances)[2:-2]
+
+
+def cover_sheets(instances, spine):
+    """Outside: back, spine, front. Inside: the page behind the front at the left, the one before the back at the right, and a spine
+    without ink, which is where the glue goes. A spine is a few millimetres wide: the pictures of both sides go on over it, each to
+    its middle, as far as they were drawn for trimming."""
+    pages = single_sheets(instances)
+    first, second, before, last = (pages[i].faces[0] for i in (0, 1, -2, -1))
+    trim, height, bleed = pages[0].width, pages[0].height, pages[0].bleed
+    total, fold, right = 2 * trim + spine, bleed + trim, bleed + trim + spine
+    reach = min(spine / 2, bleed)
+    outside = [Face(last.instance, last.half, bleed, 0, fold + reach), Face(first.instance, first.half, right, right - reach, total + 2 * bleed)]
+    inside = [Face(second.instance, second.half, bleed, 0, fold), Face(before.instance, before.half, right, right, total + 2 * bleed)]
+    return [Sheet(total, height, bleed, outside), Sheet(total, height, bleed, inside)]
+
+
 class PdfRenderer:
     """The replaceable rendering interface: render(instances, target)."""
 
@@ -59,8 +106,10 @@ class PdfRenderer:
         self.paper = paper          # without it only the elements themselves are drawn, on nothing
         self.images = {}
 
-    def render(self, instances, target, metadata=None, on_page=lambda done, total: None):
+    def render(self, instances, target, metadata=None, on_page=lambda done, total: None, sheets=None):
+        """`sheets`: which pages to draw and how they stand together; without it every page for itself."""
         instances = list(instances)
+        sheets = single_sheets(instances) if sheets is None else sheets
         if self.assets is None:
             self.assets = load_assets(e.asset_id for i in instances for e in i.elements if e.type == "image")
         canvas = Canvas(str(target) if isinstance(target, Path) else target, pageCompression=1)
@@ -69,25 +118,30 @@ class PdfRenderer:
         canvas.setAuthor(metadata.get("author", ""))
         canvas.setSubject(metadata.get("subject", "Personal magazine"))
         canvas.setCreator("SHELFEDITION")
-        total, done = sum(i.span for i in instances), 0
-        for instance in instances:
-            self.images = {}
-            for index in range(instance.span):
-                on_page(done, total)
-                self._page(canvas, instance, index)
-                done += 1
+        total = len(sheets)
+        for done, sheet in enumerate(sheets):
+            on_page(done, total)
+            here = {id(f.instance) for f in sheet.faces}            # a spread is cut once for both its pages
+            self.images = {key: image for key, image in self.images.items() if key[0] in here}
+            space = PageSpace(sheet.width, sheet.height, sheet.bleed)
+            canvas.setPageSize((space.width, space.height))
+            canvas.setTrimBox(space.trim_box)
+            canvas.setBleedBox(space.bleed_box)
+            for face in sheet.faces:
+                self._face(canvas, face)
+            canvas.showPage()
         canvas.save()
-        on_page(done, total)
+        on_page(total, total)
 
-    def _page(self, canvas, instance, index):
-        space = PageSpace(instance.trim_mm.width, instance.trim_mm.height, instance.bleed_mm, index)
-        canvas.setPageSize((space.width, space.height))
-        canvas.setTrimBox(space.trim_box)
-        canvas.setBleedBox(space.bleed_box)
+    def _face(self, canvas, face):
+        instance = self.instance = face.instance
+        space = PageSpace(instance.trim_mm.width, instance.trim_mm.height, instance.bleed_mm, face.half)
         canvas.saveState()
         clip = canvas.beginPath()
-        clip.rect(0, 0, space.width, space.height)
+        clip.rect(pt(face.low), 0, pt(face.high - face.low), space.height)
         canvas.clipPath(clip, stroke=0, fill=0)
+        if face.x != instance.bleed_mm:
+            canvas.translate(pt(face.x - instance.bleed_mm), 0)
         if self.paper:
             canvas.setFillColor(HexColor(instance.background))
             canvas.rect(0, 0, space.width, space.height, stroke=0, fill=1)
@@ -104,7 +158,6 @@ class PdfRenderer:
             getattr(self, f"_{element.type}")(canvas, space, element)
             canvas.restoreState()
         canvas.restoreState()
-        canvas.showPage()
 
     def _image(self, canvas, space, e):
         if e.asset_id is None or e.asset_id not in self.assets:
@@ -112,10 +165,11 @@ class PdfRenderer:
             canvas.rect(*space.rect(e.frame_mm), stroke=0, fill=1)
             return
         asset = self.assets[e.asset_id]
-        if e.id not in self.images:
-            self.images[e.id] = ImageReader(cropped_jpeg(self.source.open(asset), e))
+        key = (id(self.instance), e.id)
+        if key not in self.images:
+            self.images[key] = ImageReader(cropped_jpeg(self.source.open(asset), e))
         frame = contain_frame(e.frame_mm, asset.width / asset.height) if e.fit == "contain" else e.frame_mm
-        canvas.drawImage(self.images[e.id], *space.rect(frame))
+        canvas.drawImage(self.images[key], *space.rect(frame))
 
     def _text(self, canvas, space, e):
         layout = typography.lay_out(
@@ -230,4 +284,12 @@ def write_atomic(path, data):
     path.parent.mkdir(parents=True, exist_ok=True)
     temp = path.with_name(f"{path.name}.{threading.get_ident()}.{os.getpid()}.tmp")
     temp.write_bytes(data)
-    os.replace(temp, path)
+    for _ in range(40):
+        try:
+            os.replace(temp, path)
+            return
+        except PermissionError:         # on Windows, while another request reads or writes the same file
+            time.sleep(.025)
+    temp.unlink(missing_ok=True)
+    if not path.exists():
+        raise PermissionError(f"{path.name} could not be written.")

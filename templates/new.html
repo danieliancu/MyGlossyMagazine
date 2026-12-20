@@ -22,14 +22,14 @@
   <fieldset id="edition"><legend>Choose your paper and binding</legend>
     <p>Standard holds up to {{ standard }} photos. Premium starts at <span data-least="premium">{% for p, fewest in editions %}{% if p.id == "premium" %}{{ fewest }}{% endif %}{% endfor %}</span> and holds up to {{ most }}. <a href="{% url 'editions' %}" target="_blank">Compare Standard and Premium</a>.</p>
     <div class="products">{{ least|json_script:"least" }}{% for p, fewest in editions %}
-      <label class="product"><input type="radio" name="product" value="{{ p.id }}" data-name="{{ p.name }}" data-most="{{ p.max_photos }}">
+      <label class="product"><input type="radio" name="product" value="{{ p.id }}" data-name="{{ p.name }}" data-most="{{ p.max_photos }}" data-price="{{ p.price }}">
         <img src="{% static 'products/' %}{{ p.id }}.webp" alt="" width="725" height="469"><div><b class="pick"><span class="box"><svg class="tick" viewBox="0 0 16 16" aria-hidden="true"><path d="M2 8.500l4 4 8-9"/></svg></span>{{ p.name }}</b>
         <p class="when" data-when="{{ p.id }}" hidden></p><ul class="specs"><li>{{ p.size }}</li><li>{{ p.about_pages }}, {{ p.binding|lower }}</li></ul></div>
         <ul class="specs more"><li>Inside paper: {{ p.paper }}</li><li>Cover: {{ p.cover }}</li>
-        <li><span data-least="{{ p.id }}">{{ fewest }}</span> to {{ p.max_photos }} photos{% if p.id == "premium" %}, best with {{ p.recommended_photos.0 }} to {{ p.recommended_photos.1 }}{% endif %}</li><li>The number of pages follows from your photos</li>{% if p.from_price %}<li class="from">From <b>{{ p.from_price }}</b></li>{% endif %}</ul></label>{% endfor %}</div>
+        <li><span data-least="{{ p.id }}">{{ fewest }}</span> to {{ p.max_photos }} photos{% if p.id == "premium" %}, best with {{ p.recommended_photos.0 }} to {{ p.recommended_photos.1 }}{% endif %}</li><li>The number of pages follows from your photos</li><li class="from"><b>{{ p.price }}</b></li></ul></label>{% endfor %}</div>
   </fieldset>
   <fieldset id="texts"><legend>Words</legend>
-    <p>What you write under a photo above is always used. Choose who writes the rest, or decide later.</p>
+    <p>What you write under a photo above is always used. Choose who writes the rest.</p>
     <div class="either">
       <label><input type="radio" name="story" value="1"{% if not ai %} disabled{% endif %}><span class="box"><svg class="tick" viewBox="0 0 16 16" aria-hidden="true"><path d="M2 8.500l4 4 8-9"/></svg></span><span><b>Write my story for me</b> {% if ai %}We write the headlines, articles and captions as if you told them, from what the photos show and from your own words. You can change every text afterwards.{% else %}Story writing is switched off here, so this is not available yet.{% endif %}</span></label>
       <label><input type="radio" name="story" value=""><span class="box"><svg class="tick" viewBox="0 0 16 16" aria-hidden="true"><path d="M2 8.500l4 4 8-9"/></svg></span><span><b>I will write it myself</b> The pages show faded sample text, so you can see where your words go and how much fits. Tap it in the magazine and write. Sample text is never printed.</span></label></div>

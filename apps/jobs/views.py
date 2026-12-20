@@ -3,6 +3,7 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 
 from apps.access.owners import get_issue
+from apps.magazines.services import originals_of
 
 from .models import Job
 
@@ -29,7 +30,11 @@ def status(request, pk):
         raise Http404
     issue = get_issue(request, job.issue_id)
     magazine = reverse("magazine", args=[issue.pk])
-    if job.status == Job.DONE:
+    originals = {}
+    if job.status == Job.DONE and job.kind == "build" and issue.units.exists():
+        originals = originals_of(issue)         # the magazine is finished before the large photographs have arrived
+        originals["saved"] = originals["total"] - originals["left"]
+    if job.status == Job.DONE and not originals.get("left"):
         target = f"{magazine}?pdf={job.result['export']}" if job.kind == "export" else magazine
         if request.headers.get("HX-Request"):
             response = render(request, "job_panel.html", {"job": job, "issue": issue, "magazine": magazine})
@@ -37,5 +42,5 @@ def status(request, pk):
             return response
         return redirect(target)
     if request.headers.get("HX-Request"):
-        return render(request, "job_panel.html", {"job": job, "issue": issue, "magazine": magazine})
-    return render(request, "job.html", {"job": job, "issue": issue, "magazine": magazine, "scene": scene(issue)})
+        return render(request, "job_panel.html", {"job": job, "issue": issue, "magazine": magazine, "originals": originals})
+    return render(request, "job.html", {"job": job, "issue": issue, "magazine": magazine, "scene": scene(issue), "originals": originals})

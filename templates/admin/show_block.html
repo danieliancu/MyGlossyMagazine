@@ -66,7 +66,17 @@
   {% else %}
   <section class="mgd-card{% if p.wide %} mgs-wide{% endif %}">
     <div class="mgd-card-head"><h2>{{ p.title }}</h2>{% if p.sub %}<span class="mgd-muted">{{ p.sub }}</span>{% endif %}</div>
-    {% if p.type == "steps" %}
+    {% if p.type == "order_steps" %}{% include "timeline.html" with steps=p.steps %}
+    {% elif p.type == "needs" %}
+    <ul class="mgs-needs">{% for r in p.rows %}<li class="is-{% if r.done %}done{% else %}open{% endif %}"><span class="material-symbols-outlined" aria-hidden="true">{% if r.done %}check_circle{% else %}radio_button_unchecked{% endif %}</span><span><b>{% if r.href %}<a href="{{ r.href }}">{{ r.name }}</a>{% else %}{{ r.name }}{% endif %}</b><em>{% if r.done %}Done{% else %}Missing{% endif %}</em>{% if r.note %}<small>{{ r.note }}</small>{% endif %}</span></li>{% endfor %}</ul>
+    {% elif p.type == "addresses" %}
+    <ul class="mgs-texts">{% for r in p.rows %}<li><small>{{ r.who }}</small><p><code>{{ r.url }}</code></p><small>Choose there: {{ r.note }}</small></li>{% endfor %}</ul>
+    {% elif p.type == "letter" %}
+    <details class="mgs-letter"><summary>Show the text</summary><textarea readonly rows="22" aria-label="{{ p.title }}">{{ p.text }}</textarea><button type="button" onclick="navigator.clipboard.writeText(this.previousElementSibling.value).then(() => { this.textContent = 'Copied'; })">Copy the text</button></details>
+    {% elif p.type == "order_ways" %}
+    {% if p.note %}<p class="mgd-muted">{{ p.note }}</p>{% endif %}
+    {% if p.rows %}<div class="mgs-ways">{% for r in p.rows %}<form method="post" action="{{ r.href }}">{% csrf_token %}<button{% if r.main %} class="is-main"{% endif %}>{{ r.text }}</button></form>{% endfor %}</div>{% elif not p.note %}<p class="mgd-muted">Nothing to do now.</p>{% endif %}
+    {% elif p.type == "steps" %}
     <div class="mgs-track" role="progressbar" aria-label="Progress" aria-valuenow="{{ p.percent }}" aria-valuemin="0" aria-valuemax="100"><span class="is-{{ p.tone }}" style="width:{{ p.percent }}%"></span></div>
     <ol class="mgs-steps">{% for s in p.rows %}<li class="is-{{ s.state }}"><span class="material-symbols-outlined" aria-hidden="true">{{ s.icon }}</span><span><b>{{ s.name }}</b>{% if s.note %}<small>{{ s.note }}</small>{% endif %}</span></li>{% endfor %}</ol>
     {% elif p.type == "parts" %}

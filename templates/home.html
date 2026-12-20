@@ -31,7 +31,7 @@
   <section aria-labelledby="prices">{% heading "h2" "Prices" id="prices" %}
     <ul class="prices">
       <li>{% heading "h3" "PDF" %}<p class="price">{{ pdf_price }}</p><p>The finished magazine as an A4 file with bleed and embedded fonts, for the print shop of your choice. Up to {{ most }} photos. Available in every country.</p></li>{% for p in products %}
-      <li>{% with title=p.name|add:" Magazine" %}{% heading "h3" title %}{% endwith %}<p class="price"><small>From</small> {{ p.from_price }}</p><p>{% if p.id == "standard" %}Printed on {{ p.paper }} paper and stapled through the fold, like a classic magazine.{% else %}A thicker magazine on {{ p.paper }} paper, with a flat glued spine and a firm, glossy cover.{% endif %} {{ p.about_pages }}, up to {{ p.max_photos }} photos. Coming soon{% if print_places.text %}, in {{ print_places.text }}{% endif %}.</p></li>{% endfor %}
+      <li>{% with title=p.name|add:" Magazine" %}{% heading "h3" title %}{% endwith %}<p class="price">{{ p.price }}</p><p>{% if p.id == "standard" %}Printed on {{ p.paper }} paper and stapled through the fold, like a classic magazine.{% else %}A thicker magazine on {{ p.paper }} paper, with a flat glued spine.{% endif %} {{ p.about_pages }}, up to {{ p.max_photos }} photos. {% if print_open %}Standard delivery: FREE in {{ print_places.text }}.{% else %}Coming soon{% if print_places.text %}, in {{ print_places.text }}{% endif %}.{% endif %}</p></li>{% endfor %}
     </ul></section>
 </div>
 {% include "care.html" %}

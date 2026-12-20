@@ -23,7 +23,7 @@ PUBLIC = {
     "all_magazines": ("Make Your Own Magazine: Photo Magazine Templates",
                       "Make your own magazine from your photos. Choose a template for a wedding, birthday, trip or family year, add your photos and see a free preview."),
     "editions": ("Standard or Premium Photo Magazine",
-                 "Compare Standard and Premium: photos, pages, binding, paper and price. With more than 50 photos a magazine becomes Premium, because it needs more pages."),
+                 "Compare Standard and Premium: photos, pages, binding, paper and price. More than 40 photos need Premium, because they need more pages."),
     "help": ("Help with Photos, Print PDF and Languages",
              "Which photo formats and sizes work, how to add photos from your phone, what the A4 print PDF contains and how long we keep your magazine."),
     "sign_in": ("Sign In", f"Sign in to {NAME} to open your magazines on any device, change their texts and photos, and download the print PDF."),

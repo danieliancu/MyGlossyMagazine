@@ -14,9 +14,9 @@ from apps.analysis.photos import ai_reports
 from apps.layouts import registry
 from apps.layouts.constraints import check, check_sequence
 from apps.layouts.resolver import resolve
-from apps.layouts.schema import Anchor, Content, Instance, PhotoPlacement
+from apps.layouts.schema import Anchor, Content, DrawnRect, Frame, Instance, PhotoPlacement
 from apps.library.models import Photo
-from apps.library.uploads import admit, limit_message
+from apps.library.uploads import admit, limit_message, waiting
 from apps.rendering.images import LibrarySource, effective_ppi, load_assets
 from apps.rendering.pdf import RENDERER_VERSION, rasterise, render_bytes, write_atomic
 from apps.rendering.text import split_to_fit
@@ -58,7 +58,7 @@ def admitted_photos(issue):
     photos = list(issue_photos(issue))
     if issue.selection is not None:
         chosen = set(issue.selection)
-        photos = [p for p in photos if str(p.pk) in chosen or p.origin == Photo.UPLOAD]
+        photos = [p for p in photos if str(p.pk) in chosen or issue.origin == "folder" and p.origin == Photo.UPLOAD]
     digests = list(dict.fromkeys(p.sha256 for p in sorted(photos, key=lambda p: p.rel_path)))
     from .products import photo_limit
 
@@ -68,9 +68,36 @@ def admitted_photos(issue):
     return [p for p in photos if p.sha256 in allowed]
 
 
+def originals_of(issue):
+    """{left: how many originals have not arrived, total: how many there will be, missing: those photographs}"""
+    rows = list(waiting(issue).order_by("original_name"))
+    total = Photo.objects.filter(origin=Photo.UPLOAD, folder=str(issue.pk), shrunk=True, missing=False, error="").count()
+    return {"left": len(rows), "total": total, "missing": [{"id": str(p.pk), "name": p.name} for p in rows]}
+
+
+def originals_missing(issue):
+    """Photographs that stand on the pages and whose originals have not arrived."""
+    used = {p["asset_id"] for u in issue.units.all() for p in u.content["photos"].values()}
+    return waiting(issue).filter(pk__in=used).count()
+
+
+def photo_count(issue):
+    """How many different photographs it uses, or would use if it could."""
+    photos, chosen = issue_photos(issue), issue.selection
+    return len({sha for pk, sha, origin in photos.values_list("pk", "sha256", "origin")
+                if chosen is None or str(pk) in chosen or issue.origin == "folder" and origin == Photo.UPLOAD})
+
+
+def also_use(issue, photo):
+    """A photograph that came after the choice belongs to it."""
+    if issue.origin == "upload" and issue.selection is not None and str(photo.pk) not in issue.selection:
+        issue.selection = [*issue.selection, str(photo.pk)]
+        issue.save(update_fields=["selection"])
+
+
 def choose_photos(issue, ids):
-    """Remember which photographs of a large folder to use."""
-    from .products import photo_limit
+    """Remember which photographs to use, when there are more than the edition or a magazine can hold."""
+    from .products import get_product, photo_limit
 
     photos = {str(p.pk): p for p in issue_photos(issue)}
     chosen = [i for i in dict.fromkeys(ids) if i in photos]
@@ -81,6 +108,8 @@ def choose_photos(issue, ids):
                         if known - digests else limit_message(issue))
     if not chosen:
         raise EditError("Choose at least one photo.")
+    if issue.access != Issue.UNLOCKED and len(digests) > (most := get_product(issue.product).max_photos):
+        raise EditError(f"{get_product(issue.product).name} holds up to {most} photos.")
     issue.selection = chosen
     issue.save(update_fields=["selection"])
 
@@ -120,11 +149,26 @@ def without_placeholders(issue, units):
     if any(dummy for _, _, dummy in parsed):
         setting = setting_for(issue, [(u.first_page, c) for u, c, _ in parsed])
         for unit, content, dummy in parsed:
-            printed = resolve(content, setting, unit.first_page).model_dump(mode="json")
+            printed = glued(issue, unit.first_page, resolve(content, setting, unit.first_page)).model_dump(mode="json")
             if dummy and printed != unit.instance:
                 pages.append(str(unit.label))
             unit.instance = printed
     return pages
+
+
+def glued(issue, page, instance):
+    """Beside a glued spine the inside of the cover stays without ink, so that the glue holds. Drawn like everything else: the
+    preview shows what is printed."""
+    from .products import get_product
+
+    glue, width = get_product(issue.product).print.glue_mm, instance.trim_mm.width
+    for number, x in ((2, width - glue), (issue.page_count - 1, 0)):
+        half = number - page
+        if glue and 0 <= half < instance.span:
+            bleed = instance.bleed_mm if instance.span == 1 else 0              # on a spread the next page lies there
+            instance.elements.append(DrawnRect(id="glue", type="rect", color="#FFFFFF", opacity=1, frame_mm=Frame(
+                x=half * width + (x if x else -bleed), y=-instance.bleed_mm, w=glue + bleed, h=instance.trim_mm.height + 2 * instance.bleed_mm)))
+    return instance
 
 
 def _resolved(content, setting, page):
@@ -147,7 +191,7 @@ def refresh(issue):
     setting = setting_for(issue, [(u.first_page, c) for u, c in parsed])
     changed = []
     for unit, content in parsed:
-        instance = _resolved(content, setting, unit.first_page).model_dump(mode="json")
+        instance = glued(issue, unit.first_page, _resolved(content, setting, unit.first_page)).model_dump(mode="json")
         if instance != unit.instance:
             unit.instance = instance
             changed.append(unit)
@@ -500,6 +544,7 @@ def replace_photo(issue, unit, slot, photo):
                     other.content = moved.model_dump(mode="json")
                     other.save(update_fields=["content"])
     content.photos[slot] = _placement(issue, new)
+    also_use(issue, photo)
     issue.edits = state.pin(issue.edits, issue.style_id, content.role, slot, new)
     issue.save(update_fields=["edits"])
     _retell(issue, unit, content)

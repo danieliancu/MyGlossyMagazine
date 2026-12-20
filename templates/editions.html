@@ -2,7 +2,7 @@
 {% block content %}
 <article class="help editions">
   <h1>Standard or Premium</h1>
-  <section><p>The number of photos decides. With up to {{ standard.max_photos }} photos your magazine is Standard. With more than {{ standard.max_photos }} it becomes Premium, because more photos need more pages. You will receive a magazine that looks like one from a newsstand.</p></section>
+  <section><p>Standard holds up to {{ standard.max_photos }} photos. For more than {{ standard.max_photos }} you need Premium, because more photos need more pages. You will receive a magazine that looks like one from a newsstand.</p></section>
   <table class="compare">
     <thead><tr><td></td>{% for p, fewest in editions %}<th scope="col"><img src="{% static 'products/' %}{{ p.id }}.webp" alt="" width="725" height="469">{{ p.name }}</th>{% endfor %}</tr></thead>
     <tbody>
@@ -12,18 +12,18 @@
       <tr><th scope="row">Inside paper</th>{% for p, fewest in editions %}<td>{{ p.paper }}</td>{% endfor %}</tr>
       <tr><th scope="row">Cover</th>{% for p, fewest in editions %}<td>{{ p.cover }}</td>{% endfor %}</tr>
       <tr><th scope="row">Size</th>{% for p, fewest in editions %}<td>{{ p.size }}</td>{% endfor %}</tr>
-      <tr><th scope="row">Price</th>{% for p, fewest in editions %}<td>{% if p.from_price %}From {{ p.from_price }}{% else %}{{ p.price }}{% endif %}</td>{% endfor %}</tr>
+      <tr><th scope="row">Price</th>{% for p, fewest in editions %}<td>{{ p.price }}</td>{% endfor %}</tr>
     </tbody></table>
-  <section id="where"><p>{% if print_places.text %}These are the prices of printed magazines, which are coming soon in {{ print_places.text }}.{% else %}These are the prices of printed magazines, which are coming soon.{% endif %} In every other country you can get the PDF for {{ pdf_price }} and have it printed near you. <a href="{% url 'help' %}#countries">Where we print</a></p></section>
+  <section id="where"><p>{% if print_open %}These prices include standard delivery in {{ print_places.text }}.{% elif print_places.text %}These are the prices of printed magazines, which are coming soon in {{ print_places.text }}.{% else %}These are the prices of printed magazines, which are coming soon.{% endif %} In every other country you can get the PDF for {{ pdf_price }} and have it printed near you. <a href="{% url 'help' %}#countries">Where we print</a></p></section>
   <section id="benefits"><h2>What you get with Premium</h2>
     <ul><li><b>A flat, glued spine</b>, like the thick magazines in the shops. Standard is stapled through the fold.</li>
       <li><b>More pages</b>, {{ premium.about_pages }}, with room for up to {{ premium.max_photos }} photos.</li>
-      <li><b>Heavier paper</b> inside, {{ premium.paper }} instead of {{ standard.paper }}.</li>
-      <li><b>A firm, glossy cover</b>, {{ premium.cover }}. The Standard cover is {{ standard.cover }}.</li></ul></section>
-  <section id="pages"><h2>Why more photos make it Premium</h2>
+      <li><b>Heavier paper</b> inside, {{ premium.paper }} instead of {{ standard.paper }}.</li></ul>
+    <p>The cover is the same in both: {{ premium.cover }}. The inside pages are smooth coated paper. The gloss is on the cover only.</p></section>
+  <section id="pages"><h2>Why more photos need Premium</h2>
     <p>A Standard magazine is stapled through the fold, and has at most {{ standard.last_page }} pages. That is enough for {{ standard.max_photos }} photos. More of them need {{ premium.pages.0 }} pages or more, so Premium has a glued spine, like a book, and heavier paper.</p></section>
   <section id="change"><h2>What happens when you add more photos</h2>
-    <p>When you go past {{ standard.max_photos }} photos, we tell you and arrange the pages again as Premium. The texts and photos you have changed are kept. A magazine can have up to {{ premium.max_photos }} photos.</p>
+    <p>When you go past {{ standard.max_photos }} photos, we ask you: choose Premium, or use fewer photos. Nothing changes until you decide. The texts and photos you have changed are kept. A magazine can have up to {{ premium.max_photos }} photos.</p>
     <p>You can also choose Premium yourself with fewer photos.</p></section>
   <section id="free"><h2>What it costs to try</h2>
     <p>Nothing. Making your magazine and looking through it is free with both. The price only matters when you get your magazine.</p></section>

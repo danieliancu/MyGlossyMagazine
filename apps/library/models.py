@@ -16,6 +16,11 @@ class Photo(models.Model):
     file_size = models.BigIntegerField(default=0)
     file_mtime = models.FloatField(default=0)
 
+    # The browser sends large photographs smaller first, so that the magazine can be made, and the originals afterwards.
+    shrunk = models.BooleanField(default=False)
+    original_path = models.CharField(max_length=700, blank=True, default="")     # once it has arrived: below UPLOAD_ROOT, for print only
+    original_size = models.BigIntegerField(default=0)
+
     # Pixel size after EXIF orientation has been applied.
     width = models.PositiveIntegerField(default=0)
     height = models.PositiveIntegerField(default=0)
@@ -35,6 +40,11 @@ class Photo(models.Model):
 
     def __str__(self):
         return self.rel_path
+
+    @property
+    def waits(self):
+        """Its original is still on its way."""
+        return self.shrunk and not self.original_path
 
     @property
     def name(self):

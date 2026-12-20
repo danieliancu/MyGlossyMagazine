@@ -23,7 +23,7 @@ from apps.layouts.constraints import ERROR
 from apps.layouts.schema import Content, Instance
 from apps.library.expiry import delete_magazine
 from apps.library.importer import derived_path, working_copy
-from apps.library.uploads import UploadError, receive
+from apps.library.uploads import UploadError, receive, receive_original
 from apps.library.watcher import loose_photos
 from apps.rendering.images import load_assets
 from apps.rendering.text import clean, font_files, missing_glyphs, placed
@@ -35,7 +35,7 @@ from . import looks
 from .sources import local_folders
 from .models import TITLE_LENGTH, Export, Issue, Unit
 from .languages import get_language, languages
-from .products import catalogue, get_product, may_print, photo_limit, product_ids
+from .products import catalogue, choice, get_product, may_print, photo_limit, product_ids, too_many
 from .sources import sources
 
 LABELS = {"masthead": "Magazine name", "headline": "Title", "subtitle": "Subtitle", "standfirst": "Introduction",
@@ -278,14 +278,36 @@ def upload(request, pk):
         sent = request.FILES.get("photo")
         if sent is None:
             raise UploadError("No photo was sent.")
-        photo = receive(issue, sent, request.POST.get("text", ""), request.POST.get("taken", ""))
+        photo = receive(issue, sent, request.POST.get("text", ""), request.POST.get("taken", ""), request.POST.get("shrunk") == "1")
+        services.also_use(issue, photo)
         cover = {"cover": str(photo.pk)} if request.POST.get("cover") == "1" else {}
         Issue.objects.filter(pk=issue.pk).update(updated_at=timezone.now(), **cover)
     except limits.Refused as exc:
         return refusal(exc)
     except UploadError as exc:
         return JsonResponse({"error": str(exc), "limit": exc.limit}, status=409 if exc.limit else 422)
-    return JsonResponse({"id": str(photo.pk), "name": photo.name, "thumb": reverse("photo_image", args=[issue.pk, photo.pk])}, status=201)
+    return JsonResponse({"id": str(photo.pk), "name": photo.name, "thumb": reverse("photo_image", args=[issue.pk, photo.pk]),
+                         **({"original": reverse("originals", args=[issue.pk])} if photo.waits else {})}, status=201)
+
+
+def originals(request, pk):
+    """GET: how many originals have arrived and which have not. POST: one of them, for print."""
+    issue = get_issue(request, pk)
+    if request.method == "POST":
+        try:
+            limits.check(request, "upload")
+            sent = request.FILES.get("photo")
+            if sent is None:
+                raise UploadError("No photo was sent.")
+            photo_id = _choice(request.POST.get("id") or "", {"", *(str(p.pk) for p in services.issue_photos(issue))}, "This photo is no longer in the magazine.")
+            receive_original(issue, sent, photo_id or None)
+        except limits.Refused as exc:
+            return refusal(exc)
+        except (UploadError, ValueError) as exc:
+            return JsonResponse({"error": str(exc)} | services.originals_of(issue), status=422)
+        if issue.owner_id is None:
+            Issue.objects.filter(pk=issue.pk).update(seen_at=timezone.now())
+    return JsonResponse(services.originals_of(issue))
 
 
 @require_POST
@@ -304,6 +326,11 @@ def build(request, pk):
             fields["language"] = _choice(request.POST["language"], languages(), "Choose a language from the list.")
         if fields:
             Issue.objects.filter(pk=issue.pk).update(**fields)
+            issue.refresh_from_db()
+        if count := too_many(issue):              # another edition has another binding and price: only its owner can choose it
+            if not quiet:
+                return redirect("choose", pk=pk)
+            return JsonResponse({"error": choice(issue, count), "choose": reverse("choose", args=[issue.pk])}, status=409)
     except limits.Refused as exc:
         if quiet:
             return refusal(exc)
@@ -343,20 +370,28 @@ def story(request, pk):
 
 
 def choose(request, pk):
-    """More photographs in a folder than may be used: the user picks. Nothing has been sent to the AI yet."""
+    """More photographs than may be used: the user picks, or takes the larger edition. Nothing has been sent to the AI yet."""
     issue = get_issue(request, pk)
     if request.method == "POST":
+        larger = request.POST.get("edition")
+        if larger in product_ids() and issue.access != Issue.UNLOCKED:
+            Issue.objects.filter(pk=issue.pk).update(product=larger)
+            issue.refresh_from_db()
         try:
-            services.choose_photos(issue, request.POST.getlist("photo"))
+            if larger not in product_ids() or services.photo_count(issue) > photo_limit(issue):
+                services.choose_photos(issue, request.POST.getlist("photo"))
         except services.EditError as exc:
             messages.error(request, str(exc))
             return redirect("choose", pk=pk)
         return redirect("job", pk=enqueue("build", issue).pk)
     photos = list({p.sha256: p for p in services.issue_photos(issue).order_by("rel_path")}.values())
     limit, chosen = photo_limit(issue), set(issue.selection or [])
+    if issue.access != Issue.UNLOCKED:
+        limit = min(limit, get_product(issue.product).max_photos)
+    larger = next((p for p in catalogue().products if p.max_photos > limit), None) if issue.access != Issue.UNLOCKED else None
     if not chosen:
         chosen = {str(p.pk) for p in photos[:limit]}
-    return render(request, "choose.html", {"issue": issue, "limit": limit, "turns": _turns(issue), "photos": [
+    return render(request, "choose.html", {"issue": issue, "limit": limit, "larger": larger, "own": get_product(issue.product), "photos": [
         {"photo": p, "id": str(p.pk), "chosen": str(p.pk) in chosen} for p in photos]})
 
 
@@ -448,14 +483,16 @@ def magazine(request, pk):
         except ValueError:
             pass
     latest = issue.revisions.defer("data").first()
+    originals = services.originals_of(issue)
+    originals["saved"] = originals["total"] - originals["left"]
     used = {p["asset_id"] for u in units for p in u.content["photos"].values()}
     return render(request, "magazine.html", _controls(request, issue) | {
         "issue": issue, "units": units, "asks": brief.filled(issue.brief), "untold": services.untold(issue, units), "record": record, "can_undo": bool(latest and latest.undo_to),
-        "used": len(used), "active": active, "target": round(settings.PPI_TARGET), "soft": round(settings.PPI_SERIOUS)})
+        "used": len(used), "active": active, "originals": originals, "target": round(settings.PPI_TARGET), "soft": round(settings.PPI_SERIOUS)})
 
 
 def _turns(issue):
-    """Above this many photographs the magazine becomes Premium; None when it already is, or when a product was bought."""
+    """Above this many photographs it has to be Premium; None when it already is, or when a product was bought."""
     standard = catalogue().standard
     return standard.max_photos if issue.product == standard.id and issue.access != Issue.UNLOCKED else None
 
@@ -464,8 +501,8 @@ def _controls(request, issue):
     product = get_product(issue.product)
     return {"designs": _designs(), "design": registry.get_design(issue.style_id), "products": catalogue().products,
             "product": product, "printable": may_print(issue), "limit": photo_limit(issue), "admitted": issue.admitted.count(),
-            "turns": _turns(issue), "ai": enabled(), "payments": settings.SIMULATED_PAYMENTS,
-            "over": issue.selection is None and issue.origin == "folder"
+            "turns": _turns(issue), "larger": catalogue().products[-1], "counted": services.photo_count(issue), "ai": enabled(), "payments": settings.SIMULATED_PAYMENTS,
+            "over": too_many(issue) or issue.selection is None and issue.origin == "folder"
             and services.issue_photos(issue).order_by().values("sha256").distinct().count() > photo_limit(issue)}
 
 
@@ -477,7 +514,7 @@ def photos(request, pk):
     rows = {p.sha256: p for p in services.issue_photos(issue).order_by("rel_path") if p.sha256 in admitted or issue.origin == "upload"}
     turns = _turns(issue)
     return JsonResponse({"admitted": len(admitted), "room": max(photo_limit(issue) - len(admitted), 0), "full": services.limit_message(issue),
-                         "premium": turns is not None and len(admitted) >= turns, "photos": sorted(({
+                         "premium": turns is not None and services.photo_count(issue) >= turns, "photos": sorted(({
         "id": str(p.pk), "name": p.name, "used": str(p.pk) in used, "thumb": reverse("photo_image", args=[issue.pk, p.pk])}
         for p in rows.values()), key=lambda r: r["used"])})
 
@@ -661,6 +698,8 @@ def undo(request, pk):
 def delete(request, pk):
     """For good, after a question in the browser. A magazine from a folder only leaves the first page: the photographs on this
     computer are not ours to delete, and it comes back when something in the folder changes."""
+    from apps.orders.production import holding
+
     issue, back = get_issue(request, pk), "account" if request.user.is_authenticated else "home"
     if issue.origin != "upload":
         Issue.objects.filter(pk=issue.pk).update(hidden=True)
@@ -668,6 +707,8 @@ def delete(request, pk):
         return redirect(back)
     if issue.jobs.filter(status__in=[Job.QUEUED, Job.RUNNING]).exists():
         messages.info(request, f"“{issue.title}” is being composed. Delete it when it is ready.")
+    elif holding(issue=issue):
+        messages.info(request, f"A printed copy of “{issue.title}” is on order. You can delete it when that is on its way.")
     else:
         delete_magazine(issue)
         messages.success(request, f"“{issue.title}” was deleted.")

@@ -13,7 +13,7 @@
   <li><b>Magazines:</b> the pages and the print files made from them.</li>
   {% if ai %}<li><b>Photo descriptions:</b> what is in each picture and where faces, people and animals are, so that we do not crop them. We do not recognise whose face it is.</li>{% endif %}
   <li><b>Account:</b> your email address, your username, a protected form of your password that we cannot read, and your country. Your browser guesses it from its time zone, which it does not send us, and you can choose another one. You only need an account to unlock a magazine.</li>
-  <li><b>Unlocking:</b> which magazine and edition you chose, and when.</li>
+  <li><b>Orders:</b> which magazine and edition you chose, when, and how much it cost. For a printed copy also the name, address and phone number for the delivery, the pages as you ordered them, and where the parcel is.</li>
   <li><b>Protection against misuse:</b> a coded form of your internet address and the number of requests made from it.</li>
   <li><b>Searches that found nothing:</b> the words that were typed and how often, so that we can improve the search. We do not note who typed them.</li></ul></section>
 <section id="why"><h2>Why we are allowed to use it</h2>
@@ -29,6 +29,8 @@
   <p>We ask OpenAI not to store the results. It says that it does not use data sent this way to train its models by default, and that it can keep it for up to 30 days to check for misuse, or longer where the law requires it. <a href="https://developers.openai.com/api/docs/guides/your-data" rel="noopener">OpenAI’s data policy</a></p>
   <p>OpenAI may handle the data outside the United Kingdom, including in the United States. Ask us if you want to know which safeguards apply.</p>
   {% else %}<p>Photo descriptions and story writing are switched off here, so your photos are not sent to an outside service.</p>{% endif %}
+  <p><b>Stripe</b> takes card payments on its own page. It receives your email address, the title of the magazine and the amount. We never see your card number. <a href="https://stripe.com/gb/privacy" rel="noopener">Stripe’s privacy policy</a></p>
+  <p><b>The printing company.</b> If you order a printed copy, Bookvault in the United Kingdom receives the print files, and the name, address and phone number for the delivery. It passes these to Royal Mail.</p>
   <p><b>Companies that run the site for us,</b> such as hosting and sending email, may handle data on our instructions. <b>Authorities</b> receive data only where the law requires it.</p>
   <p>If you bring photos from Facebook, your own browser opens them. We never receive your Facebook password.</p></section>
 <section id="kept"><h2>How long we keep it</h2>
@@ -37,7 +39,8 @@
   <li><b>Unlocked magazines:</b> kept until you delete them or ask us to.</li>
   <li><b>Your account:</b> kept until you delete it under <a href="{% url 'settings' %}" rel="nofollow">Settings</a>. Your magazines and photos are deleted with it.</li>
   <li><b>Searches that found nothing:</b> deleted {{ kept.searches }} days after the words were last typed.</li>
-  <li><b>Records of sales:</b> kept for as long as tax law requires. If you delete your account, they no longer hold your username, your email address or the title of the magazine.</li></ul>
+  <li><b>Files of a printed order:</b> kept for {{ kept.files }} days after it was sent, in case it has to be printed again. While a copy is being made, its magazine and your account cannot be deleted.</li>
+  <li><b>Records of sales:</b> kept for as long as tax law requires. If you delete your account, they no longer hold your username, your email address, the delivery address or the title of the magazine.</li></ul>
   <p>When you delete a magazine, its photos and print files go with it. Records of what it cost us to process remain, but hold no photos or texts.</p></section>
 <section id="cookies"><h2>Cookies</h2>
   <p>We use two cookies. The site cannot work without them, so we do not ask for consent.</p>

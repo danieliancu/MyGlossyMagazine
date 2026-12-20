@@ -1,0 +1,6 @@
+{# What printed orders brought in and what is left, above their list. Style in static/css/admin/show.css. #}
+<div class="mgd mgs"><div class="mgs-grid mgs-totals">{% for period, rows in periods %}
+  <section class="mgd-card mgd-flush"><div class="mgd-card-head"><h2>{{ period }}{% if only_simulated %} (simulated){% endif %}</h2></div>
+    <table class="mgd-table mgs-table"><thead><tr><th>Edition</th><th class="num">Orders</th><th class="num">Income</th><th class="num">Costs</th><th class="num">Profit</th></tr></thead>
+      <tbody>{% for r in rows %}<tr><td data-name="Edition">{{ r.name }}</td><td data-name="Orders" class="num">{{ r.count }}{% if r.estimated %}<div class="mgd-sub">{{ r.estimated }} estimated</div>{% endif %}</td><td data-name="Income" class="num">{{ r.income }}</td><td data-name="Costs" class="num">{{ r.costs }}</td><td data-name="Profit" class="num{% if r.bad %} is-loss{% endif %}"><b>{{ r.left }}</b>{% if r.percent %}<div class="mgd-sub">{{ r.percent }}</div>{% endif %}</td></tr>{% endfor %}</tbody></table></section>{% endfor %}
+</div></div>

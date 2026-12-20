@@ -48,7 +48,7 @@ STANDARD, PREMIUM = (get_product(p).pages for p in ("standard", "premium"))
 
 
 @pytest.mark.parametrize("design", DESIGNS)
-@pytest.mark.parametrize("photos", [7, 11, 16, 23, 31, 42, 50])
+@pytest.mark.parametrize("photos", [7, 11, 16, 23, 31, 36, 40])
 def test_standard_sizes(design, photos):
     rows, shares = plan_size(get_design(design), photos, STANDARD)
     assert sum(get_template(p.layouts[0]).span for _, p in rows) in STANDARD
@@ -57,7 +57,7 @@ def test_standard_sizes(design, photos):
 
 
 @pytest.mark.parametrize("design", DESIGNS)
-@pytest.mark.parametrize("photos", [30, 50, 60, 80, 100])
+@pytest.mark.parametrize("photos", [30, 41, 60, 80, 100])
 def test_premium_sizes(design, photos):
     rows, shares = plan_size(get_design(design), photos, PREMIUM)
     pages = sum(get_template(p.layouts[0]).span for _, p in rows)
@@ -66,7 +66,7 @@ def test_premium_sizes(design, photos):
 
 @pytest.mark.parametrize("design", DESIGNS)
 def test_more_photographs_never_make_a_shorter_magazine(design):
-    pages = [len(plan_size(get_design(design), n, STANDARD)[0]) for n in range(7, 51)]
+    pages = [len(plan_size(get_design(design), n, STANDARD)[0]) for n in range(7, 41)]
     assert pages == sorted(pages)
 
 

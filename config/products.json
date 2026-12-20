@@ -6,26 +6,40 @@
       "name": "Standard",
       "binding": "Stapled",
       "size": "A4, 210 × 297 mm",
-      "paper": "130 gsm silk",
-      "cover": "200 gsm silk",
-      "pages": [12, 16, 20, 24, 28, 32, 36],
-      "max_photos": 50,
-      "recommended_photos": [12, 50],
-      "from_pence": 1499,
-      "price_pence": null
+      "paper": "115 gsm coated",
+      "cover": "250 gsm, gloss laminated",
+      "pages": [12, 16, 20, 24, 28],
+      "max_photos": 40,
+      "recommended_photos": [12, 40],
+      "price_pence": 1999,
+      "print": {
+        "binding": "SaddleStitch",
+        "text_gsm": 115,
+        "text_stock": "115gsm Coated",
+        "cover_stock": "250gsm Cover Board",
+        "lamination": "Gloss",
+        "glue_mm": 0
+      }
     },
     {
       "id": "premium",
       "name": "Premium",
       "binding": "Glued spine",
       "size": "A4, 210 × 297 mm",
-      "paper": "150 gsm silk",
-      "cover": "300 gsm, gloss laminated",
+      "paper": "150 gsm coated",
+      "cover": "250 gsm, gloss laminated",
       "pages": [40, 48, 64],
       "max_photos": 100,
       "recommended_photos": [60, 80],
-      "from_pence": 2499,
-      "price_pence": null
+      "price_pence": 2999,
+      "print": {
+        "binding": "PerfectBound",
+        "text_gsm": 150,
+        "text_stock": "150gsm Coated",
+        "cover_stock": "250gsm Cover Board",
+        "lamination": "Gloss",
+        "glue_mm": 5
+      }
     }
   ]
 }

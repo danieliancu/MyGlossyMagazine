@@ -1,0 +1,10 @@
+{% extends "account/frame.html" %}
+{% block title %}Your payment | SHELFEDITION{% endblock %}
+{% block scripts %}<meta http-equiv="refresh" content="4">{% endblock %}
+{% block content %}
+<section class="job wide buying">
+  <h1>We are checking your payment</h1>
+  <p role="status">This usually takes a few seconds, and this page goes on by itself. If you have paid, you can also close it: we email you, and the order is listed under <a href="{% url 'orders' %}">Orders</a>.</p>
+  {% if payment.issue_id %}<p><a href="{% url 'unlock' payment.issue_id %}">I have not paid yet</a></p>{% endif %}
+</section>
+{% endblock %}

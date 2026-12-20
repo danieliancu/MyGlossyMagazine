@@ -10,5 +10,6 @@ __pycache__/
 /data/uploads/*
 /data/working/*
 /data/output/*
+/data/orders/*
 !/data/*/.gitkeep
 /backup/

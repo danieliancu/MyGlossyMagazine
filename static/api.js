@@ -1,7 +1,7 @@
 import { shrink } from "./shrink.js";
 
 // Requests to this application. When it asks for a human check, the small puzzle is solved and the request repeated.
-const token = () => document.querySelector("[name=csrfmiddlewaretoken]").value;
+const token = () => document.querySelector("[name=csrfmiddlewaretoken]")?.value ?? document.cookie.match(/_csrf=([^;]+)/)?.[1] ?? "";
 
 export async function solve({ nonce, bits }) {
   const text = new TextEncoder();
@@ -44,8 +44,10 @@ export async function post(url, fields = {}, again = true) {
 
 // One photo, made smaller before it leaves the phone, see shrink.js.
 export async function send(url, { file: whole, words = "", cover }) {
-  const { file, taken } = await shrink(whole);
-  return post(url, { photo: file, text: words, ...(taken && { taken }), ...(cover && { cover: "1" }) });
+  const { file, taken, shrunk } = await shrink(whole);
+  const reply = await post(url, { photo: file, text: words, ...(taken && { taken }), ...(shrunk && { shrunk: "1" }), ...(cover && { cover: "1" }) });
+  if (reply.ok && reply.data?.original) await (await import(document.body.dataset.later)).keep(reply.data.original, reply.data.id, whole);
+  return reply;
 }
 
 // Send [{file, words}] a few at a time. Returns [{item, error, final}] for every one that did not arrive, also for those that

@@ -5,19 +5,27 @@ import pytest
 from PIL import Image
 
 from apps.analysis.providers import SimulatedProvider
+from apps.orders.printer import Simulated
 
 
 @pytest.fixture(autouse=True)
 def folders(settings, tmp_path):
     """Every test gets its own folders: the real photographs and output are never touched."""
     settings.ALLOWED_HOSTS = ["testserver", "admin.localhost", ".ngrok-free.dev"]
-    for name in ("IMPORT_ROOT", "WORKING_DIR", "OUTPUT_DIR", "UPLOAD_ROOT"):
+    for name in ("IMPORT_ROOT", "WORKING_DIR", "OUTPUT_DIR", "UPLOAD_ROOT", "ORDERS_DIR"):
         folder = tmp_path / name.lower()
         folder.mkdir()
         setattr(settings, name, folder)
     settings.AI = settings.AI | {"provider": "simulated", "api_key": "", "workers": 1}
     settings.LOCAL_FOLDERS = settings.SIMULATED_PAYMENTS = True
     settings.CHALLENGE_BITS = 6
+    # nothing in .env may reach a real service from here
+    settings.STRIPE = settings.STRIPE | {"key": "", "webhook_secret": "", "fee_percent": "", "fee_fixed_pence": None}
+    settings.BOOKVAULT = settings.BOOKVAULT | {"key": "", "provider": "simulated", "webhook_secrets": []}
+    settings.PRINT_LIVE, settings.RESEND_API_KEY, settings.EMAIL_READY, settings.PUBLIC_SITE_URL = False, "", False, ""
+    settings.PRINT_VAT_PERCENT = settings.PRINT_COST_VAT_PERCENT = ""
+    settings.PRINT_MIN_MARGIN_PENCE = None
+    Simulated.problems, Simulated.down = [], ""
     SimulatedProvider.calls.clear()
     return tmp_path
 

@@ -29,10 +29,11 @@
   <link rel="stylesheet" href="{% static 'site.css' %}">
   <script src="{% static 'vendor/htmx.min.js' %}" defer></script>
   <script type="module" src="{% static 'site.js' %}"></script>
+  <script type="module" src="{% static 'originals.js' %}"></script>
   {% block find %}<script type="module" src="{% static 'search.js' %}"></script>{% endblock %}
   {% block scripts %}{% endblock %}
 </head>
-<body class="{% block page %}{% endblock %}" data-human="{% url 'human' %}">
+<body class="{% block page %}{% endblock %}" data-human="{% url 'human' %}" data-later="{% static 'originals.js' %}">
   <header class="bar">
     <a class="brand" href="{% url 'home' %}">SHELF<span>EDITION</span></a>
     {% block bar %}{% include "menu.html" %}{% endblock %}

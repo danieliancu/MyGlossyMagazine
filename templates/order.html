@@ -1,0 +1,22 @@
+{% extends "account/frame.html" %}
+{% block title %}Your order | SHELFEDITION{% endblock %}
+{% block content %}
+<section class="job wide buying">
+  <p class="steps-said">Step 2 of 2</p>
+  <h1>Check and pay</h1>
+  {% if simulated %}<p class="simulated"><b>Simulated payment.</b> No payment service is connected: no money is taken, and nothing is printed or sent.</p>{% endif %}
+  {% if changed %}<p class="note">You changed the magazine after you started this order. The order has the pages below. <a href="{% url 'checkout' order.issue_id %}">Order it as it is now</a></p>{% endif %}
+  <div class="sheetlist" tabindex="0" role="group" aria-label="The pages as they will be printed">{% for page in pages %}<a href="{% url 'order_picture' order.reference page %}" target="_blank"><img src="{% url 'order_picture' order.reference page %}?small" alt="Page {{ page }}" loading="lazy" width="141" height="200"></a>{% endfor %}</div>
+  <div class="two">
+    <table class="bill"><tbody>
+      <tr><th scope="row">“{{ order.title }}”, {{ product.name }}<small>{{ order.pages }} pages, {{ product.size }}. {{ product.binding }}, {{ product.paper }} pages, cover {{ product.cover }}. With the PDF.</small></th><td>{{ product.price }}</td></tr>
+      <tr><th scope="row">Standard delivery</th><td>FREE</td></tr></tbody>
+      <tfoot><tr><th scope="row">Total</th><td>{{ product.price }}</td></tr></tfoot></table>
+    <div class="to"><h2>Delivered to</h2><address>{% for line in order.address %}{{ line }}<br>{% endfor %}United Kingdom</address><p class="small">By {{ order.service_name }}{% if order.service_tracked %}, with tracking{% endif %}. <a href="{% url 'checkout' order.issue_id %}">Change the address</a></p></div>
+  </div>
+  <form method="post" class="agreeing">{% csrf_token %}
+    <label class="check"><input type="checkbox" name="agree" value="1" required><span>I have looked at the pages. The magazine is made only for me, so I cannot cancel it once it is paid, and I want its PDF straight away, which ends my 14-day right to cancel.</span></label>
+    <p class="small">By paying you accept our <a href="{% url 'terms' %}" target="_blank">terms of use</a>. If it arrives damaged or wrong, we put it right: see <a href="{% url 'returns' %}" target="_blank">returns and refunds</a>.</p>
+    <div class="row"><button class="primary" name="action" value="pay">{% if simulated %}Simulate payment{% else %}Pay {{ product.price }}{% endif %}</button><button name="action" value="cancel" formnovalidate>Cancel</button></div></form>
+</section>
+{% endblock %}

@@ -18,9 +18,10 @@ if (adding) {
   const picker = new Picker(adding.querySelector("[data-picker]"), room(), 25, why());
   const turns = +adding.dataset.turns, said = $("turned");
   picker.changed = () => {                  // announced before the photos are sent
-    const all = +adding.dataset.admitted + picker.chosen.length;
-    said.hidden = !turns || all <= turns;
-    if (!said.hidden) said.textContent = `With these photos there are ${all}, so your magazine will be Premium.`;
+    const all = +adding.dataset.counted + picker.chosen.length;
+    if (!turns) return;
+    said.hidden = all <= turns;
+    said.querySelector("p").textContent = `With these photos there are ${all}. Standard holds up to ${turns}, so choose Premium or fewer photos.`;
   };
   counted = all => {
     adding.dataset.admitted = $("admitted").textContent = all;
@@ -33,13 +34,15 @@ if (adding) {
     const files = picker.chosen, error = $("adding-error");
     error.textContent = files.length ? "" : "Choose some photos first.";
     if (!files.length) return;
+    const larger = turns && !said.hidden && $("larger");
+    if (larger && !larger.checked) { error.textContent = "Tick Premium, or choose fewer photos."; return; }
     event.target.disabled = true;
     const on = await sending.send(files, 1, (done, total) => { $("adding-status").textContent = `Uploading your photos... ${done} of ${total}`; });
     event.target.disabled = false;
     $("adding-status").textContent = "";
     if (!on) return;
-    const reply = await post(adding.dataset.build);
-    if (reply.ok) location.href = reply.data.job; else error.textContent = reply.error;
+    const reply = await post(adding.dataset.build, larger ? { product: larger.value } : {});
+    if (reply.ok) location.href = reply.data.job; else if (reply.data?.choose) location.href = reply.data.choose; else error.textContent = reply.error;
   });
 }
 
@@ -477,7 +480,7 @@ function editing() {
     if (open !== target) return;
     if (!forewarned && (!room || premium)) {      // told before a photo is sent
       forewarned = true;
-      refused(room ? `A new photo would make ${admitted + 1}. The next time we arrange your pages, your magazine would become Premium.` : `${full} You can still choose one of the photos already in it.`);
+      refused(room ? `A new photo would make ${admitted + 1}. That is more than Standard holds, so the next time we arrange your pages we will ask you to choose Premium or fewer photos.` : `${full} You can still choose one of the photos already in it.`);
     }
     tray.replaceChildren(...(room ? [elsewhere()] : []), ...photos.filter(p => p.id !== open.asset).map(p => {
       const button = Object.assign(document.createElement("button"), { type: "button", title: p.used ? `${p.name}: change places` : p.name });

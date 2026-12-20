@@ -95,7 +95,8 @@ def buy(client, issue, product="premium"):
     user, _ = User.objects.get_or_create(username="a@example.com")
     if "_auth_user_id" not in client.session:
         client.post("/sign-up/", {"email": f"{issue.pk}@example.com", "password": "correct-horse-9"})
-    client.post(f"/magazine/{issue.pk}/unlock/", {"action": "start", "product": product, "country": "GB"})
+    Issue.objects.filter(pk=issue.pk).update(product=product)
+    client.post(f"/magazine/{issue.pk}/unlock/", {"action": "start", "product": "pdf", "country": "GB"})
     issue.refresh_from_db()
     assert issue.access == "checkout_pending"
     client.post(f"/magazine/{issue.pk}/unlock/", {"action": "pay", "agree": "1"})
@@ -330,44 +331,99 @@ def small_limit(monkeypatch):
         monkeypatch.setattr(product, "max_photos", 8)
 
 
-def test_6_a_magazine_has_up_to_a_hundred_photos_and_is_premium_above_fifty(client):
+def test_6_a_magazine_has_up_to_a_hundred_photos_and_needs_premium_above_forty(client):
     import re
 
-    assert [p.max_photos for p in catalogue().products] == [50, 100]
+    assert [p.max_photos for p in catalogue().products] == [40, 100]
     words = lambda url: " ".join(re.sub(r"<[^>]*>", " ", client.get(url).content.decode()).split())
     compared, form = words("/standard-or-premium/"), words("/new/")
-    assert "becomes Premium" in compared and "newsstand" in compared and "because more photos need more pages" in compared
-    assert re.search(r"Standard holds up to 50 photos\. Premium starts at \d+ and holds up to 100\.", form)
+    assert "you need Premium" in compared and "newsstand" in compared and "because more photos need more pages" in compared
+    assert re.search(r"Standard holds up to 40 photos\. Premium starts at \d+ and holds up to 100\.", form)
     assert "nlock" not in compared + form
     assert "/standard-or-premium/" in client.get("/new/").content.decode()
 
 
-def test_6_more_photos_turn_a_magazine_into_premium(client, monkeypatch):
+def test_6_more_photos_than_the_edition_holds_ask_for_a_choice(client, monkeypatch):
     monkeypatch.setattr(catalogue().products[0], "max_photos", 20)
     issue = make(client, 20)
     story = unit_of(issue, "story")
     client.post(f"/magazine/{issue.pk}/text/{story.pk}/", {"slot": "headline", "value": "Kept"})
     page = client.get(f"/magazine/{issue.pk}/").content.decode()
-    assert issue.product == "standard" and 'data-turns="20"' in page and "Unlock Premium" not in page
+    assert issue.product == "standard" and 'data-turns="20"' in page and "Make it Premium, £29.99" in page
     for i in range(12):
         assert send(client, issue.pk, tiny(300 + i)).status_code == 201         # no account and no payment
+    before, url = paid(), f"/magazine/{issue.pk}"
+    reply = client.post(f"{url}/build/", headers={"accept": "application/json"})
+    assert reply.status_code == 409 and reply.json()["choose"] == f"{url}/choose/" and "Choose Premium, or use fewer" in reply.json()["error"]
+    assert client.post(f"{url}/build/").url == f"{url}/choose/" and not Job.objects.filter(status="queued").exists()
+    from apps.jobs.runner import enqueue
+
+    job = enqueue("build", issue)                                                # even when a job gets there another way
+    work()
+    issue.refresh_from_db()
+    assert issue.product == "standard" and issue.page_count < 30 and "holds up to 20" in issue.problem and paid() == before
+    assert issue.units.exists() and job.issue == issue                           # the magazine stays as it was
+    page = client.get(f"{url}/choose/").content.decode()
+    assert "Make it Premium" in page and page.count("checked") == 20
+
+    chosen = [str(pk) for pk in services.issue_photos(issue).values_list("pk", flat=True)][5:25]
+    assert "/choose/" in client.post(f"{url}/choose/", {"photo": chosen + [str(services.issue_photos(issue).first().pk)]}).url      # one too many
+    client.post(f"{url}/choose/", {"photo": chosen})
+    work()
+    issue.refresh_from_db()
+    assert issue.product == "standard" and issue.problem == "" and set(used(issue)) <= set(chosen)
+    late = send(client, issue.pk, tiny(900)).json()["id"]
+    issue.refresh_from_db()
+    assert late in issue.selection and services.photo_count(issue) == 21
+
+    client.post(f"{url}/choose/", {"edition": "premium"})
+    work()
+    Issue.objects.filter(pk=issue.pk).update(selection=None)
     switch(client, issue)
     assert issue.product == "premium" and issue.page_count == 40 and issue.access == "preview" and errors(issue) == []
     assert unit_of(issue, "story").content["texts"]["headline"] == "Kept"
-    assert any("32 photos" in note and "now Premium" in note for note in issue.notes)
-    assert "data-turns" not in client.get(f"/magazine/{issue.pk}/").content.decode()
-    switch(client, issue)
-    assert not any("now Premium" in note for note in issue.notes)                # said once
-    client.post("/sign-up/", {"email": "reader@example.com", "password": "correct-horse-9"})
-    assert "too many for Standard" in client.get(f"/magazine/{issue.pk}/unlock/?country=GB").content.decode()
-    client.post(f"/magazine/{issue.pk}/unlock/", {"action": "start", "product": "standard", "country": "GB"})
-    assert not Payment.objects.exists()
+    assert "data-turns" not in client.get(f"{url}/").content.decode()
 
 
-def test_6_too_few_different_photos_for_premium_stay_standard(client, monkeypatch):
-    monkeypatch.setattr(catalogue().products[0], "max_photos", 12)
-    issue = make(client, 14)
-    assert issue.product == "standard" and issue.problem == "" and issue.units.exists()
+def test_6_standard_has_at_most_28_pages_and_nothing_else_is_accepted():
+    standard, premium = catalogue().products
+    assert [standard.inside(n) for n in (12, 16, 20, 24, 28)] == [8, 12, 16, 20, 24]
+    assert [premium.inside(n) for n in (40, 48, 64)] == [36, 44, 60]
+    for product, pages in [(standard, 30), (standard, 32), (standard, 36), (standard, 8), (standard, 40), (premium, 28), (premium, 44)]:
+        with pytest.raises(ValueError, match=f"not {pages}"):
+            product.inside(pages)
+    assert (standard.price, premium.price, standard.print.text_gsm, premium.print.text_gsm) == ("£19.99", "£29.99", 115, 150)
+
+
+@pytest.mark.parametrize("design", ["editorial_classic", "modern_visual"])
+def test_6_every_photo_a_standard_magazine_may_have_finds_a_place(design):
+    from apps.layouts.registry import get_design
+    from apps.magazines.composer import plan_size
+
+    standard = catalogue().standard
+    rows, shares = plan_size(get_design(design), standard.max_photos, standard.pages)
+    assert sum(shares) == standard.max_photos
+
+
+def test_6_the_inside_of_a_glued_cover_stays_white_beside_the_spine(client):
+    from apps.rendering.images import LibrarySource
+    from apps.rendering.pdf import rasterise, render_bytes
+    from apps.layouts.schema import Instance
+    import numpy as np
+
+    for product, count in (("premium", 32), ("standard", 14)):
+        issue = make(client, count, product=product)
+        units = list(issue.units.all())
+        glue = {u.first_page: [e["frame_mm"] for e in u.instance["elements"] if e["id"] == "glue"] for u in units}
+        glue = {page: f for page, f in glue.items() if f}
+        if product == "standard":
+            assert glue == {}
+            continue
+        assert set(glue) == {2, issue.page_count - 1}
+        pdf = render_bytes([Instance.model_validate(units[1].instance)], LibrarySource("proxy"))
+        page = np.asarray(rasterise(pdf, 0, 60))
+        assert page[:, -10:].min() > 250 and page[:, :100].min() < 240           # 5 mm without ink at the spine, the photo beside it
+        assert errors(issue) == []
 
 
 def test_6_a_bought_standard_stays_standard(client, monkeypatch):
@@ -430,11 +486,13 @@ def test_7_premium_keeps_everything_and_analyses_only_what_is_new(client):
     client.post("/sign-up/", {"email": "reader@example.com", "password": "correct-horse-9"})
     issue.refresh_from_db()
     assert issue.owner.username == "reader@example.com"                             # the magazine moved into it
-    client.post(f"/magazine/{issue.pk}/unlock/", {"action": "start", "product": "premium", "country": "GB"})
+    Issue.objects.update(product="premium")
+    client.post(f"/magazine/{issue.pk}/unlock/", {"action": "start", "product": "pdf", "country": "GB"})
     client.post(f"/magazine/{issue.pk}/unlock/", {"action": "pay"})
     issue.refresh_from_db()
     assert issue.access == "checkout_pending"                                       # the right to cancel was not given up
     client.post(f"/magazine/{issue.pk}/unlock/", {"action": "pay", "agree": "1"})
+    client.post(f"/magazine/{issue.pk}/build/")
     work()                                                                          # too few for 40 pages: the pages stay
     issue.refresh_from_db()
     assert (issue.access, issue.unlocked_product) == ("unlocked", "premium")
@@ -486,11 +544,10 @@ def test_7_printed_magazines_only_where_the_admin_ticked_the_country(client, iss
     assert "/job/" in client.post(f"/magazine/{issue.pk}/pdf/").url
     work()
 
-    start("standard", "GB")
-    assert "Delivered in the United Kingdom" in client.get(url).content.decode()
-    Country.objects.filter(code="GB").update(prints=False)                                    # switched off before it was paid
-    client.post(url, {"action": "pay", "agree": "1"})
-    assert Payment.objects.filter(format="print").get().state == "cancelled" and offered() == ["pdf"]
+    assert start("standard", "GB").url == f"/magazine/{issue.pk}/print/"
+    assert start("premium", "GB").url == url                                                  # it would be composed as Premium first
+    Country.objects.filter(code="GB").update(prints=False)                                    # switched off
+    assert start("standard", "GB").url == url and not Payment.objects.filter(format="print").exists() and offered() == ["pdf"]
     assert "Coming soon." in client.get("/").content.decode()
     assert "Printed magazines are not available yet" in client.get("/help/").content.decode()
 
@@ -506,7 +563,7 @@ def test_7_printed_magazines_only_where_the_admin_ticked_the_country(client, iss
     assert client.get(f"{at}add/", HTTP_HOST="admin.localhost").status_code == 403
     for address in ("/", "/help/", "/terms/", "/standard-or-premium/"):
         assert re.search("Ireland(,| and) the United Kingdom", client.get(address).content.decode()), address
-    Payment.objects.filter(format="print").update(state="paid")
+    Payment.objects.create(issue=issue, user=issue.owner, product="standard", format="print", country="GB", state="paid")
     assert "Print, Ireland" not in files
     assert "Print, United Kingdom" in client.get("/magazines/export/", HTTP_HOST="admin.localhost").content.decode()
 
@@ -530,10 +587,10 @@ def test_8_print_file_has_the_configured_pages_and_bleed(client, design, product
 
 
 def test_8_the_photos_decide_the_number_of_pages(client):
-    few, many = make(client, 9, pages="36"), make(client, 30, seed=20)
-    assert few.page_count == 12 < many.page_count <= 36
+    few, many = make(client, 9, pages="28"), make(client, 30, seed=20)
+    assert few.page_count == 12 < many.page_count <= 28
     page = client.get(f"/magazine/{few.pk}/").content.decode() + client.get("/new/").content.decode()
-    assert 'name="pages"' not in page and "36 pages</option>" not in page
+    assert 'name="pages"' not in page and "28 pages</option>" not in page
 
 
 # 9. nothing leaves the computer --------------------------------------------------------------------
@@ -1203,9 +1260,9 @@ def test_the_form_says_how_few_photos_are_enough(client):
             with pytest.raises(ComposeError, match="1 more photo is needed"):
                 plan_size(get_design(design), editions[p.id] - 1, p.pages)
     assert f'<span data-least="premium">{least["modern_visual"]["premium"]}</span>' in page
-    prices = re.findall(r'<li class="from">From <b>(£[0-9.]+)</b></li></ul>', page)          # the last point of each edition
+    prices = re.findall(r'<li class="from"><b>(£[0-9.]+)</b></li></ul>', page)          # the last point of each edition
     assert page.index('id="details"') < page.index('id="photos"') < page.index('id="edition"') < page.index('id="texts"')     # the photos decide the edition
-    assert prices == [p.from_price for p in catalogue().products] and len(set(prices)) == 2
+    assert prices == [p.price for p in catalogue().products] and len(set(prices)) == 2
 
 
 def test_a_phone_is_offered_its_gallery_and_nobody_is_told_to_click(client, issue):
@@ -1321,7 +1378,7 @@ def test_the_first_page_shows_the_templates_and_all_magazines(client):
     assert 'name="design" value="modern_visual"' in client.get("/new/?design=modern_visual").content.decode()
     assert 'name="title" value="Birthday"' in client.get("/new/?design=modern_visual&look=birthday").content.decode()
     assert 'name="design" value="editorial_classic"' in client.get("/new/?design=unknown").content.decode()
-    assert "£9.99" in page and "£24.99" in page
+    assert all(price in page for price in ("£9.99", "£19.99", "£29.99")) and "£24.99" not in page
     from django.conf import settings
 
     from django.utils.html import escape
@@ -1991,7 +2048,7 @@ def test_the_home_page_sells_the_pdf_and_both_magazines_at_one_price_everywhere(
     page = client.get("/").content.decode()
     prices = page[page.index('class="prices"'):page.index("</ul>", page.index('class="prices"'))]
     assert re.findall(r'<h3 class="even" aria-label="([^"]+)"', prices) == ["PDF", "Standard Magazine", "Premium Magazine"]
-    assert re.findall(r"£[0-9.]+", prices) == ["£9.99", *(p.from_price for p in catalogue().products)]
+    assert re.findall(r"£[0-9.]+", prices) == ["£9.99", *(p.price for p in catalogue().products)]
     assert "hardcover" not in page.lower()
 
 

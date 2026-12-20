@@ -1,12 +1,12 @@
 // Photos from a phone are 5 to 15 MB. Before they are sent, the browser redraws the large ones at most LONGEST pixels on
-// their long side, as JPEG: enough for a full A4 page with bleed at 300 ppi, and four to six times smaller. The rotation
+// their long side, as JPEG: enough to look at and to arrange, and four to six times smaller. The originals follow for print, see originals.js. The rotation
 // the camera noted is applied in drawing; location and other hidden data stay on the phone. Redrawing loses the moment
 // of capture too, which orders the pages, so it is read first and sent beside the photo.
 const LONGEST = 4000, KEEP_BYTES = 4 * 2 ** 20, QUALITY = 0.9;
 const MAX_AREA = 16_000_000;        // iPhone browsers refuse larger drawing surfaces
 
 export async function shrink(file) {
-  if (!/^image\/(jpeg|png|webp)$/.test(file.type)) return { file, taken: "" };
+  if (!/^image\/(jpeg|png|webp)$/.test(file.type)) return { file, taken: "" };      // `shrunk` below: the original has to follow
   try {
     const taken = file.type === "image/jpeg" ? await captureDate(file) : "";
     const bitmap = await createImageBitmap(file, { imageOrientation: "from-image" });
@@ -26,7 +26,7 @@ export async function shrink(file) {
     canvas.width = canvas.height = 0;           // frees the memory at once on phones
     if (!blob || blob.size >= file.size) return { file, taken: "" };
     const name = file.name.replace(/\.[^.]*$/, "") + ".jpg";
-    return { file: new File([blob], name, { type: "image/jpeg", lastModified: file.lastModified }), taken };
+    return { file: new File([blob], name, { type: "image/jpeg", lastModified: file.lastModified }), taken, shrunk: true };
   } catch {
     return { file, taken: "" };                 // an old browser or an odd file: it goes as it is
   }

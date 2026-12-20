@@ -1,8 +1,9 @@
 {% extends "base.html" %}
-{# The frame of the visitor's own pages: no menu of magazines, no search and no links for search engines. #}
+{# The frame of the visitor's own pages: the lists of the menu, but no search and no links for search engines. #}
 {% block page %}own{% endblock %}
 {% block find %}{% endblock %}
-{% block bar %}<span class="push"></span><a class="button fresh" href="{% url 'all_magazines' %}">Make a magazine</a>{% endblock %}
+{% block bar %}<nav class="menu" id="menu" aria-label="Magazines">{% include "doors.html" with area=True %}</nav><span class="push"></span><a class="button fresh" href="{% url 'all_magazines' %}">Make a magazine</a>
+<button type="button" class="burger" data-tip="Menu" aria-label="Menu" aria-controls="menu" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18M3 12h18M3 18h18"/></svg></button>{% endblock %}
 {% block content %}
 <div class="area">
   <nav aria-label="Your account"><ul>

@@ -6,8 +6,10 @@
 {% if rows %}<ul class="orders">{% for row in rows %}
   <li><div><h2>{% if row.payment.issue %}<a href="{% url 'magazine' row.payment.issue_id %}">{{ row.title }}</a>{% else %}{{ row.title|default:"Magazine" }}{% endif %}</h2>
       <p>{% if row.payment.printed %}Printed {{ row.edition }} magazine, with the print PDF{% else %}PDF, {{ row.edition }}{% endif %}{% if row.country %}, {{ row.country }}{% endif %}</p>
-      <p>{{ row.payment.created_at|date:"j F Y" }}, order {{ row.payment.pk }}</p></div>
+      <p>{{ row.payment.created_at|date:"j F Y" }}, order {% for o in row.orders %}{% if not o.reprint_of_id %}{{ o.reference }}{% endif %}{% empty %}{{ row.payment.pk }}{% endfor %}{% if row.payment.state == "refunded" %}, refunded{% endif %}</p></div>
     <p class="amount">{{ row.amount }}</p>
-    <div class="file">{% if not row.payment.issue %}<p>This magazine was deleted.</p>{% elif row.printable and row.file %}<a class="button" href="{% url 'pdf_file' row.file.pk %}">Download the PDF</a>{% elif row.printable %}<form method="post" action="{% url 'make_pdf' row.payment.issue_id %}">{% csrf_token %}<button>Make the PDF</button></form>{% endif %}</div></li>{% endfor %}</ul>
+    <div class="file">{% if not row.payment.issue %}<p>This magazine was deleted.</p>{% elif row.printable and row.file %}<a class="button" href="{% url 'pdf_file' row.file.pk %}">Download the PDF</a>{% elif row.printable %}<form method="post" action="{% url 'make_pdf' row.payment.issue_id %}">{% csrf_token %}<button>Make the PDF</button></form>{% endif %}</div>{% for o in row.orders %}
+    <div class="way">{% if o.reprint_of_id %}<h3>Printed again for you, order {{ o.reference }}</h3>{% endif %}{% include "timeline.html" with steps=o.steps %}
+      {% if o.shipped_at %}<p>Sent{% if o.carrier_said %} with {{ o.carrier_said }}{% endif %}.{% if o.tracking_url %} <a href="{{ o.tracking_url }}" target="_blank" rel="noopener noreferrer">Follow your parcel</a>{% elif o.tracking_number %} Tracking number {{ o.tracking_number }}.{% endif %}</p>{% endif %}</div>{% endfor %}</li>{% endfor %}</ul>
 {% else %}<p>You have not ordered anything yet. What you order, with its PDF, is listed here.</p>{% endif %}
 {% endblock %}

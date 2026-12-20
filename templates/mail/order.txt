@@ -1,0 +1,24 @@
+{% autoescape off %}{% if what == "shipped" %}Good news: your magazine is on its way.
+
+“{{ title }}”, printed {{ edition }}
+Order {{ order.reference }}
+{% if order.carrier_said %}Sent with {{ order.carrier_said }}.
+{% endif %}{% if order.tracking_url %}Follow it here: {{ order.tracking_url }}
+{% endif %}
+All your orders: {{ orders }}
+{% else %}Thank you. We have your order and your payment of {{ amount }}.
+
+{% if order %}“{{ title }}”, printed {{ edition }}, {{ order.pages }} pages
+Standard delivery: FREE
+Order {{ order.reference }}
+
+We make the print files now, and write to you again when the magazine is on its way.
+{% else %}“{{ title }}”, the PDF
+
+You can download it under Orders.
+{% endif %}
+Your orders: {{ orders }}
+{% endif %}
+Something is not right? {{ help }}
+
+SHELFEDITION{% endautoescape %}

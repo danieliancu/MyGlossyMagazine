@@ -1,0 +1,4 @@
+{# Order received, In production, Shipped. `steps` come from Order.steps: only what was confirmed is lit. #}
+<ol class="timeline" aria-label="Where the order is">{% for step in steps %}
+  <li class="is-{{ step.state }}"{% if step.state == "now" %} aria-current="step"{% endif %}><span class="dot" aria-hidden="true">{% if step.icon == "receipt_long" %}<svg viewBox="0 0 24 24"><path d="M6 3.500h12v17l-2-1.300-2 1.300-2-1.300-2 1.300-2-1.300-2 1.300zM9 8.500h6M9 12h6"/></svg>{% elif step.icon == "print" %}<svg viewBox="0 0 24 24"><path d="M7 8V3.500h10V8M7 17H4V8.500h16V17h-3M7 13.500h10v7H7z"/></svg>{% else %}<svg viewBox="0 0 24 24"><path d="M2.500 6h11.500v10H2.500zM14 9.500h4l3.500 3.500v3H14M7 18.500a2 2 0 1 0 0-.1M17 18.500a2 2 0 1 0 0-.1"/></svg>{% endif %}</span>
+    <b>{{ step.name }}</b>{% if step.at %}<time datetime="{{ step.at|date:'c' }}">{{ step.at|date:"j M Y, H:i" }}</time>{% else %}<span class="unseen">not yet</span>{% endif %}</li>{% endfor %}</ol>

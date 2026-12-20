@@ -6,6 +6,7 @@ from django.core.management.base import BaseCommand
 from apps.jobs.runner import claim, run
 from apps.library.expiry import purge
 from apps.library.watcher import Watcher
+from apps.orders.production import routine
 
 log = logging.getLogger(__name__)
 
@@ -18,7 +19,7 @@ class Command(BaseCommand):
 
     def handle(self, *args, **options):
         self.stdout.write("Worker ready.")
-        watcher, last, purged = Watcher(), 0, 0
+        watcher, last, purged, looked = Watcher(), 0, 0, 0
         try:
             while True:
                 if not options["once"] and time.monotonic() - last > 2.5:
@@ -30,6 +31,12 @@ class Command(BaseCommand):
                         purge()
                     except Exception:               # magazines are still made; it is tried again in an hour
                         log.exception("Old magazines could not be cleaned up")
+                if time.monotonic() - looked > 60 or not looked:
+                    looked = time.monotonic()
+                    try:
+                        routine()
+                    except Exception:
+                        log.exception("The printed orders could not be looked after")
                 job = claim()
                 if job:
                     self.stdout.write(f"{job.kind} {job.pk} started")

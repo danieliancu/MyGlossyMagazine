@@ -37,9 +37,17 @@ def own_magazines(request):
         (issue, issue.title if issue else name) for issue, name in (local_folders() if is_local(request) else [])]
 
 
+def _print_open():
+    """Whether printed copies are really on sale: then the site stops saying that they are coming."""
+    from apps.orders.offers import on_sale, samples
+
+    return not samples() and all(on_sale(p.id) for p in catalogue().products)
+
+
 def site(request):
     """For the menu and the footer, which stand on every page."""
     from apps.access.models import name_of
+    from apps.orders.payments import provider
 
     mine, match, words = own_magazines(request), request.resolver_match, seo(request)
     return {"shown_as": SimpleLazyObject(lambda: name_of(request.user)), "my_place": SimpleLazyObject(lambda: reverse("account") if request.user.is_authenticated else reverse("home") + "#magazines"),      # the admin has neither
@@ -47,5 +55,5 @@ def site(request):
             "all_sources": sources().values(), "collections": collections(), "menu": menu(), "everyone": everyone(), "my_count": len(mine), "my_magazines": mine,
             "company": company(), "legal_pages": PAGES, "seo": words,
             "kept": {"hours": round(settings.GUEST_PROJECT_HOURS), "months": round(settings.ACCOUNT_PROJECT_MONTHS), "warning": settings.DELETE_WARNING_DAYS,
-                     "searches": settings.MISSED_SEARCH_DAYS},
-            "pdf_price": catalogue().pdf_price, "print_places": SimpleLazyObject(places)}
+                     "searches": settings.MISSED_SEARCH_DAYS, "files": round(settings.PRINT_FILE_DAYS)},
+            "pdf_price": catalogue().pdf_price, "print_places": SimpleLazyObject(places), "print_open": SimpleLazyObject(_print_open), "pay_open": provider() == "stripe"}

@@ -4,7 +4,7 @@
 {% block content %}
 <section class="job"><h1>{{ issue.title }}</h1>
   <p>{{ issue.problem|default:"This magazine has no pages yet. Add photos to begin." }}</p>
-  {% if over %}<a class="button primary" href="{% url 'choose' issue.pk %}">Choose {{ limit }} photos</a>{% endif %}
+  {% if over %}<a class="button primary" href="{% url 'choose' issue.pk %}">Choose photos</a>{% endif %}
   {% include "controls.html" %}
 </section>
 {% endblock %}

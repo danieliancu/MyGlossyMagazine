@@ -1,0 +1,15 @@
+{% extends "account/frame.html" %}
+{% block title %}Delivery address | SHELFEDITION{% endblock %}
+{% block page %}own{% endblock %}
+{% block content %}
+<section class="job wide buying">
+  <p class="steps-said">Step 1 of 2</p>
+  <h1>Where should we send it?</h1>
+  <p>“{{ issue.title }}”, printed {{ product.name }}, {{ issue.page_count }} pages. We deliver everywhere in the United Kingdom that Royal Mail reaches, and check your postcode before you pay.</p>
+  {% if said %}<p class="wrong" role="alert">{{ said }}</p>{% endif %}
+  <form method="post" class="address">{% csrf_token %}{% for field in form %}
+    <p class="{{ field.name }}"><label for="{{ field.id_for_label }}">{{ field.label }}</label>{{ field }}{% for error in field.errors %}<span class="wrong" role="alert">{{ error }}</span>{% endfor %}</p>{% endfor %}
+    <p class="country"><label>Country</label><b>United Kingdom</b></p>
+    <div class="row"><button class="primary">Continue</button><a href="{% url 'unlock' issue.pk %}">Back</a></div></form>
+</section>
+{% endblock %}

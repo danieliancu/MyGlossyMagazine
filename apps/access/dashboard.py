@@ -11,6 +11,7 @@ from django.urls import reverse
 from django.utils import timezone
 
 from apps.access.models import AICost, Payment
+from apps.orders.models import Order
 from apps.access.money import exact, pounds, with_costs as priced
 from apps.jobs.models import Job
 from apps.library.models import Photo
@@ -70,7 +71,7 @@ def dashboard_callback(request, context):
          "note": f"{failed} failed this week" if failed else "none failed this week",
          "href": _admin("jobs_job_changelist", query="?status__exact=failed" if failed else "")},
         {"title": "Paid", "icon": "credit_card", "value": paid.count(),
-         "note": f"£{paid_pence / 100:,.3f} in all (simulated)", "href": _admin("access_payment_changelist")},
+         "note": f"£{paid_pence / 100:,.3f} in all{'' if paid.filter(simulated=False).exists() else ' (simulated)'}", "href": _admin("access_payment_changelist")},
     ]
 
     by_day = dict(costs.filter(created_at__gte=month).exclude(state=AICost.RELEASED)
@@ -83,6 +84,14 @@ def dashboard_callback(request, context):
              "empty": not by_day.get(d)} for d in days]
 
     todo = []
+    waiting = Order.objects.exclude(received_at=None).exclude(production=Order.CANCELLED)
+    review, ready = waiting.exclude(review="").count(), waiting.filter(production=Order.READY, review="").count()
+    if review:
+        todo.append({"icon": "rule", "count": review, "text": "printed order needs manual review" if review == 1 else "printed orders need manual review",
+                     "href": _admin("orders_order_changelist", query="?review=1")})
+    if ready:
+        todo.append({"icon": "print", "count": ready, "text": "printed order ready to be sent" if ready == 1 else "printed orders ready to be sent",
+                     "href": _admin("orders_order_changelist", query="?production__exact=ready")})
     uncertain = costs.filter(state=AICost.UNCERTAIN).count()
     stuck = costs.filter(state=AICost.RESERVED, created_at__lt=now - timedelta(hours=1)).count()
     problems = issues.exclude(problem="").count()

@@ -3,8 +3,11 @@
 {% block scripts %}<script type="module" src="{% static 'choose.js' %}"></script>{% endblock %}
 {% block content %}
 <form class="new" method="post" id="choose" data-limit="{{ limit }}">{% csrf_token %}
-  <h1>Choose {{ limit }} photos</h1>
-  <p>“{{ issue.title }}” has {{ photos|length }} photos and can use {{ limit }}. {% if turns %}{% include "premium.html" with above=turns %} {% endif %}Only the photos you choose are analysed.</p>
+  <h1>{% if larger %}{{ larger.name }}, or {{ limit }} photos?{% else %}Choose {{ limit }} photos{% endif %}</h1>
+  <p>“{{ issue.title }}” has {{ photos|length }} photos.{% if larger %} {{ own.name }} holds up to {{ limit }}.{% else %} It can use {{ limit }}. Only the photos you choose are analysed.{% endif %}</p>
+  {% if larger %}<div class="larger"><p><b>{{ larger.name }}, {{ larger.price }}.</b> {{ larger.about_pages }}, up to {{ larger.max_photos }} photos, {{ larger.paper }} paper and a {{ larger.binding|lower }}. {{ own.name }} is {{ own.price }}. <a href="{% url 'editions' %}" target="_blank">Compare {{ own.name }} and {{ larger.name }}</a></p>
+    <button name="edition" value="{{ larger.id }}" formaction="{% url 'choose' issue.pk %}">Make it {{ larger.name }}</button></div>
+  <p>Or stay with {{ own.name }} and untick the photos you can do without. They stay here and can be used later.</p>{% endif %}
   <p class="count" id="count" role="status"></p>
   <div class="thumbs">{% for row in photos %}<label class="thumb"><input type="checkbox" name="photo" value="{{ row.id }}" {% if row.chosen %}checked{% endif %}><img src="{% url 'photo_image' issue.pk row.photo.pk %}" alt="{{ row.photo.name }}" loading="lazy"></label>{% endfor %}</div>
   <div class="go sticky"><button class="primary">Use these photos</button></div>

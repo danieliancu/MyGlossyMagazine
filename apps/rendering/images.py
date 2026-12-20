@@ -112,6 +112,8 @@ class Asset:
     file_mtime: float = 0
     origin: str = "folder"
     name: str = ""
+    original_path: str = ""         # the file for print, where the browser sent a smaller copy first
+    original_size: int = 0
 
     @property
     def label(self):
@@ -122,7 +124,7 @@ def load_assets(ids):
     from apps.library.models import Photo
 
     photos = Photo.objects.filter(pk__in={i for i in ids if i})
-    return {str(p.pk): Asset(str(p.pk), p.width, p.height, p.rel_path, p.sha256, p.file_size, p.file_mtime, p.origin, p.name)
+    return {str(p.pk): Asset(str(p.pk), p.width, p.height, p.rel_path, p.sha256, p.file_size, p.file_mtime, p.origin, p.name, p.original_path, p.original_size)
             for p in photos if not p.error}
 
 
@@ -135,7 +137,7 @@ class LibrarySource:
     def open(self, asset):
         from apps.library.importer import flatten, safe_path, working_copy
 
-        path = safe_path(asset.rel_path, asset.origin) if self.profile == "source" else working_copy(asset.id)
+        path = safe_path(asset.original_path or asset.rel_path, asset.origin) if self.profile == "source" else working_copy(asset.id)
         try:
             with Image.open(path) as image:
                 return flatten(to_srgb(ImageOps.exif_transpose(image)))

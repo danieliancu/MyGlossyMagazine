@@ -17,7 +17,8 @@ from apps.magazines import story
 from apps.magazines.languages import get_language
 from apps.magazines.composer import ComposeError, Order, compose, pics_from, setting_from
 from apps.magazines.models import Export, Issue
-from apps.magazines.products import edition_for, get_product, may_print, photo_limit
+from apps.magazines.products import choice, get_product, may_print, photo_limit, too_many
+from apps.orders import production
 from apps.rendering.images import LibrarySource, MissingSource, load_assets
 from apps.rendering.pdf import PdfRenderer
 from apps.rendering.preflight import contrast_findings, inspect, summarise
@@ -41,6 +42,8 @@ def build(ctx):
         photos = services.admitted_photos(issue)
         if photos is None:
             raise ComposeError(f"This folder has more than {photo_limit(issue)} photos. Choose which ones to use.")
+        if count := too_many(issue):                    # before anything is sent to the AI: nothing is left out unasked
+            raise ComposeError(choice(issue, count))
         outcome = analyse(issue, photos, lambda done, total: ctx.stage(
             "Looking at the photos", 0.2 + 0.3 * done / total, f"{done + 1} of {total}"))
         pics = pics_from(photos, ai_reports(issue))
@@ -51,26 +54,11 @@ def build(ctx):
 
         ctx.stage("Choosing the cover and arranging the pages", 0.58)
 
-        def composed(product):
-            return compose(registry.get_design(issue.style_id), pics, Order(
-                title=issue.title, date=get_language(issue.language).month(timezone.localtime(issue.created_at)), pages=get_product(product).pages,
-                bleed=issue.bleed_mm, language=issue.language, captions=captions,
-                edits=issue.edits, cover=issue.cover, look=issue.look),
-                progress=lambda f: ctx.stage("Choosing the cover and arranging the pages", 0.58 + f * 0.07))
-
-        count = len({p.sha256 for p in photos})
-        product = edition_for(issue, count)
-        try:
-            pages, more = composed(product)
-        except ComposeError:
-            if product == issue.product:
-                raise
-            pages, more = composed(issue.product)       # too many of them are alike to fill the larger one
-        else:
-            if product != issue.product:
-                issue.product = product
-                Issue.objects.filter(pk=issue.pk).update(product=product)
-                notes.append(f"With {count} photos this magazine is now {get_product(product).name}, with more pages, a flat glued spine, heavier paper and a glossy cover.")
+        pages, notes_made = compose(registry.get_design(issue.style_id), pics, Order(
+            title=issue.title, date=get_language(issue.language).month(timezone.localtime(issue.created_at)), pages=get_product(issue.product).pages,
+            bleed=issue.bleed_mm, language=issue.language, captions=captions, edits=issue.edits, cover=issue.cover, look=issue.look),
+            progress=lambda f: ctx.stage("Choosing the cover and arranging the pages", 0.58 + f * 0.07))
+        more = list(notes_made)
         if issue.story and enabled():
             ctx.stage("Writing your story", 0.65)
             setting = setting_from(issue.style_id, issue.bleed_mm, issue.title, pics, captions, issue.edits, copy=issue.copy, language=issue.language, look=issue.look)
@@ -103,6 +91,10 @@ def _verify_sources(assets):
     found = []
     for asset in assets.values():
         try:
+            if asset.original_path:
+                if importer.safe_path(asset.original_path, asset.origin).stat().st_size != asset.original_size:
+                    found.append(Finding("source_changed", ERROR, f"The original of {asset.label} has changed."))
+                continue
             path = importer.safe_path(asset.rel_path, asset.origin)
             stat = path.stat()
             same = stat.st_size == asset.file_size and stat.st_mtime == asset.file_mtime
@@ -170,4 +162,4 @@ def export(ctx):
     return {"export": str(record.pk)}
 
 
-HANDLERS = {"build": build, "export": export}
+HANDLERS = {"build": build, "export": export} | production.HANDLERS

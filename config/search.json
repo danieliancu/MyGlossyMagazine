@@ -42,7 +42,7 @@
     {"group": "Pages", "name": "Make a magazine", "href": "/magazines/", "words": "create start upload photos new template"},
     {"group": "Pages", "name": "My Magazines", "href": "/#magazines", "words": "saved mine open"},
     {"group": "Pages", "name": "All magazines", "href": "/magazines/", "words": "templates covers browse everything"},
-    {"group": "Pages", "name": "Prices", "href": "/#prices", "words": "cost price pay payment buy order pdf standard premium printed hardcover pounds"},
+    {"group": "Pages", "name": "Prices", "href": "/#prices", "words": "cost price pay payment buy order pdf standard premium printed pounds"},
     {"group": "Pages", "name": "Standard or Premium", "href": "/standard-or-premium/", "words": "edition compare difference photos price pages paper size stapled glued"},
     {"group": "Pages", "name": "From your photos to print", "href": "/#steps", "words": "how it works steps"},
     {"group": "Pages", "name": "Sign in", "href": "/sign-in/", "words": "login log account password"},

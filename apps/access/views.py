@@ -1,4 +1,4 @@
-"""Accounts, the human check and the simulated payment."""
+"""Accounts, the human check and the choice of what to buy."""
 from django.conf import settings
 from django.contrib import messages
 from django.contrib.auth import authenticate, login, logout
@@ -13,10 +13,10 @@ from django.urls import reverse
 from django.utils.http import url_has_allowed_host_and_scheme
 from django.views.decorators.http import require_POST
 
-from apps.jobs.runner import enqueue
 from apps.magazines import countries
 from apps.magazines.models import Issue
-from apps.magazines.products import catalogue, get_product, may_print, product_ids, too_small
+from apps.magazines.products import catalogue, get_product, may_print, product_ids
+from apps.magazines.services import originals_missing, originals_of
 
 from . import limits
 from .models import Payment, country_of, remember_country, rename
@@ -82,80 +82,64 @@ def human(request):
     return JsonResponse({"error": "The check did not succeed. Please try again."}, status=403)
 
 
-def _too_small(product):
-    return f"{product.name} holds at most {product.max_photos} photos, and this magazine has more."
-
-
 NOT_THERE = "We do not print in this country yet. You can take the PDF instead."
 
 
 def unlock(request, pk):
-    """preview -> checkout_pending -> unlocked. One payment for one magazine; simulated, nothing leaves this computer."""
-    issue = get_issue(request, pk)
-    if not settings.SIMULATED_PAYMENTS:
+    """preview -> checkout_pending -> unlocked. Here one chooses: the PDF is paid from here, a printed copy needs an address first
+    (apps/orders/views.py)."""
+    from apps.orders import offers, payments
+    from apps.orders.views import obstacles, pay
+
+    issue, provider = get_issue(request, pk), payments.provider()
+    if not provider:
         raise Http404
     if not request.user.is_authenticated:
         return redirect(f"{reverse('sign_up')}?next={request.path}")
+    pending = issue.payments.filter(state=Payment.PENDING, user=request.user)
     if request.method != "POST":
         if "country" in request.GET:
             remember_country(request.user, request.GET["country"] if request.GET["country"] in countries.names() else "")
         country = country_of(request.user)
-        pending = issue.payments.filter(state=Payment.PENDING, user=request.user).first()
+        waiting, originals = pending.filter(format=Payment.PDF).first(), originals_of(issue)
         return render(request, "unlock.html", {
-            "issue": issue, "products": [(p, too_small(issue, p)) for p in catalogue().products], "edition": get_product(issue.product),
-            "admitted": issue.admitted.count(), "unlocked": may_print(issue),
-            "countries": countries.names().items(), "country": country, "guess": not country and "country" not in request.GET, "place": countries.said(country), "prints": countries.prints_in(country),
-            "pending": pending, "pending_name": pending and get_product(pending.product).name, "pending_place": pending and countries.said(pending.country)})
-    action = request.POST.get("action")
-    with transaction.atomic():
-        issue = Issue.objects.select_for_update().get(pk=issue.pk)
-        pending = issue.payments.filter(state=Payment.PENDING, user=request.user)
-        wanted, country = request.POST.get("product"), request.POST.get("country", "")
-        if action == "start" and wanted in (Payment.PDF, *product_ids()):
-            printed = wanted != Payment.PDF                     # the PDF is of the magazine as it is now
-            product = get_product(wanted if printed else issue.product)
-            if printed and not countries.prints_in(country):
-                messages.error(request, NOT_THERE)
-                return redirect("unlock", pk=pk)
-            if too_small(issue, product):
-                messages.error(request, _too_small(product))
-                return redirect("unlock", pk=pk)
-            pending.update(state=Payment.CANCELLED)
-            Payment.objects.create(issue=issue, title=issue.title, user=request.user, product=product.id, format=Payment.PRINT if printed else Payment.PDF,
-                                   country=country if country in countries.names() else "", amount_pence=product.price_pence if printed else catalogue().pdf_pence)
-            if issue.access != Issue.UNLOCKED:
-                issue.access = Issue.CHECKOUT
-                issue.save(update_fields=["access"])
-            return redirect("unlock", pk=pk)
-        payment = pending.first()
-        if action == "cancel" and payment:
-            pending.update(state=Payment.CANCELLED)
-            if issue.access != Issue.UNLOCKED:
-                issue.access = Issue.PREVIEW
-                issue.save(update_fields=["access"])
-            return redirect("magazine", pk=pk)
-        if action != "pay" or not payment:
-            return redirect("unlock", pk=pk)
-        if too_small(issue, get_product(payment.product)):       # photos were added in the meantime
-            pending.update(state=Payment.CANCELLED)
-            messages.error(request, _too_small(get_product(payment.product)))
-            return redirect("unlock", pk=pk)
-        if payment.printed and not countries.prints_in(payment.country):       # it was switched off in the meantime
-            pending.update(state=Payment.CANCELLED)
+            "issue": issue, "products": catalogue().products, "edition": get_product(issue.product), "unlocked": may_print(issue), "simulated": provider == "simulated",
+            "countries": countries.names().items(), "country": country, "guess": not country and "country" not in request.GET, "place": countries.said(country),
+            "prints": offers.prints_to(country), "pending": waiting, "pending_name": waiting and get_product(waiting.product).name,
+            "wrong": "" if originals_missing(issue) else obstacles(issue), "originals": originals | {"saved": originals["total"] - originals["left"], "needed": originals_missing(issue)}})
+    action, wanted, country = request.POST.get("action"), request.POST.get("product"), request.POST.get("country", "")
+    if action == "start" and wanted in product_ids():
+        if not offers.prints_to(country):
             messages.error(request, NOT_THERE)
-            return redirect("unlock", pk=pk)
-        if not request.POST.get("agree"):       # without it the right to cancel within 14 days is not lost
-            messages.error(request, "Please confirm first that you want the print file straight away.")
-            return redirect("unlock", pk=pk)
-        pending.update(state=Payment.PAID)
-        order = product_ids()
-        better = max([payment.product, issue.unlocked_product or order[0]], key=order.index)
-        changed = issue.product != payment.product
-        issue.access, issue.unlocked_product, issue.product = Issue.UNLOCKED, better, payment.product
-        issue.save(update_fields=["access", "unlocked_product", "product"])
-    name = get_product(payment.product).name
-    messages.success(request, f"Your printed {name} magazine for {countries.said(payment.country)} is ordered, as a simulation. The print PDF is yours too." if payment.printed
-                     else f"{name} is unlocked. Your pages, texts and analyses are kept.")
-    if changed and issue.units.exists():
-        return redirect("job", pk=enqueue("build", issue).pk)
-    return redirect("magazine", pk=pk)
+        elif wanted != issue.product:           # another edition has other pages: it is composed and looked at before anybody pays for it
+            messages.error(request, f"This magazine is made as {get_product(issue.product).name}. Make it as {get_product(wanted).name} first, and look at its pages.")
+        elif wrong := obstacles(issue):
+            messages.error(request, wrong)
+        else:
+            return redirect("checkout", pk=pk)
+        return redirect("unlock", pk=pk)
+    if action == "start" and wanted == Payment.PDF and not may_print(issue):
+        for payment in pending:
+            payments.cancel(payment)
+        Payment.objects.create(issue=issue, title=issue.title, user=request.user, product=issue.product, format=Payment.PDF,
+                               country=country if country in countries.names() else "", amount_pence=catalogue().pdf_pence)
+        if issue.access == Issue.PREVIEW:
+            Issue.objects.filter(pk=issue.pk).update(access=Issue.CHECKOUT)
+        return redirect("unlock", pk=pk)
+    payment = pending.filter(format=Payment.PDF).first()
+    if action == "cancel" and payment:
+        payments.cancel(payment)
+        payments.back_to_preview(Issue.objects.get(pk=issue.pk))
+        return redirect("magazine", pk=pk)
+    if action != "pay" or not payment:
+        return redirect("unlock", pk=pk)
+    if payment.product != issue.product:        # it was made as another edition in the meantime
+        Payment.objects.filter(pk=payment.pk, session_id="").update(product=issue.product)
+    if not request.POST.get("agree"):           # without it the right to cancel within 14 days is not lost
+        messages.error(request, "Please confirm first that you want the print file straight away.")
+        return redirect("unlock", pk=pk)
+    try:
+        return pay(request, payment)
+    except offers.Blocked as exc:
+        messages.error(request, str(exc))
+        return redirect("unlock", pk=pk)

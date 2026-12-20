@@ -27,9 +27,12 @@ log = logging.getLogger(__name__)
 def delete_magazine(issue):
     """A magazine made in the browser, with its photographs and print files. The record of AI costs stays."""
     from apps.magazines.models import Export
+    from apps.orders.production import holding
 
     if issue.origin != "upload":
         raise ValueError("Only magazines made in the browser can be deleted.")
+    if holding(issue=issue):
+        raise ValueError("A printed copy of this magazine is being made.")
     photos = Photo.objects.filter(origin=Photo.UPLOAD, folder=str(issue.pk))
     for photo in photos:
         remove_files(photo)
@@ -95,13 +98,14 @@ def warn(now):
 def purge():
     from apps.jobs.models import Job
     from apps.magazines.search import forget_old as forget_searches
+    from apps.orders.production import holding
 
     now, removed = timezone.now(), 0
     warn(now)
     for pk in list(abandoned(now).values_list("pk", flat=True)):
         with transaction.atomic():                  # looked at again: it may have been opened or changed a moment ago
             issue = abandoned(now).select_for_update(of=("self",)).filter(pk=pk).first()
-            if issue and not issue.jobs.filter(status__in=[Job.QUEUED, Job.RUNNING]).exists():
+            if issue and not issue.jobs.filter(status__in=[Job.QUEUED, Job.RUNNING]).exists() and not holding(issue=issue):
                 delete_magazine(issue)
                 removed += 1
     # Page previews are made again when needed.

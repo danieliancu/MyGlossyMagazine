@@ -39,7 +39,7 @@ Qwen are nevoie de `QWEN_API_KEY`. Până nu sunt verificate regiunea și condi�
 4. **Edit → Generate my story** întreabă câteva lucruri, toate opționale, apoi umple locurile rămase, la persoana I, din ce se vede în poze și din cuvintele tale.
    Bifa **Add a caption to every photo** (la „Write my story for me” și în fereastra **Rewrite my story**) pune captionul scris și pe pozele mari, fără cost nou.
 5. Limba se schimbă oricând din bara revistei; textele scrise de tine rămân. Template-ul și produsul se aleg la creare.
-6. **Unlock** simulează plata. După ea apare **Print PDF**; fișierul rămâne și în `data/output`.
+6. **Unlock** vinde PDF-ul sau un exemplar tipărit. Fără cheie Stripe, plata este simulată. După ea apare **Print PDF**; fișierul rămâne și în `data/output`.
 
 Merge și cu foldere: pune un folder de poze în `data/input` și revista apare singură. Un folder al cărui nume începe cu `_` sau
 `.` este ignorat. Pozele de acolo sunt doar citite. Explicațiile pot veni dintr-un `captions.json` pus lângă ele:
@@ -47,10 +47,10 @@ Merge și cu foldere: pune un folder de poze în `data/input` și revista apare 
 
 | | Pagini | Poze |
 |---|---|---|
-| Standard | 12–36, din 4 în 4 | maximum 50 |
-| Premium | 40, 48 sau 64 | maximum 100; peste 50 de poze revista devine singură Premium |
+| Standard | 12, 16, 20, 24 sau 28 | maximum 40 |
+| Premium | 40, 48 sau 64 | maximum 100; peste 40 de poze clientul alege Premium sau mai puține poze |
 
-Se schimbă în `config/products.json`. Limbile și etichetele lor sunt în `config/languages.json`.
+Se schimbă în `config/products.json`, împreună cu hârtia, legarea și prețurile. Limbile și etichetele lor sunt în `config/languages.json`.
 
 Meniul și paginile „By Occasion”, „By Theme” și „By Style” sunt în `config/collections.json`: nume, text și template-ul arătat.
 
@@ -64,6 +64,26 @@ nu se conectează la niciun cont și nu cere nicio parolă.
 | Browser | Alegi sau tragi pozele | – |
 | Folder | Alegi un folder, și din rețea; numele lui devine titlul. Pe acest calculator merge și `data/input` | – |
 | Facebook | ZIP din exportul datelor | `user_photos`: aprobare Meta și verificarea firmei |
+
+## Reviste tipărite
+
+Clientul alege adresa din Regatul Unit, vede revista înghețată, „Standard delivery: FREE” și totalul, apoi plătește la Stripe.
+Aplicația face două PDF-uri (interiorul și coperta, tipărită pe ambele fețe) și le trimite la Bookvault. Codul este în `apps/orders`.
+
+Pornirea, în ordinea aceasta:
+
+Tot ce lipsește se vede în admin, la **Printing → Set-up**.
+
+1. Completează în `.env` cheile explicate în `.env.example`: Stripe (întâi cele de test), Bookvault, Resend. Comisionul, TVA-ul și câștigul minim se scriu direct în Set-up; `.env` se folosește numai pentru ce rămâne gol acolo.
+2. Apasă „Ask the printer” în Set-up, sau rulează `.venv\Scripts\python manage.py check_bookvault`. Întreabă de toate cele opt combinații și nu comandă nimic.
+3. În admin, la **Printing → Editions for print**, bifezi ce a confirmat Bookvault și proba tipărită. Pagina arată ce mai lipsește.
+4. Abia apoi `PRINT_LIVE=1` și „printed copies on sale”. Cu `PRINT_LIVE=0`, cheile Stripe reale sunt refuzate și nicio comandă nu ajunge la tipar.
+
+Trimiterea este **manuală**: fiecare comandă așteaptă „Approve & send to print”. Automată devine numai când bifezi tu, separat pentru
+Standard și Premium, și se oprește singură după mai multe erori la rând. Ce nu se potrivește (fișier, cost, adresă, plată) apare la
+„Needs manual review”, cu motivul. O comandă fără răspuns clar este căutată la Bookvault înainte să fie trimisă din nou.
+
+Emailurile, trimiterea și urmărirea comenzilor le face workerul, deci `runworker` trebuie să meargă.
 
 ## Un template nou
 
@@ -85,6 +105,7 @@ Schema este în `apps/layouts/schema.py`. Testele verifică fiecare layout: supr
 | `data/input` | Folderele tale cu poze |
 | `data/uploads` | Pozele încărcate din browser |
 | `data/output` | PDF-urile |
+| `data/orders` | Fișierele comenzilor tipărite, păstrate 90 de zile după expediere |
 | `data/working` | Baza de date și previzualizările. Dacă îl ștergi, pierzi revistele |
 | `docs` | Raportul și exemplele |
 | `tools/films` | Unealta care filmează editorul pentru prima pagină |
@@ -93,8 +114,8 @@ Schema este în `apps/layouts/schema.py`. Testele verifică fiecare layout: supr
 Revistele încărcate din browser se șterg singure așa:
 
 - **fără cont:** după 24 de ore fără activitate; după închiderea browserului nu se mai regăsesc, dacă nu te-ai conectat înainte;
-- **cu cont, nedeblocate:** la șase luni de la ultima modificare, numai după un e-mail trimis cu 30 de zile înainte. Cât timp serverul de e-mail (`EMAIL_*` și `PUBLIC_SITE_URL` în `.env`) nu este configurat, nu se șterg;
-- **deblocate și folderele din `data/input`:** niciodată.
+- **cu cont, nedeblocate:** la șase luni de la ultima modificare, numai după un e-mail trimis cu 30 de zile înainte. Cât timp e-mailul (Resend sau `EMAIL_*`, și `PUBLIC_SITE_URL` în `.env`) nu este configurat, nu se șterg;
+- **deblocate și folderele din `data/input`:** niciodată. O revistă cu un exemplar în lucru nu poate fi ștearsă nici de client.
 
 ## Filmele de pe prima pagină
 

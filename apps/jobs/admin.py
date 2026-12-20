@@ -77,7 +77,8 @@ class JobInline(Costs, ReadOnly):
         return [(None, {"fields": self.fields})]
 
 
-KINDS = {"build": "Make the magazine", "export": "Make the print PDF"}
+KINDS = {"build": "Make the magazine", "export": "Make the print PDF", "prepare_order": "Make the files of a printed order", "send_order": "Send an order to the printer",
+         "sync_order": "Ask the printer about an order", "send_email": "Send an email about an order", "ask_printer": "Ask the printer about papers and prices"}
 WRITING, READING = "Writing the story", "Reading the photos"
 # what happens, and where it begins on the progress bar: as in handlers.py
 STEPS = {"build": [(READING, 0), ("Looking at the photos", .2), ("Choosing the cover and arranging the pages", .58), (WRITING, .65), ("Drawing the pages", .72)],
@@ -134,7 +135,7 @@ class JobAdmin(Costs, show.OnlyShown, ModelAdmin):
         quiet = job.status == Job.RUNNING and job.heartbeat and job.heartbeat < timezone.now() - timedelta(seconds=settings.JOB_STALE_SECONDS)
         last = show.day(job.heartbeat, "%d %b, %H:%M:%S") + (f" ({show.ago(job.heartbeat)})" if job.active else "") if job.heartbeat else "Not started yet"
         return [
-            show.head(issue.title if issue else "Magazine deleted", f"{KINDS.get(job.kind, job.kind)} · {show.day(job.created_at)}",
+            show.head(issue.title if issue else KINDS.get(job.kind) if job.kind not in ("build", "export") else "Magazine deleted", f"{KINDS.get(job.kind, job.kind)} · {show.day(job.created_at)}",
                       show.state_pill(job.status), show.page_picture(cover, small=True) if cover else None, show.link(issue) if issue else None),
             show.note(show.BAD, "Why it failed", job.error) if job.error else None,
             show.note(show.WARN, "The magazine could not be made", result["problem"]) if result.get("problem") else None,

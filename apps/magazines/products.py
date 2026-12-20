@@ -1,10 +1,25 @@
 """What is sold: page counts and photo limits, read from config/products.json. Independent of the artistic template."""
 import json
 from functools import lru_cache
-from typing import Annotated
+from typing import Annotated, Literal
 
 from django.conf import settings
 from pydantic import BaseModel, ConfigDict, Field, model_validator
+
+
+COVER_FACES = 4          # front, its inside, the inside of the back, and the back: printed apart from the inside pages
+WIDTH_MM, HEIGHT_MM = 210, 297
+
+
+class Printing(BaseModel):
+    """What the printer makes it of. The words of its own lists stand in text_stock and cover_stock."""
+    model_config = ConfigDict(extra="forbid")
+    binding: Literal["SaddleStitch", "PerfectBound"]
+    text_gsm: int
+    text_stock: str
+    cover_stock: str
+    lamination: Literal["Gloss", "Matte"]
+    glue_mm: Annotated[float, Field(ge=0, le=30)] = 0      # left without ink beside the spine, on each inside face of the cover
 
 
 class Product(BaseModel):
@@ -18,8 +33,8 @@ class Product(BaseModel):
     pages: Annotated[list[int], Field(min_length=1)]
     max_photos: Annotated[int, Field(ge=1)]
     recommended_photos: tuple[int, int]
-    from_pence: int | None = None        # "From £…" on /new/: an example until the prices per page are decided; never charged
-    price_pence: int | None = None       # None: not decided yet; nothing is charged in this version anyway
+    price_pence: Annotated[int, Field(gt=0)]        # with standard delivery
+    print: Printing
 
     @property
     def about_pages(self):
@@ -31,11 +46,13 @@ class Product(BaseModel):
 
     @property
     def price(self):
-        return f"£{self.price_pence / 100:.2f}" if self.price_pence else "Price not set yet"
+        return f"£{self.price_pence / 100:.2f}"
 
-    @property
-    def from_price(self):
-        return f"£{self.from_pence / 100:.2f}" if self.from_pence else ""
+    def inside(self, pages):
+        """The pages of the file with the inside, for a magazine of this many in all. Nothing else can be bound this way."""
+        if pages not in self.pages:
+            raise ValueError(f"{self.name} has {', '.join(map(str, self.pages[:-1]))} or {self.pages[-1]} pages, not {pages}.")
+        return pages - COVER_FACES
 
     @model_validator(mode="after")
     def check(self):
@@ -82,17 +99,25 @@ def photo_limit(issue):
     return get_product(issue.unlocked_product).max_photos
 
 
-def edition_for(issue, photos):
-    """The product this many photographs need: its own, or a larger one when they ask for more pages. Never a smaller one."""
-    larger = catalogue().products[product_ids().index(issue.product):]
-    if issue.access == "unlocked":
-        return issue.product                       # what was bought stays
-    return next((p.id for p in larger if photos <= p.max_photos), larger[-1].id)
+def too_many(issue):
+    """How many photographs it has when its edition cannot hold them, or 0. Nobody is moved to another edition: they choose."""
+    from .services import photo_count
+
+    count = photo_count(issue)
+    return count if issue.access != "unlocked" and count > get_product(issue.product).max_photos else 0
 
 
 def too_small(issue, product):
-    """Whether this product cannot hold a magazine that has grown into a larger one."""
-    return product_ids().index(product.id) < product_ids().index(issue.product) and issue.admitted.count() > product.max_photos
+    """Whether this product cannot hold a magazine that was made as a larger one."""
+    from .services import photo_count
+
+    return product_ids().index(product.id) < product_ids().index(issue.product) and photo_count(issue) > product.max_photos
+
+
+def choice(issue, count):
+    """What to say when there are too many photographs for the edition."""
+    own, larger = get_product(issue.product), catalogue().products[-1]
+    return f"{own.name} holds up to {own.max_photos} photos, and this magazine has {count}. Choose {larger.name}, or use fewer photos."
 
 
 def may_print(issue):

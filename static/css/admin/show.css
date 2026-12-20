@@ -213,3 +213,47 @@
   .mgs-table td, .mgs-table td.num { display: grid; grid-template-columns: 7rem 1fr; padding: .25rem 0; border: 0; text-align: left; justify-items: start; white-space: normal; } .mgs-table td::before { content: attr(data-name); grid-row: span 2; color: var(--mgd-muted); font-size: .75rem; line-height: 1.6; } .mgs-table .mgd-sub { grid-column: 2; }
   .mgs-table .mgd-empty-cell { display: block; } .mgs-table .mgd-empty-cell::before { content: none; }
 }
+
+/* Printed orders: where one is, and what can be done with it */
+.mgs-ways { display: flex; flex-wrap: wrap; gap: .625rem; }
+.mgs-ways button { padding: .5625rem 1rem; border: 1px solid var(--color-base-300); border-radius: 4px; font-weight: 600; cursor: pointer; }
+.mgs-ways button:hover { border-color: var(--new); }
+.mgs-ways .is-main { background: var(--color-primary-600); border-color: var(--color-primary-600); color: #fff; }
+.mgs-ways .is-main:hover { background: var(--color-primary-700); }
+.mgs .is-loss { color: var(--bad); }
+.mgs .timeline { display: grid; grid-template-columns: repeat(3, 1fr); max-width: 46rem; margin: .75rem auto 0; padding: 0; list-style: none; }
+.mgs .timeline li { position: relative; display: grid; align-content: start; justify-items: center; gap: .125rem; text-align: center; }
+.mgs .timeline .dot { position: relative; z-index: 1; display: grid; place-items: center; width: 3rem; height: 3rem; margin-bottom: .375rem; border: 1px solid var(--line); border-radius: 50%; background: var(--color-base-50); color: var(--plain); }
+.dark .mgs .timeline .dot { background: var(--color-base-900); }
+.mgs .timeline svg { width: 1.5rem; height: 1.5rem; fill: none; stroke: currentColor; stroke-width: 1.4; stroke-linecap: round; stroke-linejoin: round; }
+.mgs .timeline li + li::before { content: ""; position: absolute; top: 1.5rem; right: 50%; width: 100%; height: 2px; background: var(--line); }
+.mgs .timeline li:is(.is-done, .is-now)::before { background: var(--ok); }
+.mgs .timeline :is(.is-done, .is-now) .dot { border-color: var(--ok); background: var(--ok); color: #fff; }
+.mgs .timeline .is-now .dot { box-shadow: 0 0 0 5px color-mix(in srgb, var(--ok) 20%, transparent); }
+.mgs .timeline time { font-size: .8125rem; color: var(--color-base-500); }
+.mgs .timeline .is-later b { font-weight: 400; color: var(--color-base-500); }
+.mgs .timeline .unseen { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+@media (max-width: 560px) {
+  .mgs .timeline { grid-template-columns: 1fr; }
+  .mgs .timeline li { grid-template-columns: 3rem 1fr; column-gap: 1rem; min-height: 4.75rem; justify-items: start; text-align: left; align-content: start; }
+  .mgs .timeline .dot { grid-row: 1 / 3; margin: 0; }
+  .mgs .timeline li > b { align-self: end; }
+  .mgs .timeline .is-later b { grid-row: 1 / 3; align-self: center; }
+  .mgs .timeline li + li::before { top: -1.75rem; right: auto; left: 1.4375rem; width: 2px; height: 1.75rem; }
+}
+/* Five columns of money do not fit in half a page. */
+.mgs-totals td:first-child { overflow-wrap: normal; white-space: nowrap; }
+@media (min-width: 701px) and (max-width: 1640px) { .mgs-totals { grid-template-columns: minmax(0, 1fr); } }
+/* What printed copies need, on the set-up page. */
+.mgs-needs { list-style: none; margin: 0; padding: 0; }
+.mgs-needs li { display: flex; gap: .75rem; padding: .625rem 0; } .mgs-needs li + li { border-top: 1px solid var(--mgd-border); }
+.mgs-needs li > span:last-child { flex: 1; min-width: 0; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: .125rem .75rem; }
+.mgs-needs b { font-weight: 500; } .mgs-needs b a { text-decoration: underline; text-underline-offset: 2px; }
+.mgs-needs em { font-style: normal; font-size: .8125rem; color: var(--mgd-muted); }
+.mgs-needs small { grid-column: 1 / -1; color: var(--mgd-muted); overflow-wrap: anywhere; }
+.mgs-needs .is-done .material-symbols-outlined { color: var(--ok); } .mgs-needs .is-open .material-symbols-outlined { color: var(--mgd-muted); }
+.mgs-ways:not(:first-child) { margin-top: .75rem; }
+.mgs-texts code { overflow-wrap: anywhere; font-size: .875rem; }
+.mgs-letter summary { cursor: pointer; font-weight: 600; }
+.mgs-letter textarea { display: block; width: 100%; margin: .75rem 0; padding: .75rem; border: 1px solid var(--mgd-border); border-radius: 4px; background: transparent; font: .8125rem/1.5 ui-monospace, monospace; }
+.mgs-letter button { padding: .5625rem 1rem; border: 1px solid var(--color-base-300); border-radius: 4px; font-weight: 600; cursor: pointer; }

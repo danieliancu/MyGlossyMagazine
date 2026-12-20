@@ -44,8 +44,8 @@ class RateHit(models.Model):
 
 
 class Payment(models.Model):
-    """A simulated checkout. No payment service is connected."""
-    PENDING, PAID, CANCELLED = "pending", "paid", "cancelled"
+    """One checkout: through Stripe, or simulated while no payment service is connected. Only apps/orders/payments.py says it is paid."""
+    PENDING, PAID, CANCELLED, EXPIRED, REFUNDED = "pending", "paid", "cancelled", "expired", "refunded"
     PDF, PRINT = "pdf", "print"
 
     # What was sold stays when the magazine or the account is deleted: the law asks for records of sales.
@@ -59,6 +59,15 @@ class Payment(models.Model):
     state = models.CharField(max_length=10, default=PENDING)
     simulated = models.BooleanField(default=True)
     created_at = models.DateTimeField(auto_now_add=True)
+    currency = models.CharField(max_length=3, default="gbp")
+    session_id = models.CharField("Stripe checkout", max_length=120, blank=True, default="", db_index=True)
+    intent_id = models.CharField("Stripe payment", max_length=120, blank=True, default="", db_index=True)
+    session_until = models.DateTimeField(null=True, blank=True)          # after it Stripe takes no money for this checkout
+    paid_at = models.DateTimeField(null=True, blank=True)
+    fee_pence = models.PositiveIntegerField("Stripe fee, in pence", null=True, blank=True)
+    refunded_pence = models.PositiveIntegerField(default=0)
+    disputed = models.BooleanField(default=False)                        # the customer asked their bank for the money back
+    note = models.CharField(max_length=300, blank=True, default="")      # what does not add up
 
     @property
     def printed(self):

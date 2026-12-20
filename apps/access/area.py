@@ -31,10 +31,14 @@ from apps.magazines.products import get_product, may_print
 from apps.magazines.services import ready_pdf
 from apps.magazines.views import own_cards
 
+from apps.orders.models import Order
+from apps.orders.production import forget, holding
+
 from . import limits
 from .models import Payment, country_of, name_of, remember_country, rename
 from .owners import is_local
 
+BOUGHT = [Payment.PAID, Payment.REFUNDED]
 PASSWORD_TRIES = 20         # an hour, from one address
 
 
@@ -69,14 +73,15 @@ def _amount(payment):
 
 
 def _bought(user):
-    return Payment.objects.filter(user=user, state=Payment.PAID).select_related("issue").order_by("-created_at")
+    return Payment.objects.filter(user=user, state__in=BOUGHT).select_related("issue").order_by("-created_at")
 
 
 @private
 def orders(request):
     rows = [{"payment": p, "title": p.about, "edition": get_product(p.product).name, "country": countries.names().get(p.country, ""),
-             "amount": _amount(p), "printable": bool(p.issue) and may_print(p.issue), "file": p.issue and ready_pdf(p.issue)}
-            for p in _bought(request.user)]
+             "amount": _amount(p), "printable": bool(p.issue) and may_print(p.issue), "file": p.issue and ready_pdf(p.issue),
+             "orders": [o for o in p.orders.all() if o.received_at]}
+            for p in _bought(request.user).prefetch_related("orders")]
     return render(request, "account/orders.html", {"place": "orders", "rows": rows, "simulated": any(r["payment"].simulated for r in rows)})
 
 
@@ -149,7 +154,7 @@ def _everything(user):
             name = f"{folder}/{k:03d} {_safe(photo.name)}"
             photos.append({"file": name, "name": photo.name, "taken": photo.captured_at, "caption": photo.caption,
                            "description": seen.get(photo.sha256)})
-            files.append((name, settings.UPLOAD_ROOT / photo.rel_path))
+            files.append((name, settings.UPLOAD_ROOT / (photo.original_path or photo.rel_path)))
         told.append({"title": issue.title, "made": issue.created_at, "changed": issue.updated_at, "template": issue.style_id,
                      "language": issue.language, "pages": issue.page_count, "edition": issue.product,
                      "unlocked": issue.access == Issue.UNLOCKED, "answers": issue.brief,
@@ -216,10 +221,14 @@ def close(request):
     own = Issue.objects.filter(owner=user)
     if Job.objects.filter(issue__in=own, status__in=[Job.QUEUED, Job.RUNNING]).exists():
         return _told(request, messages.error, "One of your magazines is being composed. Delete the account when it is ready.", "#delete")
+    if holding(payment__user=user):
+        return _told(request, messages.error, "A printed magazine is on order. You can delete the account when it is on its way.", "#delete")
+    forget(user)
     for issue in own:
         delete_magazine(issue)
     mine = Payment.objects.filter(user=user)
-    mine.exclude(state=Payment.PAID).delete()
+    Order.objects.filter(payment__in=mine.exclude(state__in=BOUGHT)).delete()
+    mine.exclude(state__in=BOUGHT).delete()
     mine.update(title="", user=None)
     gone = User.objects.get(pk=user.pk)                     # request.user is nobody after logout()
     logout(request)

@@ -9,7 +9,7 @@ from pypdf import PdfReader
 from apps.layouts.constraints import ERROR, SERIOUS, WARNING, Finding, intersect
 
 from .images import LibrarySource
-from .pdf import rasterise, render_bytes
+from .pdf import rasterise, render_bytes, single_sheets
 from .units import mm, pt
 
 
@@ -52,20 +52,20 @@ def _plain(text):
     return re.sub(r"\s+", "", unicodedata.normalize("NFC", text))
 
 
-def inspect(path, instances):
-    """Returns (findings, facts) for a finished file."""
+def inspect(path, instances, sheets=None):
+    """Returns (findings, facts) for a finished file. `sheets`: as it was drawn, see PdfRenderer.render()."""
     found = []
     reader = PdfReader(str(path))
-    expected = sum(i.span for i in instances)
+    sheets = single_sheets(instances) if sheets is None else sheets
+    expected = len(sheets)
     if len(reader.pages) != expected:
         found.append(Finding("pdf_pages", ERROR, f"The file has {len(reader.pages)} pages instead of {expected}."))
     fonts, spaces, boxes, ink_pages = {}, set(), set(), 0
-    sheet = [(i, half) for i in instances for half in range(i.span)]
-    for number, (page, (instance, half)) in enumerate(zip(reader.pages, sheet), 1):
-        want = (pt(instance.trim_mm.width), pt(instance.trim_mm.height))
+    for number, (page, sheet) in enumerate(zip(reader.pages, sheets), 1):
+        want = (pt(sheet.width), pt(sheet.height))
         trim, bleed, media = page.trimbox, page.bleedbox, page.mediabox
         got = (float(trim.width), float(trim.height))
-        b = pt(instance.bleed_mm)
+        b = pt(sheet.bleed)
         if max(abs(got[0] - want[0]), abs(got[1] - want[1])) > 0.1:
             found.append(Finding("pdf_trim", ERROR, f"The trimmed size is {mm(got[0]):.1f} × {mm(got[1]):.1f} mm.", number))
         if abs(float(trim.left) - float(bleed.left) - b) > 0.1 or abs(float(bleed.width) - want[0] - 2 * b) > 0.1:
@@ -83,8 +83,8 @@ def inspect(path, instances):
             if item.get("/Subtype") == "/Image":
                 space = item.get("/ColorSpace")
                 spaces.add(str(space if isinstance(space, str) else space[0]).strip("/"))
-        wanted = [e for e in instance.elements if e.type == "text" and (instance.span == 1 or int(
-            e.frame_mm.x + e.frame_mm.w / 2 >= instance.trim_mm.width) == half)]
+        wanted = [e for f in sheet.faces for e in f.instance.elements if e.type == "text" and (f.instance.span == 1 or int(
+            e.frame_mm.x + e.frame_mm.w / 2 >= f.instance.trim_mm.width) == f.half)]
         if wanted:
             printed = _plain(page.extract_text())
             for e in wanted:

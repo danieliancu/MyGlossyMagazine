@@ -47,7 +47,8 @@ class AICostAdmin(show.OnlyShown, ModelAdmin):
 
 
 @admin.register(Payment)
-class PaymentAdmin(ModelAdmin):
+class PaymentAdmin(show.OnlyShown, ModelAdmin):
+    """To look at: only Stripe can say that something is paid (apps/orders/payments.py)."""
     list_display = ("created_at", "magazine", "product", "format", "where", "amount", "state", "simulated")
     list_filter = ("format", "state", ("user", admin.RelatedOnlyFieldListFilter))
     list_select_related = ("issue",)

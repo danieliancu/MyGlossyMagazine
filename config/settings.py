@@ -29,7 +29,8 @@ SOURCES_FILE = BASE_DIR / "config" / "sources.json"
 LANGUAGES_FILE = BASE_DIR / "config" / "languages.json"
 TEMPLATE_LIBRARY = BASE_DIR / "editorial_templates"
 FONT_DIR = BASE_DIR / "static" / "fonts"
-for _folder in (IMPORT_ROOT, WORKING_DIR, OUTPUT_DIR, UPLOAD_ROOT):
+ORDERS_DIR = env_path("ORDERS_DIR", "data/orders")            # the two print files of every printed order
+for _folder in (IMPORT_ROOT, WORKING_DIR, OUTPUT_DIR, UPLOAD_ROOT, ORDERS_DIR):
     _folder.mkdir(parents=True, exist_ok=True)
 
 
@@ -81,6 +82,7 @@ INSTALLED_APPS = [
     "apps.library",
     "apps.jobs",
     "apps.magazines",
+    "apps.orders",
 ]
 MIDDLEWARE = [
     "apps.access.middleware.BodyLimit",
@@ -201,7 +203,11 @@ ACCOUNT_PROJECT_MONTHS = env_float("ACCOUNT_PROJECT_MONTHS", 6)     # with an ac
 DELETE_WARNING_DAYS = 30                                            # the email goes out this long before
 FREE_PROJECT_DAYS = env_float("FREE_PROJECT_DAYS", 14)              # page previews, and guests' magazines from before December 2026
 
-# --- Email, only for the warning above. Until it is set up, nothing is sent and no magazine of an account is deleted.
+# --- Email: the warning above and the news about an order. Until it is set up, nothing is sent and no magazine of an account is
+# deleted. With a key for Resend it goes through Resend, otherwise through the SMTP server.
+RESEND_API_KEY = os.environ.get("RESEND_API_KEY", "").strip()
+if RESEND_API_KEY:
+    EMAIL_BACKEND = "apps.orders.resend.Backend"
 EMAIL_HOST = os.environ.get("EMAIL_HOST", "").strip()
 EMAIL_PORT = int(env_float("EMAIL_PORT", 587))
 EMAIL_HOST_USER = os.environ.get("EMAIL_HOST_USER", "")
@@ -210,9 +216,40 @@ EMAIL_USE_SSL = EMAIL_PORT == 465
 EMAIL_USE_TLS = not EMAIL_USE_SSL and os.environ.get("EMAIL_USE_TLS", "1") == "1"
 EMAIL_TIMEOUT = 20
 DEFAULT_FROM_EMAIL = os.environ.get("EMAIL_FROM", "").strip() or EMAIL_HOST_USER
-EMAIL_READY = bool(EMAIL_HOST and DEFAULT_FROM_EMAIL and PUBLIC_SITE_URL)      # the email links to the site
+EMAIL_READY = bool((EMAIL_HOST or RESEND_API_KEY) and DEFAULT_FROM_EMAIL and PUBLIC_SITE_URL)      # the email links to the site
 
 SIMULATED_PAYMENTS = os.environ.get("SIMULATED_PAYMENTS", "1" if DEBUG else "0") == "1"
+
+# --- Paying and printing. What is missing stops only what needs it; the admin lists it under Printing, Set-up.
+
+
+def env_int(name):
+    raw = os.environ.get(name, "").strip()
+    return int(raw) if raw else None
+
+
+PRINT_LIVE = os.environ.get("PRINT_LIVE", "0") == "1"      # without it live Stripe keys are refused and no order reaches the printer
+STRIPE = {
+    "key": os.environ.get("STRIPE_SECRET_KEY", "").strip(),
+    "webhook_secret": os.environ.get("STRIPE_WEBHOOK_SECRET", "").strip(),
+    "fee_percent": os.environ.get("STRIPE_FEE_PERCENT", "").strip(),          # of your own contract, only to reckon the margin before paying
+    "fee_fixed_pence": env_int("STRIPE_FEE_FIXED_PENCE"),
+}
+BOOKVAULT = {
+    "key": os.environ.get("BOOKVAULT_API_KEY", "").strip(),
+    "url": os.environ.get("BOOKVAULT_API_URL", "").strip().rstrip("/") or "https://api.bookvault.app",
+    "webhook_secrets": [s.strip() for s in os.environ.get("BOOKVAULT_WEBHOOK_SECRETS", "").split(",") if s.strip()],      # one for each kind of message
+    "timeout": env_float("BOOKVAULT_TIMEOUT", 30),
+}
+BOOKVAULT["provider"] = "bookvault" if BOOKVAULT["key"] else "simulated" if DEBUG and SIMULATED_PAYMENTS else "off"
+PRINT_VAT_PERCENT = os.environ.get("PRINT_VAT_PERCENT", "").strip()               # VAT inside our own price; 0 when there is none
+PRINT_COST_VAT_PERCENT = os.environ.get("PRINT_COST_VAT_PERCENT", "").strip()     # VAT on the printer's bill that we cannot claim back
+PRINT_MIN_MARGIN_PENCE = env_int("PRINT_MIN_MARGIN_PENCE")                        # no order below it
+PRINT_COUNTRIES = {"GB"}                                                          # the Channel Islands and the Isle of Man are not part of it
+PRINT_QUOTE_MINUTES = env_float("PRINT_QUOTE_MINUTES", 30)                        # an older offer of the printer is asked for again
+PRINT_POLL_MINUTES = env_float("PRINT_POLL_MINUTES", 60)                          # how often we look ourselves, besides the printer's messages
+PRINT_LINK_DAYS = env_float("PRINT_LINK_DAYS", 14)                                # how long the printer can fetch the files
+PRINT_FILE_DAYS = env_float("PRINT_FILE_DAYS", 90)                                # after shipping they are kept this long, for a reprint
 
 JOB_STALE_SECONDS = 60
 
@@ -259,8 +296,13 @@ UNFOLD = {
                 {"title": "Searches without an answer", "icon": "search_off", "link": _url("admin:magazines_missedsearch_changelist")},
             ]},
             {"title": "Printing", "icon": "print", "separator": True, "collapsible": True, "items": [
-                {"title": "Print files", "icon": "picture_as_pdf", "link": _url("admin:magazines_export_changelist")},
+                {"title": "Set-up", "icon": "checklist", "link": _url("admin:orders_printrates_changelist")},
+                {"title": "Printed orders", "icon": "orders", "link": _url("admin:orders_order_changelist")},
+                {"title": "Editions for print", "icon": "tune", "link": _url("admin:orders_printsetup_changelist")},
                 {"title": "Countries for print", "icon": "public", "link": _url("admin:magazines_country_changelist")},
+                {"title": "PDFs for customers", "icon": "picture_as_pdf", "link": _url("admin:magazines_export_changelist")},
+                {"title": "Emails to customers", "icon": "mail", "link": _url("admin:orders_mail_changelist")},
+                {"title": "Messages received", "icon": "webhook", "link": _url("admin:orders_hook_changelist")},
             ]},
             {"title": "AI", "icon": "psychology", "separator": True, "collapsible": True, "items": [
                 {"title": "AI costs", "icon": "payments", "link": _url("admin:access_aicost_changelist")},

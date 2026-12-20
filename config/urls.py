@@ -3,6 +3,7 @@ from django.urls import path
 from apps.access import area, views as access
 from apps.jobs import views as jobs
 from apps.magazines import legal, search, seo, views
+from apps.orders import views as orders
 
 urlpatterns = [
     path("", views.home, name="home"),
@@ -22,6 +23,7 @@ urlpatterns = [
     path("example/<slug:design>/<str:name>", views.example, name="example"),
     path("magazine/<uuid:pk>/", views.magazine, name="magazine"),
     path("magazine/<uuid:pk>/upload/", views.upload, name="upload"),
+    path("magazine/<uuid:pk>/originals/", views.originals, name="originals"),
     path("magazine/<uuid:pk>/build/", views.build, name="build"),
     path("magazine/<uuid:pk>/story/", views.story, name="story"),
     path("magazine/<uuid:pk>/choose/", views.choose, name="choose"),
@@ -42,6 +44,13 @@ urlpatterns = [
     path("cover/<slug:token>/", views.shared, name="shared"),
     path("cover/<slug:token>/<slug:kind>/<slug:key>.jpg", views.shared_picture, name="shared_picture"),
     path("magazine/<uuid:pk>/unlock/", access.unlock, name="unlock"),
+    path("magazine/<uuid:pk>/print/", orders.checkout, name="checkout"),
+    path("order/<slug:reference>/", orders.order_page, name="order"),
+    path("order/<slug:reference>/page-<int:page>.jpg", orders.page_picture, name="order_picture"),
+    path("payment/<int:pk>/", orders.payment_page, name="payment"),
+    path("print-file/<str:token>.pdf", orders.print_file, name="print_file"),
+    path("hooks/stripe/", orders.stripe_hook, name="stripe_hook"),
+    path("hooks/printer/", orders.printer_hook, name="printer_hook"),
     path("magazine/<uuid:pk>/pdf/", views.make_pdf, name="make_pdf"),
     path("pdf/<uuid:pk>/", views.pdf_file, name="pdf_file"),
     path("job/<uuid:pk>/", jobs.status, name="job"),

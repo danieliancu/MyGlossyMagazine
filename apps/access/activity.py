@@ -16,7 +16,8 @@ from .money import exact, with_costs
 
 FEW, MANY = 5, 100
 SPENT = ~Q(state=AICost.RELEASED)
-ORDERS = {Payment.PAID: (show.OK, "Paid"), Payment.PENDING: (show.WARN, "Not finished"), Payment.CANCELLED: (show.PLAIN, "Cancelled")}
+ORDERS = {Payment.PAID: (show.OK, "Paid"), Payment.PENDING: (show.WARN, "Not finished"), Payment.CANCELLED: (show.PLAIN, "Cancelled"),
+          Payment.EXPIRED: (show.PLAIN, "Not finished in time"), Payment.REFUNDED: (show.WARN, "Refunded")}
 
 
 def sterling(pence):
