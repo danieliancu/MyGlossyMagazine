@@ -12,7 +12,11 @@
   "dark": "#0F2029",
   "on_dark": "#FFFFFF"
  },
- "drop_cap": { "font": "DMSerifDisplay-Regular", "lines": 4, "color": "accent" },
+ "drop_cap": {
+  "font": "DMSerifDisplay-Regular",
+  "lines": 4,
+  "color": "accent"
+ },
  "text_styles": {
   "masthead": {
    "font": "BarlowCondensed-ExtraBold",
@@ -137,6 +141,68 @@
     9.5
    ],
    "leading": 1.3,
+   "tracking": 0
+  },
+  "cover_display": {
+   "font": "VidaRo-Regular",
+   "size_pt": [
+    28,
+    64
+   ],
+   "leading": 0.98,
+   "tracking": -0.01,
+   "uppercase": true,
+   "ascent": 0.72,
+   "descent": 0.05
+  },
+  "cover_caps": {
+   "font": "VidaRo-Regular",
+   "size_pt": [
+    16,
+    22
+   ],
+   "leading": 1.06,
+   "tracking": 0,
+   "uppercase": true,
+   "ascent": 0.72,
+   "descent": 0.05
+  },
+  "cover_italic": {
+   "font": "PlayfairDisplay-Italic",
+   "size_pt": [
+    12,
+    15
+   ],
+   "leading": 1.22,
+   "tracking": 0
+  },
+  "cover_number": {
+   "font": "VidaRo-Regular",
+   "size_pt": [
+    48,
+    104
+   ],
+   "leading": 0.9,
+   "tracking": -0.02,
+   "ascent": 0.77,
+   "descent": 0.02
+  },
+  "cover_lead": {
+   "font": "PlayfairDisplay-Italic",
+   "size_pt": [
+    14,
+    19
+   ],
+   "leading": 1.12,
+   "tracking": 0
+  },
+  "cover_lead_roman": {
+   "font": "VidaRo-Regular",
+   "size_pt": [
+    14,
+    19
+   ],
+   "leading": 1.12,
    "tracking": 0
   }
  }

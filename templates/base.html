@@ -32,8 +32,10 @@
   <script type="module" src="{% static 'originals.js' %}"></script>
   {% block find %}<script type="module" src="{% static 'search.js' %}"></script>{% endblock %}
   {% block scripts %}{% endblock %}
+  {% if consent_url %}<script type="module" src="{% static 'consent.js' %}"></script>{% endif %}
+  {% if tags %}{% include "marketing/tags.html" %}{% endif %}
 </head>
-<body class="{% block page %}{% endblock %}" data-human="{% url 'human' %}" data-later="{% static 'originals.js' %}">
+<body class="{% block page %}{% endblock %}" data-human="{% url 'human' %}" data-later="{% static 'originals.js' %}"{% if consent_url %} data-consent="{{ consent_url }}" data-ask="{{ ask_consent|yesno:'1,0' }}" data-token="{{ csrf_token }}" data-cookies="{% url 'privacy' %}#cookies"{% endif %}>
   <header class="bar">
     <a class="brand" href="{% url 'home' %}">SHELF<span>EDITION</span></a>
     {% block bar %}{% include "menu.html" %}{% endblock %}
@@ -64,7 +66,7 @@
       <li><a href="{% url 'help' %}#your-photos">How we use your photos</a></li><li><a href="{% url 'help' %}#storage">Storage and deletion</a></li>
       <li><a href="{% url 'help' %}#cookies">Cookies</a></li></ul></nav>
     <div class="end"><small>© {% now "Y" %} SHELFEDITION, operated by {{ company.name }}, {{ company.city }}. Facebook is a trademark of its owner.</small>
-      <nav aria-label="Legal"><ul>{% for page in legal_pages %}<li><a href="{% url page.name %}">{{ page.short }}</a></li>{% endfor %}</ul></nav></div>
+      <nav aria-label="Legal"><ul>{% for page in legal_pages %}<li><a href="{% url page.name %}">{{ page.short }}</a></li>{% endfor %}{% if consent_url %}<li><a href="{% url 'privacy' %}#cookies" data-cookie-choices>Cookie choices</a></li>{% endif %}</ul></nav></div>
   </div></footer>{% endblock %}
 </body>
 </html>

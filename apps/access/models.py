@@ -13,6 +13,7 @@ class AICost(models.Model):
     issue = models.ForeignKey("magazines.Issue", null=True, on_delete=models.SET_NULL, related_name="ai_costs")
     job = models.ForeignKey("jobs.Job", null=True, blank=True, on_delete=models.SET_NULL, related_name="ai_costs")     # none: words rewritten one at a time
     purpose = models.CharField(max_length=8)
+    campaign = models.CharField(max_length=80, blank=True, default="")      # of the magazine, kept when a guest's magazine is deleted
     paid = models.BooleanField(default=False)          # for an unlocked magazine: outside the free budget
     state = models.CharField(max_length=10, default=RESERVED)
     micro_usd = models.PositiveBigIntegerField()       # what counts towards the ceiling now
@@ -65,6 +66,9 @@ class Payment(models.Model):
     session_until = models.DateTimeField(null=True, blank=True)          # after it Stripe takes no money for this checkout
     paid_at = models.DateTimeField(null=True, blank=True)
     fee_pence = models.PositiveIntegerField("Stripe fee, in pence", null=True, blank=True)
+    came_from = models.JSONField(default=dict, blank=True)          # of the magazine when it was paid: kept if the magazine is deleted
+    discount_code = models.CharField(max_length=30, blank=True, default="")
+    discount_pence = models.PositiveIntegerField(default=0)              # taken off amount_pence already
     refunded_pence = models.PositiveIntegerField(default=0)
     disputed = models.BooleanField(default=False)                        # the customer asked their bank for the money back
     note = models.CharField(max_length=300, blank=True, default="")      # what does not add up
@@ -72,6 +76,14 @@ class Payment(models.Model):
     @property
     def printed(self):
         return self.format == self.PRINT
+
+    @property
+    def total(self):
+        return f"£{(self.amount_pence or 0) / 100:.2f}"
+
+    @property
+    def discount_said(self):
+        return f"£{self.discount_pence / 100:.2f}"
 
     @property
     def about(self):
@@ -84,6 +96,8 @@ class Profile(models.Model):
     user = models.OneToOneField(settings.AUTH_USER_MODEL, primary_key=True, on_delete=models.CASCADE, related_name="profile")
     username = models.CharField(max_length=30, blank=True, default="")
     country = models.CharField(max_length=2, blank=True, default="")
+    email_confirmed_at = models.DateTimeField(null=True, blank=True)        # the link in the email was opened
+    news = models.BooleanField("emails about magazines left unbought", default=False)     # asked for, never assumed
 
 
 def country_of(user):
@@ -110,3 +124,9 @@ def rename(user, name):
 
 def remember_country(user, code):
     Profile.objects.update_or_create(user=user, defaults={"country": code})
+
+
+class Reminder(models.Model):
+    """The one email about a magazine made and not ordered, for an account that asked for it."""
+    issue = models.OneToOneField("magazines.Issue", on_delete=models.CASCADE, related_name="reminder")
+    sent_at = models.DateTimeField(auto_now_add=True)

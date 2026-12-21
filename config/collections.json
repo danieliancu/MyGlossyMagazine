@@ -15,8 +15,28 @@
         ],
         "masthead": {
           "even": true,
-          "font": "DMSerifDisplay-Italic",
-          "color": "#FFFFFF"
+          "font": "VidaRo-Regular",
+          "tracking": -0.06,
+          "color": "#C20255",
+          "color_name": "Pink"
+        },
+        "cover": "editorial_classic_cover_bridal",
+        "cover_words": {
+          "issue_label": "ISSUE 168 • MAY 2027 • £4.99",
+          "number": "45",
+          "headline": "Fresh ideas",
+          "subtitle": "for a truly",
+          "subtitle_more": "personal wedding",
+          "teaser_three": "The modern bride’s checklist",
+          "teaser_three_note": "Plan, book, relax",
+          "teaser_four": "Real\nweddings",
+          "teaser_four_note": "Inspiring stories,\nbeautiful details",
+          "teaser_one": "Dream venues in the UK",
+          "teaser_one_note": "From countryside charm to city chic",
+          "teaser_two": "Bridal\ntrends\n2027",
+          "teaser_two_note": "Dresses, jewellery and styling ideas",
+          "teaser_five": "Budget smart",
+          "teaser_five_note": "Expert tips\nto save without\ncompromise"
         },
         "inside": [
           [
@@ -797,6 +817,7 @@
           "Use it for a shoot, a collection, a portfolio or a season of outfits. Short captions work best: who, what and where."
         ],
         "masthead": {
+          "even": true,
           "font": "Spectral-ExtraLight",
           "uppercase": true,
           "tracking": 0.12,
@@ -899,6 +920,7 @@
           "Choose sharp, calm pictures with simple backgrounds. The Premium edition, with its heavier paper, glued spine and laminated cover, suits this style best."
         ],
         "masthead": {
+          "even": true,
           "font": "DMSerifDisplay-Regular",
           "uppercase": true,
           "tracking": 0.06,
@@ -945,6 +967,7 @@
           "It works with architecture, landscapes, portraits and any picture with a clear subject. Upload fewer photos than you planned and the result will be stronger."
         ],
         "masthead": {
+          "even": true,
           "font": "FiraSans-Light",
           "tracking": -0.01,
           "color": "#12212B"
@@ -1035,6 +1058,7 @@
           "It is an easy choice when your photos are varied, because simple typography holds together pictures from different days, places and cameras."
         ],
         "masthead": {
+          "even": true,
           "font": "FiraSans-Medium",
           "uppercase": true,
           "tracking": 0.08,
@@ -1128,6 +1152,7 @@
           "Scan at a high resolution, because small prints are enlarged on the page. Write down who is in each photo while someone still remembers."
         ],
         "masthead": {
+          "even": true,
           "font": "IBMPlexSerif-Italic",
           "color": "#F2E8D5"
         },
@@ -1172,6 +1197,7 @@
           "Pick pictures with strong colours and one obvious subject. Keep the magazine title to one or two words, so that it can be printed as large as possible."
         ],
         "masthead": {
+          "even": true,
           "font": "BarlowCondensed-ExtraBold",
           "uppercase": true,
           "tracking": -0.015,

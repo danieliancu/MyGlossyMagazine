@@ -25,11 +25,12 @@ from apps.jobs.runner import enqueue
 from apps.layouts.constraints import ERROR, Finding, check, check_sequence
 from apps.layouts.schema import Instance
 from apps.magazines.products import get_product
+from apps.marketing import conversions
 from apps.rendering.images import LibrarySource, MissingSource, load_assets
 from apps.rendering.pdf import PdfRenderer, cover_sheets, inside_sheets
 from apps.rendering.preflight import inspect, summarise
 
-from . import mail, payments
+from . import delays, mail, payments
 from .models import Order, OrderFile, PrintSetup, setup_of
 from .offers import Blocked, offer
 from .printer import STAGES, Job, Made, NotSetUp, PrinterDown, PrinterError, as_row, printer
@@ -98,7 +99,7 @@ def prepare(order_id, tell=lambda fraction, message: None):
     order = Order.objects.select_related("payment").get(pk=order_id)
     if order.production != Order.PREPARING:
         return
-    if order.reprint_of_id:
+    if order.reprint_of_id or order.copy_of_id:     # the approved files again, never drawn anew
         _copy(order)
         return
     product = get_product(order.product)
@@ -172,17 +173,17 @@ def _remove(names):
 
 
 def _copy(order):
-    """A reprint is the approved files again, under a name of its own."""
-    rows = []
-    for file in order.reprint_of.files.all():
+    """A reprint, or another copy the customer paid for, is the approved files again, under a name of its own."""
+    rows, source = [], order.reprint_of or order.copy_of
+    for file in source.files.all():
         if not file.path.exists() or _sha(file.path) != file.sha256:
-            stop(order, f"The file {file.kind} of {order.reprint_of} is gone or has changed, so it cannot be printed again.", "bad")
+            stop(order, f"The file {file.kind} of {source} is gone or has changed, so it cannot be printed again.", "bad")
             return
         name = f"{order.reference}-{file.kind}-{file.sha256[:12]}.pdf"
         shutil.copyfile(file.path, settings.ORDERS_DIR / name)
         rows.append((file.kind, name, file.report))
     if len(rows) != 2:
-        stop(order, f"{order.reprint_of} has no print files any more.", "bad")
+        stop(order, f"{source} has no print files any more.", "bad")
         return
     _keep(order, rows)
 
@@ -190,7 +191,7 @@ def _copy(order):
 def again(order, user):
     """Make the files once more, with a fresh answer about the size of the cover. Only while nothing was sent."""
     if not Order.objects.filter(pk=order.pk, production__in=[Order.PREPARING, Order.READY]).update(
-            production=Order.PREPARING, review="", retry_at=None, **({} if order.reprint_of_id else {"made": {}})):
+            production=Order.PREPARING, review="", retry_at=None, **({} if order.reprint_of_id or order.copy_of_id else {"made": {}})):
         return False
     order.tell("The print files are made again.", by=str(user))
     enqueue("prepare_order", order=order.pk)
@@ -255,7 +256,8 @@ def _blocks(order):
 def _job(order):
     links = {f.kind: settings.PUBLIC_SITE_URL + reverse("print_file", args=[f.token]) for f in order.files.all()}
     return Job(order.reference, order.product, order.pages, order.made["sku"], order.title, order.service_id,
-               {k: getattr(order, k) for k in ("name", "line1", "line2", "town", "county", "postcode", "phone")}, links[OrderFile.COVER], links[OrderFile.INSIDE])
+               {k: getattr(order, k) for k in ("name", "line1", "line2", "town", "county", "postcode", "phone")}, links[OrderFile.COVER], links[OrderFile.INSIDE],
+               order.copies)
 
 
 def send(order_id, approved=False):
@@ -279,7 +281,7 @@ def send(order_id, approved=False):
             _accepted(order, known.id)
             return
         # no least margin for a reprint: it brings nothing in, and a person decided to pay for it
-        found = offer(order.product, order.pages, order.postcode, income, least=-10**9 if order.reprint_of_id else None)
+        found = offer(order.product, order.pages, order.postcode, income, least=-10**9 if order.reprint_of_id else None, copies=order.copies)
         size = ("sku", "spine_mm", "cover_width_mm", "cover_height_mm")
         if any(getattr(found.made, name) != order.made.get(name) for name in size):
             stop(order, "The printer now gives another size for the cover than the files were made for. Make the files again.")
@@ -450,7 +452,7 @@ def sync(order_id):
 def reprint(order, user, why=""):
     """Another copy of the same approved files: an order of its own, with its own number, that the customer does not pay."""
     keep = ("issue", "title", "product", "pages", "revision", "frozen", "name", "line1", "line2", "town", "county", "postcode", "country", "phone", "email", "price_pence",
-            "production_pence", "delivery_pence", "tax_pence", "service_id", "service_name", "service_tracked", "made", "simulated")
+            "production_pence", "delivery_pence", "tax_pence", "service_id", "service_name", "service_tracked", "made", "simulated", "copies")
     first = order.reprint_of or order
     copy = Order.objects.create(payment=order.payment, reprint_of=first, fee_pence=0, vat_pence=0, received_at=timezone.now(), production=Order.PREPARING,
                                 approved_by=user, **{name: getattr(order, name) for name in keep})
@@ -477,6 +479,10 @@ def routine():
     for pk in waiting.filter(Q(synced_at=None) | Q(synced_at__lt=old)).values_list("pk", flat=True)[:100]:
         enqueue("sync_order", order=pk)
     mail.look_after()
+    delays.look_after()
+    from apps.access.letters import remind
+
+    remind()
     for file in OrderFile.objects.filter(order__shipped_at__lt=now - timedelta(days=settings.PRINT_FILE_DAYS)):
         name = file.filename
         file.delete()
@@ -484,6 +490,17 @@ def routine():
 
 
 # --- for the rest of the site ---------------------------------------------------------------------
+
+def copyable(order):
+    """Whether the customer can order another copy of exactly these pages: once we allow it, for a copy that has been made, while its
+    approved files are still kept. The files are read through before printing (see _copy); here it is enough that they are there."""
+    from .models import PrintRates
+
+    if order.reprint_of_id or not order.sent or not PrintRates.objects.filter(pk=1, copies_open=True).exists():
+        return False
+    files = list(order.files.all())
+    return len(files) == 2 and all(f.path.exists() and f.path.stat().st_size == f.size for f in files)
+
 
 def holding(**where):
     """Whether a magazine or an account has an order that still needs it."""
@@ -520,5 +537,9 @@ HANDLERS = {
     "send_order": job(lambda p, ctx: send(p["order"], p.get("approved", False))),
     "sync_order": job(lambda p, ctx: sync(p["order"])),
     "send_email": job(lambda p, ctx: mail.send(p["mail"])),
+    "send_conversions": job(lambda p, ctx: conversions.send(p["payment"])),
+    "send_event": job(lambda p, ctx: conversions.send_step(p["magazine"], p["name"])),
     "ask_printer": job(lambda p, ctx: call_command("check_bookvault", stdout=io.StringIO(), stderr=io.StringIO())),
+    "validate_sample": job(lambda p, ctx: call_command("validate_sample", closed=p.get("closed", False), by=p.get("by", ""),
+                                                       stdout=io.StringIO(), stderr=io.StringIO())),
 }

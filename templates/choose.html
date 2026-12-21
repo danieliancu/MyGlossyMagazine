@@ -2,7 +2,7 @@
 {% block title %}Choose photos{% endblock %}
 {% block scripts %}<script type="module" src="{% static 'choose.js' %}"></script>{% endblock %}
 {% block content %}
-<form class="new" method="post" id="choose" data-limit="{{ limit }}">{% csrf_token %}
+<form class="new" method="post" id="choose" data-limit="{{ limit }}">{% csrf_token %}{% if then %}<input type="hidden" name="then" value="make">{% endif %}
   <h1>{% if larger %}{{ larger.name }}, or {{ limit }} photos?{% else %}Choose {{ limit }} photos{% endif %}</h1>
   <p>“{{ issue.title }}” has {{ photos|length }} photos.{% if larger %} {{ own.name }} holds up to {{ limit }}.{% else %} It can use {{ limit }}. Only the photos you choose are analysed.{% endif %}</p>
   {% if larger %}<div class="larger"><p><b>{{ larger.name }}, {{ larger.price }}.</b> {{ larger.about_pages }}, up to {{ larger.max_photos }} photos, {{ larger.paper }} paper and a {{ larger.binding|lower }}. {{ own.name }} is {{ own.price }}. <a href="{% url 'editions' %}" target="_blank">Compare {{ own.name }} and {{ larger.name }}</a></p>

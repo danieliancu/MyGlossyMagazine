@@ -1,0 +1,9 @@
+{% extends "base.html" %}
+{% block title %}Page not found | SHELFEDITION{% endblock %}
+{% block content %}
+<section class="job wide lost">
+  <h1>We cannot find this page</h1>
+  <p>The address may be mistyped, or the page has moved. A magazine made without an account is deleted after a while without use.</p>
+  <div class="row"><a class="button primary" href="{% url 'home' %}">Go to the home page</a>{% if user.is_authenticated %}<a class="button" href="{% url 'account' %}">My Magazines</a>{% endif %}<a href="{% url 'help' %}">Help</a></div>
+</section>
+{% endblock %}

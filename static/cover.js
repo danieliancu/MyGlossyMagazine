@@ -31,16 +31,31 @@ function patches(pen, x, y, w, h, across = 12, down = 4) {
 }
 
 // The letters spaced by eye, as the print file has them; without an answer the font's own spacing is used.
-function letters(look, title) {
-  const address = `${mastheads.letters}?${new URLSearchParams({ look, title })}`;
+function letters(look, title, design = "", cover = "") {
+  const address = `${mastheads.letters}?${new URLSearchParams({ look, title, design, cover })}`;
   return spaced[address] ??= fetch(address).then(r => r.ok ? r.json() : null).catch(() => { delete spaced[address]; return null; });
 }
 
-export async function draw(canvas, image, title, design, look = "") {
+// The shadow round the letters, drawn as the print file draws it (apps/rendering/pdf.py, _glow): the line again in rings.
+const GLOW_REACH = 0.16, GLOW_RINGS = [0.35, 0.7, 1], GLOW_TURNS = 12, GLOW_OVERLAP = 0.35;
+function glow(pen, drawLine, size, shade, strength) {
+  const k = GLOW_RINGS.length * GLOW_TURNS, alpha = Math.min(1 - (1 - strength) ** (1 / (k * GLOW_OVERLAP)), 0.6);
+  pen.save();
+  pen.fillStyle = shade; pen.globalAlpha = alpha;
+  for (const ring of GLOW_RINGS) for (let n = 0; n < GLOW_TURNS; n++) {
+    const turn = 2 * Math.PI * n / GLOW_TURNS;
+    drawLine(size * GLOW_REACH * ring * Math.cos(turn), -size * GLOW_REACH * ring * Math.sin(turn));
+  }
+  pen.restore();
+}
+
+// `cover`: the sample's address under static/ (covers/<design>/<look>.webp): the colour and the shadow are then the ones the
+// print file would have on that photo, decided by us; without it the colour is chosen here, as before.
+export async function draw(canvas, image, title, design, look = "", cover = "") {
   const m = { ...mastheads[design], ...(mastheads.looks?.[look] ?? {}) }, pen = canvas.getContext("2d", { willReadFrequently: true });
   const turn = {};
   newest.set(canvas, turn);
-  const [, by] = await Promise.all([font(m).catch(() => {}), m.even ? letters(look, title) : null]);      // without the font the title still shows, in another typeface
+  const [, by] = await Promise.all([font(m).catch(() => {}), m.even ? letters(look, title, design, cover) : null]);      // without the font the title still shows, in another typeface
   if (newest.get(canvas) !== turn) return;            // a newer title is on its way
   canvas.width = WIDTH; canvas.height = HEIGHT;
   const scale = Math.max(WIDTH / image.width, HEIGHT / image.height);
@@ -51,9 +66,14 @@ export async function draw(canvas, image, title, design, look = "") {
   const wide = places ? places.reduce((sum, a) => sum + a + m.tracking, -m.tracking) : (pen.measureText(text).width - m.tracking * 100) / 100;      // of one em; nothing follows the last letter
   const size = Math.min(m.largest * PT, m.w * MM / wide, m.h * MM / (m.ascent + m.descent));
   set(size);
-  pen.fillStyle = readable(m.color, patches(pen, m.x * MM, m.y * MM, m.w * MM, (m.ascent + m.descent) * size));      // only the line it stands on, as in print
+  const colour = by?.color || readable(m.color, patches(pen, m.x * MM, m.y * MM, m.w * MM, (m.ascent + m.descent) * size));      // only the line it stands on, as in print
   const line = m.y * MM + m.ascent * size;
-  if (!places) { pen.fillText(text, m.x * MM, line); return; }
-  let x = m.x * MM;
-  Array.from(text).forEach((letter, i) => { pen.fillText(letter, x, line); x += (places[i] + m.tracking) * size; });
+  const drawLine = (dx = 0, dy = 0) => {
+    if (!places) { pen.fillText(text, m.x * MM + dx, line + dy); return; }
+    let x = m.x * MM + dx;
+    Array.from(text).forEach((letter, i) => { pen.fillText(letter, x, line + dy); x += (places[i] + m.tracking) * size; });
+  };
+  if (by?.shadow && by.strength) glow(pen, drawLine, size, by.shadow, by.strength);
+  pen.fillStyle = colour;
+  drawLine();
 }

@@ -1,4 +1,4 @@
-{% extends "base.html" %}{% load static %}
+{% extends "base.html" %}{% load static arrival %}
 {% block title %}Unlock {{ issue.title }}{% endblock %}
 {% block scripts %}<script type="module" src="{% static 'country.js' %}"></script>{% endblock %}
 {% block content %}
@@ -6,27 +6,28 @@
   <h1>Unlock “{{ issue.title }}”</h1>
   {% if pending %}
   {% if simulated %}<p class="simulated"><b>Simulated payment.</b> No payment service is connected and no money is taken.</p>{% endif %}
-  <p>Product: <b>PDF</b>, {{ pdf_price }}. One payment for this magazine, no subscription.</p>
+  <p>Product: <b>PDF</b>, {% if pending.discount_pence %}{{ pending.total }} with the code {{ pending.discount_code }} (instead of {{ pdf_price }}){% else %}{{ pdf_price }}{% endif %}. One payment for this magazine, no subscription.</p>
+  <form method="post" class="code">{% csrf_token %}{% if pending.discount_code %}<p class="small">Code <b>{{ pending.discount_code }}</b> applied.</p><button name="action" value="uncode">Remove the code</button>{% else %}<label for="code">Discount code</label><span><input id="code" name="code" maxlength="30" autocomplete="off" autocapitalize="characters" spellcheck="false"><button name="action" value="code">Apply</button></span>{% endif %}</form>
   <form method="post" class="agreeing">{% csrf_token %}
     <label class="check"><input type="checkbox" name="agree" value="1" required><span>I want the print file straight away, and I understand that I lose my 14-day right to cancel once the magazine is unlocked.</span></label>
     <p class="small">By unlocking you accept our <a href="{% url 'terms' %}" target="_blank">terms of use</a>. See also <a href="{% url 'returns' %}" target="_blank">returns and refunds</a>.</p>
-    <div class="row"><button class="primary" name="action" value="pay">{% if simulated %}Simulate payment{% else %}Pay {{ pdf_price }}{% endif %}</button><button name="action" value="cancel" formnovalidate>Cancel</button></div></form>
+    <div class="row"><button class="primary" name="action" value="pay">{% if simulated %}Simulate payment{% else %}Pay {{ pending.total }}{% endif %}</button><button name="action" value="cancel" formnovalidate>Cancel</button></div></form>
   {% else %}
-  <p>One payment for this magazine, no subscription. Your pages, texts and photo analyses stay as they are.</p>
+  <p>One payment for this magazine, no subscription. Your pages, texts and photo analyses stay as they are.{% if not signed %} When you choose, we ask you to sign in or create an account, and then you go straight on.{% endif %}</p>
   <form class="living" method="get"><label for="country">Your country</label><select id="country" name="country" data-instant{% if guess %} data-guess="{% static 'zones.json' %}"{% endif %}><option value="">Choose your country</option>{% for code, name in countries %}<option value="{{ code }}"{% if code == country %} selected{% endif %}>{{ name }}</option>{% endfor %}</select><noscript><button>Show</button></noscript>
-    <p class="small" role="status">{% if prints %}You can have your magazine printed and delivered in {{ place }}, or take the PDF.{% elif country %}We do not print in {{ place }} yet. With the PDF, a print shop near you can print your magazine.{% else %}Printed magazines are not available everywhere. The PDF is.{% endif %}</p></form>
+    <p class="small" role="status">{% if prints %}You can have your magazine printed and delivered in {{ place }}, or take the PDF.{% elif country %}We do not print in {{ place }} yet. With the PDF, a print shop near you can print your magazine.{% else %}Printed magazines are not available everywhere. The PDF is.{% endif %}{% if guessed %} We guessed {{ place }} from your device: change it if it is not right.{% endif %}</p></form>
   <div class="products"><form method="post" class="product">{% csrf_token %}<input type="hidden" name="product" value="pdf"><input type="hidden" name="country" value="{{ country }}">
     <b>PDF</b><span>The finished magazine as an A4 file, ready for the print shop of your choice. {{ edition.name }}, up to {{ edition.max_photos }} photos.</span>
     <span>{{ pdf_price }}</span>
     {% if unlocked %}<b>Unlocked</b>{% else %}<button class="{% if not prints %}primary{% endif %}" name="action" value="start">Get the PDF</button>{% endif %}</form>{% if prints %}{% for p in products %}{% if p.id == issue.product %}
     <form method="post" class="product">{% csrf_token %}<input type="hidden" name="product" value="{{ p.id }}"><input type="hidden" name="country" value="{{ country }}">
-    <b>{{ p.name }}, printed</b><span>{{ p.binding }}, {{ issue.page_count }} pages, with the print PDF.</span><span>Standard delivery: FREE</span>
+    <b>{{ p.name }}, printed</b><span>{{ p.binding }}, {{ issue.page_count }} pages, with the print PDF.</span><span>Standard delivery: FREE. Usually arrives {% arriving %}.</span>
     <span>{{ p.price }}</span>
     {% if originals.needed %}<div data-originals="{% url 'originals' issue.pk %}" data-next="{{ request.path }}"><span data-coming>Saving your original photos, <b>{{ originals.saved }} of {{ originals.total }}</b>. You can order when they are all here.</span><span data-lost hidden>Some originals are not on this device. <a href="{% url 'magazine' issue.pk %}">Choose them again in the magazine</a>.</span></div><button disabled>Order {{ p.name }}</button>
     {% elif wrong %}<span>{{ wrong }}</span>{% else %}<button class="primary" name="action" value="start">Order {{ p.name }}</button>{% endif %}</form>{% else %}
     <form method="post" class="product" action="{% url 'build' issue.pk %}">{% csrf_token %}<input type="hidden" name="product" value="{{ p.id }}">
-    <b>{{ p.name }}, printed</b><span>{{ p.binding }}. {{ p.about_pages }}, up to {{ p.max_photos }} photos.</span><span>{{ p.price }}, standard delivery: FREE</span>
-    <span>It has other pages, so we arrange your magazine again and you look at it first.</span><button>Make it {{ p.name }}</button></form>{% endif %}{% endfor %}{% endif %}</div>
+    <b>{{ p.name }}, printed</b><span>{{ p.binding }}. {{ p.about_pages }}, up to {{ p.max_photos }} photos.</span><span>{{ p.price }}, standard delivery: FREE. Usually arrives {% arriving %}.</span>
+    <span>It has other pages, so we arrange your magazine again and you look at it before you order.</span><button>See it as {{ p.name }}</button></form>{% endif %}{% endfor %}{% endif %}</div>
   <p><a href="{% url 'magazine' issue.pk %}">Back to the magazine</a></p>
   {% endif %}
 </section>

@@ -1,4 +1,4 @@
-from datetime import timedelta
+from datetime import date, timedelta
 
 from django.conf import settings
 from django.contrib import admin, messages
@@ -18,8 +18,8 @@ from apps.magazines.products import catalogue, get_product
 from apps.jobs.models import Job
 from apps.jobs.runner import enqueue
 
-from . import offers, production, setup
-from .models import Hook, Mail, Order, OrderFile, PrintRates, PrintSetup, setup_of
+from . import delays, offers, production, setup
+from .models import Hook, Invoice, Mail, Order, OrderFile, PrintRates, PrintSetup, Report, SampleCheck, setup_of
 from .printer import NotSetUp, Simulated, printer
 
 TONES = {Order.WAITING: show.PLAIN, Order.PREPARING: show.NEW, Order.READY: show.WARN, Order.SENDING: show.NEW, Order.SENT: show.OK,
@@ -73,10 +73,20 @@ class Review(admin.SimpleListFilter):
         return queryset.exclude(review="").exclude(production=Order.CANCELLED) if self.value() else queryset
 
 
+class Late(admin.SimpleListFilter):
+    title, parameter_name = "at risk of arriving late", "late"
+
+    def lookups(self, request, model_admin):
+        return [("1", "Yes")]
+
+    def queryset(self, request, queryset):
+        return queryset.filter(pk__in=[o.pk for o in delays.at_risk()]) if self.value() else queryset
+
+
 @admin.register(Order)
 class OrderAdmin(show.OnlyShown, ModelAdmin):
     list_display = ("reference", "magazine", "edition", "state", "to", "margin", "printer_number", "created_at")
-    list_filter = (Review, "product", "production", "simulated")
+    list_filter = (Review, Late, "product", "production", "simulated")
     search_fields = ("reference", "provider_id", "title", "name", "postcode", "email")
     list_select_related = ("payment", "reprint_of")
     list_before_template = "admin/order_totals.html"
@@ -105,7 +115,7 @@ class OrderAdmin(show.OnlyShown, ModelAdmin):
 
     @admin.display(description="Edition", ordering="product")
     def edition(self, row):
-        return f"{get_product(row.product).name}, {row.pages} pages" + (", reprint" if row.reprint_of_id else "")
+        return f"{get_product(row.product).name}, {row.pages} pages" + (f", {row.copies} copies" if row.copies > 1 else "") + (", reprint" if row.reprint_of_id else "")
 
     @admin.display(description="State", ordering="production")
     def state(self, row):
@@ -133,10 +143,14 @@ class OrderAdmin(show.OnlyShown, ModelAdmin):
         mark = lambda name: pounds(costs[name]) + (" (estimated)" if name in guessed and costs[name] is not None else "")
         files = {f.kind: f for f in order.files.all()}
         return [
-            show.head(f"{order.reference}, {order.title or 'Magazine'}", f"{product.name}, {order.pages} pages ({product.inside(order.pages)} inside and the cover) · {show.day(order.created_at)}",
+            show.head(f"{order.reference}, {order.title or 'Magazine'}", f"{product.name}, {order.pages} pages ({product.inside(order.pages)} inside and the cover){f", {order.copies} copies" if order.copies > 1 else ""} · {show.day(order.created_at)}",
                       show.pill(*stage(order)), href=show.link(order.issue) if order.issue else None),
             show.note(show.BAD, "Needs manual review", order.review) if order.review and order.production != Order.CANCELLED else None,
+            show.note(show.NEW, "A gift", f"Sent straight to the person it is for. Their note: “{order.gift_note}” Add it at the printer as agreed."
+                      if order.gift_note else "Sent straight to the person it is for, with no note.") if order.gift else None,
             show.note(show.WARN, "Not a real sale", "It was paid in a simulation or in Stripe's test mode. No real printer gets it.") if order.simulated else None,
+            show.note(show.BAD, "At risk of arriving late", risk + (f" Told the customer {order.delays} time(s), last {show.day(order.delay_told_at)}." if order.delays else " The customer has not been told yet.")
+                      + (" Quiet: nothing more is said." if order.delay_quiet else "")) if (risk := delays.why(order)) else None,
             {"type": "order_steps", "title": "Where it is", "steps": order.steps, "wide": True, "sub": order.get_production_display()
              + (f", the printer says {order.provider_stage}" if order.provider_stage else "")},
             {"type": "order_ways", "title": "What to do", "wide": True, "rows": self.ways(order)},
@@ -148,6 +162,9 @@ class OrderAdmin(show.OnlyShown, ModelAdmin):
                        ("VAT in our price", mark("vat")), ("Stripe", mark("fee")), ("Charged for delivery", pounds(order.delivery_charged_pence)),
                        ("Given back", pounds(order.payment.refunded_pence)) if order.payment.refunded_pence else None,
                        ("Asked the printer", show.day(order.quoted_at))),
+            show.facts("Arrival", ("Said at payment", f"{order.arrives_from:%a %d %b} – {order.arrives_by:%a %d %b %Y}" if order.arrives_by else "Not kept"),
+                       ("New estimate", f"{order.new_estimate:%a %d %b %Y}" if order.new_estimate else None), ("Said about the delay", order.delay_note),
+                       ("Delays told", order.delays or None)),
             show.facts("Delivery", ("To", ", ".join(order.address)), ("Phone", order.phone), ("Email", order.email), ("Service", order.service_name),
                        ("Tracking", {True: "Yes", False: "No"}.get(order.service_tracked)), ("Sent with", order.carrier), ("Tracking number", order.tracking_number),
                        ("Follow it", "Open", order.tracking_url) if order.tracking_url else None),
@@ -177,9 +194,18 @@ class OrderAdmin(show.OnlyShown, ModelAdmin):
             rows.append(("sync", "Ask the printer now", False))
         if order.sent and order.files.count() == 2:
             rows.append(("reprint", "Order a reprint", False))
+        if order.shipped_at and not order.delivered_at:
+            rows.append(("delivered", "Mark it delivered", False))
         if order.sent and not order.shipped_at and printer_is_simulated():
             rows.append(("step", "Simulated printer: next step", False))
-        return [{"href": reverse("admin:orders_order_do", args=[order.pk, name]), "text": text, "main": main} for name, text, main in rows]
+        late = order.received_at and not order.shipped_at and order.production != Order.CANCELLED
+        if late:
+            rows.append(("estimate", "Give a new estimate and tell the customer", False))
+        if late and order.delays and not order.delay_quiet:
+            rows.append(("quiet", "Stop the delay notice", False))
+        return [{"href": reverse("admin:orders_order_do", args=[order.pk, name]), "text": text, "main": main,
+                 "estimate": name == "estimate" and (order.new_estimate or order.arrives_by or timezone.localdate()).isoformat(),
+                 "note": order.delay_note if name == "estimate" else ""} for name, text, main in rows]
 
     def get_urls(self):
         return [path("<int:pk>/do/<slug:what>/", self.admin_site.admin_view(require_POST(self.do)), name="orders_order_do"),
@@ -201,6 +227,22 @@ class OrderAdmin(show.OnlyShown, ModelAdmin):
             copy = production.reprint(order, request.user)
             messages.success(request, f"The reprint is order {copy}. It waits for your approval. The printer charges you for it.")
             return redirect("admin:orders_order_change", copy.pk)
+        elif what == "estimate":
+            try:
+                day = date.fromisoformat(request.POST.get("date", ""))
+            except ValueError:
+                messages.warning(request, "Please give the new date.")
+                return redirect("admin:orders_order_change", pk)
+            delays.estimate(order, day, request.POST.get("note", "").strip(), str(request.user))
+            messages.success(request, f"The customer sees {day:%a %d %b} and gets one email about it.")
+        elif what == "delivered":
+            if order.shipped_at and not order.delivered_at:
+                Order.objects.filter(pk=pk).update(delivered_at=timezone.now(), delivered_by=str(request.user)[:20])
+                order.tell("Marked delivered.", "ok", by=str(request.user))
+                messages.success(request, "Marked delivered.")
+        elif what == "quiet":
+            delays.quiet(order, str(request.user))
+            messages.success(request, "Nothing more is said to the customer about this delay.")
         else:
             if what == "step":
                 Simulated.next_step(order.reference)
@@ -239,7 +281,15 @@ def needs(title, rows, wide=False):
 class PrintRatesAdmin(show.Shown, ModelAdmin):
     """Everything printed copies need, on one page. There is one row, so the list is skipped."""
     fieldsets = [("Rates", {"fields": ("fee_percent", "fee_fixed", "vat", "cost_vat", "least"),
-                            "description": "They decide what is left of an order. An empty one is taken from .env; if it is missing there as well, nothing is sold."})]
+                            "description": "They decide what is left of an order. An empty one is taken from .env; if it is missing there as well, nothing is sold."}),
+                 ("When it arrives", {"fields": (("making_from", "making_to"), ("post_from", "post_to")),
+                                      "description": "Working days, Monday to Friday: the printer's, then Royal Mail's. Customers see the sum as an estimate, and "
+                                                     "each order keeps the window it was paid with."}),
+                 ("Gifts", {"fields": ("gift_notes_open",),
+                            "description": "Until the printer confirms how it takes a note, it is not offered. Once ticked, the note of each gift is shown on the "
+                                           "order here: add it at the printer as it told you."}),
+                 ("Another copy", {"fields": ("copies_open",),
+                                   "description": "Tick it once the first real order has been checked: customers can then order another copy of the same pages."})]
 
     def has_add_permission(self, request):
         return False
@@ -261,6 +311,8 @@ class PrintRatesAdmin(show.Shown, ModelAdmin):
         asking = Job.objects.filter(kind="ask_printer", status__in=[Job.QUEUED, Job.RUNNING]).exists()
         seen = [parse_datetime(e.checked["at"]) for e in editions if e.checked.get("at")]
         can_ask = settings.BOOKVAULT["provider"] != "off"
+        sampling = Job.objects.filter(kind="validate_sample", status__in=[Job.QUEUED, Job.RUNNING]).exists()
+        samples = list(SampleCheck.objects.all()[:6])
         return [
             show.head("What printed copies need", "Fill in, confirm, try, then sell", show.pill(show.WARN, f"{left} to do") if left else show.pill(show.OK, "Everything is here")),
             show.note(show.PLAIN, "A simulation", "Payments and the printer are simulated now, with made-up costs. Nobody is charged and nothing is printed.") if offers.samples() else None,
@@ -273,12 +325,31 @@ class PrintRatesAdmin(show.Shown, ModelAdmin):
              "rows": [{"href": reverse("admin:orders_printrates_ask"), "text": "Ask the printer", "main": True}] if can_ask and not asking else []},
             show.table("Editions", ["Edition", "#Price", "Printed copies", "Sending"],
                        [[show.cell(e, href=show.link(e)), show.cell(get_product(e.product).price), show.cell(edition_state(e)[1]), show.cell("Automatic" if e.automatic else "Manual")] for e in editions], ""),
+            {"type": "order_ways", "title": "6. A sample shown to the printer", "wide": True,
+             "note": f"Two print files go to the printer's Full validation at {settings.BOOKVAULT['url']}. Nothing is ordered. "
+                     "Try it with the printer's test environment, once with the files open and once closed: if only the open one passes, "
+                     "the printer fetches the files while it validates. " + ("We are asking now: open this page again in a minute." if sampling else ""),
+             "rows": [] if not can_ask or sampling else [
+                 {"href": reverse("admin:orders_printrates_sample") + "?open=1", "text": "Validate with the files open", "main": True},
+                 {"href": reverse("admin:orders_printrates_sample"), "text": "Validate with the files closed"}]},
+            show.table("Samples shown to the printer", ["When", "Files", "Answer"],
+                       [[show.cell(show.day(c.at)), show.cell("Open" if c.open else "Closed"), show.cell(c.answer or "Waiting for the answer")] for c in samples],
+                       "None yet.") if samples else None,
             {"type": "addresses", "title": "Addresses for their messages (webhooks)", "wide": True, "rows": [{"who": w, "url": u, "note": n} for w, u, n in setup.hooks()]},
             {"type": "letter", "title": "Questions to send to Bookvault", "wide": True, "text": setup.questions()} if setup.questions() else None,
         ]
 
     def get_urls(self):
-        return [path("ask/", self.admin_site.admin_view(require_POST(self.ask)), name="orders_printrates_ask")] + super().get_urls()
+        return [path("ask/", self.admin_site.admin_view(require_POST(self.ask)), name="orders_printrates_ask"),
+                path("sample/", self.admin_site.admin_view(require_POST(self.sample)), name="orders_printrates_sample")] + super().get_urls()
+
+    def sample(self, request):
+        if not request.user.has_perm("orders.change_printrates"):
+            raise PermissionDenied
+        closed = request.GET.get("open") != "1"
+        enqueue("validate_sample", closed=closed, by=str(request.user))
+        messages.success(request, f"We are showing a sample to the printer with the files {'closed' if closed else 'open'}. The answer stands here in a minute.")
+        return redirect("admin:orders_printrates_change", setup.rates_row().pk)
 
     def ask(self, request):
         if not request.user.has_perm("orders.change_printrates"):
@@ -359,6 +430,92 @@ class MailAdmin(show.OnlyShown, ModelAdmin):
     @admin.display(description="Says")
     def what(self, row):
         return "On its way" if row.key.startswith("shipped") else "Thank you for your order"
+
+
+@admin.register(Report)
+class ReportAdmin(ModelAdmin):
+    """What customers say is wrong. The answer goes by email; then a reprint or a refund is made from the order itself."""
+    list_display = ("created_at", "order", "kind", "state", "has_photo")
+    list_filter = ("state", "kind")
+    list_select_related = ("order",)
+    readonly_fields = ("order_link", "kind", "text", "picture", "created_at", "answered_at")
+    fields = ("order_link", "kind", "text", "picture", "created_at", "state", "answer", "answered_at")
+
+    def has_add_permission(self, request):
+        return False
+
+    @admin.display(description="Photo", boolean=True)
+    def has_photo(self, row):
+        return bool(row.photo)
+
+    @admin.display(description="Order")
+    def order_link(self, row):
+        from django.utils.html import format_html
+
+        return format_html('<a href="{}">{}</a> · {}', reverse("admin:orders_order_change", args=[row.order_id]), row.order, row.order.email)
+
+    @admin.display(description="Photo")
+    def picture(self, row):
+        from django.utils.html import format_html
+
+        if not row.photo:
+            return "None sent"
+        url = reverse("admin:orders_report_photo", args=[row.pk])
+        return format_html('<a href="{}" target="_blank"><img src="{}" alt="" style="max-width:420px;max-height:420px;border-radius:4px"></a>', url, url)
+
+    def get_urls(self):
+        return [path("<int:pk>/photo/", self.admin_site.admin_view(self.photo), name="orders_report_photo"),
+                path("<int:pk>/answer/", self.admin_site.admin_view(require_POST(self.send_answer)), name="orders_report_answer")] + super().get_urls()
+
+    def photo(self, request, pk):
+        if not self.has_view_permission(request):
+            raise PermissionDenied
+        row = get_object_or_404(Report, pk=pk)
+        if not row.photo_path or not row.photo_path.exists():
+            raise Http404
+        return FileResponse(row.photo_path.open("rb"), content_type="image/jpeg")
+
+    def send_answer(self, request, pk):
+        from apps.access import letters
+
+        if not self.has_change_permission(request):
+            raise PermissionDenied
+        row = get_object_or_404(Report.objects.select_related("order"), pk=pk)
+        if not row.answer.strip():
+            messages.error(request, "Write the answer first and save it.")
+        elif letters.send(row.order.email, f"About your order {row.order.reference}", row.answer.strip()):
+            Report.objects.filter(pk=pk).update(state=Report.ANSWERED, answered_at=timezone.now())
+            row.order.tell("Answered the customer's report by email.", by=str(request.user))
+            messages.success(request, f"Sent to {row.order.email}.")
+        else:
+            messages.warning(request, "Email is not set up yet, so nothing was sent. The answer is saved.")
+        return redirect("admin:orders_report_change", pk)
+
+    def change_view(self, request, object_id, form_url="", extra_context=None):
+        extra = (extra_context or {}) | {"answer_url": reverse("admin:orders_report_answer", args=[object_id])}
+        return super().change_view(request, object_id, form_url, extra)
+
+    change_form_template = "admin/orders/report_change.html"
+
+
+@admin.register(Invoice)
+class InvoiceAdmin(show.OnlyShown, ModelAdmin):
+    """Made by customers from their Orders page. Never changed: a mistake is put right with a credit note, outside the site."""
+    list_display = ("reference", "issued_at", "buyer", "buyer_vat", "money", "payment")
+    search_fields = ("buyer", "buyer_vat", "number")
+    list_select_related = ("payment",)
+
+    @admin.display(description="Total")
+    def money(self, row):
+        return pounds(row.total_pence)
+
+    def has_delete_permission(self, request, obj=None):
+        return False                            # the numbers run on without gaps
+
+    def panels(self, row):
+        return [show.head(f"Invoice {row.reference}", f"{row.buyer} · {show.day(row.issued_at)}"),
+                show.facts("Amounts", ("Without VAT", pounds(row.net_pence)), ("VAT", pounds(row.vat_pence) if row.vat_percent is not None else "None charged"),
+                           ("Total", pounds(row.total_pence)), ("Discount", pounds(row.discount_pence)) if row.discount_pence else None)]
 
 
 @admin.register(Hook)

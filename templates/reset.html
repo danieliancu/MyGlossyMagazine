@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+{% block title %}A new password | SHELFEDITION{% endblock %}
+{% block content %}
+<form class="job account" method="post">{% csrf_token %}
+  <h1>A new password</h1>
+  {% if wrong %}<p class="problem" role="alert">This link is not valid any more: it was used, or it is older than three hours.</p>
+  <p><a href="{% url 'forgot' %}">Ask for a new link</a></p>
+  {% else %}{% for error in errors %}<p class="problem" role="alert">{{ error }}</p>{% endfor %}
+  <label for="password">New password</label><input id="password" type="password" name="password" required minlength="8" autocomplete="new-password">
+  <button class="primary">Save the new password</button>{% endif %}
+</form>
+{% endblock %}

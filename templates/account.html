@@ -8,7 +8,9 @@
   <label for="email">Email address</label><input id="email" type="email" name="email" value="{{ email }}" required autocomplete="email">
   {% if creating %}<label for="username">Username</label><input id="username" type="text" name="username" value="{{ name }}" minlength="2" maxlength="30" autocomplete="nickname" aria-describedby="username-why"><p class="small" id="username-why">How we show you on the site, instead of your email address. You can leave it empty.</p>{% endif %}
   <label for="password">Password</label><input id="password" type="password" name="password" required autocomplete="{% if creating %}new-password{% else %}current-password{% endif %}">
+  {% if creating %}<label class="check"><input type="checkbox" name="news" value="1"{% if news %} checked{% endif %}><span>Remind me by email about a magazine I made and have not ordered yet. Once for each magazine; you can stop it at any time.</span></label>{% endif %}
   {% if creating %}<p class="small">By creating an account you accept our <a href="{% url 'terms' %}">terms of use</a>. You must be 18 or over. The <a href="{% url 'privacy' %}">privacy notice</a> explains how we use your data.</p>{% endif %}
+  {% if not creating %}<p class="small"><a href="{% url 'forgot' %}{% if email %}?email={{ email|urlencode }}{% endif %}">Forgot your password?</a></p>{% endif %}
   <button class="primary">{% if creating %}Create account{% else %}Sign in{% endif %}</button>
   <p>{% if creating %}Already have one? <a href="{% url 'sign_in' %}?next={{ next|urlencode }}">Sign in</a>{% else %}New here? <a href="{% url 'sign_up' %}?next={{ next|urlencode }}">Create an account</a>{% endif %}</p>
 </form>

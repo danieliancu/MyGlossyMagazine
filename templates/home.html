@@ -41,12 +41,12 @@
     <picture><source media="(max-width: 700px)" srcset="{% static 'landscape-wedding-phone.webp' %}"><img src="{% static 'landscape-wedding.webp' %}" alt="" width="2200" height="1232" loading="lazy"></picture>
     <picture><source media="(max-width: 700px)" srcset="{% static 'landscape-sport-phone.webp' %}"><img src="{% static 'landscape-sport.webp' %}" alt="" width="2200" height="1232" loading="lazy"></picture></div>
   <div class="front"><div class="stories">
-    <div class="on"><a class="story" href="{% url 'collection' 'travel' %}"><h2><b>Travel</b> <b>Magazine</b></h2>
-      <p><span>The beaches, the</span> <b>mountain roads</b> <span>and the people you met, in</span> <b>one magazine</b></p></a></div>
-    <div><a class="story" href="{% url 'collection' 'wedding' %}"><h2><b>Wedding</b> <b>Magazine</b></h2>
-      <p><span>The vows, the</span> <b>first dance</b> <span>and all the happy tears, in</span> <b>one magazine</b></p></a></div>
-    <div><a class="story" href="{% url 'collection' 'sports' %}"><h2><b>Sport</b> <b>Magazine</b></h2>
-      <p><span>The early mornings, the</span> <b>winning run</b> <span>and the team behind you, in</span> <b>one magazine</b></p></a></div>
+    <div class="on"><a class="story" href="{% url 'collection' 'travel' %}"><h2>{% spaced "b" "Travel" "Jost" 700 -0.015 %} {% spaced "b" "Magazine" "Jost" 700 -0.015 %}</h2>
+      <p><span>The beaches, the</span> {% spaced "b" "mountain roads" "Jost" 700 %} <span>and the people you met, in</span> {% spaced "b" "one magazine" "Jost" 700 %}</p></a></div>
+    <div><a class="story" href="{% url 'collection' 'wedding' %}"><h2>{% spaced "b" "Wedding" "Jost" 700 -0.015 %} {% spaced "b" "Magazine" "Jost" 700 -0.015 %}</h2>
+      <p><span>The vows, the</span> {% spaced "b" "first dance" "Jost" 700 %} <span>and all the happy tears, in</span> {% spaced "b" "one magazine" "Jost" 700 %}</p></a></div>
+    <div><a class="story" href="{% url 'collection' 'sports' %}"><h2>{% spaced "b" "Sport" "Jost" 700 -0.015 %} {% spaced "b" "Magazine" "Jost" 700 -0.015 %}</h2>
+      <p><span>The early mornings, the</span> {% spaced "b" "winning run" "Jost" 700 %} <span>and the team behind you, in</span> {% spaced "b" "one magazine" "Jost" 700 %}</p></a></div>
     </div><a class="button primary" href="{% url 'all_magazines' %}">Start your magazine for free</a></div></section>
 {% if reviews %}<section class="onwhite said" aria-labelledby="reviews"><h2 id="reviews">What people say</h2>
   <div class="slider">{% include "arrow.html" with way="-1" %}

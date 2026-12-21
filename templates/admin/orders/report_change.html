@@ -1,0 +1,7 @@
+{% extends "admin/change_form.html" %}
+{% block content %}{{ block.super }}
+<form method="post" action="{{ answer_url }}" style="margin-top:16px">{% csrf_token %}
+  <button class="bg-primary-600 text-white rounded-default px-3 py-2 font-medium">Send the saved answer by email</button>
+  <p style="margin-top:6px;opacity:.7">Save the answer first. A reprint or a refund is made from the order.</p>
+</form>
+{% endblock %}

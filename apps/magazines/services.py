@@ -21,7 +21,7 @@ from apps.rendering.images import LibrarySource, effective_ppi, load_assets
 from apps.rendering.pdf import RENDERER_VERSION, rasterise, render_bytes, write_atomic
 from apps.rendering.text import split_to_fit
 
-from . import state
+from . import looks, state
 from .composer import AUTOMATIC, SHORT, against_blind, fill, no_more_than_blind, own_words, pics_from, say, setting_from
 from .languages import get_language
 from .models import TITLE_LENGTH, Issue, Revision, Unit
@@ -364,13 +364,41 @@ def set_text(issue, unit, slot, value):
     return changed
 
 
-def remove_barcode(issue, unit):
-    """Take the bar code off the cover. Undo brings it back."""
+def set_barcode(issue, unit, on):
+    """Put the bar code on the cover, or take it off. Undo brings back what was there."""
     issue = lock_issue(issue)
-    issue.edits = {**(issue.edits or {}), "barcode": False}
+    edits = dict(issue.edits or {})
+    if on:
+        edits.pop("barcode", None)
+    else:
+        edits["barcode"] = False
+    issue.edits = edits
     issue.save(update_fields=["edits"])
     changed = refresh(issue)
-    snapshot(issue, f"Bar code removed on page {unit.label}")
+    snapshot(issue, f"Bar code {'put back' if on else 'removed'} on page {unit.label}")
+    return changed
+
+
+def remove_barcode(issue, unit):
+    """Take the bar code off the cover. Undo brings it back."""
+    return set_barcode(issue, unit, False)
+
+
+COLOURS = {"": "Automatic", "accent": None, "light": "Light", "dark": "Dark"}     # None: the look's own colour, by its name
+
+
+def set_colours(issue, choice):
+    """The colours of the words on a cover that adapts them: by themselves (""), the look's colour, light or dark. Undo
+    brings the earlier ones back."""
+    if choice not in COLOURS:
+        raise EditError("These colours are not offered.")
+    issue = lock_issue(issue)
+    issue.edits = {**(issue.edits or {}), "colours": choice}
+    if not choice:
+        issue.edits.pop("colours")
+    issue.save(update_fields=["edits"])
+    changed = refresh(issue)
+    snapshot(issue, "Cover colours changed")
     return changed
 
 
@@ -471,7 +499,7 @@ def _retell(issue, unit, content):
     template, setting = registry.get_template(content.template_id), setting_for(issue, [(unit.first_page, content)])
     silent = say(template, content, setting, unit.first_page, words_of(issue))
     stood = dict(content.placeholder)
-    fill(template, content, setting, unit.first_page, Filler())
+    fill(template, content, setting, unit.first_page, Filler(looks.cover_words(issue.look)))
     content.placeholder |= stood                    # the blind text that is there does not change under the reader's eyes
     return silent
 
@@ -608,6 +636,30 @@ def previews(unit, draw=True):
             rasterise(pdf, i, PREVIEW_DPI).save(buffer, "JPEG", quality=86)
             write_atomic(path, buffer.getvalue())
     return key, paths
+
+
+def own_cover_with(issue, photo):
+    """The look's own cover with this photograph, as the magazine will make it: its words, in the colours the photograph
+    asks for, by the same renderer as the print file. JPEG bytes, for "Make it yours"; None when the look has no cover of
+    its own."""
+    own = looks.own_cover(issue.look)
+    if not own:
+        return None
+    template = registry.get_template(own)
+    texts = {"masthead": issue.title} | {k: v for k, v in looks.cover_words(issue.look).items() if k in template.text_slots}
+    content = Content(template_id=own, photos={e.slot: PhotoPlacement(asset_id=str(photo.pk)) for e in template.images},
+                      texts=texts, role="cover")
+    instance = resolve(content, setting_for(issue, [(1, content)]), 1)
+    assets = load_assets([str(photo.pk)])
+    # drawn once for the same page and photo: tapping back and forth, or another visitor of the same look, costs nothing
+    stamp = instance.model_dump_json() + "".join(a.sha256 for a in assets.values()) + RENDERER_VERSION
+    path = settings.WORKING_DIR / "previews" / "own" / f"{hashlib.sha256(stamp.encode()).hexdigest()[:24]}.jpg"
+    if path.exists():
+        return path.read_bytes()
+    buffer = io.BytesIO()
+    rasterise(render_bytes([instance], LibrarySource("proxy"), assets), 0, 72).save(buffer, "JPEG", quality=84)
+    write_atomic(path, buffer.getvalue())
+    return buffer.getvalue()
 
 
 def small(path):

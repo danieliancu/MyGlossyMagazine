@@ -11,7 +11,7 @@ from pypdf import PdfReader
 
 from apps.layouts import registry
 from apps.layouts.constraints import check, check_sequence
-from apps.layouts.resolver import Setting, resolve
+from apps.layouts.resolver import Facts, Setting, resolve
 from apps.rendering.text import fit
 from apps.layouts.schema import Content, Frame, PhotoPlacement
 from apps.rendering import text as type_
@@ -277,13 +277,14 @@ def test_some_texts_really_grow():
     assert grew > 0
 
 
-@pytest.mark.parametrize("template", [t for t in TEMPLATES if any(e.slot == "masthead" for e in registry.get_template(t).texts)])
-def test_a_name_on_a_busy_photo_is_shaded_only_where_it_stands(template):
-    """A shade behind an unreadable name stays close to it: it never darkens most of the photograph."""
-    from apps.layouts.resolver import Facts
+NAMED = [t for t in TEMPLATES if any(e.slot == "masthead" for e in registry.get_template(t).texts)]
 
+
+@pytest.mark.parametrize("template", [t for t in NAMED if not registry.get_template(t).colours])
+def test_a_name_on_a_busy_photo_is_shaded_only_where_it_stands(template):
+    """On a page whose words keep their colours, a shade behind an unreadable name stays close to it."""
     t = registry.get_template(template)
-    busy = lambda asset, box: [(0, 0, 0), (255, 255, 255)] * 24             # black and white patches: no colour reads
+    busy = lambda asset, box: [(0, 0, 0), (255, 255, 255)] * 24
     design = next(d for d in registry.designs() if template.startswith(d + "_"))
     content = Content(template_id=t.id, photos={e.slot: PhotoPlacement(asset_id="a") for e in t.images},
                       texts={"masthead": "Adam"})
@@ -299,23 +300,45 @@ def test_a_name_on_a_busy_photo_is_shaded_only_where_it_stands(template):
         assert f.w <= t.trim_mm.width + 2 * 3 + 0.01                        # on its own page only
 
 
-@pytest.mark.parametrize("light, strongest", [(160, 0.3), (235, 0.45)])
-def test_the_shade_behind_a_name_is_as_weak_as_it_can_be_and_its_small_lines_turn_white(light, strongest):
-    from apps.layouts.resolver import Facts
+@pytest.mark.parametrize("template", [t for t in NAMED if registry.get_template(t).colours])
+def test_a_name_on_a_busy_photo_gets_a_shadow_on_its_letters_never_a_box(template):
+    """On a cover whose words adapt, where the name's colour does not read its letters get a soft shadow of their own;
+    nothing is laid over the photograph."""
+    from apps.magazines.looks import READABLE, legible
+
+    t = registry.get_template(template)
+    busy = lambda asset, box: [(0, 0, 0), (255, 255, 255)] * 24             # black and white patches: no colour reads
+    design = next(d for d in registry.designs() if template.startswith(d + "_"))
+    content = Content(template_id=t.id, photos={e.slot: PhotoPlacement(asset_id="a") for e in t.images},
+                      texts={"masthead": "Adam"})
+    instance = resolve(content, Setting(design, title="Adam", facts={"a": Facts(8400, 5940, (0.5, 0.5))}, tone=busy), 1)
+    name = next(e for e in instance.elements if e.id == "masthead")
+    designed = {e.id for e in t.elements}
+    assert not [e.id for e in instance.elements if e.type in ("rect", "gradient") and e.id not in designed]
+    if legible(name.color, busy(None, None)) < READABLE:
+        assert name.shadow and 0 < name.shadow_strength <= 1
+    else:
+        assert not name.shadow
+
+
+@pytest.mark.parametrize("light", [160, 235])
+def test_the_shadow_of_a_name_is_as_weak_as_it_can_be(light):
+    from apps.layouts.resolver import SHADOWS, _name_box, _veiled
+    from apps.layouts.schema import DrawnRect
+    from apps.magazines.looks import READABLE, legible
 
     warm = lambda asset, box: [(70, 45, 30), (light, light - 10, light - 30)] * 24       # dark hair on a light wall
     content = Content(template_id="editorial_classic_cover_red", photos={"hero": PhotoPlacement(asset_id="a")},
                       texts={"masthead": "Adam", "issue_label": "Personal edition", "date_label": "May 2026"})
     setting = Setting("editorial_classic", title="Adam", facts={"a": Facts(8400, 5940, (0.5, 0.5))}, tone=warm)
     elements = resolve(content, setting, 1).elements
-    order = [e.id for e in elements]
-    shade = next(e for e in elements if e.id == "masthead_shade")
-    assert 0 < shade.top_opacity <= strongest and shade.bottom_opacity == 0
-    red, green, blue = (int(shade.color[i:i + 2], 16) for i in (1, 3, 5))
-    assert red > green > blue and red <= 52                                 # the photograph's own warm tone, made deep
-    for line in ("masthead", "issue_label", "date_label"):
-        assert next(e for e in elements if e.id == line).color == "#FFFFFF"
-        assert order.index("masthead_shade") < order.index(line)            # the shade lies behind the words, never on them
+    name = next(e for e in elements if e.id == "masthead")
+    assert name.shadow and name.shadow_strength in SHADOWS
+    weaker = SHADOWS[SHADOWS.index(name.shadow_strength) - 1] if name.shadow_strength > SHADOWS[0] else 0
+    seen = warm(None, None)
+    box = _name_box(name)
+    glow = DrawnRect(type="rect", id="glow", color=name.shadow, opacity=weaker, frame_mm=box)
+    assert weaker == 0 or legible(name.color, _veiled(seen, box, [glow])) < READABLE      # one step less would not read
 
 
 def test_a_long_text_begins_with_a_large_letter():
@@ -342,3 +365,32 @@ def test_a_long_text_begins_with_a_large_letter():
             assert len({round(line.x_mm, 3) for line in laid.lines[:n]}) == 1 and laid.lines[0].x_mm > 2 and laid.lines[n].x_mm == 0
         full = next(PROSE[:n] for n in range(len(PROSE), 400, -20) if not body(design, PROSE[:n]).overflow)
         assert body(design, full).text == type_.clean(full).strip()                                                       # the letter never costs words
+
+
+def _bridal(colours="", shade=None):
+    """The Wedding cover with its own words, on a photograph of one colour (`shade`) or of unknown colours."""
+    from apps.magazines import looks
+    from apps.magazines.placeholder import COVER
+    t = registry.get_template("editorial_classic_cover_bridal")
+    texts = {"masthead": "Wedding"} | {s: v for s, v in (COVER | looks.cover_words("wedding")).items() if s in t.text_slots}
+    content = Content(template_id=t.id, photos={"hero": PhotoPlacement(asset_id="a")}, texts=texts, role="cover")
+    tone = (lambda asset, box: [shade] * 48) if shade else None
+    facts = {"a": Facts(2000, 2828)} if shade else {}
+    return resolve(content, Setting("editorial_classic", title="Wedding", masthead=looks.masthead("wedding"), colours=colours,
+                                    tone=tone, facts=facts), 1)
+
+
+def test_the_cover_colours_chosen_hold_for_every_word():
+    words = lambda i: {e.color for e in i.elements if e.type in ("text", "rule")}
+    assert words(_bridal("light")) == {"#FFFFFF"}
+    assert words(_bridal("dark")) == {"#12212B"}
+    designed = _bridal("accent")
+    assert "#C20255" in words(designed) and not any(e.type == "rect" for e in designed.elements)
+
+
+def test_by_themselves_the_cover_words_read_on_the_photograph():
+    from apps.magazines.looks import READABLE, legible
+    light, dark = _bridal("", (250, 250, 250)), _bridal("", (20, 20, 25))
+    assert {e.color for e in light.elements if e.type == "text" and e.slot != "masthead"} >= {"#C20255", "#12212B"}   # as designed
+    assert all(legible(e.color, [(20, 20, 25)]) >= READABLE for e in dark.elements if e.type == "text")
+    assert not any(e.type == "rect" for e in light.elements + dark.elements)     # one colour reads: no veil

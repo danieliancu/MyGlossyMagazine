@@ -8,6 +8,7 @@ import threading
 from datetime import timedelta
 from decimal import Decimal
 from types import SimpleNamespace as Thing
+from urllib.parse import urlsplit
 
 import httpx
 import pytest
@@ -97,7 +98,7 @@ def test_a_printed_copy_from_the_address_to_the_files(reader, issue):
     assert (order.postcode, order.pages, order.price_pence, order.delivery_charged_pence, order.production) == ("SW1A 1AA", 12, 1999, 0, "waiting")
     assert order.service_name.startswith("Royal Mail") and order.service_tracked
     shown = page(reader, f"/order/{order.reference}/")
-    assert shown.count("£19.99") >= 2 and "Standard delivery</th><td>FREE" in shown and "worldwide" not in shown
+    assert shown.count("£19.99") >= 2 and "Standard delivery<small>Usually arrives" in shown and "</small></th><td>FREE" in shown and "worldwide" not in shown
     assert reader.get(f"/order/{order.reference}/page-12.jpg").status_code == 200 and reader.get(f"/order/{order.reference}/page-13.jpg").status_code == 404
     reader.post(f"/order/{order.reference}/", {"action": "pay"})
     assert Payment.objects.get().state == "pending"                         # nothing agreed to
@@ -154,6 +155,72 @@ def test_without_royal_mail_nothing_is_sold_and_no_other_carrier_takes_its_place
     reply = reader.post(f"/magazine/{issue.pk}/print/", HOME | {"postcode": "ZE1 0HB"})
     assert reply.status_code == 422 and "cannot deliver a printed copy to this postcode" in reply.content.decode()
     assert not Order.objects.exists() and not Payment.objects.exists()
+
+
+def test_the_postcode_comes_first_and_says_one_of_three_things(reader, issue, monkeypatch):
+    check = lambda code: reader.get(f"/magazine/{issue.pk}/print/postcode/", {"postcode": code}).json()
+    form = page(reader, f"/magazine/{issue.pk}/print/")
+    assert form.index('name="postcode"') < form.index('name="name"') and 'id="check"' in form
+    good = check("sw1a1aa")
+    assert good["ok"] and good["postcode"] == "SW1A 1AA" and " – " in good["arrival"]
+    islands = check("JE2 3AB")
+    assert not islands["ok"] and "Channel Islands" in islands["said"] and islands["pdf"] == f"/magazine/{issue.pk}/unlock/"
+    monkeypatch.setattr(Simulated, "services", [Service(3, "DPD Next Day", True, 100)])
+    assert check("ZE1 0HB") == {"ok": False, "said": offers.NOWHERE, "pdf": f"/magazine/{issue.pk}/unlock/", "later": False}
+    monkeypatch.setattr(Simulated, "down", "deliveries")
+    down = check("SW1A 1AA")
+    assert down["said"] == "We cannot confirm delivery to this postcode just now. Nothing was charged. Try again in a few minutes, or take the PDF."
+    assert down["later"] and not Order.objects.exists() and not Payment.objects.exists()
+    assert "Get the PDF instead" in reader.post(f"/magazine/{issue.pk}/print/", HOME).content.decode()    # without the script, the same
+
+
+def test_the_arrival_is_an_estimate_in_working_days_kept_with_the_order(reader, issue, monkeypatch):
+    from apps.orders.models import PrintRates
+
+    friday = timezone.make_aware(timezone.datetime(2027, 1, 1, 12))
+    assert offers.arrival(friday) == (timezone.datetime(2027, 1, 8).date(), timezone.datetime(2027, 1, 13).date())    # 5 and 8 working days
+    assert offers.arrival_words(offers.arrival(friday)) == "Fri 8 – Wed 13 January"
+    assert offers.arrival_words((timezone.datetime(2026, 12, 30).date(), timezone.datetime(2027, 1, 2).date())) == "Wed 30 December – Sat 2 January"
+    assert "Usually arrives " in page(reader, f"/magazine/{issue.pk}/print/")
+    order = bought(reader, issue)
+    assert (order.arrives_from, order.arrives_by) == offers.arrival(order.payment.paid_at)
+    words = offers.arrival_words((order.arrives_from, order.arrives_by))
+    assert f"Usually arrives {words}" in page(reader, "/account/orders/")
+    PrintRates.objects.update(making_to=9)                  # changed later: what was said to this order stays
+    order.refresh_from_db()
+    assert offers.arrival_words((order.arrives_from, order.arrives_by)) == words
+
+
+def test_only_a_real_delay_is_told_and_each_date_once(reader, issue):
+    from apps.orders import delays
+
+    order = bought(reader, issue)
+    delays.look_after()
+    assert not delays.why(order) and not Mail.objects.filter(key__startswith="delayed").exists()     # waiting within the window is no delay
+    Order.objects.filter(pk=order.pk).update(arrives_by=timezone.localdate() + timedelta(days=1))
+    order.refresh_from_db()
+    assert "Royal Mail" in delays.why(order)
+    for _ in range(3):
+        delays.look_after()
+    assert list(Mail.objects.filter(key__startswith="delayed").values_list("key", flat=True)) == [f"delayed-{order.reference}-1"]
+    assert "It is taking longer than we said." in page(reader, "/account/orders/")
+    assert [o.pk for o in delays.at_risk()] == [order.pk]
+
+    client = Client()                                                                # the reader stays signed in as the reader
+    boss(client)
+    seen = page(client, f"/orders/order/{order.pk}/change/", **ADMIN)
+    assert "At risk of arriving late" in seen and "Give a new estimate" in seen
+    later = timezone.localdate() + timedelta(days=21)
+    client.post(f"/orders/order/{order.pk}/do/estimate/", {"date": later.isoformat(), "note": "The printer had a machine down."}, **ADMIN)
+    order.refresh_from_db()
+    assert (order.new_estimate, order.delays) == (later, 2) and Mail.objects.filter(key=f"delayed-{order.reference}-2").exists()
+    mine = page(reader, "/account/orders/")
+    assert f"Now expected {offers.said_day(later)}" in mine and "The printer had a machine down." in mine
+    delays.look_after()
+    assert Mail.objects.filter(key__startswith="delayed").count() == 2 and not delays.why(order)        # the new date is not at risk
+    client.post(f"/orders/order/{order.pk}/do/quiet/", **ADMIN)
+    assert "taking longer" not in page(reader, "/account/orders/")
+    assert "taking longer" in mail.render_to_string("mail/order.txt", {"what": "delayed", "order": order, "title": "T", "edition": "Standard"})
 
 
 def test_tracking_only_while_enough_is_left(monkeypatch):
@@ -223,8 +290,9 @@ def test_no_printed_copy_before_every_original_has_arrived(client):
     assert all(r["original"] == f"/magazine/{pk}/originals/" for r in rows)
     client.post(f"/magazine/{pk}/build/")
     (job,) = work()
-    waiting = page(client, f"/job/{job.pk}/")
-    assert "Saving your original photos" in waiting and "0 of 9" in waiting and "Look at the magazine meanwhile" in waiting      # finished earlier: it waits here
+    assert client.get(f"/job/{job.pk}/")["Location"] == f"/magazine/{pk}/?cover=1"     # it opens at its cover at once
+    waiting = page(client, f"/magazine/{pk}/?cover=1")
+    assert "Saving your original photos" in waiting and "0 of 9" in waiting                # and says that they are still arriving
     crops = [u.content["photos"] for u in Unit.objects.all()]
     refused = client.post(f"/magazine/{pk}/print/", HOME, follow=True).content.decode()
     assert "still saving your original photos" in refused and not Order.objects.exists()
@@ -236,7 +304,7 @@ def test_no_printed_copy_before_every_original_has_arrived(client):
         more = {"id": rows[i]["id"]} if i % 2 else {}                            # the others were chosen again: we find out which they are
         reply = client.post(f"/magazine/{pk}/originals/", {"photo": SimpleUploadedFile(f"p{i}.jpg", data, "image/jpeg")} | more)
         assert reply.json()["left"] == 8 - i, reply.json()
-    assert client.get(f"/job/{job.pk}/").status_code == 302                      # nothing left to wait for
+    assert "Saving your original photos" not in page(client, f"/magazine/{pk}/")              # nothing left to wait for
     photo = Photo.objects.get(pk=rows[0]["id"])
     assert (photo.width, photo.height) == (3000, 2333) and not photo.waits
     assert [u.content["photos"] for u in Unit.objects.all()] == crops
@@ -384,7 +452,7 @@ def test_only_stripe_itself_says_that_it_is_paid(reader, issue, till):
     assert asked["line_items"][0]["price_data"]["unit_amount"] == 1999 and asked["metadata"]["order"] == order.reference
     assert "FREE" in asked["line_items"][0]["price_data"]["product_data"]["description"]
     back = reader.get(f"/payment/{order.payment_id}/")                           # coming back proves nothing
-    assert "checking your payment" in back.content.decode()
+    assert "checking your payment" in back.content.decode() and "If you have already paid, do not pay again." in back.content.decode()
     thing = {"id": sid, "object": "checkout.session"}
     assert tell(reader, "checkout.session.completed", thing, secret="whsec_wrong").status_code == 400
     assert tell(reader, "checkout.session.completed", thing, "evt_0").status_code == 200       # signed, but Stripe says it is unpaid
@@ -451,6 +519,8 @@ def test_money_given_back_stops_what_was_not_sent(reader, issue, till):
     tell(reader, "charge.refunded", {"id": "ch_1", "object": "charge", "payment_intent": f"pi_{sid}"}, "evt_9")
     order.refresh_from_db()
     assert order.payment.state == "refunded" and "given back" in order.review
+    back = page(reader, f"/payment/{order.payment_id}/")                         # its own words: not a thank-you, not a wait
+    assert "This payment was refunded. Nothing more will be charged." in back and "Thank you" not in back and "checking" not in back
     production.approve(order, User.objects.get())
     work()
     order.refresh_from_db()
@@ -476,7 +546,7 @@ def test_approved_by_hand_it_is_sent_once(reader, issue):
     work()
     order.refresh_from_db()
     assert order.production == "sent" and order.attempts == 1 and len(Simulated.placed()) == 1 and order.provider_id == "900001"
-    assert order.production_at is None and [s["state"] for s in order.steps] == ["now", "later", "later"]      # accepted is not yet in production
+    assert order.production_at is None and [s["state"] for s in order.steps] == ["now", "later", "later", "later"]      # accepted is not yet in production
     assert reader.post(f"/orders/order/{order.pk}/do/approve/", follow=True, **ADMIN).status_code == 200 and not Job.objects.filter(status="queued").exists()
 
 
@@ -653,6 +723,32 @@ def test_a_reprint_is_an_order_of_its_own_with_the_same_files(reader, issue):
     assert Payment.objects.count() == 1 and "Printed again for you" in page(reader, "/account/orders/")
 
 
+def test_another_copy_is_the_same_pages_paid_again_and_not_a_reprint(reader, sent):
+    from apps.orders.models import PrintRates
+
+    assert "Order another copy" not in page(reader, "/account/orders/")                # not before we allow it
+    assert reader.get(f"/order/{sent.reference}/another/").url == "/account/orders/"
+    PrintRates.objects.update_or_create(pk=1, defaults={"copies_open": True})
+    assert "Order another copy" in page(reader, "/account/orders/")
+    form = page(reader, f"/order/{sent.reference}/another/")
+    assert "Where should we send this copy?" in form and "Get the PDF instead" not in form
+    assert reader.get(f"/order/{sent.reference}/another/postcode/", {"postcode": "BT1 5GS"}).json()["ok"]
+    reply = reader.post(f"/order/{sent.reference}/another/", HOME | {"name": "Ioana Pop", "postcode": "BT1 5GS"})
+    copy = Order.objects.get(reference=reply.url.strip("/").split("/")[-1])
+    assert (copy.copy_of, copy.reprint_of, copy.frozen, copy.made, copy.postcode) == (sent, None, sent.frozen, sent.made, "BT1 5GS")
+    assert copy.payment != sent.payment and copy.payment.amount_pence == get_product(sent.product).price_pence
+    pay(reader, copy)
+    work()
+    copy.refresh_from_db()
+    assert copy.received_at and {f.sha256 for f in copy.files.all()} == {f.sha256 for f in sent.files.all()}       # nothing drawn anew
+    assert not Job.objects.filter(kind__in=["build", "story"]).exclude(created_at__lt=copy.created_at).exists()
+    for file in sent.files.all():
+        file.path.unlink()
+    mine = page(reader, "/account/orders/")
+    assert "We no longer keep the approved pages of this copy." in mine
+    assert reader.get(f"/order/{sent.reference}/another/").url == "/account/orders/"
+
+
 # --- what the printer says --------------------------------------------------------------------------
 
 @pytest.fixture
@@ -671,21 +767,22 @@ def look(order):
 
 
 def test_the_timeline_shows_only_what_was_confirmed(reader, sent):
-    assert look(sent) == ["now", "later", "later"]
+    assert look(sent) == ["now", "later", "later", "later"]
     Simulated.put(sent.reference, stage="SentToPrint", print_at="2026-12-19T10:00:00Z")
-    assert look(sent) == ["done", "now", "later"] and sent.production == "printing"
+    assert look(sent) == ["done", "now", "later", "later"] and sent.production == "printing"
     Simulated.put(sent.reference, stage="Printed")
-    assert look(sent) == ["done", "now", "later"] and sent.production == "printed"              # printed is not shipped
+    assert look(sent) == ["done", "now", "later", "later"] and sent.production == "printed"              # printed is not shipped
     Simulated.put(sent.reference, stage="Dispatched", shipped_at="2026-12-20T09:00:00Z", carrier="Royal Mail Tracked 48",
                   tracking_number="AB1", tracking_url="https://track.example/AB1", production_pence=500, delivery_pence=390, tax_pence=0)
-    assert look(sent) == ["done", "done", "now"]
+    assert look(sent) == ["done", "done", "now", "later"]
     shown = page(reader, "/account/orders/")
     assert 'href="https://track.example/AB1"' in shown and "Royal Mail Tracked 48" in shown and shown.index("Order received") < shown.index("In production") < shown.index("Shipped")
-    assert "elivered" not in shown.split("<main>")[1].split("</main>")[0]
+    main = shown.split("<main>")[1].split("</main>")[0]
+    assert '<b>Delivered</b><span class="unseen">not yet' in main and "It has arrived" in main      # only the customer or we say it arrived
     assert sent.real_production_pence == 500 and sent.margin_pence == 1999 - 890 and not sent.cost()[1]
     when = sent.shipped_at
     Simulated.put(sent.reference, stage="Acknowledged")                                        # late and out of order
-    assert look(sent) == ["done", "done", "now"] and sent.production == "printed" and sent.shipped_at == when
+    assert look(sent) == ["done", "done", "now", "later"] and sent.production == "printed" and sent.shipped_at == when
     assert Mail.objects.filter(key__startswith="shipped").count() == 1
 
 
@@ -734,6 +831,35 @@ def test_the_printer_fetches_the_files_with_a_link_that_ends(reader, issue, sent
     OrderFile.objects.update(open_until=timezone.now() + timedelta(days=1))
     Order.objects.update(production="ready")
     assert stranger.get(path).status_code == 404                                                # nothing to fetch before it is sent
+
+
+def test_a_sample_is_shown_to_the_printer_without_an_order(sent, monkeypatch, client):
+    from apps.orders.management.commands import validate_sample
+    from apps.orders.models import SampleCheck
+
+    monkeypatch.setattr(validate_sample, "WAIT", 0)
+    fetched = []
+
+    def validate(self, job):                       # a printer that fetches both files while it validates
+        for url in (job.inside_url, job.cover_url):
+            reply = Client().get(urlsplit(url).path)
+            fetched.append(reply.status_code)
+        return [] if all(code == 200 for code in fetched[-2:]) else ["The file could not be fetched."]
+
+    monkeypatch.setattr(Simulated, "validate", validate)
+    orders, placed = Order.objects.count(), Simulated.placed()
+    call_command("validate_sample", stdout=io.StringIO())
+    open_run = SampleCheck.objects.get()
+    assert fetched == [200, 200] and open_run.problems == [] and open_run.answer.startswith("Accepted.") and "fetched cover and inside" in open_run.answer
+    assert {f["kind"] for f in open_run.fetches} == {"inside", "cover"}
+    call_command("validate_sample", "--closed", stdout=io.StringIO())
+    closed = SampleCheck.objects.first()
+    assert fetched[-2:] == [404, 404] and closed.problems and closed.answer.startswith("Refused") and not closed.fetches and closed.open_until is None
+    assert Order.objects.count() == orders and Simulated.placed() == placed                 # never an order, never placed
+    SampleCheck.objects.update(open_until=timezone.now())
+    assert Client().get(f"/sample-file/{open_run.inside_token}.pdf").status_code == 404      # the link ends
+    boss(client)
+    assert "Validate with the files open" in page(client, "/orders/printrates/1/change/", **ADMIN) and "Accepted." in page(client, "/orders/printrates/1/change/", **ADMIN)
 
 
 # --- nothing disappears while it is needed ----------------------------------------------------------
@@ -1020,7 +1146,8 @@ def test_the_rates_of_the_admin_come_before_the_file(client, settings):
     settings.STRIPE = settings.STRIPE | {"fee_percent": "9", "fee_fixed_pence": 99}
     settings.PRINT_VAT_PERCENT = "20"
     client.get("/orders/printrates/", **ADMIN)
-    reply = client.post("/orders/printrates/1/change/", {"fee_percent": "1.5", "fee_fixed": "20", "vat": "", "cost_vat": "0", "least": "250"}, **ADMIN)
+    reply = client.post("/orders/printrates/1/change/", {"fee_percent": "1.5", "fee_fixed": "20", "vat": "", "cost_vat": "0", "least": "250",
+                                                                "making_from": "3", "making_to": "5", "post_from": "2", "post_to": "3"}, **ADMIN)
     assert reply.status_code == 302
     found = offers.rates()
     assert (found.fee_percent, found.fee_fixed, found.vat, found.cost_vat, found.least) == (Decimal("1.5"), 20, Decimal(20), Decimal(0), 250)      # 0 is a rate, empty is not

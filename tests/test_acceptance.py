@@ -338,9 +338,13 @@ def test_6_a_magazine_has_up_to_a_hundred_photos_and_needs_premium_above_forty(c
     words = lambda url: " ".join(re.sub(r"<[^>]*>", " ", client.get(url).content.decode()).split())
     compared, form = words("/standard-or-premium/"), words("/new/")
     assert "you need Premium" in compared and "newsstand" in compared and "because more photos need more pages" in compared
-    assert re.search(r"Standard holds up to 40 photos\. Premium starts at \d+ and holds up to 100\.", form)
-    assert "nlock" not in compared + form
-    assert "/standard-or-premium/" in client.get("/new/").content.decode()
+    assert "Next you choose the edition, who writes the words and the cover." in form
+    pk = start(client)
+    for i in range(41):
+        send(client, pk, tiny(i), f"p{i:02d}.jpg")
+    made = words(f"/magazine/{pk}/make/")
+    assert "You have chosen 41 photos. Standard holds up to 40: choose Premium, or fewer photos" in made
+    assert "nlock" not in compared + form + made and "/standard-or-premium/" in client.get(f"/magazine/{pk}/make/").content.decode()
 
 
 def test_6_more_photos_than_the_edition_holds_ask_for_a_choice(client, monkeypatch):
@@ -482,12 +486,25 @@ def test_7_premium_keeps_everything_and_analyses_only_what_is_new(client):
     issue = make(client, 8)
     story = unit_of(issue, "story")
     client.post(f"/magazine/{issue.pk}/text/{story.pk}/", {"slot": "headline", "value": "Kept"})
-    assert client.get(f"/magazine/{issue.pk}/unlock/").status_code == 302          # needs an account first
-    client.post("/sign-up/", {"email": "reader@example.com", "password": "correct-horse-9"})
+    url = f"/magazine/{issue.pk}/unlock/"
+    offer = client.get(url)
+    assert offer.status_code == 200 and 'value="pdf"' in offer.content.decode()      # the offer comes before any account
+    assert "We guessed the United Kingdom" in client.get(url + "?country=GB&guess=1").content.decode()
+    assert "offer_country" not in client.session                                    # a guess is shown, not kept
+    assert Client().get(url).status_code == 404                                     # only this browser has it
+    went = client.post(url, {"action": "start", "product": "pdf", "country": "GB"})
+    assert went.url.startswith("/sign-up/") and not Payment.objects.exists()
+    assert client.session["offer_country"] == "GB" and client.session["offer_choice"] == {str(issue.pk): "pdf"}
+    back = client.post("/sign-up/", {"email": "reader@example.com", "password": "correct-horse-9", "next": url})
+    assert back.url == url                                                          # straight back to the offer, not the account
     issue.refresh_from_db()
-    assert issue.owner.username == "reader@example.com"                             # the magazine moved into it
+    assert issue.owner.username == "reader@example.com" and Issue.objects.count() == 1    # the same magazine moved into it
+    assert User.objects.get(username="reader@example.com").profile.country == "GB"
+    assert client.get(url).url == url                                               # on with the PDF, once, checked again
+    (waiting,) = Payment.objects.all()
+    assert waiting.state == "pending" and not client.session.get("offer_choice")
+    assert 'value="pay"' in client.get(url).content.decode()                         # nothing is paid until the person presses it
     Issue.objects.update(product="premium")
-    client.post(f"/magazine/{issue.pk}/unlock/", {"action": "start", "product": "pdf", "country": "GB"})
     client.post(f"/magazine/{issue.pk}/unlock/", {"action": "pay"})
     issue.refresh_from_db()
     assert issue.access == "checkout_pending"                                       # the right to cancel was not given up
@@ -529,7 +546,7 @@ def test_7_printed_magazines_only_where_the_admin_ticked_the_country(client, iss
         return re.findall(r'name="product" value="(\w+)"', client.get(url + query).content.decode())
 
     assert offered() == ["pdf"] and offered("?country=FR") == ["pdf"]
-    assert offered("?country=GB") == ["pdf", "standard", "premium"] == offered()              # remembered
+    assert offered("?country=GB") == ["pdf", "standard"] == offered()                          # remembered; Premium only when the photos fit it
     for country in ("FR", "", "XX"):
         start("standard", country)
     assert not Payment.objects.exists()                                                       # also when the form is not ours
@@ -824,6 +841,7 @@ def test_using_a_project_without_an_account_keeps_it_for_another_day(client):
 
 def test_an_account_is_warned_a_month_before_and_a_change_keeps_the_magazine(client, mail):
     client.post("/sign-up/", {"email": "ana@example.com", "password": "correct-horse-9"})
+    mail.clear()                                            # the link that confirms the address
     user = User.objects.get(email="ana@example.com")
     issue, other, paid_for = project(title="Summer", owner=user), project(title="Winter", owner=user), project(owner=user, access="unlocked")
     age(issue, updated_at=150, seen_at=150), age(paid_for, updated_at=900)
@@ -1213,15 +1231,37 @@ def test_the_story_asks_first_and_again_later(client, issue, monkeypatch):
     assert issue.brief["mood"] == "Warm"
 
 
-def test_the_form_leaves_open_who_writes(client, settings):
-    page = client.get("/new/").content.decode()
-    editions = page[page.index('class="products"'):page.index('class="either"')]
-    assert editions.count('name="product"') == 2 and " checked" not in editions
-    ways = page[page.index('class="either"'):page.index('id="brief"')]
-    assert 'name="story" value="1">' in ways and "I will write it myself" in ways and " checked" not in ways and "orem ipsum" not in page
+def test_after_the_photos_one_screen_makes_it_theirs(client, settings):
+    """Standard is chosen when the photos fit it, the story is offered but off, the cover is optional, and the button comes last."""
+    pk = start(client)
+    for i in range(14):
+        send(client, pk, tiny(i), f"p{i:02d}.jpg")
+    page = client.get(f"/magazine/{pk}/make/").content.decode()
+    assert 'name="product" value="standard" checked' in page and 'value="premium" disabled' in page and "A flat, glued spine" in page
+    assert 'name="story" value="1" id="story" role="switch">' in page and 'name="cover" value="" checked' in page and "orem ipsum" not in page and " AI" not in page
+    assert page.index('id="edition"') < page.index('id="texts"') < page.index('id="cover"') < page.index('id="go"')
+    assert client.post(f"/magazine/{pk}/make/", {"product": "premium"}).status_code == 302 and not work()      # not for 14 photos
+    client.post(f"/magazine/{pk}/make/", {"product": "standard", "cover": ""})
+    (job,) = work()
+    issue = Issue.objects.get(pk=pk)
+    assert job.status == "done" and issue.product == "standard" and not issue.story and issue.units.exists()
+    assert client.get(f"/magazine/{pk}/make/").status_code == 302                                         # made: the magazine itself
     settings.AI = settings.AI | {"provider": "off"}
-    page = client.get("/new/").content.decode()
-    assert 'name="story" value="1" disabled' in page and 'name="story" value="">' in page
+    other = start(client)
+    for i in range(14):
+        send(client, other, tiny(i), f"p{i:02d}.jpg")
+    assert 'name="story" value="1" id="story" role="switch" disabled' in client.get(f"/magazine/{other}/make/").content.decode()
+
+
+def test_above_standard_the_choice_is_theirs_and_fewer_photos_come_back_here(client):
+    pk = start(client)
+    for i in range(41):
+        send(client, pk, tiny(i), f"p{i:02d}.jpg")
+    page = client.get(f"/magazine/{pk}/make/").content.decode()
+    assert " checked" not in page[page.index('class="products"'):page.index("</fieldset>")] and 'value="standard" disabled' in page
+    photos = [str(p.pk) for p in Photo.objects.order_by("original_name")][:40]
+    assert client.post(f"/magazine/{pk}/choose/", {"photo": photos, "then": "make"})["Location"] == f"/magazine/{pk}/make/"
+    assert 'name="product" value="standard" checked' in client.get(f"/magazine/{pk}/make/").content.decode() and not work()
 
 
 def test_every_language_has_its_hints():
@@ -1259,10 +1299,7 @@ def test_the_form_says_how_few_photos_are_enough(client):
             plan_size(get_design(design), editions[p.id], p.pages)              # this many are enough, one fewer is not
             with pytest.raises(ComposeError, match="1 more photo is needed"):
                 plan_size(get_design(design), editions[p.id] - 1, p.pages)
-    assert f'<span data-least="premium">{least["modern_visual"]["premium"]}</span>' in page
-    prices = re.findall(r'<li class="from"><b>(£[0-9.]+)</b></li></ul>', page)          # the last point of each edition
-    assert page.index('id="details"') < page.index('id="photos"') < page.index('id="edition"') < page.index('id="texts"')     # the photos decide the edition
-    assert prices == [p.price for p in catalogue().products] and len(set(prices)) == 2
+    assert page.index('id="details"') < page.index('id="photos"') and 'id="edition"' not in page                # the photos come first, the edition after them
 
 
 def test_a_phone_is_offered_its_gallery_and_nobody_is_told_to_click(client, issue):
@@ -1316,7 +1353,7 @@ def test_every_magazine_can_be_made_from_the_shelves(client):
     for address, _ in links[:3]:
         form = client.get(address.replace("&amp;", "&")).content.decode()
         assert f'name="look" value="{address.split("look=")[1]}"' in form and '<link rel="canonical" href="http://testserver/new/">' in form
-        assert 'content="noindex"' in form and "Change</a>" not in form and form.count("data-stage=") == 4 and 'href="#cover" data-stage="cover"' in form and 'class="every"' not in form      # nothing to find here, and nothing else to choose
+        assert 'content="noindex"' in form and "Change</a>" not in form and "data-stage=" not in form and 'class="every"' not in form      # nothing to find here, and nothing else to choose
     assert "<h1>Make a Wedding Magazine</h1>" in client.get("/new/?look=wedding").content.decode()
 
 
@@ -1351,7 +1388,7 @@ def test_the_legal_pages_name_the_company_and_say_what_the_settings_say(client, 
             assert path.startswith("/static/") or not place or f'id="{place}"' in reply.content.decode(), link
     assert len(titles) == 4
     assert "after 9 hours without use" in client.get("/privacy/").content.decode()
-    for url in ("/", "/new/", "/sign-up/"):
+    for url in ("/", "/sign-up/"):                       # /new/ asks for nothing yet: the terms come once, on the next screen
         assert client.get(url).content.decode().count('href="/privacy/"') == 2     # where data is asked for, and in the footer
     monkeypatch.setattr(legal, "enabled", lambda: False)
     assert "OpenAI" not in client.get("/privacy/").content.decode()
@@ -1914,15 +1951,17 @@ def test_my_magazines_are_listed_in_the_menu_from_the_first_one(client, settings
 def test_a_magazine_is_changed_from_the_edit_list(client, issue):
     from apps.magazines.models import Issue
 
-    for story, words in ((False, "Generate my story"), (True, "Rewrite my story")):
+    for story, words in ((False, "Write my story"), (True, "Rewrite my story")):
         Issue.objects.filter(pk=issue.pk).update(story=story)
         page = client.get(f"/magazine/{issue.pk}/").content.decode()
-        edit = page.split('id="edit-list"')[1].split("</ul>")[0]
-        assert words in edit and "Add more photos" in edit and 'id="tell"' in edit and page.count(f'action="/magazine/{issue.pk}/story/"') == 1
-        assert page.count('id="add"') == page.count('id="adding"') == 1 and 'aria-controls="edit-list"' in page
+        pages = page.split('id="pages-list"')[1].split("</ul>")[0]
+        assert words in pages and "Add photos" in pages and 'id="tell"' in pages and page.count(f'action="/magazine/{issue.pk}/story/"') == 1
+        assert page.count('id="add"') == page.count('id="adding"') == 1 and 'aria-controls="pages-list"' in page
+        cover = page.split('id="cover-list"')[1].split("</ul>")[0]     # the cover beside it: its colours and its bar code
+        assert 'id="colours"' in cover and 'id="barcode-on"' in cover and ">Automatic<" in cover
     issue.units.all().delete()                              # nothing to change yet: photos can still be added
     page = client.get(f"/magazine/{issue.pk}/").content.decode()
-    assert page.count('id="add"') == page.count('id="adding"') == 1 and "edit-list" not in page
+    assert page.count('id="add"') == page.count('id="adding"') == 1 and "pages-list" not in page and "cover-list" not in page
 
 
 @pytest.mark.django_db(transaction=True)
@@ -2021,7 +2060,7 @@ def test_the_chosen_cover_is_used_without_a_story(client):
     work()
     issue = Issue.objects.get(pk=pk)
     assert not issue.story and Photo.objects.get(pk=used(issue)[0]).name == "p6.jpg"
-    page = client.get("/new/").content.decode()
+    page = client.get(f"/magazine/{start(client)}/make/").content.decode()
     assert page.index('id="cover"') > page.index('id="brief"') and "data-ask=\"cover\"" not in page
 
 
@@ -2080,12 +2119,11 @@ def test_the_letters_of_a_heading_are_spaced_by_eye():
     assert optical.spacing("") == [] and optical.spacing("A") == [0.0] and len(optical.spacing("a  b, é - Ă'ș")) == 13
 
 
-def test_the_title_of_a_cover_is_spaced_by_eye_where_the_look_asks_for_it(client):
+def test_the_title_of_a_cover_is_spaced_by_eye_in_every_look(client):
     from apps.magazines import looks
     from apps.rendering.text import advances, lay_out, placed, width_pt
 
-    for look, even in (("travel", True), ("wedding", True), ("bold", False), ("vintage", False)):
-        assert looks.masthead(look)["even"] is even
+    assert all(looks.masthead(look)["even"] for look in looks.looks())
     font = "IBMPlexSerif-Regular"
     assert placed("TRAVEL", font) == advances("TRAVEL", font) != placed("TRAVEL", font, 0.04, True)
     wide = width_pt("TRAVEL", font, 100, 0.04, True)
@@ -2096,7 +2134,8 @@ def test_the_title_of_a_cover_is_spaced_by_eye_where_the_look_asks_for_it(client
     reply = client.get("/new/title.json", {"look": "travel", "title": "Laura"}).json()
     assert reply["text"] == "LAURA" and reply["advances"] == list(placed("LAURA", "BarlowCondensed-ExtraBold", 0.02, True))
     assert client.get("/new/title.json", {"look": "travel", "title": "日本"}).json()["advances"] == []     # the browser finds another font
-    assert client.get("/new/title.json", {"look": "bold", "title": "Laura"}).status_code == 404
+    bold, reply = looks.masthead("bold"), client.get("/new/title.json", {"look": "bold", "title": "Laura"}).json()
+    assert reply["advances"] == list(placed(reply["text"], bold["font"], bold["tracking"], True))      # every look, also those once left out
     assert '"letters": "/new/title.json"' in client.get("/new/?look=travel").content.decode()
 
 

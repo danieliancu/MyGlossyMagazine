@@ -1,3 +1,4 @@
+import { wait } from "./wait.js";
 // The list of own magazines, on the first page and in the account: taking one off it.
 const deleting = document.getElementById("deleting");
 
@@ -19,7 +20,7 @@ deleting?.querySelector("form").addEventListener("submit", async event => {
   const form = event.target, go = form.querySelector(".danger");
   go.disabled = true;
   try {
-    const reply = await fetch(form.action, { method: "POST", body: new FormData(form) });
+    const reply = await wait(fetch(form.action, { method: "POST", body: new FormData(form) }));
     if (!reply.ok) throw new Error(reply.status);
     const page = new DOMParser().parseFromString(await reply.text(), "text/html"), list = page.getElementById("magazines");
     const fresh = document.adoptNode(list);

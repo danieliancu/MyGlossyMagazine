@@ -1,15 +1,21 @@
-{% extends "account/frame.html" %}
+{% extends "account/frame.html" %}{% load arrival %}
 {% block title %}Orders | SHELFEDITION{% endblock %}
 {% block inside %}
 <h1>Orders</h1>
 {% if simulated %}<p class="simulated"><b>Simulated payments.</b> No payment service is connected: no money was taken, and nothing is printed or sent.</p>{% endif %}
 {% if rows %}<ul class="orders">{% for row in rows %}
   <li><div><h2>{% if row.payment.issue %}<a href="{% url 'magazine' row.payment.issue_id %}">{{ row.title }}</a>{% else %}{{ row.title|default:"Magazine" }}{% endif %}</h2>
-      <p>{% if row.payment.printed %}Printed {{ row.edition }} magazine, with the print PDF{% else %}PDF, {{ row.edition }}{% endif %}{% if row.country %}, {{ row.country }}{% endif %}</p>
-      <p>{{ row.payment.created_at|date:"j F Y" }}, order {% for o in row.orders %}{% if not o.reprint_of_id %}{{ o.reference }}{% endif %}{% empty %}{{ row.payment.pk }}{% endfor %}{% if row.payment.state == "refunded" %}, refunded{% endif %}</p></div>
+      <p>{% if row.payment.printed %}Printed {{ row.edition }} magazine{% for o in row.orders %}{% if not o.reprint_of_id and o.copies > 1 %}, {{ o.copies }} copies{% endif %}{% endfor %}, with the print PDF{% else %}PDF, {{ row.edition }}{% endif %}{% if row.country %}, {{ row.country }}{% endif %}</p>
+      <p>{{ row.payment.created_at|date:"j F Y" }}, order {% for o in row.orders %}{% if not o.reprint_of_id %}{{ o.reference }}{% endif %}{% empty %}{{ row.payment.pk }}{% endfor %}{% if row.payment.state == "refunded" %}, refunded{% endif %}</p>{% if invoices and row.payment.state == "paid" %}
+      <p class="small"><a href="{% url 'invoice' row.payment.pk %}">{% if row.payment.invoice %}See the invoice{% else %}An invoice for a business{% endif %}</a></p>{% endif %}</div>
     <p class="amount">{{ row.amount }}</p>
     <div class="file">{% if not row.payment.issue %}<p>This magazine was deleted.</p>{% elif row.printable and row.file %}<a class="button" href="{% url 'pdf_file' row.file.pk %}">Download the PDF</a>{% elif row.printable %}<form method="post" action="{% url 'make_pdf' row.payment.issue_id %}">{% csrf_token %}<button>Make the PDF</button></form>{% endif %}</div>{% for o in row.orders %}
     <div class="way">{% if o.reprint_of_id %}<h3>Printed again for you, order {{ o.reference }}</h3>{% endif %}{% include "timeline.html" with steps=o.steps %}
-      {% if o.shipped_at %}<p>Sent{% if o.carrier_said %} with {{ o.carrier_said }}{% endif %}.{% if o.tracking_url %} <a href="{{ o.tracking_url }}" target="_blank" rel="noopener noreferrer">Follow your parcel</a>{% elif o.tracking_number %} Tracking number {{ o.tracking_number }}.{% endif %}</p>{% endif %}</div>{% endfor %}</li>{% endfor %}</ul>
+      {% if not o.shipped_at and o.delays and not o.delay_quiet %}<p class="note" role="status">It is taking longer than we said. {% if o.new_estimate %}Now expected {{ o|arrives }}.{% else %}We write to you again when it is on its way.{% endif %}{% if o.delay_note %} {{ o.delay_note }}{% endif %}</p>
+      {% elif not o.shipped_at and o|arrives %}<p>{% if o.new_estimate %}Now expected {{ o|arrives }}.{% else %}Usually arrives {{ o|arrives }}.{% endif %}</p>{% endif %}
+      {% if o.received_at and not o.reprint_of_id and o.production != "cancelled" %}<p class="small"><a href="{% url 'problem' o.reference %}">Something wrong with it?</a></p>{% endif %}
+      {% if o.can_copy %}<p><a class="button" href="{% url 'another' o.reference %}">Order another copy</a></p>{% elif o.copies_closed %}<p class="small">We no longer keep the approved pages of this copy.</p>{% endif %}
+      {% if o.shipped_at %}<p>Sent{% if o.carrier_said %} with {{ o.carrier_said }}{% endif %}.{% if o.tracking_url %} <a href="{{ o.tracking_url }}" target="_blank" rel="noopener noreferrer">Follow your parcel</a>{% elif o.tracking_number %} Tracking number {{ o.tracking_number }}.{% endif %}</p>
+      {% if not o.delivered_at and not o.reprint_of_id %}<form method="post" action="{% url 'arrived' o.reference %}">{% csrf_token %}<button>It has arrived</button></form>{% endif %}{% endif %}</div>{% endfor %}</li>{% endfor %}</ul>
 {% else %}<p>You have not ordered anything yet. What you order, with its PDF, is listed here.</p>{% endif %}
 {% endblock %}

@@ -4,6 +4,7 @@
   "name": "Full photograph, dark type",
   "kind": "cover",
   "background": "paper",
+  "colours": true,
   "elements": [
     {
       "id": "hero",

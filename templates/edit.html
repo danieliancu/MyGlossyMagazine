@@ -1,7 +1,12 @@
-<div class="edit unrolls"><button type="button" class="unroll" aria-expanded="false" aria-controls="edit-list">Edit<svg viewBox="0 0 12 8" aria-hidden="true"><path d="M1.500 1.500L6 6l4.500-4.500"/></svg></button>
-  <div class="my-list" id="edit-list"><ul>{% if not issue.problem %}
-    <li><button type="button" id="tell"{% if not ai %} title="Needs a key in .env." disabled{% endif %}>{% if issue.story %}Rewrite my story{% else %}Generate my story{% endif %}</button></li>{% endif %}
-    <li><button type="button" id="add">Add more photos</button></li>{% if issue.origin == "folder" and issue.selection is not None %}
+<div class="edit unrolls"><button type="button" class="unroll" aria-expanded="false" aria-controls="pages-list">Pages<svg viewBox="0 0 12 8" aria-hidden="true"><path d="M1.500 1.500L6 6l4.500-4.500"/></svg></button>
+  <div class="my-list" id="pages-list"><ul>{% if not issue.problem %}
+    <li><button type="button" id="tell"{% if not ai %} title="Needs a key in .env." disabled{% endif %}>{% if issue.story %}Rewrite my story{% else %}Write my story{% endif %}</button></li>{% endif %}
+    <li><button type="button" id="add">Add photos</button></li>{% if issue.origin == "folder" and issue.selection is not None %}
     <li><a href="{% url 'choose' issue.pk %}">Choose photos</a></li>{% endif %}</ul></div></div>
+{% if colours %}<div class="edit cover unrolls"><button type="button" class="unroll" aria-expanded="false" aria-controls="cover-list">Cover<svg viewBox="0 0 12 8" aria-hidden="true"><path d="M1.500 1.500L6 6l4.500-4.500"/></svg></button>
+  <div class="my-list" id="cover-list"><ul>
+    <li class="colours" data-keep><label for="colours">Colours</label>
+      <select id="colours" data-colours="{{ colours.url }}">{% for c in colours.choices %}<option value="{{ c.value }}"{% if c.on %} selected{% endif %}>{{ c.name }}</option>{% endfor %}</select></li>
+    <li class="barcode" data-keep><label><input type="checkbox" id="barcode-on" data-barcode="{{ colours.barcode }}"{% if colours.barcode_on %} checked{% endif %}><span>Barcode</span></label></li></ul></div></div>{% endif %}
 {% include "adding.html" %}
 {% if ai and not issue.problem %}{% include "telling.html" %}{% endif %}

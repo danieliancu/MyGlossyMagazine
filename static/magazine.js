@@ -4,6 +4,7 @@ import { Flip } from "./flip.js";
 import { Picker } from "./picker.js";
 import { Sending } from "./sending.js";
 import { Spreads } from "./spreads.js";
+import { wait } from "./wait.js";
 
 const $ = id => document.getElementById(id);
 
@@ -101,9 +102,11 @@ function editing() {
   // A magazine opens at its cover. The page stays only through a reload and the steps made from the magazine itself (undo, photos, print).
   const from = document.referrer && new URL(document.referrer), here = performance.getEntriesByType("navigation")[0]?.type === "reload"
     || from && from.origin === location.origin && (from.pathname.startsWith(location.pathname) || from.pathname.startsWith("/job/"));
-  const start = here ? Math.min(+sessionStorage.getItem(place_) || 0, flip.pages.length - 1) : 0;
+  const fresh = new URLSearchParams(location.search).has("cover");      // just made: at its cover, also after a reload of this address
+  if (fresh) history.replaceState(history.state, "", location.pathname + location.search.replace(/[?&]cover=1/, "").replace(/^&/, "?") + location.hash);
+  const start = here && !fresh ? Math.min(+sessionStorage.getItem(place_) || 0, flip.pages.length - 1) : 0;
   flip.show(flip.wide ? Math.floor((start + 1) / 2) : start);
-  const there = (images, most = 2500) => Promise.race([Promise.all(images.map(i => i.decode().catch(() => {}))), new Promise(done => setTimeout(done, most))]);
+  const there = (images, most = 2500) => wait(Promise.race([Promise.all(images.map(i => i.decode().catch(() => {}))), new Promise(done => setTimeout(done, most))]));
   async function leaf() {                    // after a change: the old picture stays until the new one is there
     const fresh = addresses(), now = flip.at;
     flip.pages = fresh;
@@ -135,7 +138,7 @@ function editing() {
     flip.travel(flip.wide ? at : Math.max(2 * at - 1, 0));
   };
   spreads = new Spreads($("spreads"), sheets, turnTo, async (address, fields, at) => await settled() && queue(async () => {
-    const reply = await post(address, fields);
+    const reply = await wait(post(address, fields));
     if (!reply.ok) { refused(reply.error); return; }
     flip.stop();
     const fresh = document.createElement("template");
@@ -261,7 +264,7 @@ function editing() {
   async function saveWords(empty) {         // `empty`: nothing shall stand there, so that nothing is missing either
     if (!open || open.kind !== "words" || field.value === open.before && empty !== true) return true;
     const target = open, value = field.value;
-    const reply = await post(url(target, "text"), { slot: target.slot, value });
+    const reply = await wait(post(url(target, "text"), { slot: target.slot, value }));
     if (!reply.ok) { error.textContent = reply.error; return false; }
     target.before = value;
     target.dummy = false;
@@ -419,7 +422,7 @@ function editing() {
   zoom.addEventListener("input", () => enlarge(+zoom.value));
   const sendPhoto = fields => queue(async () => {
     if (!open) return false;
-    const reply = await post(url(open, "photo"), { slot: open.slot, ...fields });
+    const reply = await wait(post(url(open, "photo"), { slot: open.slot, ...fields }));
     if (!reply.ok) { $("picture-error").textContent = reply.error; return false; }
     await redraw(reply.text);               // the moved photograph stays on the page until the new page is there
     $("picture-error").textContent = reply.note;
@@ -455,7 +458,7 @@ function editing() {
     fetch(picture.dataset.photos).then(r => r.json()).then(all => counted(all.admitted)).catch(() => {});
     if (stopped) return;
     await queue(async () => {
-      const reply = await post(url(target, "photo"), { slot: target.slot, asset: sent.data.id });
+      const reply = await wait(post(url(target, "photo"), { slot: target.slot, asset: sent.data.id }));
       if (!reply.ok) { refused(reply.error); return false; }
       await redraw(reply.text);
       return true;
@@ -476,7 +479,7 @@ function editing() {
     tray.hidden = !tray.hidden;
     if (tray.hidden) return;
     tray.textContent = "Loading...";
-    const target = open, { photos, admitted, room, full, premium } = await (await fetch(picture.dataset.photos)).json();
+    const target = open, { photos, admitted, room, full, premium } = await wait(fetch(picture.dataset.photos).then(r => r.json()));
     if (open !== target) return;
     if (!forewarned && (!room || premium)) {      // told before a photo is sent
       forewarned = true;
@@ -511,8 +514,8 @@ function editing() {
     if (found.classList.contains("mark")) {   // the bar code: one click takes it off, Undo brings it back
       if (changed() && !await keep()) return;
       close();
-      const reply = await post(found.dataset.remove);
-      if (reply.ok) redraw(reply.text);
+      const reply = await wait(post(found.dataset.remove));
+      if (reply.ok) { redraw(reply.text); if ($("barcode-on")) $("barcode-on").checked = false; }
       return;
     }
     const next = { kind: found.classList.contains("words") ? "words" : "photo", unit: found.closest(".unit").id, slot: found.dataset.slot };
@@ -522,6 +525,24 @@ function editing() {
     }
     const spot = find(next);
     if (spot) (next.kind === "words" ? openWords : openPhoto)(spot);
+  });
+  // Edit > Cover colours: Automatic (the design, changed only where it would not read), the cover's colour, light or dark.
+  // Undo brings the earlier ones back.
+  const colours = $("colours");
+  colours?.addEventListener("change", async () => {
+    if (changed() && !await keep()) return;
+    close();
+    const reply = await wait(post(colours.dataset.colours, { colours: colours.value }));
+    if (reply.ok) redraw(reply.text);
+  });
+  // Cover > Barcode: ticked, it stands on the cover; unticked, it is taken off. Undo brings back what was there.
+  const barcodeOn = $("barcode-on");
+  barcodeOn?.addEventListener("change", async () => {
+    if (changed() && !await keep()) { barcodeOn.checked = !barcodeOn.checked; return; }
+    close();
+    const reply = await wait(post(barcodeOn.dataset.barcode, { on: barcodeOn.checked ? "1" : "" }));
+    if (reply.ok) redraw(reply.text);
+    else barcodeOn.checked = !barcodeOn.checked;
   });
   $("cancel").addEventListener("click", close);
   document.addEventListener("keydown", e => {

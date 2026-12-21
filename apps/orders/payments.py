@@ -84,7 +84,7 @@ def open_checkout(payment, site):
         "payment_intent_data": {"metadata": about}, "customer_email": row.user.email or None, "expires_at": until,
         "line_items": [{"quantity": 1, "price_data": {"currency": row.currency, "unit_amount": row.amount_pence, "product_data": {
             "name": f"{name} magazine, printed" if order else "Magazine, PDF",
-            "description": f"“{row.about}”. " + ("With the PDF. Standard delivery: FREE" if order else "The print-ready file")}}}],
+            "description": f"“{row.about}”. " + ((f"{order.copies} copies, in one parcel. " if order.copies > 1 else "") + "With the PDF. Standard delivery: FREE" if order else "The print-ready file")}}}],
         "success_url": f"{site}{reverse('payment', args=[row.pk])}",
         "cancel_url": f"{site}{reverse('order', args=[order.reference]) if order else reverse('unlock', args=[row.issue_id])}",
     }, {"idempotency_key": f"checkout-{row.pk}-{until}"})
@@ -170,18 +170,27 @@ def settle(payment_id, session_id="", intent_id="", simulated=True, fee=None):
         payment.save()
         if payment.issue_id:
             issue, rank = Issue.objects.select_for_update().get(pk=payment.issue_id), product_ids()
+            Payment.objects.filter(pk=payment.pk).update(came_from={k: v for k, v in (issue.came_from or {}).items() if k != "clicks"})
             issue.unlocked_product = max([payment.product, issue.unlocked_product or rank[0]], key=rank.index)
             issue.access = Issue.UNLOCKED
             issue.save(update_fields=["access", "unlocked_product"])
+        from .discounts import used
+
+        used(payment)                           # counted once: a payment already paid came back above
         order = order_of(payment)
         if order:
+            from .offers import arrival
+
             order.received_at, order.simulated, order.production = now, simulated, Order.PREPARING
             order.review = LATE if late else ""
-            order.save(update_fields=["received_at", "simulated", "production", "review"])
+            order.arrives_from, order.arrives_by = arrival(now)            # what we said before payment, kept for telling a delay
+            order.save(update_fields=["received_at", "simulated", "production", "review", "arrives_from", "arrives_by"])
             order.tell(f"Paid £{payment.amount_pence / 100:.2f}{', as a simulation' if simulated and not session_id else ' in Stripe’s test mode' if simulated else ', confirmed by Stripe'}.", "ok")
             PrintSetup.objects.get_or_create(product=order.product)
             enqueue("prepare_order", order=order.pk)
         announce(payment, "paid")
+        if not payment.simulated:               # real money only: told from the server to the services that measure it
+            enqueue("send_conversions", payment=payment.pk)
     return payment
 
 

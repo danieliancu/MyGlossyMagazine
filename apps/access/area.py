@@ -35,7 +35,7 @@ from apps.orders.models import Order
 from apps.orders.production import forget, holding
 
 from . import limits
-from .models import Payment, country_of, name_of, remember_country, rename
+from .models import Payment, Profile, country_of, name_of, remember_country, rename
 from .owners import is_local
 
 BOUGHT = [Payment.PAID, Payment.REFUNDED]
@@ -80,16 +80,27 @@ def _bought(user):
 def orders(request):
     rows = [{"payment": p, "title": p.about, "edition": get_product(p.product).name, "country": countries.names().get(p.country, ""),
              "amount": _amount(p), "printable": bool(p.issue) and may_print(p.issue), "file": p.issue and ready_pdf(p.issue),
-             "orders": [o for o in p.orders.all() if o.received_at]}
+             "orders": [_copyable(o) for o in p.orders.all() if o.received_at]}
             for p in _bought(request.user).prefetch_related("orders")]
-    return render(request, "account/orders.html", {"place": "orders", "rows": rows, "simulated": any(r["payment"].simulated for r in rows)})
+    from apps.orders.invoices import ready
+
+    return render(request, "account/orders.html", {"place": "orders", "rows": rows, "simulated": any(r["payment"].simulated for r in rows), "invoices": ready()})
+
+
+def _copyable(order):
+    from apps.orders.models import PrintRates
+    from apps.orders.production import copyable
+
+    order.can_copy = not order.reprint_of_id and copyable(order)
+    order.copies_closed = not order.can_copy and not order.reprint_of_id and order.sent and PrintRates.objects.filter(pk=1, copies_open=True).exists()
+    return order
 
 
 @private
 def preferences(request):
     return render(request, "account/settings.html", {
         "place": "settings", "countries": countries.names().items(), "country": country_of(request.user),
-        "own": Issue.objects.filter(owner=request.user).count()})
+        "own": Issue.objects.filter(owner=request.user).count(), "news": Profile.objects.filter(user=request.user, news=True).exists()})
 
 
 def _told(request, tone, words, place=""):
@@ -105,6 +116,14 @@ def username(request):
     except ValidationError as exc:
         return _told(request, messages.error, " ".join(exc.messages), "#username")
     return _told(request, messages.success, "Your username is saved.")
+
+
+@private
+@require_POST
+def news(request):
+    wanted = bool(request.POST.get("news"))
+    Profile.objects.update_or_create(user=request.user, defaults={"news": wanted})
+    return _told(request, messages.success, "We remind you about magazines you have not ordered." if wanted else "We send you no reminders.", "#emails")
 
 
 @private

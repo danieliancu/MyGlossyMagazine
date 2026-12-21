@@ -1,0 +1,11 @@
+{% extends "account/frame.html" %}
+{% block title %}Invoice | SHELFEDITION{% endblock %}
+{% block content %}
+<section class="job wide buying">
+  <h1>An invoice for a business</h1>
+  <p>For “{{ payment.about|default:"Magazine" }}”, paid {{ payment.paid_at|date:"j F Y" }}, {{ payment.total }}. We make it once, with the details below: they cannot be changed afterwards, so check them first.{% if not vat %} We do not charge VAT, and the invoice says so.{% endif %}</p>
+  <form method="post" class="address problem">{% csrf_token %}{% for field in form %}
+    <p class="text"><label for="{{ field.id_for_label }}">{{ field.label }}</label>{{ field }}{% for error in field.errors %}<span class="wrong" role="alert">{{ error }}</span>{% endfor %}</p>{% endfor %}
+    <div class="row"><button class="primary">Make the invoice</button><a href="{% url 'orders' %}">Back</a></div></form>
+</section>
+{% endblock %}

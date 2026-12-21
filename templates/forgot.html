@@ -1,0 +1,15 @@
+{% extends "base.html" %}{% load static %}
+{% block title %}A new password | SHELFEDITION{% endblock %}
+{% block scripts %}{% if challenge %}<script type="module" src="{% static 'human.js' %}"></script>{% endif %}{% endblock %}
+{% block content %}
+<form class="job account" method="post" {% if challenge %}data-nonce="{{ challenge.nonce }}" data-bits="{{ challenge.bits }}"{% endif %}>{% csrf_token %}
+  <h1>A new password</h1>
+  {% if sent %}<p role="status">If an account has the address {{ email }}, we have sent it a link for a new password. It works for three hours. Look in the spam folder too.</p>
+  <p><a href="{% url 'sign_in' %}">Back to signing in</a></p>
+  {% else %}<p>Write the address you sign in with, and we send you a link to choose a new password.</p>
+  {% for error in errors %}<p class="problem" role="alert">{{ error }}</p>{% endfor %}
+  <label for="email">Email address</label><input id="email" type="email" name="email" value="{{ email }}" required autocomplete="email">
+  <button class="primary">Send me the link</button>
+  <p><a href="{% url 'sign_in' %}">Back to signing in</a></p>{% endif %}
+</form>
+{% endblock %}

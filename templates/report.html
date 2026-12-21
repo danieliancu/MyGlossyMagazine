@@ -1,0 +1,14 @@
+{% extends "account/frame.html" %}
+{% block title %}Something wrong | SHELFEDITION{% endblock %}
+{% block content %}
+<section class="job wide buying">
+  <h1>Something wrong with your order?</h1>
+  <p>“{{ order.title }}”, order {{ order.reference }}. Tell us what happened and we put it right: see <a href="{% url 'returns' %}" target="_blank">returns and refunds</a>.</p>
+  {% if open %}<p class="note" role="status">You told us on {{ open.created_at|date:"j F" }}: {{ open.get_kind_display|lower }}. We are looking at it. Write again only if there is something new.</p>{% endif %}
+  <form method="post" enctype="multipart/form-data" class="address problem">{% csrf_token %}
+    <fieldset class="kinds"><legend>{{ form.kind.label }}</legend>{% for choice in form.kind %}<label class="check">{{ choice.tag }}<span>{{ choice.choice_label }}</span></label>{% endfor %}{% for error in form.kind.errors %}<span class="wrong" role="alert">{{ error }}</span>{% endfor %}</fieldset>
+    <p class="text"><label for="{{ form.text.id_for_label }}">{{ form.text.label }}</label>{{ form.text }}{% for error in form.text.errors %}<span class="wrong" role="alert">{{ error }}</span>{% endfor %}</p>
+    <p class="photo"><label for="{{ form.photo.id_for_label }}">{{ form.photo.label }}</label>{{ form.photo }}<span class="small">{{ form.photo.help_text }} We keep it only to put this right.</span>{% for error in form.photo.errors %}<span class="wrong" role="alert">{{ error }}</span>{% endfor %}</p>
+    <div class="row"><button class="primary">Send</button><a href="{% url 'orders' %}">Back</a></div></form>
+</section>
+{% endblock %}

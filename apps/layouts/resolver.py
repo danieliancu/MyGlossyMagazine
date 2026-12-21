@@ -37,6 +37,7 @@ class Setting:
     tone: object = None                            # (asset id, box 0..1) -> colours of the patches beneath; None: not known
     barcode_at: str = ""                           # a place the bar code should take when it is free: corner, beside_name...
     barcode: bool = True                           # False: the owner took it off the cover
+    colours: str = ""                              # on a cover whose words adapt: "" by themselves, "accent", "light" or "dark"
 
 
 def bled(frame, edges, amount, flip=False):
@@ -224,6 +225,84 @@ def _shaded(drawn, name, template, setting):
     return drawn[:first] + shade + drawn[first:]
 
 
+CHOSEN = {"accent": None, "light": "#FFFFFF", "dark": "#12212B"}     # None: the look's own colour
+SHADOWS = [n / 100 for n in range(20, 96, 5)]  # strengths of the shadow round letters that nothing else makes readable
+NAME_SHADOW = 0.5                                 # by themselves, a name needing a stronger shadow than this takes another colour
+
+
+def _coloured(drawn, template, setting, accent):
+    """The words of a cover that stand on its photograph, in colours that read there.
+    By themselves: each column keeps the design where it reads; else it takes one colour, ink or white, whichever reads best
+    over all its words, and its titles (designed in the cover's colour) keep that colour where it reads. Chosen by the owner: every word in that colour, the
+    cover's own colour being the cover as designed; the scrims turn light under ink and dark under white.
+    Whatever the colours, where they do not read the letters get a soft shadow of light or dark, never a box."""
+    from apps.magazines.looks import INK, READABLE, WHITE, legible
+
+    designed = {e.id: e for e in template.elements}
+    chosen = setting.colours in CHOSEN
+    name = lambda e: getattr(e, "slot", "") == "masthead"
+    words = [e for e in drawn if e.type in ("text", "rule") and (chosen or not name(e))]   # by themselves, the name chose its colour
+    is_title = lambda e: (getattr(designed.get(e.id), "color", "") or "").lower() in (accent.lower(), "accent")
+    width = template.trim_mm.width
+    colours = {}
+    if chosen and CHOSEN[setting.colours]:
+        colours = {e.id: CHOSEN[setting.colours] for e in words}
+        scrim = "#111111" if CHOSEN[setting.colours] == WHITE else "#FFFFFF"
+        drawn = [e.model_copy(update={"color": scrim}) if e.type == "gradient" else e for e in drawn]
+    elif chosen:
+        colours = {e.id: e.color for e in words}       # as designed
+    seen = {}
+    for e in words + [e for e in drawn if e.type == "text" and name(e) and e not in words]:
+        found = _beneath(_name_box(e) if e.type == "text" else e.frame_mm, drawn, setting)
+        if found:
+            seen[e.id] = [found] if isinstance(found[0], (int, float)) else found
+    if not chosen:
+        for left in (True, False):                     # the two columns of the cover, each in one colour
+            column = [e for e in words if e.id in seen and (e.frame_mm.x + e.frame_mm.w / 2 < width / 2) == left]
+            texts = [e for e in column if e.type == "text"]
+            if not texts:
+                continue
+            others = [e for e in texts if not is_title(e)]
+            if all(legible(e.color, seen[e.id]) >= READABLE for e in others):
+                plain = None                           # the design reads here: it stays as it is
+            else:
+                plain = max((INK, WHITE), key=lambda c: min(legible(c, seen[e.id]) for e in texts))
+            titles = [e for e in column if is_title(e)]
+            title = accent if titles and min(legible(accent, seen[e.id]) for e in titles) >= READABLE else plain
+            colours |= {e.id: (title if is_title(e) else plain) or e.color for e in column}
+    drawn = [e.model_copy(update={"color": colours[e.id]}) if e.id in colours else e for e in drawn]
+    # Where the colours do not read, the letters get a soft shadow of their own, in the shade that sets them off best.
+    shadowed = {}
+    for e in drawn:
+        if e.type != "text" or e.id not in seen:
+            continue
+        update = {}
+        under, strength = _shadow_for(e.color, seen[e.id], _name_box(e))
+        if name(e) and not chosen and strength > NAME_SHADOW:      # by themselves: rather another colour than a heavy shadow
+            from apps.magazines.looks import readable
+            update["color"] = readable(e.color, seen[e.id])
+            under, strength = _shadow_for(update["color"], seen[e.id], _name_box(e))
+        if strength:
+            update |= {"shadow": under, "shadow_strength": strength}
+        if update:
+            shadowed[e.id] = update
+    return [e.model_copy(update=shadowed[e.id]) if e.id in shadowed else e for e in drawn]
+
+
+def _shadow_for(colour, seen, box):
+    """(shade, strength) of the weakest shadow round the letters that makes `colour` read on `seen`; strength 0: none needed."""
+    from apps.magazines.looks import READABLE, legible
+
+    if legible(colour, seen) >= READABLE:
+        return None, 0
+    under = max(("#000000", "#FFFFFF"), key=lambda s: legible(colour, [tuple(int(s[i:i + 2], 16) for i in (1, 3, 5))]))
+    for strength in SHADOWS:
+        glow = DrawnRect(type="rect", id="glow", color=under, opacity=strength, frame_mm=box)     # as it is seen beside the letters
+        if legible(colour, _veiled(seen, box, [glow])) >= READABLE:
+            break
+    return under, strength
+
+
 def _name_box(name):
     """The part of the name's frame its letters take: a short name leaves room beside it."""
     f = name.frame_mm
@@ -372,11 +451,16 @@ def resolve(content: Content, setting: Setting, first_page: int) -> Instance:
                 height = min(layout.height_mm + 0.02, frame.h)
                 y = frame.bottom - height if e.valign == "bottom" else frame.y
                 frame = Frame(x=frame.x, y=y, w=frame.w, h=height)
-            if e.slot == "masthead":
+            if e.slot == "masthead" and template.colours:
+                # the name keeps its colour (or the one the owner chose); where it does not read its letters get a shadow,
+                # or, by themselves, another colour when a light shadow would not do (decided with the other words)
+                colour = CHOSEN.get(setting.colours) or colour
+            elif e.slot == "masthead":
                 from apps.magazines.looks import READABLE, legible, readable
                 beneath = _beneath(frame, drawn, setting)     # the name is read first: it has to stand out where it stands
                 colour = readable(colour, beneath)
-                if beneath and legible(colour, [beneath] if isinstance(beneath[0], (int, float)) else beneath) < READABLE:
+                if beneath and legible(colour, [beneath] if isinstance(beneath[0], (int, float)) else beneath) < READABLE \
+                        and not template.colours:      # there the letters get a shadow of their own
                     shaded = e.id           # too busy for any colour: it gets a soft shade once all words are in place
             drawn.append(DrawnText(
                 type="text", slot=e.slot, text=value, font=spec.font, size_pt=size, leading_pt=size * spec.leading,
@@ -421,6 +505,9 @@ def resolve(content: Content, setting: Setting, first_page: int) -> Instance:
             boxes[e.id] = frame
             drawn.append(DrawnRule(type="rule", color=style.colour(e.color), frame_mm=frame, **base))
 
+    if template.colours:
+        accent = (setting.masthead or {}).get("color") or style.colour("accent")
+        drawn = _coloured(drawn, template, setting, accent)
     if shaded:
         drawn = _shaded(drawn, next(e for e in drawn if e.id == shaded), template, setting)
     return Instance(

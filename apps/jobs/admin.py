@@ -78,7 +78,8 @@ class JobInline(Costs, ReadOnly):
 
 
 KINDS = {"build": "Make the magazine", "export": "Make the print PDF", "prepare_order": "Make the files of a printed order", "send_order": "Send an order to the printer",
-         "sync_order": "Ask the printer about an order", "send_email": "Send an email about an order", "ask_printer": "Ask the printer about papers and prices"}
+         "sync_order": "Ask the printer about an order", "send_email": "Send an email about an order", "ask_printer": "Ask the printer about papers and prices",
+         "validate_sample": "Show a sample to the printer"}
 WRITING, READING = "Writing the story", "Reading the photos"
 # what happens, and where it begins on the progress bar: as in handlers.py
 STEPS = {"build": [(READING, 0), ("Looking at the photos", .2), ("Choosing the cover and arranging the pages", .58), (WRITING, .65), ("Drawing the pages", .72)],

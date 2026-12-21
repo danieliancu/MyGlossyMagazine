@@ -18,10 +18,10 @@ log = logging.getLogger(__name__)
 TRIES, FORGET_DAYS = 6, 3
 
 
-def announce(payment, what, order=None):
-    """`what`: paid or shipped. Nothing goes out for a purchase that was only simulated here."""
+def announce(payment, what, order=None, key=""):
+    """`what`: paid, shipped or delayed. Nothing goes out for a purchase that was only simulated here."""
     order = order or payment.orders.filter(reprint_of=None).first()
-    key = f"{what}-{order.reference}" if order else f"{what}-{payment.pk}"
+    key = key or (f"{what}-{order.reference}" if order else f"{what}-{payment.pk}")
     made = payment.simulated and not payment.session_id
     mail, fresh = Mail.objects.get_or_create(key=key, defaults={
         "payment": payment, "order": order, **({"state": Mail.FAILED, "error": "Not sent: the purchase was a simulation."} if made else {})})
@@ -46,7 +46,8 @@ def send(mail_id):
     site = settings.PUBLIC_SITE_URL
     about = {"what": what, "payment": payment, "order": order, "title": order.title if order else payment.about, "edition": get_product(payment.product).name,
              "orders": site + reverse("orders"), "help": site + reverse("contact"), "amount": f"£{payment.amount_pence / 100:.2f}"}
-    subject = f"Your magazine is on its way: {about['title']}" if what == "shipped" else f"Thank you for your order: {about['title']}"
+    subject = {"shipped": f"Your magazine is on its way: {about['title']}", "delayed": f"Your magazine is taking longer: {about['title']}"}.get(
+        what, f"Thank you for your order: {about['title']}")
     message = EmailMultiAlternatives(subject, render_to_string("mail/order.txt", about).strip() + "\n", None, [to], headers={"Idempotency-Key": mail.key})
     message.attach_alternative(render_to_string("mail/order.html", about), "text/html")
     try:

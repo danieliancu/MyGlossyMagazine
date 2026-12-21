@@ -3,6 +3,7 @@ from django.urls import path
 from apps.access import area, views as access
 from apps.jobs import views as jobs
 from apps.magazines import legal, search, seo, views
+from apps.marketing import views as marketing
 from apps.orders import views as orders
 
 urlpatterns = [
@@ -27,12 +28,15 @@ urlpatterns = [
     path("magazine/<uuid:pk>/build/", views.build, name="build"),
     path("magazine/<uuid:pk>/story/", views.story, name="story"),
     path("magazine/<uuid:pk>/choose/", views.choose, name="choose"),
+    path("magazine/<uuid:pk>/make/", views.make, name="make"),
+    path("magazine/<uuid:pk>/make/cover/<uuid:photo_pk>.jpg", views.own_cover, name="own_cover"),
     path("magazine/<uuid:pk>/photos/", views.photos, name="photos"),
     path("magazine/<uuid:pk>/photos/<uuid:photo_pk>.jpg", views.photo_image, name="photo_image"),
     path("magazine/<uuid:pk>/analysis.json", views.analysis, name="analysis"),
     path("magazine/<uuid:pk>/text/<uuid:unit_pk>/", views.text, name="text"),
     path("magazine/<uuid:pk>/rewrite/<uuid:unit_pk>/", views.rewrite, name="rewrite"),
     path("magazine/<uuid:pk>/barcode/<uuid:unit_pk>/", views.barcode, name="barcode"),
+    path("magazine/<uuid:pk>/colours/<uuid:unit_pk>/", views.colours, name="colours"),
     path("magazine/<uuid:pk>/photo/<uuid:unit_pk>/", views.photo, name="photo"),
     path("magazine/<uuid:pk>/page/<uuid:unit_pk>-<int:half>-<slug:key>.jpg", views.page_image, name="page_image"),
     path("magazine/<uuid:pk>/above/<uuid:unit_pk>-<int:half>-<slug:key>.png", views.above, name="above"),
@@ -45,10 +49,17 @@ urlpatterns = [
     path("cover/<slug:token>/<slug:kind>/<slug:key>.jpg", views.shared_picture, name="shared_picture"),
     path("magazine/<uuid:pk>/unlock/", access.unlock, name="unlock"),
     path("magazine/<uuid:pk>/print/", orders.checkout, name="checkout"),
+    path("magazine/<uuid:pk>/print/postcode/", orders.postcode, name="postcode"),
+    path("order/<str:reference>/another/", orders.another, name="another"),
+    path("order/<str:reference>/another/postcode/", orders.another_postcode, name="another_postcode"),
+    path("order/<str:reference>/problem/", orders.problem, name="problem"),
+    path("order/<str:reference>/arrived/", orders.arrived, name="arrived"),
+    path("invoice/<int:pk>/", orders.invoice, name="invoice"),
     path("order/<slug:reference>/", orders.order_page, name="order"),
     path("order/<slug:reference>/page-<int:page>.jpg", orders.page_picture, name="order_picture"),
     path("payment/<int:pk>/", orders.payment_page, name="payment"),
     path("print-file/<str:token>.pdf", orders.print_file, name="print_file"),
+    path("sample-file/<str:token>.pdf", orders.sample_file, name="sample_file"),
     path("hooks/stripe/", orders.stripe_hook, name="stripe_hook"),
     path("hooks/printer/", orders.printer_hook, name="printer_hook"),
     path("magazine/<uuid:pk>/pdf/", views.make_pdf, name="make_pdf"),
@@ -59,11 +70,18 @@ urlpatterns = [
     path("account/settings/", area.preferences, name="settings"),
     path("account/settings/username/", area.username, name="set_username"),
     path("account/settings/country/", area.country, name="set_country"),
+    path("account/settings/emails/", area.news, name="set_news"),
+    path("no-reminders/<str:token>/", access.no_reminders, name="no_reminders"),
     path("account/settings/password/", area.password, name="set_password"),
     path("account/settings/copy/", area.copy, name="copy_data"),
     path("account/settings/delete/", area.close, name="close_account"),
+    path("consent/", marketing.consent, name="consent"),
     path("sign-in/", access.sign_in, name="sign_in"),
     path("sign-up/", access.sign_up, name="sign_up"),
     path("sign-out/", access.sign_out, name="sign_out"),
+    path("forgot/", access.forgot, name="forgot"),
+    path("reset/<str:uid>/<str:token>/", access.reset, name="reset"),
+    path("confirm/<str:token>/", access.confirm, name="confirm"),
+    path("confirm-again/", access.confirm_again, name="confirm_again"),
     path("human/", access.human, name="human"),
 ]

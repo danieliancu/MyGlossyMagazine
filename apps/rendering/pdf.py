@@ -1,5 +1,6 @@
 """Draws resolved instances. Makes no editorial decisions: what the instance says is what is drawn."""
 import hashlib
+import math
 import io
 import os
 import threading
@@ -32,6 +33,10 @@ PDFIUM = threading.Lock()  # PDFium is not thread-safe
 
 
 MM_PT = 72 / 25.4
+GLOW_REACH = 0.16               # how far the shadow round the letters reaches, in em
+GLOW_RINGS = (0.35, 0.7, 1.0)   # the rings it is drawn in, as parts of that reach
+GLOW_TURNS = 12                 # places on each ring
+GLOW_OVERLAP = 0.35             # the part of all those that cover one point beside a letter
 _L = ["0001101", "0011001", "0010011", "0111101", "0100011", "0110001", "0101111", "0111011", "0110111", "0001011"]
 _G = ["".join("1" if c == "0" else "0" for c in code)[::-1] for code in _L]
 _R = ["".join("1" if c == "0" else "0" for c in code) for code in _L]
@@ -176,6 +181,8 @@ class PdfRenderer:
             e.text, e.font, e.size_pt, e.leading_pt, e.tracking, e.frame_mm.w, e.frame_mm.h,
             align=e.align, valign=e.valign, columns=e.columns, gap_mm=e.column_gap_mm, max_lines=e.max_lines,
             ascent=e.ascent, descent=e.descent, even=e.even, drop=e.drop)
+        if e.shadow and e.shadow_strength and not e.sample:
+            self._glow(canvas, space, e, layout)
         canvas.setFillColor(HexColor(e.color))
         if e.sample:
             canvas.setFillAlpha(SAMPLE)
@@ -187,6 +194,23 @@ class PdfRenderer:
         for line in layout.lines:
             typography.draw_line(canvas, line.text, e.font, e.size_pt, e.tracking,
                                  space.x(e.frame_mm.x + line.x_mm), space.y(e.frame_mm.y + line.baseline_mm), even=e.even)
+
+    def _glow(self, canvas, space, e, layout):
+        """A soft shadow round the letters themselves, not a box: the lines drawn again in rings around their place, each
+        faint, so that together they cover the photograph right beside the letters and fade further out."""
+        reach = e.size_pt * GLOW_REACH
+        k = len(GLOW_RINGS) * GLOW_TURNS
+        alpha = min(1 - (1 - e.shadow_strength) ** (1 / (k * GLOW_OVERLAP)), 0.6)
+        canvas.saveState()
+        canvas.setFillColor(HexColor(e.shadow))
+        canvas.setFillAlpha(alpha)
+        for ring in GLOW_RINGS:
+            for n in range(GLOW_TURNS):
+                dx, dy = reach * ring * math.cos(2 * math.pi * n / GLOW_TURNS), reach * ring * math.sin(2 * math.pi * n / GLOW_TURNS)
+                for line in layout.lines:
+                    typography.draw_line(canvas, line.text, e.font, e.size_pt, e.tracking, space.x(e.frame_mm.x + line.x_mm) + dx,
+                                         space.y(e.frame_mm.y + line.baseline_mm) + dy, even=e.even)
+        canvas.restoreState()
 
     def _contents(self, canvas, space, e):
         f = e.frame_mm

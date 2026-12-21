@@ -1,4 +1,5 @@
 import json
+from functools import lru_cache
 import re
 import uuid
 
@@ -25,6 +26,7 @@ from apps.library.expiry import delete_magazine
 from apps.library.importer import derived_path, working_copy
 from apps.library.uploads import UploadError, receive, receive_original
 from apps.library.watcher import loose_photos
+from apps.marketing.sources import of as came_from
 from apps.rendering.images import load_assets
 from apps.rendering.text import clean, font_files, missing_glyphs, placed
 
@@ -38,9 +40,12 @@ from .languages import get_language, languages
 from .products import catalogue, choice, get_product, may_print, photo_limit, product_ids, too_many
 from .sources import sources
 
-LABELS = {"masthead": "Magazine name", "headline": "Title", "subtitle": "Subtitle", "standfirst": "Introduction",
+LABELS = {"masthead": "Magazine name", "headline": "Title", "subtitle": "Subtitle", "subtitle_more": "Subtitle, second line", "standfirst": "Introduction",
           "body": "Text", "kicker": "Section name", "quote": "Quotation", "attribution": "Source of the quotation",
           "issue_label": "Edition", "date_label": "Date", "teaser_one": "Cover line", "teaser_two": "Cover line",
+          "teaser_three": "Cover line", "teaser_four": "Cover line", "teaser_five": "Cover line", "number": "Big number",
+          "teaser_one_note": "Line under the cover line", "teaser_two_note": "Line under the cover line", "teaser_three_note": "Line under the cover line",
+          "teaser_four_note": "Line under the cover line", "teaser_five_note": "Line under the cover line",
           "contents_title": "Contents title", "line": "Closing line"}
 
 
@@ -140,6 +145,9 @@ def _mastheads():
         if m:
             file = font_files()[m["font"]].relative_to(settings.BASE_DIR / "static").as_posix()
             found["looks"][slug] = {k: v for k, v in m.items() if v is not None} | {"file": static(file)}
+            if own := looks.own_cover(slug):     # its own cover: the name stands where that cover has it
+                f = next(e for e in registry.get_template(own).texts if e.slot == "masthead").frame_mm
+                found["looks"][slug] |= {"x": f.x, "y": f.y, "w": f.w, "h": f.h}
     found["letters"] = reverse("title_letters")
     return found
 
@@ -152,7 +160,36 @@ def title_letters(request):
         raise Http404
     text = title.upper() if look["uppercase"] else title
     letters = [] if missing_glyphs(text, look["font"]) else placed(text, look["font"], look["tracking"], True)
-    return JsonResponse({"text": text, "advances": letters})
+    reply = {"text": text, "advances": letters}
+    cover, design = request.GET.get("cover", ""), request.GET.get("design", "")
+    if re.fullmatch(r"covers/[a-z_]+/[a-z0-9_-]+\.webp", cover) and design in FRONTS and title:
+        colour, shadow, strength = _name_on(request.GET.get("look"), design, cover, title)
+        reply |= {"color": colour, "shadow": shadow, "strength": strength}
+    return JsonResponse(reply)
+
+
+@lru_cache(maxsize=512)
+def _name_on(look, design, cover, title):
+    """The colour of a title on a sample cover, and the shadow round its letters, decided as on every magazine: by the
+    resolver, on the photo of that sample (its blank copy)."""
+    from apps.layouts.resolver import Facts, Setting, resolve
+    from apps.layouts.schema import PhotoPlacement
+
+    blank = settings.BASE_DIR / "static" / cover.replace("/", "/blank/", 2).replace("/blank/", "/", 1)
+    source = settings.BASE_DIR / "config" / "samples" / f"{look}.jpg"           # the photo it was drawn from: manage.py sample_covers
+    own = looks.own_cover(look)
+    ours = own and looks.looks()[look]["design"] == design and cover == f"covers/{design}/{look}.webp"
+    picture = source if ours and source.exists() else blank
+    if not picture.exists():
+        return None, None, 0
+    template = registry.get_template(own if own and looks.looks()[look]["design"] == design else FRONTS[design])
+    image = looks.thumb(str(picture))
+    content = Content(template_id=template.id, photos={e.slot: PhotoPlacement(asset_id="sample") for e in template.images},
+                      texts={"masthead": title}, role="cover")
+    setting = Setting(design, title=title, masthead=looks.masthead(look), facts={"sample": Facts(*image.size)},
+                      tone=lambda asset, box: looks.patches(image, box), barcode=False)
+    name = next(e for e in resolve(content, setting, 1).elements if e.type == "text" and e.slot == "masthead")
+    return name.color, name.shadow, name.shadow_strength
 
 
 def new(request):
@@ -265,9 +302,10 @@ def create(request):
     issue = Issue.objects.create(
         origin="upload", source=source, title=title, style_id=design, look=look, product=product, language=language,
         story=request.POST.get("story") == "1" and enabled(), edits={"captions": True} if request.POST.get("captions") == "1" else {}, brief=brief.answers(request.POST),
-        owner=request.user if request.user.is_authenticated else None, owner_token=session_token(request), seen_at=timezone.now())
+        owner=request.user if request.user.is_authenticated else None, owner_token=session_token(request), seen_at=timezone.now(),
+        came_from=came_from(request))
     return JsonResponse({"id": str(issue.pk), "upload": reverse("upload", args=[issue.pk]),
-                         "build": reverse("build", args=[issue.pk]), "limit": photo_limit(issue)}, status=201)
+                         "build": reverse("build", args=[issue.pk]), "make": reverse("make", args=[issue.pk]), "limit": photo_limit(issue)}, status=201)
 
 
 @require_POST
@@ -369,9 +407,71 @@ def story(request, pk):
     return redirect("job", pk=enqueue("build", issue, **again).pk)
 
 
+def _editions(issue, count):
+    """[{product, fewest, fits, when}]: the editions these photos can make. One the printer cannot make is not offered."""
+    from apps.orders.offers import makeable
+
+    design, rows = registry.get_design(issue.style_id), []
+    for product in catalogue().products:
+        fewest = fewest_photos(design, product.pages)
+        when = (f"For up to {product.max_photos} photos" if count > product.max_photos else
+                f"Available from {fewest} photos" if count < fewest else "")
+        rows.append({"product": product, "fewest": fewest, "fits": not when and makeable(product.id), "when": when})
+    return [row for row in rows if makeable(row["product"].id)]
+
+
+def own_cover(request, pk, photo_pk):
+    """The look's own cover with the photo tapped on "Make it yours", as it will be made."""
+    issue = get_issue(request, pk)
+    photo = get_object_or_404(services.issue_photos(issue), pk=photo_pk)
+    picture = services.own_cover_with(issue, photo)
+    if picture is None:
+        raise Http404
+    response = HttpResponse(picture, content_type="image/jpeg")
+    response["Cache-Control"] = "private, max-age=600"
+    return response
+
+
+def make(request, pk):
+    """After the photos: the edition, who writes the words and the cover, on one screen. Then the magazine is made."""
+    issue = get_issue(request, pk)
+    if issue.access == Issue.UNLOCKED or issue.units.exists():
+        return redirect("magazine", pk=pk)
+    count, ai = services.photo_count(issue), enabled()
+    rows = _editions(issue, count)
+    fitting = [row["product"].id for row in rows if row["fits"]]
+    photos = list({p.sha256: p for p in services.issue_photos(issue).order_by("rel_path")}.values())
+    if request.method == "POST":
+        try:
+            limits.check(request, "build")
+            product = _choice(request.POST.get("product"), fitting, "Choose Standard or Premium." if fitting else
+                              "These photos do not make a magazine yet. Add or remove some.")
+            cover = _choice(request.POST.get("cover", ""), {"", *(str(p.pk) for p in photos)}, "This photo is no longer in the magazine.")
+        except limits.Refused as exc:
+            messages.error(request, str(exc))
+            return redirect("make", pk=pk)
+        except ValueError as exc:
+            messages.error(request, str(exc))
+            return redirect("make", pk=pk)
+        story = request.POST.get("story") == "1" and ai
+        Issue.objects.filter(pk=issue.pk).update(
+            product=product, cover=cover, story=story, brief=brief.answers(request.POST) if story else {},
+            edits={**(issue.edits or {}), "captions": story and request.POST.get("captions") == "1"}, updated_at=timezone.now())
+        return redirect("job", pk=enqueue("build", Issue.objects.get(pk=issue.pk)).pk)
+    standard = rows[0] if rows and rows[0]["product"].id == catalogue().standard.id else None
+    own = looks.own_cover(issue.look) and reverse("own_cover", args=[issue.pk, uuid.UUID(int=0)])     # the photo's id goes in place of the zeros
+    return render(request, "make.html", {
+        "own_cover": own, "issue": issue, "count": count, "editions": rows, "ai": ai, "questions": brief.QUESTIONS,
+        "chosen": standard["product"].id if standard and standard["fits"] else "",              # above Standard the choice is theirs
+        "over": standard and count > standard["product"].max_photos, "standard": standard and standard["product"],
+        "photos": [{"id": str(p.pk), "name": p.name, "thumb": reverse("photo_image", args=[issue.pk, p.pk])} for p in photos],
+        "mastheads": _mastheads()})
+
+
 def choose(request, pk):
     """More photographs than may be used: the user picks, or takes the larger edition. Nothing has been sent to the AI yet."""
     issue = get_issue(request, pk)
+    then = "make" if (request.POST.get("then") or request.GET.get("then")) == "make" and not issue.units.exists() else ""
     if request.method == "POST":
         larger = request.POST.get("edition")
         if larger in product_ids() and issue.access != Issue.UNLOCKED:
@@ -382,7 +482,9 @@ def choose(request, pk):
                 services.choose_photos(issue, request.POST.getlist("photo"))
         except services.EditError as exc:
             messages.error(request, str(exc))
-            return redirect("choose", pk=pk)
+            return redirect(reverse("choose", args=[pk]) + ("?then=make" if then else ""))
+        if then:                                  # back to "Make it yours", where the rest is chosen
+            return redirect("make", pk=pk)
         return redirect("job", pk=enqueue("build", issue).pk)
     photos = list({p.sha256: p for p in services.issue_photos(issue).order_by("rel_path")}.values())
     limit, chosen = photo_limit(issue), set(issue.selection or [])
@@ -391,7 +493,7 @@ def choose(request, pk):
     larger = next((p for p in catalogue().products if p.max_photos > limit), None) if issue.access != Issue.UNLOCKED else None
     if not chosen:
         chosen = {str(p.pk) for p in photos[:limit]}
-    return render(request, "choose.html", {"issue": issue, "limit": limit, "larger": larger, "own": get_product(issue.product), "photos": [
+    return render(request, "choose.html", {"issue": issue, "limit": limit, "then": then, "larger": larger, "own": get_product(issue.product), "photos": [
         {"photo": p, "id": str(p.pk), "chosen": str(p.pk) in chosen} for p in photos]})
 
 
@@ -486,9 +588,28 @@ def magazine(request, pk):
     originals = services.originals_of(issue)
     originals["saved"] = originals["total"] - originals["left"]
     used = {p["asset_id"] for u in units for p in u.content["photos"].values()}
-    return render(request, "magazine.html", _controls(request, issue) | {
+    cover = next((u for u in units if u.content.get("role") == "cover"), None)
+    colours = None
+    if cover and registry.get_template(cover.content["template_id"]).colours:      # only a cover whose words adapt
+        own = _cover_colour(issue, cover)                # only white and black: no colour of its own to offer
+        now = (issue.edits or {}).get("colours", "")
+        now = now if own or now != "accent" else ""
+        colours = {"url": reverse("colours", args=[issue.pk, cover.pk]), "barcode": reverse("barcode", args=[issue.pk, cover.pk]),
+                   "barcode_on": (issue.edits or {}).get("barcode", True) is not False, "choices": [
+            {"value": v, "name": name or looks.colour_name(issue.look, own), "on": v == now}
+            for v, name in services.COLOURS.items() if name or own]}
+    return render(request, "magazine.html", _controls(request, issue) | {"colours": colours,
         "issue": issue, "units": units, "asks": brief.filled(issue.brief), "untold": services.untold(issue, units), "record": record, "can_undo": bool(latest and latest.undo_to),
         "used": len(used), "active": active, "originals": originals, "target": round(settings.PPI_TARGET), "soft": round(settings.PPI_SERIOUS)})
+
+
+def _cover_colour(issue, cover):
+    """The colour the cover's design has besides white and black: the look's name colour, else the first coloured word of
+    the template. "" when the design is only white and black: then there is no such colour to choose."""
+    template, style = registry.get_template(cover.content["template_id"]), registry.get_style(issue.style_id)
+    designed = [looks.masthead(issue.look).get("color") or ""]
+    designed += [style.palette.get(e.color or style.text_styles[e.style].color, e.color or "") for e in template.texts]
+    return next((c for c in designed if c and looks.coloured(c)), "")
 
 
 def _turns(issue):
@@ -596,12 +717,26 @@ def text(request, pk, unit_pk):
 
 @require_POST
 def barcode(request, pk, unit_pk):
-    """Take the bar code off the cover."""
+    """The bar code on the cover: off (the × on it, or Cover > Barcode unticked), or back on (ticked)."""
     issue = get_issue(request, pk)
     unit = _unit(issue, unit_pk)
     if unit is None:
         return HttpResponse(GONE, status=409)
-    return _changed(request, issue, unit, services.remove_barcode(issue, unit))
+    return _changed(request, issue, unit, services.set_barcode(issue, unit, request.POST.get("on") == "1"))
+
+
+@require_POST
+def colours(request, pk, unit_pk):
+    """The colours of the words on the cover: by themselves, the look's colour, light or dark."""
+    issue = get_issue(request, pk)
+    unit = _unit(issue, unit_pk)
+    if unit is None:
+        return HttpResponse(GONE, status=409)
+    try:
+        changed = services.set_colours(issue, request.POST.get("colours", ""))
+    except services.EditError as exc:
+        return HttpResponse(str(exc), status=422)
+    return _changed(request, issue, unit, changed)
 
 
 @require_POST
@@ -761,6 +896,9 @@ def make_pdf(request, pk):
     if not may_print(issue):
         messages.info(request, "The preview is free. The print file comes with the unlocked magazine.")
         return redirect("unlock", pk=pk)
+    if services.originals_missing(issue):          # the PDF is printed from the originals too
+        messages.info(request, "We are still saving your original photos. The PDF can be made when they are all here.")
+        return redirect("magazine", pk=pk)
     revision = services.current_revision(issue)
     if ready := services.ready_pdf(issue):
         return redirect(f"{reverse('magazine', args=[pk])}?pdf={ready.pk}")

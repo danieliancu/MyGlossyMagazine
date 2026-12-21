@@ -27,6 +27,42 @@ def metrics(font, uppercase):
     return round(-top / 1000 + 0.01, 3), round(max(bottom, 0) / 1000 + 0.01, 3)
 
 
+def own_cover(slug):
+    """The cover layout a look keeps for itself (Wedding: the bridal one), or ""."""
+    return looks().get(slug or "", {}).get("cover", "")
+
+
+def cover_words(slug):
+    """The words a look's own cover shows until the magazine has its own (Wedding: the lines of the sample cover)."""
+    return dict(looks().get(slug or "", {}).get("cover_words", {}))
+
+
+NAMES = {"Pink": (194, 2, 85), "Rose": (232, 140, 160), "Red": (190, 30, 40), "Orange": (230, 110, 30), "Gold": (200, 160, 60),
+         "Yellow": (240, 205, 40), "Green": (40, 130, 70), "Teal": (20, 130, 130), "Blue": (30, 90, 190), "Navy": (20, 35, 80),
+         "Purple": (110, 50, 150), "Brown": (120, 75, 40), "Black": (20, 20, 20), "Grey": (128, 128, 128), "White": (250, 250, 250)}
+
+
+def coloured(colour):
+    """Neither white, black nor grey: a colour of its own."""
+    channels = rgb(colour)
+    return max(channels) - min(channels) > 40
+
+
+def colour_name(slug, colour=""):
+    """What the cover's own colour is called in the Edit menu: the look's word for it (Wedding: Pink), else the nearest of
+    a few plain names."""
+    named = (looks().get(slug or "", {}).get("masthead") or {}).get("color_name")
+    if named or not colour:
+        return named or "Colour"
+    r, g, b = rgb(colour)
+    return min(NAMES, key=lambda n: sum((x - y) ** 2 for x, y in zip((r, g, b), NAMES[n])))
+
+
+def kept_covers():
+    """Cover layouts that belong to one look: no other magazine gets them."""
+    return {page["cover"] for page in looks().values() if page.get("cover")}
+
+
 def masthead(slug):
     """The look's own setting for the name on the cover, ready for the resolver; {} keeps the template's."""
     found = looks().get(slug or "", {}).get("masthead")
@@ -103,6 +139,11 @@ def photo_tone(asset_id, box):
     except (OSError, ValueError):
         return None
     return patches(image, box)
+
+
+def thumb(path):
+    """An image, opened once and kept: the small copies of photos, the blank sample covers."""
+    return _thumb(path)
 
 
 @lru_cache(maxsize=256)

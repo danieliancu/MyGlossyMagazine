@@ -5,6 +5,7 @@ edits = {
   "photos": {asset id: {"caption", "crop": {"x", "y"}, "zoom"}},    # belong to the photograph wherever it goes
   "pins":   [{"design", "role", "slot", "asset"}],                  # photographs placed by hand
   "barcode": False,                                                 # taken off the cover
+  "colours": "accent",                                              # the cover's words: "" by themselves, "accent", "light", "dark"
   "captions": True,                                                 # what was written for a photograph also stands on the large ones
   "order":  {"design", "roles"},                                    # the spreads in the order the user gave them
 }

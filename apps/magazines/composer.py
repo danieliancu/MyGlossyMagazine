@@ -497,7 +497,8 @@ def setting_from(design_id, bleed, title, pics, captions, edits, contents=(), co
                    facts={p.id: p.facts for p in pics}, captions=spoken | own,
                    suggested={p.id: text for p in pics if (text := (copy or {}).get(caption_key(p, language)))},
                    everywhere=(edits or {}).get("captions") is True,
-                   masthead=looks.masthead(look), tone=looks.photo_tone, barcode=(edits or {}).get("barcode", True) is not False)
+                   masthead=looks.masthead(look), tone=looks.photo_tone, barcode=(edits or {}).get("barcode", True) is not False,
+                   colours=(edits or {}).get("colours", ""))
 
 
 def compose(design, pics, order, progress=lambda fraction: None):
@@ -519,7 +520,7 @@ def compose(design, pics, order, progress=lambda fraction: None):
         notes.append(f"{len(spare)} photo{'s were' if len(spare) > 1 else ' was'} left out because the pages are full or similar, "
                      "clearer ones are already in. You can still place them by hand.")
 
-    filler = Filler()
+    filler = Filler(looks.cover_words(order.look))
     setting = setting_from(design.id, order.bleed, order.title, pics, order.captions, edits, look=order.look)
     spoken = own_words(order.captions, edits)
 
@@ -538,6 +539,10 @@ def compose(design, pics, order, progress=lambda fraction: None):
             if own.get("quote") or ("quote" not in own and quote):
                 available.add("quote")
             group = variants(position, n, available)
+            if role == "cover":                 # a look may keep a cover of its own, first; the others never get it
+                mine, kept = looks.own_cover(order.look), looks.kept_covers()
+                # a look's own cover is the one shown on "Make it yours": the magazine keeps that promise, whatever the photo
+                group = [t for t in group if t.id == mine] or [t for t in group if t.id not in kept] or group
             if "quote" in group[0].needs and not own.get("quote"):
                 quote = False
             options.append(group)
@@ -693,7 +698,10 @@ def say(template, content, setting, page, spoken):
 
 def write(template, content, setting, page, order, position):
     """What stands on every magazine."""
-    proposed = {"masthead": order.title, "date_label": order.date, "issue_label": "Personal edition"} | position.texts
+    look = getattr(order, "look", "")
+    # a look's own cover comes with its own lines, written in as on the sample cover; each can be changed like any text
+    own = looks.cover_words(look) if content.role == "cover" and template.id == looks.own_cover(look) else {}
+    proposed = {"masthead": order.title, "date_label": order.date, "issue_label": "Personal edition"} | own | position.texts
     label = get_language(order.language).label
     for e in template.texts:
         if e.slot in content.texts or e.slot in AUTOMATIC or e.slot.startswith("caption_"):

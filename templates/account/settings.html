@@ -13,6 +13,11 @@
   <form method="post" action="{% url 'set_country' %}">{% csrf_token %}
     <label for="where">Your country</label><select id="where" name="country"{% if not country %} data-guess="{% static 'zones.json' %}"{% endif %}><option value="">Choose your country</option>{% for code, name in countries %}<option value="{{ code }}"{% if code == country %} selected{% endif %}>{{ name }}</option>{% endfor %}</select>
     <button>Save country</button></form></section>
+<section id="emails"><h2>Emails</h2>
+  <form method="post" action="{% url 'set_news' %}">{% csrf_token %}
+    <label class="check"><input type="checkbox" name="news" value="1"{% if news %} checked{% endif %}><span>Remind me about a magazine I made and have not ordered yet. Once for each magazine.</span></label>
+    <p class="small">Emails about your orders and your account always come: they are part of the service.</p>
+    <button>Save</button></form></section>
 <section id="password"><h2>Password</h2>
   <form method="post" action="{% url 'set_password' %}">{% csrf_token %}<input type="email" name="email" value="{{ user.email }}" autocomplete="username" hidden>
     <label for="current">Current password</label><input id="current" type="password" name="current" required autocomplete="current-password">

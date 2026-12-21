@@ -1,0 +1,44 @@
+{% load static %}<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex">
+<title>Invoice {{ invoice.reference }} | SHELFEDITION</title>
+<style>
+  body { font: 15px/1.5 system-ui, sans-serif; color: #111; margin: 0; background: #f4f4f2; }
+  main { max-width: 760px; margin: 32px auto; padding: 48px; background: #fff; box-shadow: 0 1px 3px #0002; }
+  h1 { font-size: 26px; margin: 0 0 4px; letter-spacing: .02em; } .two { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; margin: 32px 0; }
+  address { font-style: normal; white-space: pre-line; } h2 { font-size: 13px; text-transform: uppercase; letter-spacing: .08em; color: #666; margin: 0 0 6px; }
+  table { width: 100%; border-collapse: collapse; } th, td { text-align: left; padding: 10px 0; border-bottom: 1px solid #ddd; vertical-align: top; }
+  th { font-size: 13px; color: #666; font-weight: 500; } td.n, th.n { text-align: right; padding-left: 16px; white-space: nowrap; }
+  tfoot td { border: 0; padding: 4px 0; } tfoot tr:last-child td { font-weight: 700; font-size: 17px; padding-top: 10px; }
+  .small { font-size: 13px; color: #555; } .bar { max-width: 760px; margin: 20px auto 0; display: flex; gap: 16px; align-items: center; }
+  @media print { body { background: #fff; } main { box-shadow: none; margin: 0; padding: 0; } .bar { display: none; } }
+  @media (max-width: 640px) { main { padding: 24px; margin: 0; } .two { grid-template-columns: 1fr; } }
+</style></head>
+<body>
+<div class="bar"><a href="{% url 'orders' %}">Back to your orders</a><span class="small">To keep it as a PDF, print this page and choose “Save as PDF”.</span></div>
+<main>
+  <h1>Invoice {{ invoice.reference }}</h1>
+  <p class="small">Date of issue {{ invoice.issued_at|date:"j F Y" }} · Paid on {{ payment.paid_at|date:"j F Y" }}, which is the date of supply</p>
+  <div class="two">
+    <div><h2>From</h2><address><b>{{ invoice.seller.name }}</b>
+{{ invoice.seller.address }}
+{{ invoice.seller.city }}, {{ invoice.seller.country }}{% if invoice.seller.company_number %}
+Company number {{ invoice.seller.company_number }}{% endif %}{% if invoice.seller.vat_number %}
+VAT number {{ invoice.seller.vat_number }}{% endif %}
+{{ invoice.seller.email }}</address></div>
+    <div><h2>To</h2><address><b>{{ invoice.buyer }}</b>
+{{ invoice.buyer_address }}{% if invoice.buyer_vat %}
+VAT number {{ invoice.buyer_vat }}{% endif %}</address></div>
+  </div>
+  <table>
+    <thead><tr><th>Description</th><th class="n">Quantity</th><th class="n">Unit price{% if invoice.vat_percent is not None %} excl. VAT{% endif %}</th><th class="n">Amount{% if invoice.vat_percent is not None %} excl. VAT{% endif %}</th></tr></thead>
+    <tbody>{% for line in lines %}<tr><td>{{ line.text }}</td><td class="n">{{ line.quantity }}</td><td class="n">{{ line.unit }}</td><td class="n">{{ line.net }}</td></tr>{% endfor %}
+      {% if invoice.discount_pence %}<tr><td>Discount, code {{ payment.discount_code }}</td><td></td><td></td><td class="n">−{{ discount }}</td></tr>{% endif %}</tbody>
+    <tfoot>{% if invoice.vat_percent is not None %}<tr><td colspan="3">Total excluding VAT</td><td class="n">{{ net }}</td></tr>
+      <tr><td colspan="3">VAT at {{ invoice.vat_percent|floatformat:"-2" }}%</td><td class="n">{{ vat }}</td></tr>{% endif %}
+      <tr><td colspan="3">Total paid, GBP</td><td class="n">{{ total }}</td></tr></tfoot>
+  </table>
+  {% if invoice.vat_percent is None %}<p class="small">No VAT is charged: we are not registered for VAT.</p>{% endif %}
+  {% if payment.refunded_pence %}<p class="small">£{{ refunded }} of this payment was refunded later.</p>{% endif %}
+  <p class="small">Paid by card through Stripe. Thank you.</p>
+</main>
+</body></html>

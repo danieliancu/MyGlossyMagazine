@@ -1,4 +1,4 @@
-{% autoescape off %}{% if what == "shipped" %}Good news: your magazine is on its way.
+{% load arrival %}{% autoescape off %}{% if what == "shipped" %}Good news: your magazine is on its way.
 
 “{{ title }}”, printed {{ edition }}
 Order {{ order.reference }}
@@ -6,11 +6,24 @@ Order {{ order.reference }}
 {% endif %}{% if order.tracking_url %}Follow it here: {{ order.tracking_url }}
 {% endif %}
 All your orders: {{ orders }}
+{% elif what == "delayed" %}Your magazine is taking longer than we said.
+
+“{{ title }}”, printed {{ edition }}
+Order {{ order.reference }}
+
+{% if order.new_estimate %}It is now expected {{ order|arrives }}.{% else %}It will not arrive by the date we said. We write to you again when it is on its way.{% endif %}
+{% if order.delay_note %}
+{{ order.delay_note }}
+{% endif %}
+You do not need to do anything. We are sorry for the wait.
+
+Your orders: {{ orders }}
 {% else %}Thank you. We have your order and your payment of {{ amount }}.
 
-{% if order %}“{{ title }}”, printed {{ edition }}, {{ order.pages }} pages
+{% if order %}“{{ title }}”, printed {{ edition }}, {{ order.pages }} pages{% if order.copies > 1 %}, {{ order.copies }} copies{% endif %}
 Standard delivery: FREE
-Order {{ order.reference }}
+{% if order|arrives %}Usually arrives {{ order|arrives }}.
+{% endif %}Order {{ order.reference }}
 
 We make the print files now, and write to you again when the magazine is on its way.
 {% else %}“{{ title }}”, the PDF

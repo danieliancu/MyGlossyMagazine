@@ -60,7 +60,7 @@ class Service:
 
 @dataclass(frozen=True)
 class Job:
-    """One copy of one magazine, as it is sent to the printer."""
+    """One magazine, in one or more copies, as it is sent to the printer: one parcel, one address."""
     reference: str
     product: str
     pages: int
@@ -70,6 +70,7 @@ class Job:
     address: dict
     cover_url: str
     inside_url: str
+    copies: int = 1
 
 
 STAGES = ["Created", "Acknowledged", "SentToPrint", "Batched", "Printed", "Dispatched", "Invoiced"]
@@ -190,13 +191,13 @@ class Bookvault:
             raise PrinterError(f"The printer expects a cover of {width} × {height} mm, and ours is {flat + 6:.1f} × {HEIGHT_MM + 6} mm with bleed.")
 
     @staticmethod
-    def _line(product_id, pages, sku, title="Magazine", files=None):
-        return {"lineNumber": 1, "quantity": 1, "transient": {
+    def _line(product_id, pages, sku, title="Magazine", files=None, copies=1):
+        return {"lineNumber": 1, "quantity": copies, "transient": {
             "productSku": sku, "lineTitle": title[:60], "monoPages": 0, "colourPages": get_product(product_id).inside(pages), **({"files": files} if files else {})}}
 
-    def deliveries(self, product_id, pages, postcode, sku):
+    def deliveries(self, product_id, pages, postcode, sku, copies=1):
         data = self._ask("POST", "/v4/dispatch", json={
-            "orderLines": [self._line(product_id, pages, sku)], "countryCode": "GB", "areaCode": postcode, "serviceLevel": "NotSpecified",
+            "orderLines": [self._line(product_id, pages, sku, copies=copies)], "countryCode": "GB", "areaCode": postcode, "serviceLevel": "NotSpecified",
             "partner": "Bookvault_UK", "currency": "GBP", "shipmentDate": timezone.now().isoformat()})
         return [Service(int(s["servID"]), " ".join(dict.fromkeys(t for t in (s.get("serviceName"), s.get("serviceDetail")) if t))[:120], bool(s.get("tracked")),
                         pence(s["deliveryTotal"]), s.get("notes") or "") for s in data.get("services") or [] if s.get("deliveryTotal")]
@@ -207,7 +208,7 @@ class Bookvault:
                 "address": {"addressee": where["name"], "address1": where["line1"], "address2": where["line2"], "town": where["town"], "county": where["county"],
                             "postCode": where["postcode"], "countryCode": "GB", "telNumber": where["phone"]},
                 "dispatchRequest": {"requestedService": "Specified", "requestedServID": [job.service_id]},
-                "orderLines": [self._line(job.product, job.pages, job.sku, job.title, {"Cover": job.cover_url, "Text": job.inside_url})]}
+                "orderLines": [self._line(job.product, job.pages, job.sku, job.title, {"Cover": job.cover_url, "Text": job.inside_url}, job.copies)]}
 
     def validate(self, job):
         data = self._ask("POST", "/v4/order/validate", params={"type": "Full"}, json=self._order(job))
@@ -285,7 +286,7 @@ class Simulated:
         spine = round(inside / 2 * product.print.text_gsm * .0009 + .55, 1) if product.print.binding == "PerfectBound" else 0.0
         return Made(f"{product.print.text_gsm}CWG{'PB' if spine else 'SS'}297H210W", 250 + 8 * inside, spine, round(420 + spine), 297, 80 + 5 * inside)
 
-    def deliveries(self, product_id, pages, postcode, sku):
+    def deliveries(self, product_id, pages, postcode, sku, copies=1):
         self._try("deliveries")
         return list(type(self).services)
 

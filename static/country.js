@@ -8,7 +8,7 @@ async function guess() {
   try {
     const zones = await (await fetch(select.dataset.guess)).json(), code = zones[Intl.DateTimeFormat().resolvedOptions().timeZone];
     if (!code || select.value || ![...select.options].some(o => o.value === code)) return;     // chosen by hand in the meantime
-    if (instant) { location.replace(`?country=${code}`); return; }       // not a step of its own for the Back button
+    if (instant) { location.replace(`?country=${code}&guess=1`); return; }   // shown, not chosen: kept only when the visitor goes on with it
     select.value = code;
   } catch { /* it can still be chosen */ }
 }

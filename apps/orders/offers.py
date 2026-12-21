@@ -1,9 +1,11 @@
 """What a printed copy costs us and what is left, before anybody pays. In pence; nothing here is guessed: a missing rate stops the sale."""
 import re
-from dataclasses import asdict, dataclass
+from dataclasses import asdict, dataclass, replace
+from datetime import timedelta
 from decimal import ROUND_CEILING, Decimal, InvalidOperation
 
 from django.conf import settings
+from django.utils import timezone
 
 from apps.magazines import countries
 from apps.magazines.products import get_product
@@ -24,7 +26,10 @@ class Blocked(Exception):
         self.reason = reason or said
 
 
+MOST_COPIES = 5                 # in one order, to one address
 LATER = "Printed copies cannot be ordered just now. Nothing was charged. You can take the PDF, or try again later."
+UNSURE = "We cannot confirm delivery to this postcode just now. Nothing was charged. Try again in a few minutes, or take the PDF."
+NOWHERE = "We cannot deliver a printed copy to this postcode yet. You can take the PDF instead."
 
 
 @dataclass(frozen=True)
@@ -111,6 +116,40 @@ def on_sale(product_id):
     return samples() or setup_of(product_id).selling and not missing(product_id)
 
 
+def _working(day, count):
+    """The working day (Monday to Friday) `count` working days after `day`."""
+    while count:
+        day += timedelta(days=1)
+        count -= day.weekday() < 5
+    return day
+
+
+def arrival(start=None):
+    """(earliest, latest) day a printed copy paid on `start` usually arrives: the printer's days, then Royal Mail's. An estimate."""
+    row = PrintRates.objects.get_or_create(pk=1)[0]
+    day = timezone.localdate(start) if start else timezone.localdate()
+    return _working(day, row.making_from + row.post_from), _working(day, max(row.making_to, row.making_from) + max(row.post_to, row.post_from))
+
+
+def said_day(day):
+    return f"{day:%a} {day.day} {day:%B}"
+
+
+def arrival_words(dates=None):
+    """“Tue 6 – Fri 9 January”, or across two months “Tue 30 December – Fri 2 January”."""
+    first, last = dates or arrival()
+    if first == last:
+        return said_day(first)
+    return f"{first:%a} {first.day}{'' if first.month == last.month else f' {first:%B}'} – {said_day(last)}"
+
+
+def makeable(product_id):
+    """Whether the printer can make this edition at all, by its last answers about papers and pages (check_bookvault): not when every
+    number of pages was refused. Before it was asked we cannot know, and the edition is offered."""
+    rows = setup_of(product_id).checked.get("rows") or []
+    return not rows or any("error" not in row for row in rows)
+
+
 def postcode_of(words):
     """A postcode of the United Kingdom as it is written, or Blocked."""
     found = POSTCODE.fullmatch(" ".join(words.upper().split()))
@@ -151,15 +190,18 @@ def reckon(product, made, service, income=None):
     return Offer(made, service, made.production_pence, service.pence, tax, vat, fee, price - made.production_pence - service.pence - tax - vat - fee)
 
 
-def offer(product_id, pages, postcode, income=None, least=None):
-    """The offer of the printer for one copy to this postcode, by Royal Mail: with tracking when enough is left, otherwise the cheapest.
-    Never another carrier in its place. Blocked when there is none or too little is left; PrinterError and PrinterDown pass through."""
+def offer(product_id, pages, postcode, income=None, least=None, copies=1):
+    """The offer of the printer for `copies` copies in one parcel to this postcode, by Royal Mail: with tracking when enough is left,
+    otherwise the cheapest. Never another carrier in its place. Blocked when there is none or too little is left; PrinterError and
+    PrinterDown pass through. The least margin is for each copy."""
     product, ask = get_product(product_id), printer()
-    made = ask.made(product_id, pages)
-    mail = sorted((s for s in ask.deliveries(product_id, pages, postcode, made.sku) if s.royal_mail), key=lambda s: s.pence)
+    one = ask.made(product_id, pages)
+    made = replace(one, production_pence=one.production_pence * copies, weight_g=one.weight_g * copies)
+    mail = sorted((s for s in ask.deliveries(product_id, pages, postcode, made.sku, copies) if s.royal_mail), key=lambda s: s.pence)
     if not mail:
-        raise Blocked("We cannot deliver a printed copy to this postcode yet. You can take the PDF instead.", f"The printer offers no Royal Mail delivery to {postcode}.")
-    least = least_margin(product_id) if least is None else least
+        raise Blocked(NOWHERE, f"The printer offers no Royal Mail delivery to {postcode}.")
+    least = least_margin(product_id) * copies if least is None else least
+    income = product.price_pence * copies if income is None else income
     for service in [s for s in mail if s.tracked][:1] + mail[:1]:
         found = reckon(product, made, service, income)
         if found.margin >= least:
@@ -167,16 +209,20 @@ def offer(product_id, pages, postcode, income=None, least=None):
     raise Blocked(LATER, f"Only £{found.margin / 100:.2f} would be left, less than the £{least / 100:.2f} wanted.")
 
 
-def for_sale(product_id, pages, postcode):
+def for_sale(product_id, pages, postcode, copies=1, income=None):
     """offer() for a customer: every reason against it is one they can read."""
     product = get_product(product_id)
+    if not 1 <= copies <= MOST_COPIES:
+        raise Blocked(f"One order holds 1 to {MOST_COPIES} copies.")
     if pages not in product.pages:
         raise Blocked(f"{product.name} is printed with {', '.join(map(str, product.pages[:-1]))} or {product.pages[-1]} pages, and this magazine has {pages}.")
     if not on_sale(product_id):
         raise Blocked(LATER, "This edition is not on sale in print.")
     try:
-        return offer(product_id, pages, postcode)
-    except (PrinterError, PrinterDown) as exc:
+        return offer(product_id, pages, postcode, income, copies=copies)
+    except PrinterDown as exc:                  # no answer: we do not know, and say so
+        raise Blocked(UNSURE, str(exc)) from exc
+    except PrinterError as exc:
         raise Blocked(LATER, str(exc)) from exc
 
 

@@ -1,5 +1,4 @@
 import { post } from "./api.js";
-import { chips } from "./chips.js";
 import { draw } from "./cover.js";
 import { Flip } from "./flip.js";
 import { Picker, touch } from "./picker.js";
@@ -23,9 +22,7 @@ form.addEventListener("submit", async event => {
     const files = picker.chosen;
     if (files.length < fewest()) return;
     if (!made) {
-      const fields = Object.fromEntries(new FormData(form));
-      if (!fields.product) fields.product = editions[0].value;
-      const reply = await post(form.action, fields);
+      const reply = await post(form.action, Object.fromEntries(new FormData(form)));
       if (!reply.ok) { error.textContent = reply.error; return; }
       made = reply.data;
       sending = new Sending(made.upload, document.getElementById("toasts"));
@@ -36,17 +33,13 @@ form.addEventListener("submit", async event => {
       status.textContent = `Uploading your photos... ${done} of ${total}`;
     });
     if (!on) { status.textContent = ""; progress.hidden = true; return; }
-    stay.hidden = true;
-    const reply = await post(made.build);
-    if (!reply.ok) { error.textContent = reply.error; return; }
     const originals = await import(document.body.dataset.later);
     while (originals.unkept()) {                   // this browser cannot keep them for the next page, so they go from here
-      stay.hidden = false;
       status.textContent = `Saving your original photos... ${originals.unkept()} to go`;
       await new Promise(done => setTimeout(done, 500));
     }
     stay.hidden = true;
-    location.href = reply.data.job;
+    location.href = made.make;                     // the edition, the words and the cover are chosen there
   } finally { busy = false; stay.hidden = true; ready(); }
 });
 addEventListener("beforeunload", e => { if (!stay.hidden) e.preventDefault(); });      // the browser asks before the upload is lost
@@ -75,7 +68,6 @@ function fill(design, cover) {
   flip.pages = [cover, ...inside[design]];
   flip.show(0);
   name_();
-  preview();
   ready();
 }
 // The title appears on the cover while it is typed. The newest one wins, and the page changes only when it is drawn.
@@ -89,7 +81,7 @@ async function name_() {
     const blank = blanks[sample] ??= Object.assign(new Image(), { src: sample.replace(/([^/]+)$/, "blank/$1") });   // the same photo, without its title
     await blank.decode().catch(() => {});
     if (turn !== writing) return;
-    await draw(sheet, blank, title, design, form.elements.look.value);
+    await draw(sheet, blank, title, design, form.elements.look.value, new URL(sample, location.href).pathname.replace(/^.*?\/(covers\/)/, "$1"));
     cover = sheet.toDataURL("image/jpeg", .9);
     await Object.assign(new Image(), { src: cover }).decode().catch(() => {});
     if (turn !== writing) return;
@@ -101,7 +93,6 @@ typed.addEventListener("focus", () => { if (typed.value === own) typed.select();
 typed.addEventListener("input", () => {
   if (flip.at) { flip.finish?.(); flip.show(0); }
   name_();
-  preview();
 });
 leaves.forEach(b => b.addEventListener("click", () => flip.turn(+b.dataset.turn)));
 document.getElementById("continue").addEventListener("click", () => {
@@ -158,82 +149,9 @@ inputs.zip.addEventListener("change", async () => {
 });
 from("browser");
 
-// --- the cover: one of the photos, or none, and then we choose it. It does not matter who writes the words.
-const cover = document.getElementById("cover"), fronts = cover.querySelector(".fronts"), chosenCover = document.getElementById("cover-said");
-const large = document.getElementById("preview");
-let looking = 0;
-async function preview() {                        // the chosen photo as the front page, with the title
-  const turn = ++looking, row = picker.cover;
-  large.hidden = !row;
-  if (!row) return;
-  row.large ??= createImageBitmap(row.file, { resizeHeight: 1018, resizeQuality: "medium", imageOrientation: "from-image" });
-  const image = await row.large.catch(() => null);
-  if (image && turn === looking) await draw(large, image, typed.value.trim() || "Title", form.elements.design.value, form.elements.look.value);
-}
-function frontOf(row) {
-  const button = Object.assign(document.createElement("button"), { type: "button", title: row.file.name });
-  const small = Object.assign(document.createElement("canvas"), { width: 60, height: 76 });
-  button.setAttribute("aria-label", row.file.name);
-  button.append(small);
-  row.drawn.then(() => {
-    if (!row.canvas.width) return;
-    small.width = row.canvas.width; small.height = row.canvas.height;
-    small.getContext("2d").drawImage(row.canvas, 0, 0);
-  });
-  button.addEventListener("click", () => { picker.cover = row === picker.cover ? null : row; showFronts(); tickOff(); preview(); });
-  return button;
-}
-function showFronts() {
-  const rows = picker.rows.filter(r => r.box.checked);
-  if (picker.cover && !picker.cover.box.checked) { picker.cover = null; preview(); }
-  const wanted = rows.map(row => row.front ??= frontOf(row));
-  if (wanted.length !== fronts.children.length || wanted.some((button, i) => button !== fronts.children[i])) fronts.replaceChildren(...wanted);
-  rows.forEach(row => row.front.setAttribute("aria-pressed", row === picker.cover));
-  chosenCover.textContent = picker.cover ? "This one goes on the cover. Tap it again to leave the choice to us." : "Tap one, or leave it to us.";
-}
-
-// --- what the AI should know: one question at a time, each can be skipped and changed later
-const brief = document.getElementById("brief"), asks = [...brief.querySelectorAll("[data-ask]")];
-const ways = [...form.querySelectorAll("[name=story]")].filter(way => !way.disabled);
-let way = ways.find(way => way.checked);          // at most one; without it nothing is made
+// --- enough photos: without them there is nothing to make. The fewest of any edition; which edition comes next.
 const least = JSON.parse(document.getElementById("least").textContent), first = document.getElementById("first");
-const editions = [...form.elements.product], fewest = (edition = form.elements.product.value || editions[0].value) => least[form.elements.design.value][edition];
-const stages = [...form.querySelectorAll("[data-stage]")];
-let wished = null;                                // the edition asked for, at most one: without any it is Standard, as long as that holds the photos
-editions.forEach(edition => edition.addEventListener("click", () => { wished = edition === wished ? null : edition; ready(); }));      // a second click takes it back
-function turn(n) {                                // only an edition that these photos can make can be chosen, so it never has to be refused
-  const [small, large] = editions, over = n > +small.dataset.most, under = n < fewest(large.value), said = document.getElementById("turned");
-  const few = n < fewest(small.value);            // the edition comes after the photos
-  small.disabled = over || few;
-  large.disabled = under;
-  large.checked = wished === large && !under;
-  small.checked = !over && !few && wished === small;
-  const when = (edition, text) => { const line = form.querySelector(`[data-when="${edition.value}"]`); line.textContent = text; line.hidden = !text; };
-  when(small, over ? `For up to ${small.dataset.most} photos` : few ? `Available from ${fewest(small.value)} photos` : "");
-  when(large, under ? `Available from ${fewest(large.value)} photos` : "");
-  said.hidden = !over;
-  if (over) said.textContent = large.checked ? `You have chosen ${n} photos, and ${large.dataset.name} has room for them.`
-    : `You have chosen ${n} photos. ${small.dataset.name} holds up to ${small.dataset.most}: choose ${large.dataset.name} below, ${large.dataset.price}, or fewer photos.`;
-  return over && !large.checked;                  // still to be decided
-}
-function tickOff() {                              // the parts of the form at the foot of the window: each opens the next one
-  const enough = picker.chosen.length >= fewest(), chosen = enough && editions.some(edition => edition.checked);
-  const told = asks.every(ask => ask.dataset.told !== undefined);
-  const done = [enough, chosen, chosen && !!way && (way.value !== "1" || told), enough && !!picker.cover];
-  const open = [true, enough, chosen, enough];    // the cover can be chosen as soon as there are enough photos
-  const next = done.slice(0, 3).indexOf(false);   // the cover may be left to us, the other three may not
-  go.disabled = next >= 0 || busy;
-  go.title = ["Add your photos first", "Choose your paper and binding first", way ? "Answer or skip the questions first" : "Choose who writes the words first"][next] ?? "";
-  stages.forEach((stage, i) => {
-    stage.classList.toggle("done", done[i]);
-    stage.querySelector("[data-done]").hidden = !done[i];
-    if (!open[i]) stage.setAttribute("aria-disabled", "true"); else stage.removeAttribute("aria-disabled");
-  });
-}
-stages.forEach(stage => stage.addEventListener("click", e => {
-  e.preventDefault();
-  if (!stage.hasAttribute("aria-disabled")) document.getElementById(stage.dataset.stage).scrollIntoView({ behavior: calm(), block: "start" });
-}));
+const fewest = () => Math.min(...Object.values(least[form.elements.design.value]));
 let noted = "";
 function note(text) {                             // also in the black message at the foot of the window: one, and only when it says something new
   if (text === noted) return;
@@ -245,57 +163,22 @@ function note(text) {                             // also in the black message a
   toast.append(Object.assign(document.createElement("p"), { textContent: text }), shut);
   document.getElementById("toasts").append(toast);
 }
-function ready() {                                // without photos there is nothing to write about, with too few nothing to make
-  const n = picker.chosen.length, some = n > 0;
-  const undecided = turn(n), missing = fewest() - n;
-  editions.forEach(e => form.querySelectorAll(`[data-least="${e.value}"]`).forEach(place => { place.textContent = fewest(e.value); }));
-  const open = missing <= 0 && editions.some(edition => edition.checked);      // the words come after the edition; what was chosen is remembered
-  ways.forEach(one => { one.disabled = !open; one.checked = open && one === way; });
-  brief.hidden = !open || way?.value !== "1";
+let loading = false, watched = null;              // photos still being read: Continue waits for all of them
+const said = document.getElementById("go-said"), waiting = said.textContent;
+function ready() {
+  const n = picker.chosen.length, missing = fewest() - n, drawing = picker.drawing;
+  if (n && drawing !== watched) {                  // a new batch is being read: wait for its end, or for the next one's
+    watched = drawing;
+    loading = true;
+    drawing.finally(() => { if (picker.drawing === drawing) loading = false; ready(); });
+  }
   first.hidden = missing <= 0;
-  cover.hidden = missing > 0;
-  showFronts();
-  if (missing > 0) first.textContent = some ? `A magazine needs at least ${fewest()} photos. Add ${missing} more.` : `Add at least ${fewest()} photos.`;
-  note(some && missing > 0 ? first.textContent : undecided ? document.getElementById("turned").textContent : "");
-  tickOff();
-}
-ways.forEach(one => one.addEventListener("click", () => {       // a second click takes it back
-  way = one === way ? undefined : one;
-  ready();
-}));
-const answer = ask => [[...ask.querySelectorAll("input:checked")].map(i => i.value).join(", "), ask.querySelector("input[type=text]")?.value.trim()].filter(Boolean).join(": ");
-function show(at) {
-  asks.forEach((ask, i) => {
-    const line = ask.querySelector(".asked"), told = ask.dataset.told;
-    ask.hidden = i !== at && told === undefined;
-    line.hidden = i === at || told === undefined;
-    tell(ask);
-    ask.querySelector(".asking").hidden = i !== at;
-  });
-}
-function tell(ask) { ask.querySelector(".asked span").textContent = ask.dataset.told || "Skipped"; }      // the answer on its line
-function leave(ask) {
-  ask.dataset.told = answer(ask);
-  const next = asks.findIndex(a => a.dataset.told === undefined);
-  show(next);
-  tickOff();
-  asks[next]?.querySelector("input, button:not(.asked)")?.focus({ preventScroll: true });
+  if (missing > 0) first.textContent = n ? `A magazine needs at least ${fewest()} photos. Add ${missing} more.` : `Add at least ${fewest()} photos.`;
+  note(n && missing > 0 ? first.textContent : "");
+  go.disabled = missing > 0 || busy || loading;
+  go.title = missing > 0 ? "Add your photos first" : loading ? "Your photos are still loading" : "";
+  if (!busy) said.textContent = loading ? `Loading your photos… Continue works once all ${n} are loaded.` : waiting;
 }
 picker.changed = ready;
-brief.addEventListener("click", e => {
-  const ask = e.target.closest("[data-ask]");
-  if (!ask) return;
-  if (e.target.closest(".asked")) show(asks.indexOf(ask));
-  if ("next" in e.target.dataset) leave(ask);
-  if ("skip" in e.target.dataset) {
-    ask.querySelectorAll("input").forEach(i => { if (i.type === "checkbox") i.checked = false; else i.value = ""; });
-    leave(ask);
-  }
-});
-chips(brief);
-brief.addEventListener("keydown", e => {
-  if (e.key === "Enter" && e.target.type === "text") { e.preventDefault(); leave(e.target.closest("[data-ask]")); }
-});
-show(0);
 ready();
 if (asked.has("from")) from(asked.get("from"));

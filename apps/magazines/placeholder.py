@@ -34,15 +34,19 @@ BODY = [
     "Cras metus. Sed aliquet risus a tortor, integer id quam. Morbi mi, quisque nisl felis, venenatis tristique, dignissim "
     "in, ultrices sit amet, augue. Proin sodales libero eget ante."]
 COVER = {"headline": "Lorem ipsum dolor sit amet", "subtitle": "Consectetur adipiscing elit, sed do eiusmod tempor",
-         "teaser_one": "Vestibulum ante ipsum", "teaser_two": "Curabitur blandit tempus"}
+         "subtitle_more": "Sed do eiusmod", "teaser_one": "Vestibulum ante ipsum", "teaser_two": "Curabitur blandit tempus", "number": "12",
+         "teaser_three": "Aenean lacinia bibendum", "teaser_four": "Donec ullamcorper", "teaser_five": "Nullam quis risus",
+         "teaser_one_note": "Etiam porta sem malesuada", "teaser_two_note": "Maecenas sed diam eget", "teaser_three_note": "Cras mattis consectetur",
+         "teaser_four_note": "Morbi leo risus porta ac", "teaser_five_note": "Integer posuere erat a ante"}
 LINE = "Lorem ipsum dolor sit amet, consectetur adipiscing elit."
 
 
 class Filler:
     """Hands out placeholder words so that neighbouring pages do not repeat each other."""
 
-    def __init__(self):
+    def __init__(self, cover=None):
         self.used = {}
+        self.cover = COVER | (cover or {})      # a look may have words of its own for the cover
 
     def next(self, name, pool):
         n = self.used[name] = self.used.get(name, -1) + 1
@@ -50,7 +54,7 @@ class Filler:
 
     def words_for(self, slot, role):
         if role == "cover":
-            return COVER.get(slot, "")
+            return self.cover.get(slot, "")
         if slot == "body":
             start = self.used["body"] = self.used.get("body", -1) + 1
             return "\n".join(BODY[(start + i) % len(BODY)] for i in range(len(BODY)))

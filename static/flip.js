@@ -1,3 +1,4 @@
+import { wait } from "./wait.js";
 // A magazine to leaf through. Wide screens show spreads, phones one page at a time. The turning sheet is made of narrow
 // strips, each a little further round than the one before, so the paper bends.
 const STRIPS = 12, TIME = 850, BEND = 52;
@@ -83,8 +84,8 @@ export class Flip {
     if (to < 0 || to > this.last) return;
     if (calm.matches) return this.show(to);
     const turning = this.turning = {}, arrives = !trip || to === trip.to;
-    if (arrives) await Promise.race([Promise.all(this.sides(to).filter(Boolean).map(src => { const i = new Image(); i.src = src; return i.decode().catch(() => {}); })),
-                        new Promise(done => setTimeout(done, 1500))]);
+    if (arrives) await wait(Promise.race([Promise.all(this.sides(to).filter(Boolean).map(src => { const i = new Image(); i.src = src; return i.decode().catch(() => {}); })),
+                        new Promise(done => setTimeout(done, 1500))]));
     if (this.turning !== turning || this.at !== from || this.locked) return;
 
     const on = step > 0, [lower, upper] = on ? [from, to] : [to, from];

@@ -163,6 +163,8 @@ class Template(Strict):
     safe_margin_mm: Annotated[float, Field(ge=3, le=40)] = 12
     gutter_mm: Annotated[float, Field(ge=0, le=40)] = 12   # kept free of type, each side of the fold
     background: Colour = "paper"
+    # its words stand on the photograph and take colours that read there: by themselves, or the look's colour, light or dark
+    colours: bool = False
     elements: Annotated[list[AnyElement], Field(min_length=1, max_length=60)]
 
     @property
@@ -345,6 +347,8 @@ class DrawnText(Drawn):
     sample: bool = False            # blind text: drawn faded in the preview, never part of the print file
     drop: DropCap | None = None      # its first letter, set large; none in what was laid out before there were any
     room_mm: float = 0               # height the text may take on this page: its frame, or the free room it may grow into
+    shadow: Hex | None = None        # a soft glow of this colour round the letters, where the photograph beneath is too busy
+    shadow_strength: Unit01 = 0      # how much it covers the photograph right beside the letters
 
 
 class ContentsRow(Strict):

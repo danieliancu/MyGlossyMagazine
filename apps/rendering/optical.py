@@ -6,7 +6,10 @@ Both are measured here on the drawn letters, for any pair, without a list of spe
 - the white between them: all the pairs of a heading are brought towards the same amount (A and V come closer);
 - the nearest distance between them in any direction: where two feet almost touch, as in RA, the letters are moved apart;
 - letters that already stand at the usual distance are not pulled apart to even out the white: two straight sides, as in UR,
-  would otherwise drift away from each other beside open letters such as L and A.
+  would otherwise drift away from each other beside open letters such as L and A;
+- two sides that run side by side leave a band of white as wide at the top as at the foot. Measured row by row it looks
+  narrow, but the eye sees a gap. Between two slants, as in AV, VA or WA, the band is kept no wider than BAND; between two
+  straight stems without serifs, as in IN or NE, no wider than STEMS times the distance of the other letters of the heading.
 """
 from functools import lru_cache
 
@@ -22,6 +25,11 @@ STRENGTH = 0.85         # 0 keeps the font's spacing, 1 makes the white exactly 
 MOST = 0.14             # em: the largest change to one pair for the sake of even white
 NEAREST = 0.045         # em: letters nearer than this in any direction are moved apart, unless the whole heading is that dense,
 SHARE = 0.5             # and so are those nearer than this part of what is usual in the heading
+BAND = 0.18            # em: the widest band of white kept between two slanted sides that run side by side
+SLANT = 0.2             # em: a side whose white changes this much from top to foot is slanted
+PARALLEL = 0.12         # em: two sides run side by side when the white between them changes less than this
+STEMS = 1.5             # two straight stems side by side: at most this many times the usual distance of the other letters
+FARTHEST = 2.0          # nor any pair whose white is mostly open air (W e, T o): its nearest points at most this many times the usual
 WEB = {"BodoniModa": "bodonimoda/BodoniModa.woff2"}      # what the browser draws the site's headings with
 
 
@@ -29,8 +37,12 @@ WEB = {"BodoniModa": "bodonimoda/BodoniModa.woff2"}      # what the browser draw
 def _font(name, weight):
     path = settings.FONT_DIR / WEB[name] if name in WEB else font_files()[name]
     font = ImageFont.truetype(str(path), EM, layout_engine=ImageFont.Layout.BASIC)
-    if name in WEB:
-        font.set_variation_by_axes([weight])
+    try:
+        axes = font.get_variation_axes()
+    except OSError:                    # a font of one weight only
+        axes = []
+    if axes and axes[0]["name"] == b"Weight":
+        font.set_variation_by_axes([min(max(weight, axes[0]["minimum"]), axes[0]["maximum"])])
     return font
 
 
@@ -59,7 +71,8 @@ def _facing(a, b):
 
 @lru_cache(maxsize=4096)
 def _pair(name, weight, one, two):
-    """(white seen between two letters, the narrowest places between them) at plain widths."""
+    """(white seen between two letters, the narrowest places between them, the band between two sides that run side by
+    side or None, whether those sides are slanted) at plain widths."""
     first, second = _sides(name, weight, one), _sides(name, weight, two)
     if first is None or second is None:
         return None
@@ -67,7 +80,11 @@ def _pair(name, weight, one, two):
     edge_a, edge_b = a[np.isfinite(a)].min(), b[np.isfinite(b)].min()
     top = max(np.flatnonzero(np.isfinite(side[:EM]))[0] for side in (a, b))      # the height both have, down to the line
     white = np.minimum(a[top:EM], edge_a + REACH) + np.minimum(b[top:EM], edge_b + REACH)
-    return float(white.mean()), _facing(a, b)
+    across = a[top:EM] + b[top:EM]
+    slanted = np.ptp(a[top:EM]) > SLANT and np.ptp(b[top:EM]) > SLANT
+    straight = np.ptp(a[top:EM]) < SLANT and np.ptp(b[top:EM]) < SLANT
+    band = float(across.min()) if np.ptp(across) < PARALLEL and (slanted or straight) else None
+    return float(white.mean()), _facing(a, b), band, bool(slanted)
 
 
 def _distance(facing, change):
@@ -92,12 +109,25 @@ def spacing(text, weight=500, name="BodoniModa", tracking=0):
     pairs = [(i, _pair(name, weight, *text[i:i + 2])) for i in range(len(text) - 1) if text[i].isalnum() and text[i + 1].isalnum()]
     pairs = [(i, pair) for i, pair in pairs if pair]               # beside a space, a hyphen or an apostrophe the font decides
     if len(pairs) > 1:
-        even = float(np.median([white + change[i] for i, (white, _) in pairs]))       # the heading keeps its own tone
-        usual = float(np.median([_distance(facing, change[i] + tracking) for i, (_, facing) in pairs]))
+        even = float(np.median([white + change[i] for i, (white, *_) in pairs]))       # the heading keeps its own tone
+        usual = float(np.median([_distance(facing, change[i] + tracking) for i, (_, facing, *_) in pairs]))
         least = min(max(NEAREST, SHARE * usual), usual)
-        for i, (white, facing) in pairs:
+        for i, (white, facing, band, slanted) in pairs:
             wish = change[i] + min(max((even - white - change[i]) * STRENGTH, -MOST), MOST)
             if wish > change[i]:                                   # further apart, but never beyond the usual distance
                 wish = max(change[i], min(wish, _apart(facing, usual) - tracking))
+            if band is not None and slanted:                       # two slants side by side: the band is closed in
+                wish = min(wish, BAND - band)
             change[i] = max(wish, _apart(facing, least) - tracking)
+        # a diagonal or an overhang leaves a deep open triangle that counts as white, but the eye measures the nearest points
+        for i, (_, facing, band, _) in pairs:
+            if band is None and _distance(facing, change[i] + tracking) > FARTHEST * usual:
+                change[i] = _apart(facing, FARTHEST * usual) - tracking
+        # two straight stems side by side: measured against the letters around them, once those have their place
+        others = [_distance(facing, change[i] + tracking) for i, (_, facing, band, _) in pairs if band is None]
+        if others:
+            widest = STEMS * float(np.median(others))
+            for i, (_, facing, band, slanted) in pairs:
+                if band is not None and not slanted and band + change[i] + tracking > widest:
+                    change[i] = max(widest - band - tracking, _apart(facing, least) - tracking)
     return [round(c, 4) for c in change]

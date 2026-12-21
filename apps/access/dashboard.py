@@ -92,6 +92,16 @@ def dashboard_callback(request, context):
     if ready:
         todo.append({"icon": "print", "count": ready, "text": "printed order ready to be sent" if ready == 1 else "printed orders ready to be sent",
                      "href": _admin("orders_order_changelist", query="?production__exact=ready")})
+    from apps.orders.models import Report
+
+    if told := Report.objects.filter(state=Report.OPEN).count():
+        todo.append({"icon": "report", "count": told, "text": "customer report of something wrong" if told == 1 else "customer reports of something wrong",
+                     "href": _admin("orders_report_changelist", query="?state__exact=open")})
+    from apps.orders.delays import at_risk
+
+    if late := len(at_risk()):
+        todo.append({"icon": "schedule", "count": late, "text": "printed order at risk of arriving late" if late == 1 else "printed orders at risk of arriving late",
+                     "href": _admin("orders_order_changelist", query="?late=1")})
     uncertain = costs.filter(state=AICost.UNCERTAIN).count()
     stuck = costs.filter(state=AICost.RESERVED, created_at__lt=now - timedelta(hours=1)).count()
     problems = issues.exclude(problem="").count()

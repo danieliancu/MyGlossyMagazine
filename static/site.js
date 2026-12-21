@@ -1,3 +1,5 @@
+import { begin, end } from "./wait.js";
+
 // --- messages at the bottom: they go by themselves or with a click; those that ask for something stay until they are closed
 const toasts = document.getElementById("toasts");
 toasts.addEventListener("click", e => { if (e.target.closest(".shut, .toast:not(.stay)") && !e.target.closest("a")) e.target.closest(".toast").remove(); });
@@ -60,7 +62,10 @@ const unroll = which => document.querySelectorAll(".unrolls").forEach(door => {
   door.classList.toggle("unrolled", door === which);
   door.querySelector(".unroll")?.setAttribute("aria-expanded", door === which);
 });
-document.addEventListener("click", e => { const door = e.target.closest(".unroll")?.parentElement; unroll(door?.classList.contains("unrolled") ? null : door); });
+document.addEventListener("click", e => {
+  if (e.target.closest("[data-keep]")) return;            // opens a submenu: the menu stays open
+  const door = e.target.closest(".unroll")?.parentElement; unroll(door?.classList.contains("unrolled") ? null : door);
+});
 document.addEventListener("keydown", e => {
   const door = e.key === "Escape" && document.querySelector(".unrolls.unrolled");
   if (door) { unroll(null); door.querySelector(".unroll").focus(); }
@@ -106,3 +111,25 @@ document.querySelectorAll("[role=tablist]").forEach(list => {
     next.focus();
   });
 });
+
+// --- going to another page: past half a second a spinner stands in front until it is there (wait.js)
+// Only what really leaves the page: not a new tab, a download, a place on the same page, or what a script takes over.
+const leaves = a => !a.target || a.target === "_self";
+document.addEventListener("click", e => {
+  const a = e.target.closest("a[href]");
+  if (!a || e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || !leaves(a) || a.origin !== location.origin) return;
+  if (a.hasAttribute("download") || a.hasAttribute("data-download") || a.matches("[hx-get], [hx-post], [hx-boost]")) return;
+  if (a.pathname === location.pathname && a.search === location.search && a.hash) return;
+  setTimeout(() => { if (!e.defaultPrevented) begin(); });       // after every other listener has had its say
+});
+document.addEventListener("submit", e => {
+  const form = e.target;
+  if (!leaves(form) || form.hasAttribute("data-download") || form.method === "dialog") return;
+  setTimeout(() => { if (!e.defaultPrevented) begin(); });
+});
+// htmx: only what was asked for with a click or a form, never the lists that refresh themselves
+document.addEventListener("htmx:beforeRequest", e => {
+  const asked = e.detail.requestConfig?.triggeringEvent?.type;
+  if (["click", "submit", "change"].includes(asked)) { e.detail.xhr.waited = true; begin(); }
+});
+document.addEventListener("htmx:afterRequest", e => { if (e.detail.xhr?.waited) end(); });

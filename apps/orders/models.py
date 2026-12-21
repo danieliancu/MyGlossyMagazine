@@ -8,6 +8,8 @@ import secrets
 from django.conf import settings
 from django.core.validators import MaxValueValidator, MinValueValidator
 from django.db import models
+from django.db.models.signals import post_delete
+from django.dispatch import receiver
 
 from apps.access.models import Payment
 
@@ -32,13 +34,19 @@ class Order(models.Model):
 
     reference = models.CharField(max_length=20, unique=True, default=new_reference, editable=False)
     payment = models.ForeignKey(Payment, on_delete=models.PROTECT, related_name="orders")
-    reprint_of = models.ForeignKey("self", null=True, blank=True, on_delete=models.PROTECT, related_name="reprints")
+    reprint_of = models.ForeignKey("self", null=True, blank=True, on_delete=models.PROTECT, related_name="reprints")       # put right by us, free
+    copy_of = models.ForeignKey("self", null=True, blank=True, on_delete=models.SET_NULL, related_name="copied_again")         # another copy, paid again
     issue = models.ForeignKey("magazines.Issue", null=True, blank=True, on_delete=models.SET_NULL, related_name="orders")
 
     # the magazine as it was approved
     title = models.CharField(max_length=60)
     product = models.CharField(max_length=20)
     pages = models.PositiveSmallIntegerField()               # in all, with the four faces of the cover
+    delivered_at = models.DateTimeField(null=True, blank=True)
+    delivered_by = models.CharField(max_length=20, blank=True, default="")    # "the customer", or who marked it in the admin
+    gift = models.BooleanField(default=False)                 # sent straight to the person it is for
+    gift_note = models.CharField(max_length=200, blank=True, default="")      # only when the printer takes one (PrintRates.gift_notes_open)
+    copies = models.PositiveSmallIntegerField(default=1)     # in one parcel; price_pence is for all of them
     revision = models.PositiveIntegerField()
     frozen = models.JSONField()                              # {"units": [{first_page, span, instance}]}, as they are printed
 
@@ -91,12 +99,30 @@ class Order(models.Model):
     tracking_number = models.CharField(max_length=80, blank=True)
     tracking_url = models.URLField(max_length=500, blank=True)
 
+    # when it should arrive, as we said before payment: an estimate, never a promise. A delay is told once, see apps/orders/delays.py
+    arrives_from = models.DateField(null=True, blank=True)
+    arrives_by = models.DateField(null=True, blank=True)
+    new_estimate = models.DateField("new estimate of arrival", null=True, blank=True)
+    delay_note = models.CharField("what the customer reads about the delay", max_length=400, blank=True, default="")
+    delays = models.PositiveSmallIntegerField(default=0, editable=False)          # delays told so far, each with one email
+    delay_told_at = models.DateTimeField(null=True, blank=True, editable=False)
+    delay_told_for = models.DateField(null=True, blank=True, editable=False)     # the date that was at risk, or the new one, when told
+    delay_quiet = models.BooleanField("tell the customer nothing about a delay", default=False)
+
     class Meta:
         ordering = ["-created_at"]
         constraints = [models.UniqueConstraint(fields=["payment"], condition=models.Q(reprint_of=None), name="one_order_per_payment")]
 
     def __str__(self):
         return self.reference
+
+    @property
+    def total(self):
+        return f"£{self.price_pence / 100:.2f}"
+
+    @property
+    def copies_said(self):
+        return "" if self.copies == 1 else f"{self.copies} copies"
 
     @property
     def active(self):
@@ -137,7 +163,8 @@ class Order(models.Model):
     @property
     def steps(self):
         """Order received, In production, Shipped: each only once it was confirmed, never because time has passed."""
-        moments = [("Order received", self.received_at, "receipt_long"), ("In production", self.production_at, "print"), ("Shipped", self.shipped_at, "local_shipping")]
+        moments = [("Order received", self.received_at, "receipt_long"), ("In production", self.production_at, "print"), ("Shipped", self.shipped_at, "local_shipping"),
+                   ("Delivered", self.delivered_at, "home")]
         last = max([i for i, (_, at, _) in enumerate(moments) if at], default=-1)
         return [{"name": name, "at": at, "icon": icon, "state": "now" if i == last else "done" if i < last else "later"} for i, (name, at, icon) in enumerate(moments)]
 
@@ -262,6 +289,16 @@ class PrintRates(models.Model):
     vat = models.DecimalField("VAT in our price, in percent", help_text="0 when there is none. Ask your accountant.", **PERCENT)
     cost_vat = models.DecimalField("VAT on the printer's bill that we cannot claim back, in percent", help_text="0 when there is none. Ask your accountant.", **PERCENT)
     least = models.PositiveIntegerField("least profit on an order, in pence", null=True, blank=True, help_text="No order is taken or sent that leaves less. An edition can have its own.")
+    making_from = models.PositiveSmallIntegerField("working days the printer needs, at least", default=3, validators=[MaxValueValidator(30)])
+    making_to = models.PositiveSmallIntegerField("working days the printer needs, at most", default=5, validators=[MaxValueValidator(30)])
+    post_from = models.PositiveSmallIntegerField("working days Royal Mail needs, at least", default=2, validators=[MaxValueValidator(30)])
+    post_to = models.PositiveSmallIntegerField("working days Royal Mail needs, at most", default=3, validators=[MaxValueValidator(30)],
+                                               help_text="Shown before payment as the usual arrival. Set them after the printed proof and the first orders.")
+    copies_open = models.BooleanField("customers can order another copy", default=False,
+                                      help_text="Tick it once the first real order has arrived as it should.")
+    gift_notes_open = models.BooleanField("customers can add a gift note", default=False,
+                                          help_text="Tick it only when the printer has confirmed how a note goes into the parcel. Until then a gift is "
+                                                    "only sent to another address, with no note.")
 
     class Meta:
         verbose_name, verbose_name_plural = "set-up", "set-up"
@@ -272,3 +309,91 @@ class PrintRates(models.Model):
 
 def setup_of(product_id):
     return PrintSetup.objects.get_or_create(product=product_id)[0]
+
+
+class SampleCheck(models.Model):
+    """Two print files shown to the printer's Full validation, without an order: whether it accepts them, and whether it fetches the
+    files while it validates. Never placed and never counted. With `open` the files can be fetched for OPEN_MINUTES, otherwise not."""
+    OPEN_MINUTES = 30
+    at = models.DateTimeField(auto_now_add=True)
+    by = models.CharField(max_length=150, blank=True)
+    open = models.BooleanField(default=True)
+    product = models.CharField(max_length=20)
+    pages = models.PositiveSmallIntegerField()
+    inside_name = models.CharField(max_length=120)
+    cover_name = models.CharField(max_length=120)
+    inside_token = models.CharField(max_length=64, unique=True, default=new_token, editable=False)
+    cover_token = models.CharField(max_length=64, unique=True, default=new_token, editable=False)
+    open_until = models.DateTimeField(null=True, blank=True)
+    fetches = models.JSONField(default=list)        # [{"kind", "at", "agent"}], every time the printer fetched a file
+    problems = models.JSONField(default=list)       # what the printer said against it; [] with `done` means it was accepted
+    answer = models.CharField(max_length=500, blank=True)
+    done = models.DateTimeField(null=True, blank=True)
+    printer_url = models.CharField(max_length=200, blank=True)
+
+    class Meta:
+        ordering = ["-at"]
+        verbose_name, verbose_name_plural = "sample checked by the printer", "samples checked by the printer"
+
+    def __str__(self):
+        return f"Sample {self.pk}, {self.at:%d %b %Y %H:%M}"
+
+
+class Report(models.Model):
+    """Something wrong with a printed copy, said by the customer from their Orders page, with a photo if they want."""
+    DAMAGED, PRINTING, WRONG, MISSING, OTHER = "damaged", "printing", "wrong", "missing", "other"
+    KINDS = [(DAMAGED, "It arrived damaged"), (PRINTING, "Something is wrong with the printing"), (WRONG, "It is not the magazine I ordered"),
+             (MISSING, "It has not arrived"), (OTHER, "Something else")]
+    OPEN, ANSWERED, CLOSED = "open", "answered", "closed"
+    order = models.ForeignKey(Order, on_delete=models.CASCADE, related_name="reports")
+    kind = models.CharField(max_length=10, choices=KINDS)
+    text = models.TextField(max_length=2000)
+    photo = models.CharField(max_length=80, blank=True, default="")        # a file in ORDERS_DIR/reports, made again from the upload
+    state = models.CharField(max_length=10, choices=[(OPEN, "Open"), (ANSWERED, "Answered"), (CLOSED, "Closed")], default=OPEN)
+    answer = models.TextField("Answer to the customer", blank=True, default="", help_text="Sent by email with the button below the form.")
+    answered_at = models.DateTimeField(null=True, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["-created_at"]
+
+    def __str__(self):
+        return f"{self.order}, {self.get_kind_display().lower()}"
+
+    @property
+    def photo_path(self):
+        return settings.ORDERS_DIR / "reports" / self.photo if self.photo else None
+
+
+
+@receiver(post_delete, sender=Report)
+def _photo_gone(sender, instance, **kwargs):           # with its order too, or with the account
+    if instance.photo_path:
+        instance.photo_path.unlink(missing_ok=True)
+
+
+class Invoice(models.Model):
+    """An invoice for a payment, asked for by the customer, for a business. Written once: what it says never changes afterwards."""
+    payment = models.OneToOneField(Payment, on_delete=models.PROTECT, related_name="invoice")
+    number = models.PositiveIntegerField(unique=True)                   # one after the other, without gaps
+    issued_at = models.DateTimeField(auto_now_add=True)
+    buyer = models.CharField("Name or company", max_length=120)
+    buyer_address = models.TextField(max_length=400)
+    buyer_vat = models.CharField("VAT number", max_length=20, blank=True, default="")
+    seller = models.JSONField(default=dict)                              # our details as they were that day
+    lines = models.JSONField(default=list)                               # [{text, quantity, unit_pence, net_pence}], without VAT
+    discount_pence = models.PositiveIntegerField(default=0)              # without VAT
+    net_pence = models.PositiveIntegerField()
+    vat_percent = models.DecimalField(max_digits=5, decimal_places=2, null=True, blank=True)    # None: no VAT charged
+    vat_pence = models.PositiveIntegerField(default=0)
+    total_pence = models.PositiveIntegerField()
+
+    class Meta:
+        ordering = ["-number"]
+
+    def __str__(self):
+        return self.reference
+
+    @property
+    def reference(self):
+        return f"SE-{self.number:06d}"

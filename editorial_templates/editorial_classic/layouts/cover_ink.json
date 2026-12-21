@@ -4,6 +4,7 @@
   "name": "Cover ink",
   "kind": "cover",
   "background": "dark",
+  "colours": true,
   "elements": [
     {
       "id": "hero",

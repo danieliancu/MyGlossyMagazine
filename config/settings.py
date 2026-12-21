@@ -54,6 +54,7 @@ TUNNELS = [".ngrok-free.app", ".ngrok-free.dev", ".ngrok.app", ".ngrok.dev"] if 
 ALLOWED_HOSTS += TUNNELS
 # Where the site stands online, e.g. https://www.example.com: the address given to search engines and shared links.
 PUBLIC_SITE_URL = os.environ.get("PUBLIC_SITE_URL", "").rstrip("/")
+PASSWORD_RESET_TIMEOUT = 3 * 3600          # a link for a new password works for three hours
 CSRF_TRUSTED_ORIGINS = [f"https://*{domain}" for domain in TUNNELS]
 # The administration answers only on a host of its own, e.g. admin.localhost:8010 here and admin.<domain> online.
 ADMIN_HOST_PREFIX = os.environ.get("ADMIN_HOST_PREFIX", "admin.")
@@ -83,6 +84,7 @@ INSTALLED_APPS = [
     "apps.jobs",
     "apps.magazines",
     "apps.orders",
+    "apps.marketing",
 ]
 MIDDLEWARE = [
     "apps.access.middleware.BodyLimit",
@@ -95,6 +97,7 @@ MIDDLEWARE = [
     "django.middleware.csrf.CsrfViewMiddleware",
     "django.contrib.auth.middleware.AuthenticationMiddleware",
     "django.contrib.messages.middleware.MessageMiddleware",
+    "apps.marketing.sources.Attribution",
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
 ]
 ROOT_URLCONF = "config.urls"
@@ -107,6 +110,8 @@ TEMPLATES = [{
         "django.contrib.auth.context_processors.auth",
         "django.contrib.messages.context_processors.messages",
         "apps.magazines.sources.site",
+        "apps.marketing.views.context",
+        "apps.access.views.account_context",
     ]},
 }]
 FORM_RENDERER = "django.forms.renderers.TemplatesSetting"      # so templates/unfold/widgets can replace a field of the admin
@@ -298,11 +303,19 @@ UNFOLD = {
             {"title": "Printing", "icon": "print", "separator": True, "collapsible": True, "items": [
                 {"title": "Set-up", "icon": "checklist", "link": _url("admin:orders_printrates_changelist")},
                 {"title": "Printed orders", "icon": "orders", "link": _url("admin:orders_order_changelist")},
+                {"title": "Customer reports", "icon": "report", "link": _url("admin:orders_report_changelist")},
+                {"title": "Invoices", "icon": "description", "link": _url("admin:orders_invoice_changelist")},
                 {"title": "Editions for print", "icon": "tune", "link": _url("admin:orders_printsetup_changelist")},
                 {"title": "Countries for print", "icon": "public", "link": _url("admin:magazines_country_changelist")},
                 {"title": "PDFs for customers", "icon": "picture_as_pdf", "link": _url("admin:magazines_export_changelist")},
                 {"title": "Emails to customers", "icon": "mail", "link": _url("admin:orders_mail_changelist")},
                 {"title": "Messages received", "icon": "webhook", "link": _url("admin:orders_hook_changelist")},
+            ]},
+            {"title": "Marketing", "icon": "campaign", "separator": True, "collapsible": True, "items": [
+                {"title": "Sources", "icon": "insights", "link": _url("admin:marketing_visit_changelist")},
+                {"title": "Campaigns", "icon": "flag", "link": _url("admin:marketing_campaign_changelist")},
+                {"title": "Discount codes", "icon": "sell", "link": _url("admin:marketing_discount_changelist")},
+                {"title": "Services & keys", "icon": "key", "link": _url("admin:marketing_marketingsettings_changelist")},
             ]},
             {"title": "AI", "icon": "psychology", "separator": True, "collapsible": True, "items": [
                 {"title": "AI costs", "icon": "payments", "link": _url("admin:access_aicost_changelist")},

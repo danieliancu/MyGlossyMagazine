@@ -3,7 +3,6 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 
 from apps.access.owners import get_issue
-from apps.magazines.services import originals_of
 
 from .models import Job
 
@@ -31,11 +30,13 @@ def status(request, pk):
     issue = get_issue(request, job.issue_id)
     magazine = reverse("magazine", args=[issue.pk])
     originals = {}
-    if job.status == Job.DONE and job.kind == "build" and issue.units.exists():
-        originals = originals_of(issue)         # the magazine is finished before the large photographs have arrived
-        originals["saved"] = originals["total"] - originals["left"]
-    if job.status == Job.DONE and not originals.get("left"):
-        target = f"{magazine}?pdf={job.result['export']}" if job.kind == "export" else magazine
+    # Ready: it opens at its cover at once. The large photographs go on arriving meanwhile (the magazine says so), and print waits for them.
+    if job.status == Job.DONE:
+        if job.kind == "build":
+            from apps.marketing.conversions import step
+
+            step(issue, "view_preview")
+        target = f"{magazine}?pdf={job.result['export']}" if job.kind == "export" else f"{magazine}?cover=1" if job.kind == "build" else magazine
         if request.headers.get("HX-Request"):
             response = render(request, "job_panel.html", {"job": job, "issue": issue, "magazine": magazine})
             response["HX-Redirect"] = target

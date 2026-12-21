@@ -10,7 +10,8 @@
     <li><a href="{% url 'account' %}"{% if place == "account" %} aria-current="page"{% endif %}>My Magazines</a></li>
     <li><a href="{% url 'orders' %}"{% if place == "orders" %} aria-current="page"{% endif %}>Orders</a></li>
     <li><a href="{% url 'settings' %}"{% if place == "settings" %} aria-current="page"{% endif %}>Settings</a></li></ul></nav>
-  <div class="pane">{% block inside %}{% endblock %}</div>
+  <div class="pane">{% if unconfirmed %}<form class="note confirm-note" method="post" action="{% url 'confirm_again' %}">{% csrf_token %}<input type="hidden" name="next" value="{{ request.path }}">
+    <p>Please confirm your email address, {{ unconfirmed }}: we sent you a link. Until then the news about your orders may not reach you. <button class="link">Send the link again</button></p></form>{% endif %}{% block inside %}{% endblock %}</div>
 </div>
 {% endblock %}
 {% block foot %}<footer class="feet"><a href="{% url 'help' %}">Help</a>{% for page in legal_pages %}<a href="{% url page.name %}">{{ page.short }}</a>{% endfor %}</footer>{% endblock %}
