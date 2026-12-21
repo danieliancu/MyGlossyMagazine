@@ -1235,7 +1235,9 @@ def test_after_the_photos_one_screen_makes_it_theirs(client, settings):
         send(client, pk, tiny(i), f"p{i:02d}.jpg")
     page = client.get(f"/magazine/{pk}/make/").content.decode()
     assert 'name="product" value="standard" checked' in page and 'value="premium" disabled' in page and "A flat, glued spine" in page
-    assert 'name="story" value="1" id="story" role="switch">' in page and 'name="cover" value="" checked' in page and "orem ipsum" not in page and " AI" not in page
+    assert 'name="story" value="1">' in page and 'name="story" value="">' in page and "orem ipsum" not in page and " AI" not in page
+    assert 'name="cover_way" value="photo">' in page and 'name="cover_way" value="us">' in page and not re.search(r'name="(story|cover_way|cover)" value="[^"]*" checked', page)
+    assert 'id="go" disabled' in page                                                       # until the three parts are chosen
     assert page.index('id="edition"') < page.index('id="texts"') < page.index('id="cover"') < page.index('id="go"')
     assert client.post(f"/magazine/{pk}/make/", {"product": "premium"}).status_code == 302 and not work()      # not for 14 photos
     client.post(f"/magazine/{pk}/make/", {"product": "standard", "cover": ""})
@@ -1247,7 +1249,7 @@ def test_after_the_photos_one_screen_makes_it_theirs(client, settings):
     other = start(client)
     for i in range(14):
         send(client, other, tiny(i), f"p{i:02d}.jpg")
-    assert 'name="story" value="1" id="story" role="switch" disabled' in client.get(f"/magazine/{other}/make/").content.decode()
+    assert 'name="story" value="1" disabled' in client.get(f"/magazine/{other}/make/").content.decode()
 
 
 def test_above_standard_the_choice_is_theirs_and_fewer_photos_come_back_here(client):
@@ -1953,8 +1955,9 @@ def test_a_magazine_is_changed_from_the_edit_list(client, issue):
         pages = page.split('id="pages-list"')[1].split("</ul>")[0]
         assert words in pages and "Add photos" in pages and 'id="tell"' in pages and page.count(f'action="/magazine/{issue.pk}/story/"') == 1
         assert page.count('id="add"') == page.count('id="adding"') == 1 and 'aria-controls="pages-list"' in page
-        cover = page.split('id="cover-list"')[1].split("</ul>")[0]     # the cover beside it: its colours and its bar code
-        assert 'id="colours"' in cover and 'id="barcode-on"' in cover and ">Automatic<" in cover
+        cover = page.split('id="cover-list"')[1].split("</div></div>")[0]     # the cover beside it: its colours and its bar code
+        assert 'id="colours"' in cover and 'id="barcode-on"' in cover and "<select" not in cover
+        assert re.search(r'data-colour="[^"]*" aria-pressed="true">.*?Automatic</button>', cover)        # all listed, the chosen one ticked
     issue.units.all().delete()                              # nothing to change yet: photos can still be added
     page = client.get(f"/magazine/{issue.pk}/").content.decode()
     assert page.count('id="add"') == page.count('id="adding"') == 1 and "pages-list" not in page and "cover-list" not in page

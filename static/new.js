@@ -174,7 +174,8 @@ function ready() {
   }
   first.hidden = missing <= 0;
   if (missing > 0) first.textContent = n ? `A magazine needs at least ${fewest()} photos. Add ${missing} more.` : `Add at least ${fewest()} photos.`;
-  note(n && missing > 0 ? first.textContent : "");
+  const twice = picker.same ? `${picker.same} of your photos ${picker.same === 1 ? "is the same picture as another one" : "are the same pictures as others"}: we keep each picture once.` : "";
+  note([twice, n && missing > 0 ? first.textContent : ""].filter(Boolean).join(" "));
   go.disabled = missing > 0 || busy || loading;
   go.title = missing > 0 ? "Add your photos first" : loading ? "Your photos are still loading" : "";
   if (!busy) said.textContent = loading ? `Loading your photos… Continue works once all ${n} are loaded.` : waiting;

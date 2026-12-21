@@ -227,3 +227,20 @@ def test_a_retold_story_is_left_out_of_later_texts(client, db, monkeypatch):
     issue = made(client, story="1", happened="The ferry was late again")
     told = sum(t.count("The ferry was late again") for u in issue.units.all() for t in u.content["texts"].values())
     assert told == 1
+
+
+def test_too_few_different_photos_says_how_many_more_and_takes_them_there(client, db):
+    from apps.magazines.views import _editions
+
+    pk = start(client)
+    issue = Issue.objects.get(pk=pk)
+    fewest = min(row["fewest"] for row in _editions(issue, 0))
+    for i in range(fewest - 1):
+        send(client, pk, tiny(i), f"p{i:02d}.jpg")
+    send(client, pk, tiny(0), "p00 - Copy.jpg")                       # the same picture again: kept once
+    page = client.get(f"/magazine/{pk}/make/").content.decode()
+    assert f"We have {fewest - 1} different photos" in page and "Add 1 more." in page and 'id="more-photos"' in page
+    assert "a picture sent twice counts once" in page                   # in the black message as well
+    assert send(client, pk, tiny(99), "new.jpg").status_code == 201
+    page = client.get(f"/magazine/{pk}/make/").content.decode()
+    assert 'id="more-photos"' not in page and 'name="product" value="standard" checked' in page

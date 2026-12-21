@@ -458,11 +458,15 @@ def make(request, pk):
             edits={**(issue.edits or {}), "captions": story and request.POST.get("captions") == "1"}, updated_at=timezone.now())
         return redirect("job", pk=enqueue("build", Issue.objects.get(pk=issue.pk)).pk)
     standard = rows[0] if rows and rows[0]["product"].id == catalogue().standard.id else None
+    fewer = None                                    # too few photos for every edition: how many more, and a way to add them
+    if rows and not fitting and count < min(row["fewest"] for row in rows):
+        least = min(rows, key=lambda row: row["fewest"])
+        fewer = {"name": least["product"].name, "fewest": least["fewest"], "missing": least["fewest"] - count}
     own = looks.own_cover(issue.look) and reverse("own_cover", args=[issue.pk, uuid.UUID(int=0)])     # the photo's id goes in place of the zeros
     return render(request, "make.html", {
         "own_cover": own, "issue": issue, "count": count, "editions": rows, "ai": ai, "questions": brief.questions(issue.look), "voices": brief.VOICES,
         "chosen": standard["product"].id if standard and standard["fits"] else "",              # above Standard the choice is theirs
-        "over": standard and count > standard["product"].max_photos, "standard": standard and standard["product"],
+        "over": standard and count > standard["product"].max_photos, "standard": standard and standard["product"], "fewer": fewer,
         "photos": [{"id": str(p.pk), "name": p.name, "thumb": reverse("photo_image", args=[issue.pk, p.pk])} for p in photos],
         "mastheads": _mastheads()})
 

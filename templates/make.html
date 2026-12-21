@@ -6,6 +6,8 @@
     <p>{{ count }} photo{{ count|pluralize }} for “{{ issue.title }}”. Choose the edition, who writes the words and the cover. You can change the words and the photos afterwards.</p></header>
 
   <fieldset id="edition"><legend>Your edition</legend>
+    {% if fewer %}<div class="fewer"><p>We have {{ count }} different photo{{ count|pluralize }} for this magazine; {{ fewer.name }} starts at {{ fewer.fewest }}. Add {{ fewer.missing }} more.</p>
+      <label class="button" for="more-photos">Add photos</label><input type="file" id="more-photos" accept="image/jpeg,image/png,image/webp" multiple hidden data-upload="{% url 'upload' issue.pk %}"></div>{% endif %}
     {% if over %}<p class="turned" role="status">You have chosen {{ count }} photos. {{ standard.name }} holds up to {{ standard.max_photos }}: choose Premium, or <a href="{% url 'choose' issue.pk %}?then=make">fewer photos</a>.</p>{% endif %}
     <div class="products">{% for e in editions %}{% with p=e.product %}
       <label class="product"><input type="radio" name="product" value="{{ p.id }}"{% if p.id == chosen %} checked{% endif %}{% if not e.fits %} disabled{% endif %} required>
@@ -18,18 +20,20 @@
 
   <fieldset id="texts"><legend>Words</legend>
     <p>What you wrote under a photo is always used.</p>
-    <label class="toggle"><input type="checkbox" name="story" value="1" id="story" role="switch"{% if not ai %} disabled{% endif %}><span class="knob" aria-hidden="true"></span>
-      <span><b>Write my story for me</b> {% if ai %}We write the headlines, articles and captions from what the photos show and from what you tell us. You can change every text afterwards.{% else %}Story writing is switched off here, so this is not available yet.{% endif %}</span></label>
-    <p class="toggle-note"><b>{% if ai %}Left off, the pages show faded sample text where your words go; sample text is never printed.{% else %}The pages show faded sample text where your words go; sample text is never printed.{% endif %}</b></p>
+    <div class="either">
+      <label><input type="radio" name="story" value="1"{% if not ai %} disabled{% endif %}><span class="box"><svg class="tick" viewBox="0 0 16 16" aria-hidden="true"><path d="M2 8.500l4 4 8-9"/></svg></span><span><b>Write my story for me</b> {% if ai %}We write the headlines, articles and captions from what the photos show and from what you tell us. You can change every text afterwards.{% else %}Story writing is switched off here, so this is not available yet.{% endif %}</span></label>
+      <label><input type="radio" name="story" value=""><span class="box"><svg class="tick" viewBox="0 0 16 16" aria-hidden="true"><path d="M2 8.500l4 4 8-9"/></svg></span><span><b>I’ll write it myself</b> The pages show faded sample text where your words go; sample text is never printed.</span></label></div>
     {% if ai %}<div class="brief" id="brief" hidden>
       <label class="captions"><input type="checkbox" name="captions" value="1"><span><b>Add a caption to every photo</b> A short line is also printed over the large photos, except on the cover. Your own words always come first.</span></label>
       {% include "pillars.html" with questions=questions voice=issue.voice %}</div>{% endif %}
   </fieldset>
 
-  <fieldset id="cover"><legend>Your cover <span class="small">optional</span></legend>
-    <p id="cover-said" role="status">Tap a photo for the cover, or leave it to us.</p>
-    <div class="cover-pick"><div class="fronts" role="group" aria-labelledby="cover-said">
-      <label class="front-pick"><input type="radio" name="cover" value="" checked><span>Leave it to us</span></label>{% for p in photos %}
+  <fieldset id="cover"><legend>Your cover</legend>
+    <div class="either">
+      <label><input type="radio" name="cover_way" value="photo"><span class="box"><svg class="tick" viewBox="0 0 16 16" aria-hidden="true"><path d="M2 8.500l4 4 8-9"/></svg></span><span><b>Tap a photo for the cover</b> Choose it below; we set the title over it.</span></label>
+      <label><input type="radio" name="cover_way" value="us"><span class="box"><svg class="tick" viewBox="0 0 16 16" aria-hidden="true"><path d="M2 8.500l4 4 8-9"/></svg></span><span><b>Leave it to us</b> We choose the photo that suits the cover best.</span></label></div>
+    <p id="cover-said" role="status" hidden>Tap a photo for the cover.</p>
+    <div class="cover-pick" id="cover-pick" hidden><div class="fronts" role="group" aria-labelledby="cover-said">{% for p in photos %}
       <label class="front-pick"><input type="radio" name="cover" value="{{ p.id }}" data-large="{{ p.thumb }}?size=large"><img src="{{ p.thumb }}" alt="{{ p.name }}" loading="lazy"></label>{% endfor %}</div>
       <figure class="front-preview" id="front-preview" hidden><canvas role="img" aria-label="Your cover with this photo"></canvas></figure></div>
     {{ mastheads|json_script:"mastheads" }}
@@ -38,6 +42,7 @@
   <div class="go making held"><p class="problem" id="error" role="alert"></p>
     <div class="sum"><nav class="stages" aria-label="Parts of this form"><a href="#edition" data-stage="edition"><svg class="tick" viewBox="0 0 16 16" aria-hidden="true"><path d="M2 8.500l4 4 8-9"/></svg><span class="full" data-text="Your edition">Your edition</span><span class="brief-name" data-text="Edition">Edition</span><span class="unseen" data-done hidden>, done</span></a><i></i><a href="#texts" data-stage="texts"><svg class="tick" viewBox="0 0 16 16" aria-hidden="true"><path d="M2 8.500l4 4 8-9"/></svg><span class="full" data-text="Words">Words</span><span class="brief-name" data-text="Words">Words</span><span class="unseen" data-done hidden>, done</span></a><i></i><a href="#cover" data-stage="cover"><svg class="tick" viewBox="0 0 16 16" aria-hidden="true"><path d="M2 8.500l4 4 8-9"/></svg><span class="full" data-text="Your cover">Your cover</span><span class="brief-name" data-text="Cover">Cover</span><span class="unseen" data-done hidden>, done</span></a></nav>
       <span class="small">By making it you accept our <a href="{% url 'terms' %}" target="_blank">terms of use</a> and confirm that you may use these photos (<a href="{% url 'privacy' %}" target="_blank">privacy</a>).</span></div>
-    <button class="primary" id="go">Make my magazine</button></div>
+    <button class="primary" id="go" disabled>Make my magazine</button></div>
 </form>
 {% endblock %}
+{% block told %}{% if fewer %}<div class="toast"><p>We have {{ count }} different photo{{ count|pluralize }}: a picture sent twice counts once. {{ fewer.name }} starts at {{ fewer.fewest }}, so add {{ fewer.missing }} more.</p><button type="button" class="shut" aria-label="Close" title="Close">×</button></div>{% endif %}{% endblock %}

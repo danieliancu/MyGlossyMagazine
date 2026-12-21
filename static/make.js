@@ -1,39 +1,37 @@
 // "Make it yours", after the photos: the edition, who writes the words and the cover. Nothing here can be refused later:
 // an edition the photos cannot make is not offered, and the details we ask for are all optional: they never hold it up.
+// The three parts are chosen, not guessed: the button waits until each of them is.
 import { draw } from "./cover.js";
 import { wait } from "./wait.js";
 
 const form = document.getElementById("make"), go = document.getElementById("go"), error = document.getElementById("error");
-const story = document.getElementById("story"), brief = document.getElementById("brief");
+const brief = document.getElementById("brief"), pick = document.getElementById("cover-pick");
+const checked = name => form.querySelector(`[name=${name}]:checked`);
 
-// --- the bar beside the button: Your edition, Words, Your cover. A part is ticked once it is seen and, for the edition,
-// chosen; Words and the cover are optional, so seeing them is enough.
-const stages = [...form.querySelectorAll("[data-stage]")], seen = new Set();
+// --- the bar beside the button: Your edition, Words, Your cover. Each turns green once it is chosen, and the magazine
+// can be made when all three are: a cover photo is chosen, or left to us.
+const stages = [...form.querySelectorAll("[data-stage]")];
 const calm = () => matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth";
-function mark(edition) {
-  const done = { edition, texts: seen.has("texts"), cover: seen.has("cover") || !!form.querySelector("[name=cover]:checked")?.value };
-  stages.forEach(stage => {
-    stage.classList.toggle("done", done[stage.dataset.stage]);
-    stage.querySelector("[data-done]").hidden = !done[stage.dataset.stage];
-  });
-}
 stages.forEach(stage => stage.addEventListener("click", e => {
   e.preventDefault();
   document.getElementById(stage.dataset.stage).scrollIntoView({ behavior: calm(), block: "start" });
 }));
-const watch = new IntersectionObserver(entries => {
-  entries.forEach(entry => { if (entry.isIntersecting) seen.add(entry.target.id); });
-  mark(!!form.querySelector("[name=product]:checked"));
-}, { threshold: 0.35 });
-["texts", "cover"].forEach(id => watch.observe(document.getElementById(id)));
 
 function ready() {
-  const edition = !!form.querySelector("[name=product]:checked");
-  mark(edition);
-  if (brief) brief.hidden = !story.checked;
-  go.title = edition ? "" : "Choose your edition first";
+  const way = checked("cover_way")?.value;
+  const done = { edition: !!checked("product"), texts: !!checked("story"), cover: way === "us" || (way === "photo" && !!checked("cover")) };
+  stages.forEach(stage => {
+    stage.classList.toggle("done", done[stage.dataset.stage]);
+    stage.querySelector("[data-done]").hidden = !done[stage.dataset.stage];
+  });
+  if (brief) brief.hidden = checked("story")?.value !== "1";
+  pick.hidden = said.hidden = way !== "photo";
+  const all = done.edition && done.texts && done.cover;
+  go.disabled = !all;
+  go.title = !done.edition ? "Choose your edition first" : !done.texts ? "Choose who writes the words" :
+    !done.cover ? (way === "photo" ? "Tap a photo for the cover" : "Choose your cover") : "";
   error.textContent = "";
-  return edition;
+  return all;
 }
 form.addEventListener("change", ready);
 form.addEventListener("submit", event => {
@@ -42,6 +40,9 @@ form.addEventListener("submit", event => {
 
 // --- the cover: the photo tapped, or none and we choose
 const said = document.getElementById("cover-said");
+form.querySelectorAll("[name=cover_way]").forEach(one => one.addEventListener("change", () => {
+  if (one.value === "us") { form.querySelectorAll("[name=cover]").forEach(c => { c.checked = false; }); preview.hidden = true; }
+}));
 const preview = document.getElementById("front-preview"), wide = matchMedia("(min-width: 801px)");      // on a phone the tiles say enough
 async function cover(one) {
   if (!one?.value || !wide.matches) { preview.hidden = true; return; }
@@ -61,9 +62,31 @@ async function cover(one) {
   preview.hidden = false;
 }
 form.querySelectorAll("[name=cover]").forEach(one => one.addEventListener("change", () => {
-  said.textContent = one.value ? "This one goes on the cover." : "Tap a photo for the cover, or leave it to us.";
+  said.textContent = "This one goes on the cover.";
   cover(one);
 }));
 wide.addEventListener("change", () => cover(form.querySelector("[name=cover]:checked")));
 
 ready();
+
+// --- too few different photos for any edition: more can be added here, and the screen counts again
+const more = document.getElementById("more-photos");
+more?.addEventListener("change", async () => {
+  const token = form.querySelector("[name=csrfmiddlewaretoken]").value, failed = [];
+  let sent = 0;
+  more.disabled = true;
+  for (const file of more.files) {
+    const data = new FormData();
+    data.append("photo", file);
+    const reply = await fetch(more.dataset.upload, { method: "POST", body: data, headers: { "X-CSRFToken": token } }).catch(() => null);
+    if (reply?.ok) sent++;
+    else failed.push((await reply?.json().catch(() => null))?.error || `${file.name} could not be sent.`);
+  }
+  if (sent && !failed.length) return location.reload();
+  more.disabled = false;
+  const toast = Object.assign(document.createElement("div"), { className: "toast" });
+  toast.append(Object.assign(document.createElement("p"), { textContent: failed.join(" ") }),
+    Object.assign(document.createElement("button"), { type: "button", className: "shut", title: "Close", ariaLabel: "Close", textContent: "×" }));
+  document.getElementById("toasts").append(toast);
+  if (sent) setTimeout(() => location.reload(), 4000);
+});

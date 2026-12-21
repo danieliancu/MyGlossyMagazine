@@ -53,27 +53,45 @@ export class Picker {
     this.refused = refused;
     this.update();
   }
+  // The server keeps a picture sent twice only once: the same file under two names (a "Copy") is counted once here too.
+  async fingerprint(row) {
+    if (!globalThis.crypto?.subtle) return;
+    try {
+      const digest = await crypto.subtle.digest("SHA-256", await row.file.arrayBuffer());
+      row.sha = [...new Uint8Array(digest)].map(b => b.toString(16).padStart(2, "0")).join("");
+    } catch { return; }
+    if (!this.rows.some(r => r !== row && !r.same && r.sha === row.sha)) return;
+    row.same = true;
+    this.leave(row);
+  }
+  leave(row) {                                          // a photo that cannot count: one that had no room takes its place
+    row.box.checked = false;
+    const free = this.rows.find(r => !r.box.checked && !r.small && !r.same && !r.own);
+    if (free && this.chosen.length < this.limit) free.box.checked = true;
+    this.update();
+  }
   async measure(row) {                                  // the server refuses small ones: say so before they are counted on
-    if (!this.minPx) return;
+    await this.fingerprint(row);
+    if (row.same || !this.minPx) return;
     const image = new Image();
     image.src = URL.createObjectURL(row.file);
     await new Promise(done => { image.onload = image.onerror = done; });
     URL.revokeObjectURL(image.src);
     if (!image.naturalWidth || Math.min(image.naturalWidth, image.naturalHeight) >= this.minPx) return;
     row.small = true;
-    row.box.checked = false;
-    const free = this.rows.find(r => !r.box.checked && !r.small && !r.own);
-    if (free && this.chosen.length < this.limit) free.box.checked = true;     // one that had no room takes its place
-    this.update();
+    this.leave(row);
   }
   update() {
-    const n = this.chosen.length, small = this.rows.filter(r => r.small).length, total = this.rows.length - small;
-    this.rows.forEach(r => { r.box.disabled = r.small || !r.box.checked && n >= this.limit; r.words.disabled = !r.box.checked; });
+    const n = this.chosen.length, small = this.rows.filter(r => r.small).length, same = this.rows.filter(r => r.same).length;
+    const total = this.rows.length - small - same;
+    this.same = same;
+    this.rows.forEach(r => { r.box.disabled = r.small || r.same || !r.box.checked && n >= this.limit; r.words.disabled = !r.box.checked; });
     this.more.classList.toggle("small-add", this.rows.length > 0);
     this.more.querySelector("b").textContent = total ? "Add photos" : touch ? "Choose from your gallery" : "Choose photos";
     const parts = [];
     if (total) parts.push(`${n} of ${total} photos will be used.`);
     if (total > this.limit) parts.push(`${this.why} Untick a photo to choose another one instead.`);
+    if (same) parts.push(`${same} ${same === 1 ? "photo is the same picture as another one" : "photos are the same picture as others"}: we keep each picture once.`);
     if (small) parts.push(`${small} ${small === 1 ? "photo is" : "photos are"} too small and cannot be used: the shortest side needs ${this.minPx} pixels.`);
     this.count.textContent = [...parts, ...(this.refused || [])].join(" ");
     this.changed?.();

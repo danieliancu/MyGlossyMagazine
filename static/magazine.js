@@ -519,12 +519,22 @@ function editing() {
   });
   // Edit > Cover colours: Automatic (the design, changed only where it would not read), the cover's colour, light or dark.
   // Undo brings the earlier ones back.
-  const colours = $("colours");
-  colours?.addEventListener("change", async () => {
+  // All of them are listed under Colours, the chosen one ticked; the caret folds the list away and back.
+  const shades = $("colour-list");
+  $("colours")?.addEventListener("click", e => {
+    const open = e.currentTarget.getAttribute("aria-expanded") !== "true";
+    e.currentTarget.setAttribute("aria-expanded", open);
+    shades.hidden = !open;
+  });
+  shades?.addEventListener("click", async e => {
+    const one = e.target.closest("[data-colour]");
+    if (!one || one.getAttribute("aria-pressed") === "true") return;
     if (changed() && !await keep()) return;
     close();
-    const reply = await wait(post(colours.dataset.colours, { colours: colours.value }));
-    if (reply.ok) redraw(reply.text);
+    const reply = await wait(post(shades.dataset.colours, { colours: one.dataset.colour }));
+    if (!reply.ok) return;
+    redraw(reply.text);
+    shades.querySelectorAll("[data-colour]").forEach(b => b.setAttribute("aria-pressed", b === one));
   });
   // Cover > Barcode: ticked, it stands on the cover; unticked, it is taken off. Undo brings back what was there.
   const barcodeOn = $("barcode-on");
