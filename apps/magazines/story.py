@@ -1,8 +1,11 @@
-"""✨ Generate my story: words for exactly those places that show lorem ipsum, as long as the lorem ipsum is.
+"""Write my story: words for exactly those places that show sample text, as long as the sample text is.
 
 The pages are composed first, so every text is written for the photographs beside it and for the room it has. What has
-been written is kept with the magazine: the same place with the same photographs is never paid for twice.
+been written is kept with the magazine: the same place with the same photographs, voice and details is never paid for
+twice. What cannot be written or made to fit is not told to the customer: it is kept for the admin, and the place keeps
+the whole sentences that fit, or stays empty in print.
 """
+import json
 import hashlib
 import re
 
@@ -16,15 +19,22 @@ KEPT = 900          # texts remembered per magazine, enough for several template
 ENOUGH = 0.95       # of the room: a shorter article is asked for once more
 PARAGRAPH = 360     # characters. Articles are written in paragraphs, whose length a model can keep to
 ATTEMPTS = 5        # only what does not take the room of the blind text is asked for again
+NEARLY = 0.85      # of the sample text's length: short words as long as that fill their place, whatever their line breaks
 CALL = 11000         # characters written in one request, so that a long magazine does not run into the time limit
 
 
 def note(pic, spoken, text):
-    """What is known about a photograph, for the writer."""
-    return {k: v for k, v in (("shows", text), ("owner_says", spoken.get(pic.id, ""))) if v}
+    """What is known about a photograph, for the writer: what the owner says first, then what was seen."""
+    return {k: v for k, v in (("owner_says", spoken.get(pic.id, "")), ("seen", text), ("details", list(pic.details))) if v}
 
 
-def places(pages, design, pics, spoken, language):
+def stamp(issue):
+    """What every text of this magazine depends on besides its place: the prompts, the voice and what was told."""
+    told = json.dumps(writer.told.pillars(issue.brief), sort_keys=True, ensure_ascii=False)
+    return f"v{writer.PROMPT_VERSION}|{issue.voice}|{issue.look}|{hashlib.sha256(told.encode()).hexdigest()[:12]}"
+
+
+def places(pages, design, pics, spoken, language, tone="drama"):
     """[(page, text element, requests)] for every lorem ipsum on these pages, apart from captions. An article is several
     requests, one for each paragraph."""
     by_id, found = {p.id: p for p in pics}, []
@@ -36,7 +46,7 @@ def places(pages, design, pics, spoken, language):
             if not filler or e.slot.startswith("caption_") or e.slot in content.edited or content.texts.get(e.slot):
                 continue
             size, kind = len(filler), f"{content.role.split('_')[-1]} {e.slot.replace('_', ' ')}"
-            key = hashlib.sha256("|".join([design, content.role, e.slot, str(size), "drama", language, *(
+            key = hashlib.sha256("|".join([design, content.role, e.slot, str(size), tone, language, *(
                 f"{p.sha}{spoken.get(p.id, '')}" for p in shown)]).encode()).hexdigest()[:24]
             common = {"pictures": [n for p in shown if (n := note(p, spoken, p.description))]}
             if e.slot == "body":
@@ -90,9 +100,9 @@ def without_echoes(known, requests):
 
 
 def tell(issue, pages, design, pics, setting, captions, again=False):
-    """Put the story into the pages. Returns a note for the user, or ''."""
+    """Put the story into the pages. Returns '': nothing about the writing is told to the customer."""
     spoken = own_words(captions, issue.edits)
-    wanted, lines = places(pages, design, pics, spoken, issue.language), captions_for(pics, spoken, issue.language)
+    wanted, lines = places(pages, design, pics, spoken, issue.language, stamp(issue)), captions_for(pics, spoken, issue.language)
     asked = [r for _, _, requests in wanted for r in requests] + lines
     known = {} if again else {r["key"]: issue.copy[r["key"]] for r in asked if r["key"] in issue.copy}
     everything = [n for p in pics if (n := note(p, spoken, p.caption))]
@@ -108,7 +118,13 @@ def tell(issue, pages, design, pics, setting, captions, again=False):
             page.content.texts[e.slot] = text
         if e.slot == "body":
             return len(whole) >= ENOUGH * len(page.content.placeholder[e.slot])
-        return bool(text) and against_blind(*place, text) == 0
+        return bool(text) and fits(page, e, text)
+
+    def fits(page, e, text):
+        """Short words fill their place when they take its room, or when they are as long as the sample text and only
+        break into fewer lines: where a line breaks is not in the writer's hands."""
+        room = against_blind(page.content, setting, page.first_page, e.slot, text)
+        return room == 0 or (room < 0 and e.slot != "body" and len(text) >= NEARLY * len(page.content.placeholder.get(e.slot, "")))
 
     for attempt in range(ATTEMPTS):
         missing = [r for r in asked if r["key"] not in known]
@@ -117,8 +133,8 @@ def tell(issue, pages, design, pics, setting, captions, again=False):
             try:
                 for portion in portions(missing):
                     known |= writer.write_story(issue, portion, everything, list(known.values()), summary(pics))
-            except (writer.budget.BudgetExhausted, writer.ProviderError):
-                problem = "The story could not be written completely just now. You can generate the story again."
+            except (writer.budget.BudgetExhausted, writer.ProviderError) as exc:
+                problem = "Our writing budget was used up" if isinstance(exc, writer.budget.BudgetExhausted) else f"No answer from the writer: {exc}"
         for key, (text, size) in spare.items():     # of two that are not right, the one nearer to its length
             if abs(len(text) - size) < abs(len(known.get(key, "")) - size):
                 known[key] = text
@@ -143,5 +159,12 @@ def tell(issue, pages, design, pics, setting, captions, again=False):
                 put(page, e, requests)
     setting.suggested.update({p.id: known[key] for p in pics if (key := caption_key(p, issue.language)) in known})
     issue.copy = dict([*(i for i in issue.copy.items() if i[0] not in known), *known.items()][-KEPT:])
-    type(issue).objects.filter(pk=issue.pk).update(copy=issue.copy)
-    return problem
+    missed = {id(e) for e, _ in poor}
+    issue.writing_failures = [*([{"reason": problem}] if problem else []), *({
+        "pages": str(page.first_page) if page.span == 1 else f"{page.first_page}–{page.first_page + page.span - 1}", "slot": e.slot,
+        "reason": "Kept the whole sentences that fit" if page.content.texts.get(e.slot) else "Nothing fitted: empty in print"}
+        for page, e, _ in wanted if id(e) in missed and not (page.content.texts.get(e.slot) and (
+            fits(page, e, page.content.texts[e.slot]) if e.slot != "body" else against_blind(
+                page.content, setting, page.first_page, e.slot, page.content.texts[e.slot]) == 0)))]
+    type(issue).objects.filter(pk=issue.pk).update(copy=issue.copy, writing_failures=issue.writing_failures)
+    return ""          # the customer is told nothing: the admin sees writing_failures

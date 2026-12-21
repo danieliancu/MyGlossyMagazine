@@ -10,7 +10,7 @@ from apps.access import show
 from apps.access.money import exact
 from apps.jobs.admin import Costs, JobInline
 
-from .brief import QUESTIONS
+from .brief import QUESTIONS, VOICES, pillars
 from .countries import names
 from .models import AdmittedPhoto, Country, Export, Issue, MissedSearch, Revision, Unit
 from .products import catalogue
@@ -28,7 +28,7 @@ class IssueAdmin(Costs, show.Shown, ModelAdmin):
     list_filter = ("style_id", "origin", "language", ("owner", admin.RelatedOnlyFieldListFilter))
     search_fields = ("title",)
     readonly_fields = ("cost", "for_photos", "for_words", "one_at_a_time", "requests")
-    exclude = ("selection", "edits", "copy", "brief", "notes")       # shown above the form, in words and pictures
+    exclude = ("selection", "edits", "copy", "brief", "notes", "writing_failures")       # shown above the form, in words and pictures
     inlines = [JobInline]
 
     def get_queryset(self, request):        # counted apart, so that the costs are not counted once for every page
@@ -74,12 +74,15 @@ class IssueAdmin(Costs, show.Shown, ModelAdmin):
             show.pictures("Pages", [{
                 "src": show.page_picture(u, 0, small=True), "src2": show.page_picture(u, 1, small=True) if u.span > 1 else None, "span": u.span > 1,
                 "title": f"Page{'s' if u.span > 1 else ''} {u.label}", "small": show.words(u.content.get("role")), "href": show.link(u)} for u in units]) if units else None,
-            show.texts("What the customer told us", [(q["ask"], (issue.brief or {}).get(q["id"])) for q in QUESTIONS], "Nothing: the questions were skipped or not asked."),
+            show.texts("What the customer told us", [(q["ask"], pillars(issue.brief).get(q["id"])) for q in QUESTIONS], "Nothing: the details were left empty or not asked."),
+            show.texts("Texts we could not write or fit (not shown to the customer)", [
+                (f"Pages {f.get('pages', '')} {f.get('slot', '')}".strip(), f.get("reason", "")) for f in issue.writing_failures]) if issue.writing_failures else None,
             show.changes(edits, issue.style_id, [{"role": u.content.get("role"), "kind": show.words(u.content.get("role")), "label": u.label,
                                                   "href": show.link(u), "instance": u.instance} for u in units], issue.cover),
             show.pictures("Photos chosen by the customer", [show.framed(pk, {}, found) for pk in chosen], f"{len(chosen)} chosen") if chosen else None,
             show.texts("Words we wrote", [("", t) for t in issue.copy.values() if isinstance(t, str)]) if issue.copy else None,
-            show.facts("Settings", ("Story", "Written by us" if issue.story else "Written by the customer"), ("Language", issue.language),
+            show.facts("Settings", ("Story", "Written by us" if issue.story else "Written by the customer"),
+                       ("Writing style", next((v["name"] for v in VOICES if v["id"] == issue.voice), issue.voice)), ("Language", issue.language),
                        ("Bar code on the cover", "Taken off" if edits.get("barcode") is False else "Yes"),
                        ("Captions on large photos", "Yes" if edits.get("captions") else "No"),
                        ("Order of the pages", "Changed by hand" if edits.get("order") else "Ours")),

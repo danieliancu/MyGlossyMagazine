@@ -198,3 +198,6 @@ Doar cu aprobarea rulărilor plătite.
 
 - Rândul fix pentru fiecare card de voce.
 - Cum se mapează exact răspunsurile vechi din `issue.brief` pe cei patru piloni.
+
+
+in plus: din barcode trebuie scoas x-ul, acum e cu bifat/debifat in menu

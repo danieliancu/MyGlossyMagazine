@@ -1,5 +1,4 @@
 import { post, send } from "./api.js";
-import { chips } from "./chips.js";
 import { Flip } from "./flip.js";
 import { Picker } from "./picker.js";
 import { Sending } from "./sending.js";
@@ -47,9 +46,8 @@ if (adding) {
   });
 }
 
-const asking = $("asking");                  // the questions before the story is written
+const asking = $("asking");                  // the details and the voice before the story is written
 if (asking) {
-  chips(asking);
   $("tell").addEventListener("click", () => asking.showModal());
   $("asking-close").addEventListener("click", () => asking.close());
   const tick = asking.querySelector("[name=captions]"), only = $("only-captions");      // the captions alone, without writing again
@@ -511,13 +509,6 @@ function editing() {
   document.addEventListener("click", async event => {
     const found = event.target.closest(".spot");
     if (!found) return leave(event);
-    if (found.classList.contains("mark")) {   // the bar code: one click takes it off, Undo brings it back
-      if (changed() && !await keep()) return;
-      close();
-      const reply = await wait(post(found.dataset.remove));
-      if (reply.ok) { redraw(reply.text); if ($("barcode-on")) $("barcode-on").checked = false; }
-      return;
-    }
     const next = { kind: found.classList.contains("words") ? "words" : "photo", unit: found.closest(".unit").id, slot: found.dataset.slot };
     if (changed()) {                        // keep what was being changed before going on
       const ok = await keep();

@@ -988,12 +988,12 @@ def test_own_words_take_the_place_of_hints_and_removed_ones_stay_away(client, wi
 def test_pages_with_empty_places_say_so(client, without_ai):
     issue = without_ai
     page = client.get(f"/magazine/{issue.pk}/").content.decode()
-    assert 0 < page.count("Faded text is a sample. It is not printed.") <= sum(u.span for u in issue.units.all() if u.content["placeholder"])
+    assert 0 < page.count("sample-note\">Sample text") <= sum(u.span for u in issue.units.all() if u.content["placeholder"])
     unit = unit_of(issue, "story")
     for slot in unit.content["placeholder"]:
         client.post(f"/magazine/{issue.pk}/text/{unit.pk}/", {"slot": slot, "value": "Ours"})
     after = client.get(f"/magazine/{issue.pk}/").content.decode()
-    assert after.count("Faded text is a sample. It is not printed.") < page.count("Faded text is a sample. It is not printed.")
+    assert after.count("sample-note\">Sample text") < page.count("sample-note\">Sample text")
 
 
 def test_blind_text_makes_room_for_own_words_and_comes_back(client, without_ai):
@@ -1068,7 +1068,8 @@ def test_undo_takes_the_story_back(client, issue):
 def test_without_budget_the_places_keep_their_blind_text(client, issue, settings):
     settings.AI_BUDGET = settings.AI_BUDGET | {"free_daily": 0}
     tell_story(client, issue)
-    assert shown_texts(issue)["cover", "headline"].lower() == "lorem ipsum dolor sit amet" and any("generate the story again" in n for n in issue.notes)
+    assert shown_texts(issue)["cover", "headline"].lower() == "lorem ipsum dolor sit amet" and not issue.notes      # nothing said to the customer
+    assert "budget" in issue.writing_failures[0]["reason"]                                                          # the admin sees it
 
 
 # --- words for a photograph ---------------------------------------------------------------------------------------
@@ -1129,11 +1130,12 @@ def test_every_cover_fills_the_page():
             assert (frame.x, frame.y, frame.w, frame.h) == (0, 0, 210, 297)
 
 
-def test_the_story_speaks_in_the_first_person_and_does_not_describe_pictures():
+def test_the_story_is_written_by_an_editor_and_does_not_describe_pictures():
     notes = ["Two adults stand on grass."]
     text = "We stood on the grass. The scene keeps to soft daylight. The adults look down. Two adults stand on grass."
     assert writer.own_voice(text, notes) == "We stood on the grass."
-    assert "first person" in writer.WRITE and "first person" in writer.REWRITE
+    for voice in ("editorial", "warm", "playful"):
+        assert "editor of a personal printed magazine" in writer.write_prompt(voice) and "not in the owner's first person" in writer.rewrite_prompt(voice)
     assert writer.verified("We laughed, and I’ve kept it.", "") == "We laughed, and I’ve kept it."
 
 
@@ -1209,26 +1211,21 @@ def test_an_empty_place_opens_an_empty_field_with_its_hint(client, issue):
 
 
 def test_the_story_asks_first_and_again_later(client, issue, monkeypatch):
-    import re
-
     url = f"/magazine/{issue.pk}/"
     page = client.get(url).content.decode()
-    photos = re.findall(r'name="photo_([0-9a-f-]{36})"', page)
-    assert len(photos) == 3 and page.count('id="asking"') == 1
-    asked, real = [], SimulatedProvider.complete
-    monkeypatch.setattr(SimulatedProvider, "complete", lambda self, system, text, *a, **k: asked.append(text) or real(self, system, text, *a, **k))
-    client.post(f"{url}story/", {"asked": "1", "people": ["Family", "Friends"], "people_more": "Anna", "mood": "Warm", f"photo_{photos[0]}": "Anna at the gate",
-                                 f"photo_{photos[1]}": "", "photo_nothing": "x"})
+    assert page.count('id="asking"') == 1 and 'name="photo_' not in page and 'name="voice" value="editorial" checked' in page
+    asked, systems, real = [], [], SimulatedProvider.complete
+    monkeypatch.setattr(SimulatedProvider, "complete", lambda self, system, text, *a, **k: asked.append(text) or systems.append(system) or real(self, system, text, *a, **k))
+    client.post(f"{url}story/", {"asked": "1", "about": "Anna and  her friends", "happened": "", "voice": "warm"})
     assert work()[0].status == "done"
     issue.refresh_from_db()
-    assert issue.story and issue.brief == {"people": "Family, Friends: Anna", "mood": "Warm"} and any("Anna at the gate" in t for t in asked)
-    assert list(issue.edits["photos"]) == [photos[0]]
+    assert issue.story and issue.brief == {"about": "Anna and her friends"} and issue.voice == "warm"
+    assert any("Anna and her friends" in t for t in asked) and all("Tone: warm" in s for s in systems if "magazine" in s)
     page = client.get(url).content.decode()
-    assert 'value="Family" checked' in page and 'value="Just me" checked' not in page and 'name="people_more" value="Anna"' in page
-    assert f"photo_{photos[0]}" not in page                                      # told already: another photograph is asked about
-    client.post(f"{url}story/")                                                  # without the questions nothing is forgotten
+    assert 'name="about" value="Anna and her friends"' in page and 'name="voice" value="warm" checked' in page
+    client.post(f"{url}story/")                                                  # without the details nothing is forgotten
     issue.refresh_from_db()
-    assert issue.brief["mood"] == "Warm"
+    assert issue.brief == {"about": "Anna and her friends"} and issue.voice == "warm"
 
 
 def test_after_the_photos_one_screen_makes_it_theirs(client, settings):
@@ -1357,15 +1354,14 @@ def test_every_magazine_can_be_made_from_the_shelves(client):
     assert "<h1>Make a Wedding Magazine</h1>" in client.get("/new/?look=wedding").content.decode()
 
 
-def test_several_answers_to_who_is_in_it_go_together_but_not_with_just_me():
+def test_the_pillars_keep_only_what_was_written():
     from django.http import QueryDict
 
-    from apps.magazines.brief import answers
+    from apps.magazines.brief import answers, voice
 
-    assert answers(QueryDict("people=The two of us&people=Friends&people=Family&people=Nobody&people_more=Anna")) == {
-        "people": "The two of us, Family, Friends: Anna"}
-    assert answers(QueryDict("people=Family&people=Just me")) == {"people": "Just me"}
-    assert answers(QueryDict("mood=Warm&mood=Funny")) == {"mood": "Warm"}
+    assert answers(QueryDict("about=  Anna   and Tom &for_whom=&happened=x&nothing=y")) == {"about": "Anna and Tom", "happened": "x"}
+    assert len(answers(QueryDict("details=" + "a" * 500))["details"]) == 300
+    assert voice(QueryDict("voice=warm")) == "warm" and voice(QueryDict("voice=shouting")) == voice(QueryDict("")) == "editorial"
 
 
 def test_the_legal_pages_name_the_company_and_say_what_the_settings_say(client, settings, monkeypatch):
@@ -1456,13 +1452,13 @@ def test_the_answers_reach_the_writer_and_the_chosen_photo_the_cover(client, mon
     asked = []
     real = SimulatedProvider.complete
     monkeypatch.setattr(SimulatedProvider, "complete", lambda self, system, text, *a, **k: asked.append(text) or real(self, system, text, *a, **k))
-    pk = start(client, story="1", occasion="A celebration", occasion_more="Emma's 40th", mood="Shouting", people="")
+    pk = start(client, story="1", about="Emma's 40th", voice="Shouting", details="")
     for i in range(14):
         assert send(client, pk, tiny(i), f"p{i:02d}.jpg", **({"cover": "1"} if i == 9 else {})).status_code == 201
     client.post(f"/magazine/{pk}/build/")
     assert work()[0].status == "done"
     issue = Issue.objects.get(pk=pk)
-    assert issue.brief == {"occasion": "A celebration: Emma's 40th"}                  # only real choices, nothing that was skipped
+    assert issue.brief == {"about": "Emma's 40th"} and issue.voice == "editorial"      # nothing empty, no voice that does not exist
     assert any("Emma's 40th" in text for text in asked)
     assert [p["asset_id"] for p in unit_of(issue, "cover").content["photos"].values()] == [issue.cover]
 
@@ -1495,8 +1491,8 @@ def asked_story(monkeypatch):
 def test_only_texts_about_the_whole_magazine_see_every_picture(issue, monkeypatch):
     import json
     asked = asked_story(monkeypatch)
-    everything = [{"shows": f"picture {i}"} for i in range(30)]
-    place = {"key": "k", "kind": "story headline", "shortest": 10, "longest": 40, "pictures": [{"shows": "picture 3"}]}
+    everything = [{"seen": f"picture {i}"} for i in range(30)]
+    place = {"key": "k", "kind": "story headline", "shortest": 10, "longest": 40, "pictures": [{"seen": "picture 3"}]}
     earlier = [f"Headline number {i}" for i in range(100)] + ["A long article. " * 40]
     writer.write_story(issue, [place], everything, earlier, {"pictures": 30, "settings": ["coast"]})
     writer.write_story(issue, [place | {"kind": "cover headline"}], everything, earlier)

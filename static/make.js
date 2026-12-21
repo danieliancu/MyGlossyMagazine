@@ -1,20 +1,39 @@
 // "Make it yours", after the photos: the edition, who writes the words and the cover. Nothing here can be refused later:
-// an edition the photos cannot make is not offered, and the questions only open when we are asked to write.
-import { chips } from "./chips.js";
+// an edition the photos cannot make is not offered, and the details we ask for are all optional: they never hold it up.
 import { draw } from "./cover.js";
 import { wait } from "./wait.js";
 
 const form = document.getElementById("make"), go = document.getElementById("go"), error = document.getElementById("error");
 const story = document.getElementById("story"), brief = document.getElementById("brief");
-const asks = brief ? [...brief.querySelectorAll("[data-ask]")] : [];
+
+// --- the bar beside the button: Your edition, Words, Your cover. A part is ticked once it is seen and, for the edition,
+// chosen; Words and the cover are optional, so seeing them is enough.
+const stages = [...form.querySelectorAll("[data-stage]")], seen = new Set();
+const calm = () => matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth";
+function mark(edition) {
+  const done = { edition, texts: seen.has("texts"), cover: seen.has("cover") || !!form.querySelector("[name=cover]:checked")?.value };
+  stages.forEach(stage => {
+    stage.classList.toggle("done", done[stage.dataset.stage]);
+    stage.querySelector("[data-done]").hidden = !done[stage.dataset.stage];
+  });
+}
+stages.forEach(stage => stage.addEventListener("click", e => {
+  e.preventDefault();
+  document.getElementById(stage.dataset.stage).scrollIntoView({ behavior: calm(), block: "start" });
+}));
+const watch = new IntersectionObserver(entries => {
+  entries.forEach(entry => { if (entry.isIntersecting) seen.add(entry.target.id); });
+  mark(!!form.querySelector("[name=product]:checked"));
+}, { threshold: 0.35 });
+["texts", "cover"].forEach(id => watch.observe(document.getElementById(id)));
 
 function ready() {
   const edition = !!form.querySelector("[name=product]:checked");
-  const told = !story?.checked || asks.every(ask => ask.dataset.told !== undefined);
+  mark(edition);
   if (brief) brief.hidden = !story.checked;
-  go.title = !edition ? "Choose your edition first" : !told ? "Answer or skip the questions first" : "";
+  go.title = edition ? "" : "Choose your edition first";
   error.textContent = "";
-  return edition && told;
+  return edition;
 }
 form.addEventListener("change", ready);
 form.addEventListener("submit", event => {
@@ -47,39 +66,4 @@ form.querySelectorAll("[name=cover]").forEach(one => one.addEventListener("chang
 }));
 wide.addEventListener("change", () => cover(form.querySelector("[name=cover]:checked")));
 
-// --- the questions: one at a time, each can be skipped and changed later
-const answer = ask => [[...ask.querySelectorAll("input:checked")].map(i => i.value).join(", "), ask.querySelector("input[type=text]")?.value.trim()].filter(Boolean).join(": ");
-function show(at) {
-  asks.forEach((ask, i) => {
-    const line = ask.querySelector(".asked"), told = ask.dataset.told;
-    ask.hidden = i !== at && told === undefined;
-    line.hidden = i === at || told === undefined;
-    ask.querySelector(".asked span").textContent = told || "Skipped";
-    ask.querySelector(".asking").hidden = i !== at;
-  });
-}
-function leave(ask) {
-  ask.dataset.told = answer(ask);
-  const next = asks.findIndex(a => a.dataset.told === undefined);
-  show(next);
-  ready();
-  asks[next]?.querySelector("input, button:not(.asked)")?.focus({ preventScroll: true });
-}
-if (brief) {
-  brief.addEventListener("click", e => {
-    const ask = e.target.closest("[data-ask]");
-    if (!ask) return;
-    if (e.target.closest(".asked")) show(asks.indexOf(ask));
-    if ("next" in e.target.dataset) leave(ask);
-    if ("skip" in e.target.dataset) {
-      ask.querySelectorAll("input").forEach(i => { if (i.type === "checkbox") i.checked = false; else i.value = ""; });
-      leave(ask);
-    }
-  });
-  brief.addEventListener("keydown", e => {
-    if (e.key === "Enter" && e.target.type === "text") { e.preventDefault(); leave(e.target.closest("[data-ask]")); }
-  });
-  chips(brief);
-  show(0);
-}
 ready();

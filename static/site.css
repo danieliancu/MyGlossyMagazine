@@ -256,7 +256,7 @@ main:has(.rack) { overflow-x: clip; }
 /* three covers in a fan, wider than the column's text; the number stands free under the left one */
 .steps li:nth-child(1) .sign { position: relative; justify-content: flex-end; } .steps li:nth-child(1) .sign img { position: absolute; left: -49px; top: -71px; width: 312px; height: 198px; max-width: none; } .steps li:nth-child(1) .sign b { position: relative; }
 @media (max-width: 1260px) { .steps li:nth-child(1) .sign img { left: -24px; } }
-.spot.mark { z-index: 3; } .spot.mark span { position: absolute; top: -10px; right: -10px; display: grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; background: #d62828; color: #fff; font: 700 15px/1 Jost, sans-serif; opacity: 0; transition: opacity .15s; box-shadow: 0 1px 4px #0004; } .spot.mark:hover span, .spot.mark:focus-visible span { opacity: 1; } @media (hover: none) { .spot.mark span { opacity: 1; } }
+
 
 #magazines > p.device { max-width: none; }   /* one line, as long as the page allows */
 /* On a phone the covers one leafs through stand in the first screen instead of the shelves: title, groups, one cover, the button
@@ -406,7 +406,7 @@ body:has(#unsent) .held .sending { display: none; }      /* the message stands r
 @media (max-width: 560px) { .making.held { bottom: 10px; padding-inline: 14px; } .held .sum .small { font-size: 12.5px; line-height: 1.3; } .held .sum { flex: 1 0 100%; } .held #go { width: 100%; } .stages { max-width: none; gap: 7px; font-size: 14px; } .stages a { padding: 5px 0; } .stages i { min-width: 8px; } .stages .tick { width: 13px; margin-right: 4px; } @media (max-width: 380px) { .stages { gap: 5px; font-size: 13px; } .stages i { min-width: 8px; } .stages .tick { width: 12px; margin-right: 3px; } } html:has(.held) { scroll-padding-bottom: 170px; } body:has(.held) .foot { padding-bottom: 158px; } body:has(.held) .toasts { bottom: 162px; } }
 .when { margin: 0; font-size: 15px; font-weight: 600; color: var(--accent); } label.product:has(input:disabled) :is(img, .specs) { opacity: .5; }
 /* the questions before the story */
-#asking { width: min(680px, calc(100vw - 24px)); } .ask { display: grid; gap: 12px; padding-top: 18px; border-top: 1px solid var(--line); } .ask :is(h3, p) { margin: 0; } .ask h3 { font-size: 19px; } .ask input[type=text] { width: 100%; height: 48px; } .untold { display: grid; gap: 14px; } .untold label { display: grid; grid-template-columns: 112px 1fr; gap: 14px; } .untold img { width: 112px; height: 112px; object-fit: cover; border-radius: 4px; } .untold textarea { width: 100%; min-height: 112px; }
+#asking { width: min(680px, calc(100vw - 24px)); } .ask { display: grid; gap: 12px; padding-top: 18px; border-top: 1px solid var(--line); } .ask :is(h3, p) { margin: 0; } .ask h3 { font-size: 19px; } .ask input[type=text] { width: 100%; height: 48px; }
 #asking .go { position: sticky; bottom: -28px; margin: 0 -28px -28px; padding: 14px 28px; background: var(--panel); border-top: 1px solid var(--line); }
 /* places without words */
 .spot.words.unsaid { outline: 3px solid var(--accent); outline-offset: 3px; } .ways { display: flex; flex-wrap: wrap; gap: 4px 20px; padding-top: 10px; } .ways button { padding: 4px 0; border: 0; background: none; color: inherit; text-decoration: underline; text-underline-offset: 4px; }
@@ -589,3 +589,7 @@ body #toasts:has(.consent) { bottom: 0; z-index: 200; }
 @media (max-width: 700px) { .my-list .colours label { font-size: 16px; } .reading .bar .my-list .colours select { height: 44px; font-size: 16px; } }
 /* on a phone the upload progress is as wide as the button above it */
 @media (max-width: 560px) { .go.making .sending progress { flex: 1 0 100%; width: 100%; height: 10px; margin: 0; } }
+.pillars { display: grid; gap: 16px; max-width: 720px; } .pillar { display: grid; gap: 6px; } .pillar b { font-weight: 500; } .pillar input { width: 100%; height: 48px; }
+.voices { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; max-width: 720px; } .voice { position: relative; cursor: pointer; } .voice input { position: absolute; opacity: 0; inset: 0; } .voice span { display: grid; gap: 4px; height: 100%; padding: 14px 16px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel); color: var(--quiet); } .voice b { color: var(--ink); } .voice input:checked + span { border-color: var(--ink); box-shadow: inset 0 0 0 1px var(--ink); } .voice input:focus-visible + span { outline: 2px solid var(--ink); outline-offset: 2px; }
+#asking .pillars + h3, .make-it .brief .pillars + h3 { margin-top: 24px; } #asking h3 { font-size: 19px; margin: 18px 0 0; }
+@media (max-width: 680px) { .voices { grid-template-columns: minmax(0, 1fr); } }

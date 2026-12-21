@@ -379,11 +379,6 @@ def set_barcode(issue, unit, on):
     return changed
 
 
-def remove_barcode(issue, unit):
-    """Take the bar code off the cover. Undo brings it back."""
-    return set_barcode(issue, unit, False)
-
-
 COLOURS = {"": "Automatic", "accent": None, "light": "Light", "dark": "Dark"}     # None: the look's own colour, by its name
 
 
@@ -502,30 +497,6 @@ def _retell(issue, unit, content):
     fill(template, content, setting, unit.first_page, Filler(looks.cover_words(issue.look)))
     content.placeholder |= stood                    # the blind text that is there does not change under the reader's eyes
     return silent
-
-
-@transaction.atomic
-def tell_photos(issue, told):
-    """Keep what the user wrote for these photographs: {photo id: words}. The pages follow when they are composed again."""
-    issue, known = lock_issue(issue), {str(p.pk) for p in issue_photos(issue)}
-    before = words_of(issue)
-    for asset, words in told.items():
-        words = words.replace("\r\n", "\n").strip()[:4000]
-        if asset in known and words != before.get(asset, ""):
-            issue.edits = state.set_photo(issue.edits, asset, text=words, caption=None)      # an older caption makes way
-    issue.save(update_fields=["edits"])
-
-
-def untold(issue, units, most=3):
-    """The largest photographs on the pages that nobody has written about yet: ids, in the order of the pages."""
-    told, sizes = words_of(issue), {}
-    for unit in units:
-        for e in unit.instance["elements"]:
-            if e["type"] == "image" and e["asset_id"] not in told:
-                f = e["frame_mm"]
-                sizes[e["asset_id"]] = max(sizes.get(e["asset_id"], 0), f["w"] * f["h"])
-    largest = set(sorted(sizes, key=sizes.get, reverse=True)[:most])
-    return [asset for asset in sizes if asset in largest]
 
 
 def ready_pdf(issue):

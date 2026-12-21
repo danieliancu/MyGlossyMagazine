@@ -104,7 +104,7 @@ class SimulatedProvider:
         n = sum(c == schema.__name__ for c in SimulatedProvider.calls)
         if schema is PhotoReport:
             reply = PhotoReport(
-                description=f"A simulated description of picture {'abcdefghij'[n % 10]}.", caption="A simulated caption",
+                description=f"A simulated description of picture {'abcdefghij'[n % 10]}.", caption="A simulated caption", details=["a raised hand"],
                 subject="shapes", setting=("shore", "hills", "town")[n // 4 % 3], tags=["colour"], focus={"x": 500, "y": 450},
                 protect=[{"kind": "object", "x1": 400, "y1": 350, "x2": 600, "y2": 600}], relevance=5 + n % 4, cover_score=n % 10)
         elif schema is Story:

@@ -1,0 +1,229 @@
+"""The texts we write: four optional pillars, a voice, sources kept apart, and failure without a word to the customer."""
+import json
+
+from apps.analysis import writer
+from apps.analysis.providers import ProviderError, SimulatedProvider
+from apps.magazines import brief
+from apps.magazines.models import Issue
+
+from .conftest import work
+from .test_acceptance import send, start, tiny, without_ai  # noqa: F401  (a fixture)
+
+
+def capture(monkeypatch):
+    """Every request to the writer: (system, data)."""
+    asked, real = [], SimulatedProvider.complete
+
+    def complete(self, system, text, schema, *a, **k):
+        if schema.__name__ in ("Story", "Rewrite"):
+            asked.append((system, json.loads(text)))
+        return real(self, system, text, schema, *a, **k)
+    monkeypatch.setattr(SimulatedProvider, "complete", complete)
+    return asked
+
+
+def made(client, count=14, captions=None, **more):
+    pk = start(client, **more)
+    for i in range(count):
+        send(client, pk, tiny(i), f"p{i:02d}.jpg", **({"text": captions[i]} if captions and i in captions else {}))
+    client.post(f"/magazine/{pk}/build/")
+    (job,) = work()
+    assert job.status == "done", job.error
+    return Issue.objects.get(pk=pk)
+
+
+def test_without_any_answer_the_story_is_written_from_the_photos(client, db, monkeypatch):
+    asked = capture(monkeypatch)
+    issue = made(client, story="1")
+    assert issue.brief == {} and issue.voice == "editorial" and asked
+    for system, data in asked:
+        assert "owner" not in data and "Tone: editorial" in system
+    assert any(t for u in issue.units.all() for t in u.content["texts"].values())
+    assert not issue.notes and not issue.problem
+
+
+def test_travel_with_one_caption_keeps_the_sources_apart(client, db, monkeypatch):
+    asked = capture(monkeypatch)
+    issue = made(client, story="1", look="travel", about="Our first family holiday in Mamaia", captions={2: "Coffee on the first cold morning"})
+    datas = [d for _, d in asked]
+    assert all(d["owner"] == {"about": "Our first family holiday in Mamaia"} and d["steer"] == {"category": "Travel"} for d in datas)
+    pictures = [p for d in datas for place in d["places"] for p in place["pictures"]] + [p for d in datas for p in d.get("all_pictures", [])]
+    told = [p for p in pictures if "owner_says" in p]
+    assert told and all(p["owner_says"] == "Coffee on the first cold morning" for p in told)
+    assert all(set(p) <= {"owner_says", "seen", "details"} for p in pictures)
+    assert any(p.get("details") == ["a raised hand"] for p in pictures)
+    assert issue.look == "travel"
+
+
+def test_a_style_is_not_a_category():
+    assert brief.category("travel") == "Travel" and brief.category("wedding") == "Wedding"
+    assert brief.category("vintage") == "" and brief.category("") == ""
+
+
+def test_the_examples_follow_the_category_without_a_model():
+    travel = {q["id"]: q["more"] for q in brief.questions("travel")}
+    wedding = {q["id"]: q["more"] for q in brief.questions("wedding")}
+    plain = {q["id"]: q["more"] for q in brief.questions("vintage")}
+    assert travel["about"] == "Our first family holiday in Mamaia"
+    assert wedding["happened"] == "It rained, so we moved the first dance into the barn"
+    assert plain == {q["id"]: q["more"] for q in brief.QUESTIONS}
+
+
+def test_without_an_analysis_the_story_is_still_written(client, db, monkeypatch):
+    real = SimulatedProvider.complete
+
+    def no_eyes(self, system, text, schema, *a, **k):
+        if schema.__name__ == "PhotoReport":
+            raise ProviderError("down", billed=False)
+        return real(self, system, text, schema, *a, **k)
+    monkeypatch.setattr(SimulatedProvider, "complete", no_eyes)
+    issue = made(client, story="1")
+    assert issue.units.exists() and not issue.problem
+
+
+def test_each_voice_reaches_the_writer_and_changes_the_texts_key(client, db, monkeypatch):
+    asked = capture(monkeypatch)
+    for voice in ("editorial", "warm", "playful"):
+        asked.clear()
+        issue = made(client, story="1", voice=voice)
+        assert issue.voice == voice and asked
+        assert all(f"Tone: {voice}" in system for system, _ in asked)
+    keys = [set(Issue.objects.get(pk=pk).copy) for pk in Issue.objects.values_list("pk", flat=True)]
+    stories = [{k for k in ks if not k.startswith("caption:")} for ks in keys]
+    assert not stories[0] & stories[1] and not stories[1] & stories[2]
+
+
+def test_every_role_has_its_instruction_and_a_photo_page_has_no_text(client, db, monkeypatch):
+    asked = capture(monkeypatch)
+    issue = made(client, story="1")
+    kinds = {place["kind"].split(",")[0] for _, d in asked for place in d["places"]}
+    for role in ("a headline", "a caption", "a body paragraph", "the letter"):
+        assert role in writer.ROLES
+    assert any("headline" in k for k in kinds) and any("body" in k for k in kinds)
+    for unit in issue.units.all():
+        if not unit.content.get("placeholder") and not unit.content.get("texts"):
+            assert unit.content["texts"] == {}           # a full-page photo without a box stays without words
+
+
+def test_a_text_that_cannot_be_written_is_not_told_to_the_customer(client, db, monkeypatch):
+    real = SimulatedProvider.complete
+
+    def mute(self, system, text, schema, *a, **k):
+        if schema.__name__ == "Story":
+            raise ProviderError("down", billed=False)
+        return real(self, system, text, schema, *a, **k)
+    monkeypatch.setattr(SimulatedProvider, "complete", mute)
+    issue = made(client, story="1")
+    assert not issue.notes and not issue.problem and issue.units.exists()
+    assert issue.writing_failures and "No answer" in issue.writing_failures[0]["reason"]
+    page = client.get(f"/magazine/{issue.pk}/").content.decode()
+    assert 'id="tell"' in page and "could not be written" not in page
+
+
+def test_a_failure_inside_the_writer_does_not_stop_the_magazine(client, db, monkeypatch):
+    from apps.magazines import story
+
+    monkeypatch.setattr(story, "tell", lambda *a, **k: 1 / 0)
+    issue = made(client, story="1")
+    assert issue.units.exists() and not issue.problem and issue.writing_failures[0]["reason"].startswith("Writing stopped")
+
+
+def test_text_written_by_hand_is_kept_when_the_story_is_written_again(client, db):
+    issue = made(client, story="1")
+    unit = next(u for u in issue.units.all() if "headline" in u.content["texts"])
+    client.post(f"/magazine/{issue.pk}/text/{unit.pk}/", {"slot": "headline", "value": "Ours, by hand"})
+    client.post(f"/magazine/{issue.pk}/story/", {"asked": "1", "voice": "playful"})
+    assert work()[0].status == "done"
+    unit = Issue.objects.get(pk=issue.pk).units.get(first_page=unit.first_page)
+    assert unit.content["texts"]["headline"] == "Ours, by hand"
+
+
+def test_writing_again_does_not_look_at_the_photos_again(client, db):
+    issue = made(client, story="1")
+    looked = SimulatedProvider.calls.count("PhotoReport")
+    client.post(f"/magazine/{issue.pk}/story/", {"asked": "1", "about": "Anna"})
+    assert work()[0].status == "done"
+    assert SimulatedProvider.calls.count("PhotoReport") == looked and SimulatedProvider.calls.count("Story") > 1
+
+
+def test_answers_from_before_the_pillars_are_read_as_pillars(client, db, monkeypatch):
+    old = {"occasion": "A trip: Iceland", "people": "Family", "where_and_when": "June 2025", "must_tell": "The ferry was late", "mood": "Funny"}
+    assert brief.pillars(old) == {"about": "A trip: Iceland; Family", "happened": "The ferry was late", "details": "June 2025"}
+    asked = capture(monkeypatch)
+    issue = made(client)
+    Issue.objects.filter(pk=issue.pk).update(brief=old)
+    assert Issue.objects.get(pk=issue.pk).voice == "editorial"           # an old magazine: Editorial, nothing written again by itself
+    assert not asked
+    client.post(f"/magazine/{issue.pk}/story/")
+    assert work()[0].status == "done"
+    assert asked and all(d["owner"]["happened"] == "The ferry was late" for _, d in asked)
+    page = client.get(f"/magazine/{issue.pk}/").content.decode()
+    assert 'name="happened" value="The ferry was late"' in page
+
+
+def test_the_details_never_hold_up_the_magazine(client, db):
+    pk = start(client)
+    for i in range(14):
+        send(client, pk, tiny(i), f"p{i:02d}.jpg")
+    page = client.get(f"/magazine/{pk}/make/").content.decode()
+    assert "data-next" not in page and "data-skip" not in page and "Add a few details" in page and "Choose a writing style" in page
+    bar = page[page.index('class="go making held"'):]
+    assert bar.index('data-stage="edition"') < bar.index('data-stage="texts"') < bar.index('data-stage="cover"') < bar.index('id="go"')
+    assert " AI" not in page
+    assert client.post(f"/magazine/{pk}/make/", {"product": "standard", "story": "1", "voice": "playful"}).status_code == 302
+    assert work()[0].status == "done"
+    issue = Issue.objects.get(pk=pk)
+    assert issue.story and issue.brief == {} and issue.voice == "playful"
+
+
+def test_the_sample_label_is_in_english_and_the_bar_code_has_no_cross(client, db, without_ai):
+    issue = without_ai
+    page = client.get(f"/magazine/{issue.pk}/").content.decode()
+    assert "Sample text. Won’t be printed." in page
+    assert "Remove the bar code" not in page and "spot mark" not in page and 'id="barcode-on"' in page
+
+
+def test_a_sentence_left_out_takes_the_one_leaning_on_it_along():
+    text = "Steam rises from the pool. In the background two people wade. Beyond them, the ridge is bare. The water stays warm."
+    assert writer.own_voice(text, []) == "Steam rises from the pool. The water stays warm."
+    assert writer.own_voice("The scene is calm. The pier points north.", []) == "The pier points north."
+
+
+def test_what_happened_is_told_once_in_the_whole_magazine():
+    happened = "The summer Ioana learned to ride a bike behind her dad"
+    assert writer.retells("That summer, Ioana learned to ride a bike behind her dad.", happened)
+    assert not writer.retells("A bike leans on the wall.", happened)
+
+
+def test_a_headline_in_title_case_comes_back_in_sentence_case():
+    sources = "The summer Ioana learned to ride a bike; Bucharest and Brașov, 2025"
+    assert writer.sentence_case("A Year Around the Table", sources) == "A year around the table"
+    assert writer.sentence_case("Our Year, Held Together", sources) == "Our year, held together"
+    assert writer.sentence_case("Ioana Rides Through Bucharest", sources) == "Ioana rides through Bucharest"
+    assert writer.sentence_case("Summer in Bucharest", sources) == "Summer in Bucharest"
+
+
+def test_the_voices_are_told_apart_in_the_prompt():
+    prompts = {v: writer.write_prompt(v) for v in ("editorial", "warm", "playful")}
+    assert "no jokes" in prompts["editorial"] and '"you"' in prompts["warm"] and "wry observation" in prompts["playful"]
+    assert all('"happened" is told once in the' in p and '"contrast"' in p for p in prompts.values())
+
+
+def test_a_retold_story_is_left_out_of_later_texts(client, db, monkeypatch):
+    from apps.analysis.schema import Story
+
+    real = SimulatedProvider.complete
+
+    def tell_twice(self, system, text, schema, *a, **k):
+        if schema is Story:
+            places = json.loads(text)["places"]
+            reply = Story(texts=[{"number": p["number"], "text": ("The ferry was late again. " if "paragraph" in p["kind"] else "Ferry ")
+                                  + "The light changes slowly as we pass and stay. " * 30} for p in places])
+            SimulatedProvider.calls.append("Story")
+            from apps.analysis.providers import Reply
+            return Reply(reply.model_dump_json(), 1500, 300)
+        return real(self, system, text, schema, *a, **k)
+    monkeypatch.setattr(SimulatedProvider, "complete", tell_twice)
+    issue = made(client, story="1", happened="The ferry was late again")
+    told = sum(t.count("The ferry was late again") for u in issue.units.all() for t in u.content["texts"].values())
+    assert told == 1

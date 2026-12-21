@@ -1,4 +1,5 @@
 """What each kind of job does. Both can be run again safely after an interruption."""
+import logging
 import os
 import re
 import unicodedata
@@ -24,6 +25,8 @@ from apps.rendering.pdf import PdfRenderer
 from apps.rendering.preflight import contrast_findings, inspect, summarise
 
 from .runner import Cancelled, UserFacingError
+
+log = logging.getLogger(__name__)
 
 
 def build(ctx):
@@ -62,7 +65,13 @@ def build(ctx):
         if issue.story and enabled():
             ctx.stage("Writing your story", 0.65)
             setting = setting_from(issue.style_id, issue.bleed_mm, issue.title, pics, captions, issue.edits, copy=issue.copy, language=issue.language, look=issue.look)
-            more.append(story.tell(issue, pages, issue.style_id, pics, setting, captions, again=bool(ctx.job.params.get("again"))))
+            try:                                    # the pages stand without words: writing never stops the magazine
+                more.append(story.tell(issue, pages, issue.style_id, pics, setting, captions, again=bool(ctx.job.params.get("again"))))
+            except Cancelled:
+                raise
+            except Exception as exc:
+                log.exception("The story could not be written for %s", issue.pk)
+                Issue.objects.filter(pk=issue.pk).update(writing_failures=[{"reason": f"Writing stopped: {type(exc).__name__}"}])
         if issue.origin == "folder":
             broken = [p.name for p in importer.Photo.objects.filter(
                 origin="folder", folder__startswith=issue.folder, missing=False).exclude(error="")]

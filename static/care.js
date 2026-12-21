@@ -82,8 +82,8 @@ function telling(stage, figure) {
   stage.insertAdjacentHTML("beforeend", '<svg class="pointer" viewBox="0 0 24 24"><path d="M3 2l7 19 2.600-7.600L20 11z" fill="#12212b" stroke="#fff" stroke-width="1.500" stroke-linejoin="round"/></svg>');
   const sheet = stage.querySelector(".told"), written = stage.querySelector(".retold"), pointer = stage.querySelector(".pointer");
   const answers = [
-    ["occasion", ["A celebration"], "Emma’s 40th birthday"], ["people", ["Family"], "Anna, Tom and our dog Max"],
-    ["where_and_when", [], "Cornwall, July 2026"], ["must_tell", [], "The cake slid off the table"], ["mood", ["Funny"], ""]];
+    ["about", [], "Emma’s 40th birthday"], ["for_whom", [], "For Emma"],
+    ["happened", [], "The cake slid off the table"], ["details", [], "Anna, Tom, our dog Max, Cornwall, July 2026"]];
   const point = (x, y) => { pointer.style.transform = `translate(${x}px, ${y}px)`; };
   const pointAt = (part, across) => {
     const a = stage.getBoundingClientRect(), b = part.getBoundingClientRect();

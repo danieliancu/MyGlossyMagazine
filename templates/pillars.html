@@ -1,0 +1,8 @@
+{# The four pillars and the voice, after the photos and in the Pages menu. Every field is optional. #}
+<h3>Add a few details <span class="small">optional</span></h3>
+<p>We only use names, places and dates that you give us. Leave any of it empty.</p>
+<div class="pillars">{% for q in questions %}
+  <label class="pillar"><b>{{ q.ask }}</b><input type="text" name="{{ q.id }}" value="{{ q.told }}" maxlength="300" placeholder="{{ q.more }}" autocomplete="off"></label>{% endfor %}</div>
+<h3>Choose a writing style <span class="small">optional</span></h3>
+<div class="voices" role="radiogroup" aria-label="Writing style">{% for v in voices %}
+  <label class="voice"><input type="radio" name="voice" value="{{ v.id }}"{% if v.id == voice %} checked{% endif %}><span><b>{{ v.name }}</b>{{ v.line }}</span></label>{% endfor %}</div>

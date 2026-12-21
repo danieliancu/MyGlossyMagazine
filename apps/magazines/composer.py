@@ -57,6 +57,7 @@ class Pic:
     tags: tuple = ()
     caption: str = ""
     description: str = ""
+    details: tuple = ()             # one or two visual details from the analysis, when it gave them
 
     @property
     def aspect(self):
@@ -89,7 +90,7 @@ def pics_from(photos, reports=None):
             str(p.pk), p.width, p.height, p.name, focus, p.sharpness, p.sha256,
             p.captured_at.timestamp() if p.captured_at else None, p.dhash, keep, ai.get("relevance"),
             ai.get("cover_score"), ai.get("setting", "").lower(), tuple(ai.get("tags", ())), ai.get("caption", ""),
-            ai.get("description", ""))
+            ai.get("description", ""), tuple(ai.get("details", ())))
     return list(unique.values())
 
 

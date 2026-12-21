@@ -4,6 +4,7 @@ from typing import Literal
 from pydantic import BaseModel, field_validator
 
 # Raise when the prompt or the fields change: photographs are then analysed again, once.
+# Not raised for `details`: the archive is not analysed again for it, and where it is missing the description serves.
 VERSION = 1
 
 
@@ -40,6 +41,7 @@ class Zone(BaseModel):
 class PhotoReport(BaseModel):
     description: str
     caption: str
+    details: list[str] = []         # required all the same in what is sent: see portable()
     subject: str
     setting: str
     tags: list[str]
@@ -57,6 +59,11 @@ class PhotoReport(BaseModel):
     @classmethod
     def _caption(cls, v):
         return short(v, 90)
+
+    @field_validator("details")
+    @classmethod
+    def _details(cls, v):
+        return [short(d, 60) for d in v[:2] if str(d).strip()]
 
     @field_validator("subject", "setting")
     @classmethod

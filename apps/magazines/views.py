@@ -301,7 +301,7 @@ def create(request):
         return JsonResponse({"error": str(exc)}, status=422)
     issue = Issue.objects.create(
         origin="upload", source=source, title=title, style_id=design, look=look, product=product, language=language,
-        story=request.POST.get("story") == "1" and enabled(), edits={"captions": True} if request.POST.get("captions") == "1" else {}, brief=brief.answers(request.POST),
+        story=request.POST.get("story") == "1" and enabled(), edits={"captions": True} if request.POST.get("captions") == "1" else {}, brief=brief.answers(request.POST), voice=brief.voice(request.POST),
         owner=request.user if request.user.is_authenticated else None, owner_token=session_token(request), seen_at=timezone.now(),
         came_from=came_from(request))
     return JsonResponse({"id": str(issue.pk), "upload": reverse("upload", args=[issue.pk]),
@@ -386,8 +386,8 @@ def build(request, pk):
 
 @require_POST
 def story(request, pk):
-    """Generate my story: the places without words are written by the AI, from the saved analyses, the answers
-    and what is told about the photographs. Both can be given or changed here."""
+    """Write my story: the places without words are written by us, from the saved analyses, the pillars and the
+    captions. The pillars and the voice can be given or changed here; nothing is required."""
     issue = get_issue(request, pk)
     try:
         limits.check(request, "build")
@@ -398,8 +398,7 @@ def story(request, pk):
         messages.error(request, "Story writing is switched off here: no key is set in .env.")
         return redirect("magazine", pk=pk)
     if request.POST.get("asked"):
-        Issue.objects.filter(pk=issue.pk).update(brief=brief.answers(request.POST))
-        services.tell_photos(issue, {name.removeprefix("photo_"): words for name, words in request.POST.items() if name.startswith("photo_")})
+        Issue.objects.filter(pk=issue.pk).update(brief=brief.answers(request.POST), voice=brief.voice(request.POST))
         issue.refresh_from_db()
         Issue.objects.filter(pk=issue.pk).update(edits={**(issue.edits or {}), "captions": request.POST.get("captions") == "1"})
     again = {"again": True} if issue.story else {}
@@ -455,13 +454,13 @@ def make(request, pk):
             return redirect("make", pk=pk)
         story = request.POST.get("story") == "1" and ai
         Issue.objects.filter(pk=issue.pk).update(
-            product=product, cover=cover, story=story, brief=brief.answers(request.POST) if story else {},
+            product=product, cover=cover, story=story, brief=brief.answers(request.POST) if story else {}, voice=brief.voice(request.POST),
             edits={**(issue.edits or {}), "captions": story and request.POST.get("captions") == "1"}, updated_at=timezone.now())
         return redirect("job", pk=enqueue("build", Issue.objects.get(pk=issue.pk)).pk)
     standard = rows[0] if rows and rows[0]["product"].id == catalogue().standard.id else None
     own = looks.own_cover(issue.look) and reverse("own_cover", args=[issue.pk, uuid.UUID(int=0)])     # the photo's id goes in place of the zeros
     return render(request, "make.html", {
-        "own_cover": own, "issue": issue, "count": count, "editions": rows, "ai": ai, "questions": brief.QUESTIONS,
+        "own_cover": own, "issue": issue, "count": count, "editions": rows, "ai": ai, "questions": brief.questions(issue.look), "voices": brief.VOICES,
         "chosen": standard["product"].id if standard and standard["fits"] else "",              # above Standard the choice is theirs
         "over": standard and count > standard["product"].max_photos, "standard": standard and standard["product"],
         "photos": [{"id": str(p.pk), "name": p.name, "thumb": reverse("photo_image", args=[issue.pk, p.pk])} for p in photos],
@@ -541,10 +540,6 @@ def _spots(unit, assets, hints):
             "slot": e.slot, "label": LABELS.get(e.slot, "Photo caption"), "value": value, "empty": shown is None, "dummy": dummy, "hint": hints.get(re.sub(r"^(caption|teaser)_.*", r"\1", e.slot), "") if dummy else "",
             "bad": bool(shown and shown.overflow), "long": e.max_lines > 2, "room": TITLE_LENGTH if e.slot == "masthead" else _capacity(e, shown) or "",
             "at": _percent(f, w, h, half, 5)})
-    for e in instance.elements:         # the bar code: it can be taken off
-        if e.type == "barcode":
-            half = int(e.frame_mm.x + e.frame_mm.w / 2 >= w) if instance.span == 2 else 0
-            pages[half]["marks"] = pages[half].get("marks", []) + [{"at": _percent(e.frame_mm, w, h, half)}]
     for page in pages:                  # places without words on this page: say so, outside the image that is printed
         page["sample"] = any(s["dummy"] for s in page["spots"]) or any(p.get("dummy") for p in page["photos"]) or any(
             e.type == "contents" and any(row.sample for row in e.rows) and int(e.frame_mm.x + e.frame_mm.w / 2 >= w) == page["half"]
@@ -599,7 +594,7 @@ def magazine(request, pk):
             {"value": v, "name": name or looks.colour_name(issue.look, own), "on": v == now}
             for v, name in services.COLOURS.items() if name or own]}
     return render(request, "magazine.html", _controls(request, issue) | {"colours": colours,
-        "issue": issue, "units": units, "asks": brief.filled(issue.brief), "untold": services.untold(issue, units), "record": record, "can_undo": bool(latest and latest.undo_to),
+        "issue": issue, "units": units, "asks": brief.questions(issue.look, issue.brief), "voices": brief.VOICES, "record": record, "can_undo": bool(latest and latest.undo_to),
         "used": len(used), "active": active, "originals": originals, "target": round(settings.PPI_TARGET), "soft": round(settings.PPI_SERIOUS)})
 
 
@@ -717,7 +712,7 @@ def text(request, pk, unit_pk):
 
 @require_POST
 def barcode(request, pk, unit_pk):
-    """The bar code on the cover: off (the × on it, or Cover > Barcode unticked), or back on (ticked)."""
+    """The bar code on the cover: off (Cover > Barcode unticked), or back on (ticked)."""
     issue = get_issue(request, pk)
     unit = _unit(issue, unit_pk)
     if unit is None:

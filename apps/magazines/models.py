@@ -39,7 +39,9 @@ class Issue(models.Model):
     language = models.CharField(max_length=8, default="en")  # of everything printed, see config/languages.json
     story = models.BooleanField(default=False)               # the user asked for generated words
     copy = models.JSONField(default=dict)                    # generated words by place, see apps/magazines/story.py
-    brief = models.JSONField(default=dict)                   # what the user told the AI, see apps/magazines/brief.py
+    brief = models.JSONField(default=dict)                   # what the user told us, see apps/magazines/brief.py
+    voice = models.CharField(max_length=12, default="editorial")         # the tone of the story: editorial, warm, playful
+    writing_failures = models.JSONField(default=list, blank=True)       # texts we could not write or fit: for the admin only
     cover = models.CharField(max_length=36, blank=True)      # id of the photograph the user wants on the cover
     bleed_mm = models.FloatField(default=3)
     notes = models.JSONField(default=list)

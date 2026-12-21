@@ -1,56 +1,119 @@
-"""What the AI cannot see in the photographs: a few questions before it writes, all of which may be skipped.
+"""What we cannot see in the photographs: four pillars, all optional, and the voice the story is written in.
 
-It must never invent names, places, dates or occasions, so what is answered here is the only way they get into the texts.
+We never invent names, places, dates or occasions, so what is told here is the only way they get into the texts.
+Nothing here is ever required: an empty answer simply leaves the story to the photographs.
 """
+from .collections import find
+
 LONGEST = 300
+OCCASIONS = ("occasion", "theme")       # groups whose page names a kind of magazine; styles (Vintage, Luxury...) do not
 
-# "alone": the one choice that rules the others out; the others of that question can be combined. Without it, one choice only.
+# "more": the example under the field. It follows the category chosen on the way in, see questions().
 QUESTIONS = [
-    {"id": "occasion", "ask": "What was it?", "choices": ["A trip", "A celebration", "A day out", "A year of us"],
-     "more": "Or in your own words: Emma's 40th birthday"},
-    {"id": "people", "ask": "Who is in it?", "choices": ["Just me", "The two of us", "Family", "Friends"], "alone": "Just me",
-     "more": "Names the story may use: my sister Anna, Tom and our dog Max"},
-    {"id": "where_and_when", "ask": "Where and when was it?", "choices": [], "more": "A town, a region or a country, and a month or a year"},
-    {"id": "must_tell", "ask": "Which moment must not be missing?", "choices": [], "more": "Something that happened, or something somebody said"},
-    {"id": "mood", "ask": "How should it sound?", "choices": ["Warm", "Funny", "Calm", "Adventurous"], "more": ""},
+    {"id": "about", "ask": "Who or what is this magazine about?", "more": "Our family, the girls and their grandparents"},
+    {"id": "for_whom", "ask": "Who’s it for?", "more": "For Grandma, who could not come"},
+    {"id": "happened", "ask": "What happened?", "more": "A sentence is enough: the day the girls learned to swim"},
+    {"id": "details", "ask": "Any names, places or dates to include?", "more": "Ana, Ioana, Brașov, summer 2026"},
 ]
+# By category: only what differs from the questions above. Plain rules, no call to a model.
+EXAMPLES = {
+    "travel": {"about": "Our first family holiday in Mamaia", "happened": "The ferry was late, so we watched the sunset from the pier",
+               "details": "Mamaia, Constanța, August 2026"},
+    "wedding": {"about": "Ana and Mihai’s wedding", "happened": "It rained, so we moved the first dance into the barn",
+                "details": "Ana, Mihai, Sibiu, 14 June 2026"},
+    "birthday": {"about": "Emma’s 40th birthday", "happened": "The cake slid off the table before the candles were lit",
+                 "details": "Emma, Anna, Tom, Cornwall, July 2026"},
+    "new-baby": {"about": "The first weeks with Maya", "for_whom": "For Maya, when she is older", "happened": "She slept through her first night on the twelfth try",
+                 "details": "Maya, born 3 March 2026"},
+    "first-year": {"about": "Luca’s first year", "for_whom": "For Luca, one day", "happened": "His first steps were towards the dog",
+                   "details": "Luca, Cluj, 2025 to 2026"},
+    "anniversary": {"about": "Twenty years of Dan and Elena", "happened": "We went back to the café where we met",
+                    "details": "Dan, Elena, Iași, 1996 to 2026"},
+    "christmas": {"about": "Christmas at Grandma’s", "happened": "The tree fell over twice and stayed up the third time",
+                  "details": "Grandma Rodica, Brașov, December 2026"},
+    "graduation": {"about": "Ioana’s graduation", "happened": "Her name was read out wrong, and she laughed all the way to the stage",
+                   "details": "Ioana, University of Bucharest, July 2026"},
+    "mothers-day": {"about": "Our mum", "for_whom": "For Mum", "happened": "She taught all of us to ride a bike in the same park",
+                    "details": "Mum, Herăstrău Park"},
+    "fathers-day": {"about": "Our dad", "for_whom": "For Dad", "happened": "He still fixes everything with the same red screwdriver",
+                    "details": "Dad, the garage in Ploiești"},
+    "valentines": {"about": "The two of us", "for_whom": "For you", "happened": "We missed the last train and walked home talking",
+                   "details": "Andrei, Maria, Vienna, February 2026"},
+    "easter": {"about": "Easter in the village", "happened": "The children painted more eggs than we could eat",
+               "details": "Grandpa’s house, Maramureș, April 2026"},
+    "retirement": {"about": "Mr Ionescu’s forty years at school", "happened": "His last class gave him a standing ovation",
+                   "details": "Mr Ionescu, Liceul Sf. Sava, 1986 to 2026"},
+    "family": {"about": "The Popescu family", "happened": "The summer Ioana learned to ride a bike behind her dad",
+               "details": "Dan, Ana, Maria, Ioana, Brașov, 2026"},
+    "pets": {"about": "Max, our dog", "happened": "He stole a whole sandwich at the picnic and looked proud of it",
+             "details": "Max, Cișmigiu Park"},
+    "sports": {"about": "Our under-12 football team", "happened": "We won the final on penalties in the rain",
+               "details": "FC Rapid juniors, May 2026"},
+    "food-and-friends": {"about": "Sunday lunches with friends", "happened": "Nobody agreed on the recipe, and everyone had seconds",
+                         "details": "Anna, Radu, Sofia, our kitchen"},
+    "fashion": {"about": "My first collection", "happened": "The last dress was finished an hour before the show",
+                "details": "Bucharest Fashion Week, October 2026"},
+    "lifestyle": {"about": "A year in our new flat", "happened": "We painted the kitchen three times before we liked it",
+                  "details": "Timișoara, 2026"},
+}
+OLD = {"about": ("occasion", "people"), "happened": ("must_tell",), "details": ("where_and_when",)}      # the questions before the pillars
+
+VOICES = [
+    {"id": "editorial", "name": "Editorial", "line": "Precise observation, the rhythm of a magazine."},
+    {"id": "warm", "name": "Warm", "line": "Close and tender, never sugary."},
+    {"id": "playful", "name": "Playful", "line": "A light, observant smile, never at anyone’s expense."},
+]
+VOICE = "editorial"
 
 
-def answers(post):
-    """{question: answer} from the form, without what was skipped."""
+def category(look):
+    """The kind of magazine chosen on the way in (Travel, Wedding...), or "" for none or a visual style."""
+    found = find(look or "")
+    return found[1]["name"] if found and found[0]["id"] in OCCASIONS else ""
+
+
+def pillars(brief):
+    """The four pillars, whatever form the answers were saved in. Answers from before the pillars are mapped on reading."""
+    brief = brief or {}
+    if any(q["id"] in brief for q in QUESTIONS):
+        return {q["id"]: brief[q["id"]] for q in QUESTIONS if brief.get(q["id"])}
     found = {}
-    for q in QUESTIONS:
-        chosen = [c for c in q["choices"] if c in post.getlist(q["id"])]
-        if q.get("alone") in chosen:
-            chosen = [q["alone"]]
-        elif "alone" not in q:
-            chosen = chosen[:1]
-        more = " ".join(post.get(f"{q['id']}_more", "").split())[:LONGEST] if q["more"] else ""
-        if text := ": ".join(t for t in (", ".join(chosen), more) if t):
-            found[q["id"]] = text
+    for pillar, old in OLD.items():
+        if text := "; ".join(brief[k] for k in old if brief.get(k)):
+            found[pillar] = text
     return found
 
 
-def filled(brief):
-    """The questions with what was answered before."""
-    rows = []
-    for q in QUESTIONS:
-        value = (brief or {}).get(q["id"], "")
-        chosen, _, told = value.partition(": ")
-        chosen = chosen.split(", ")
-        if not all(c in q["choices"] for c in chosen):
-            chosen, told = [], value
-        rows.append(q | {"chosen": chosen, "told": told})
-    return rows
+def answers(post):
+    """{pillar: answer} from the form, without the empty ones."""
+    return {q["id"]: text for q in QUESTIONS if (text := " ".join(post.get(q["id"], "").split())[:LONGEST])}
+
+
+def questions(look="", brief=None):
+    """The pillars with their examples for this category and what was told before."""
+    told, examples = pillars(brief), EXAMPLES.get(look or "", {})
+    return [q | {"more": examples.get(q["id"], q["more"]), "told": told.get(q["id"], "")} for q in QUESTIONS]
+
+
+def voice(post):
+    chosen = post.get("voice", "")
+    return chosen if chosen in {v["id"] for v in VOICES} else VOICE
+
+
+OLD_CHOICES = {"A trip", "A celebration", "A day out", "A year of us", "Just me", "The two of us", "Family", "Friends",
+               "Warm", "Funny", "Calm", "Adventurous"}
 
 
 def own_words(brief):
-    """What the user typed, without the choices: those are in English, whatever the language of the magazine."""
+    """What the user typed, in the user's words: of answers from before the pillars, not the English choices."""
+    brief = brief or {}
+    if any(q["id"] in brief for q in QUESTIONS):
+        return list(pillars(brief).values())
     found = []
-    for q in QUESTIONS:
-        chosen, colon, more = brief.get(q["id"], "").partition(": ")
-        if not all(c in q["choices"] for c in chosen.split(", ")):
-            more = brief.get(q["id"], "")
+    for key in ("occasion", "people", "where_and_when", "must_tell", "mood"):
+        chosen, _, more = brief.get(key, "").partition(": ")
+        if not all(c in OLD_CHOICES for c in chosen.split(", ")):
+            more = brief.get(key, "")
         if more:
             found.append(more)
     return found
