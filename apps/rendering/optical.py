@@ -97,6 +97,8 @@ def _apart(facing, distance):
     """The smallest change that keeps the two shapes this far from each other."""
     steps, across = facing
     near = np.abs(steps) < distance
+    if not near.any():                                             # never this near, whatever the change: no limit
+        return float("-inf")
     return float((np.sqrt(distance ** 2 - steps[near] ** 2) - across[near]).max())
 
 
@@ -122,7 +124,8 @@ def spacing(text, weight=500, name="BodoniModa", tracking=0):
         # a diagonal or an overhang leaves a deep open triangle that counts as white, but the eye measures the nearest points
         for i, (_, facing, band, _) in pairs:
             if band is None and _distance(facing, change[i] + tracking) > FARTHEST * usual:
-                change[i] = _apart(facing, FARTHEST * usual) - tracking
+                closer = _apart(facing, FARTHEST * usual) - tracking
+                change[i] = closer if np.isfinite(closer) else change[i]
         # two straight stems side by side: measured against the letters around them, once those have their place
         others = [_distance(facing, change[i] + tracking) for i, (_, facing, band, _) in pairs if band is None]
         if others:

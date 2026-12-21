@@ -8,6 +8,7 @@
     <li class="colours" data-keep><button type="button" class="shades" id="colours" aria-expanded="true" aria-controls="colour-list">Colours<svg viewBox="0 0 12 8" aria-hidden="true"><path d="M1.500 1.500L6 6l4.500-4.500"/></svg></button>
       <ul class="shade-list" id="colour-list" data-colours="{{ colours.url }}">{% for c in colours.choices %}
         <li><button type="button" data-colour="{{ c.value }}" aria-pressed="{% if c.on %}true{% else %}false{% endif %}"><svg class="tick" viewBox="0 0 16 16" aria-hidden="true"><path d="M2 8.500l4 4 8-9"/></svg>{{ c.name }}</button></li>{% endfor %}</ul></li>
-    <li class="barcode" data-keep><label><input type="checkbox" id="barcode-on" data-barcode="{{ colours.barcode }}"{% if colours.barcode_on %} checked{% endif %}><span>Barcode</span></label></li></ul></div></div>{% endif %}
+    <li class="barcode" data-keep><label><input type="checkbox" id="barcode-on" data-barcode="{{ colours.barcode }}"{% if colours.barcode_on %} checked{% endif %}><span>Barcode</span></label></li></ul></div>
+  <p class="cover-hint" id="cover-hint" data-key="cover-hint:{{ issue.pk }}" role="status" hidden>Change your cover's colours here<button type="button" aria-label="Close">×</button></p></div>{% endif %}
 {% include "adding.html" %}
 {% if ai and not issue.problem %}{% include "telling.html" %}{% endif %}

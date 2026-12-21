@@ -595,8 +595,8 @@ def magazine(request, pk):
         now = now if own or now != "accent" else ""
         colours = {"url": reverse("colours", args=[issue.pk, cover.pk]), "barcode": reverse("barcode", args=[issue.pk, cover.pk]),
                    "barcode_on": (issue.edits or {}).get("barcode", True) is not False, "choices": [
-            {"value": v, "name": name or looks.colour_name(issue.look, own), "on": v == now}
-            for v, name in services.COLOURS.items() if name or own]}
+            {"value": v, "name": name, "on": v == now}
+            for v, name in services.COLOURS.items() if v != "accent" or own]}
     return render(request, "magazine.html", _controls(request, issue) | {"colours": colours,
         "issue": issue, "units": units, "asks": brief.questions(issue.look, issue.brief), "voices": brief.VOICES, "record": record, "can_undo": bool(latest and latest.undo_to),
         "used": len(used), "active": active, "originals": originals, "target": round(settings.PPI_TARGET), "soft": round(settings.PPI_SERIOUS)})

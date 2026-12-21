@@ -394,3 +394,10 @@ def test_by_themselves_the_cover_words_read_on_the_photograph():
     assert {e.color for e in light.elements if e.type == "text" and e.slot != "masthead"} >= {"#C20255", "#12212B"}   # as designed
     assert all(legible(e.color, [(20, 20, 25)]) >= READABLE for e in dark.elements if e.type == "text")
     assert not any(e.type == "rect" for e in light.elements + dark.elements)     # one colour reads: no veil
+
+
+def test_letters_set_tight_never_too_far_to_measure():
+    """A title set as tight as Wedding's: a pair whose shapes never come near enough still gets its spacing (was a ValueError)."""
+    from apps.rendering import optical
+    assert len(optical.spacing("Rock Star", name="VidaRo-Regular", tracking=-0.06)) == 9
+    assert len(optical.spacing("Star", name="VidaRo-Regular", tracking=-0.06)) == 4

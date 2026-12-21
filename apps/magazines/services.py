@@ -379,7 +379,7 @@ def set_barcode(issue, unit, on):
     return changed
 
 
-COLOURS = {"": "Automatic", "accent": None, "light": "Light", "dark": "Dark"}     # None: the look's own colour, by its name
+COLOURS = {"": "Automatic", "accent": "Original", "light": "Light", "dark": "Dark"}     # Original: the look's own colour, from its template
 
 
 def set_colours(issue, choice):

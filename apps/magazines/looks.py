@@ -37,25 +37,10 @@ def cover_words(slug):
     return dict(looks().get(slug or "", {}).get("cover_words", {}))
 
 
-NAMES = {"Pink": (194, 2, 85), "Rose": (232, 140, 160), "Red": (190, 30, 40), "Orange": (230, 110, 30), "Gold": (200, 160, 60),
-         "Yellow": (240, 205, 40), "Green": (40, 130, 70), "Teal": (20, 130, 130), "Blue": (30, 90, 190), "Navy": (20, 35, 80),
-         "Purple": (110, 50, 150), "Brown": (120, 75, 40), "Black": (20, 20, 20), "Grey": (128, 128, 128), "White": (250, 250, 250)}
-
-
 def coloured(colour):
     """Neither white, black nor grey: a colour of its own."""
     channels = rgb(colour)
     return max(channels) - min(channels) > 40
-
-
-def colour_name(slug, colour=""):
-    """What the cover's own colour is called in the Edit menu: the look's word for it (Wedding: Pink), else the nearest of
-    a few plain names."""
-    named = (looks().get(slug or "", {}).get("masthead") or {}).get("color_name")
-    if named or not colour:
-        return named or "Colour"
-    r, g, b = rgb(colour)
-    return min(NAMES, key=lambda n: sum((x - y) ** 2 for x, y in zip((r, g, b), NAMES[n])))
 
 
 def kept_covers():

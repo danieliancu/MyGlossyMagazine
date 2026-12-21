@@ -559,3 +559,18 @@ if (ready && !sessionStorage.getItem(ready.href)) {
   sessionStorage.setItem(ready.href, "1");   // once, not again on every reload
   ready.click();
 }
+
+// Once, on a new magazine: where its cover's colours are changed. Gone when closed, when Cover is opened, or after a while.
+(() => {
+  const hint = document.getElementById("cover-hint");
+  if (!hint) return;
+  try { if (localStorage.getItem(hint.dataset.key)) return; localStorage.setItem(hint.dataset.key, "1"); } catch { return; }
+  const away = () => hint.remove();
+  hint.hidden = false;
+  const box = hint.getBoundingClientRect(), room = 10;      // centred under Cover, moved only as far as the screen needs
+  const shift = Math.min(0, innerWidth - room - box.right) || Math.max(0, room - box.left);
+  hint.style.setProperty("--shift", `${shift}px`);
+  hint.querySelector("button").addEventListener("click", away);
+  hint.closest(".cover").querySelector(".unroll").addEventListener("click", away);
+  setTimeout(away, 12000);
+})();
