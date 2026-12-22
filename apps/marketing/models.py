@@ -12,6 +12,9 @@ def _id(label, help_text="", length=80):
 
 class MarketingSettings(models.Model):
     """One row: the public IDs, edited here. The secrets stay in .env and are only said to be there or not."""
+    indexed = models.BooleanField("Let search engines index the site", default=False,
+                                  help_text="Off: every page asks Google and the others to leave it out, and robots.txt names no sitemap. "
+                                            "Turn it on when the site is ready to be found.")
     ga4_measurement_id = _id("GA4 measurement ID", "G-XXXXXXXXXX, in Google Analytics: Admin, Data streams.")
     ga4_property_id = _id("GA4 property ID", "The number of the property, for reading reports later.")
     search_console_site = models.CharField("Search Console site", max_length=200, blank=True, default="",

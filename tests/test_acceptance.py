@@ -1876,7 +1876,9 @@ def test_every_public_page_tells_search_engines_and_shared_links_what_it_is(clie
 
     from apps.magazines.collections import collections, everyone
     from apps.magazines.legal import PAGES
+    from apps.marketing.models import MarketingSettings
 
+    MarketingSettings.objects.update_or_create(pk=1, defaults={"indexed": True})
     settings.PUBLIC_SITE_URL = ""
     paths = _public(client)
     assert len(paths) == len(set(paths)) == 4 + sum(len(g["pages"]) for g in collections()) + len(everyone()) + len(PAGES) + 2
@@ -1902,6 +1904,9 @@ def test_every_public_page_tells_search_engines_and_shared_links_what_it_is(clie
 
 
 def test_search_engines_are_kept_to_the_public_pages_at_the_public_address(client, settings):
+    from apps.marketing.models import MarketingSettings
+
+    MarketingSettings.objects.update_or_create(pk=1, defaults={"indexed": True})
     settings.PUBLIC_SITE_URL = "https://www.example.com"
     robots = client.get("/robots.txt")
     assert robots["Content-Type"].startswith("text/plain") and "Sitemap: https://www.example.com/sitemap.xml" in robots.content.decode()
@@ -1910,6 +1915,20 @@ def test_search_engines_are_kept_to_the_public_pages_at_the_public_address(clien
     settings.PUBLIC_SITE_URL, settings.TUNNELS, settings.ALLOWED_HOSTS = "", [".ngrok.dev"], ["*"]
     shared = client.get("/", HTTP_HOST="me.ngrok.dev").content.decode()
     assert 'content="noindex"' in shared and 'property="og:image" content="https://me.ngrok.dev/static/' in shared
+
+
+def test_until_the_switch_is_on_search_engines_are_asked_to_leave_every_page_out(client, settings):
+    from apps.marketing.models import MarketingSettings
+
+    settings.PUBLIC_SITE_URL = "https://www.example.com"
+    assert MarketingSettings.get().indexed is False                       # off until someone turns it on
+    for path in ("/", "/magazines/wedding/", "/help/"):
+        assert '<meta name="robots" content="noindex">' in client.get(path).content.decode().split("</head>")[0], path
+    robots = client.get("/robots.txt").content.decode()
+    assert "Sitemap:" not in robots and "Disallow: /\n" not in robots    # still read, so that the noindex is seen
+    MarketingSettings.objects.filter(pk=1).update(indexed=True)
+    assert "noindex" not in client.get("/magazines/wedding/").content.decode().split("</head>")[0]
+    assert "Sitemap: https://www.example.com/sitemap.xml" in client.get("/robots.txt").content.decode()
 
 
 def test_the_browser_has_an_icon(client):

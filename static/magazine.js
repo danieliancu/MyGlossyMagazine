@@ -221,6 +221,17 @@ function editing() {
       document.body.style.setProperty("--lift", `${innerHeight - bottom + panel.offsetHeight + EDGE}px`);      // messages stand above it
       return;
     }
+    if (panel === words && !flip.wide) {    // on a phone across the top of the screen; it grows with its words, but ends above the keyboard
+      panel.style.left = `${left}px`;
+      panel.style.top = `${top}px`;
+      open.side = panel.dataset.side = "";
+      const most = Math.max(60, bottom - top - (panel.offsetHeight - field.offsetHeight));     // the visual viewport ends at the keyboard
+      field.style.maxHeight = `${most}px`;
+      field.style.height = "auto";
+      field.style.height = `${Math.min(field.scrollHeight + field.offsetHeight - field.clientHeight, most)}px`;
+      return;
+    }
+    if (panel === words) field.style.height = field.style.maxHeight = "";
     const [back, on] = [...document.querySelectorAll(".turn")].map(b => b.getBoundingClientRect());     // never over the arrows:
     if (flip.wide) { left = Math.max(left, back.right); right = Math.min(right, on.left); }              // they stand at the sides,
     else bottom = Math.min(bottom, back.top - EDGE);                                                     // on a phone below the page
@@ -311,6 +322,7 @@ function editing() {
     field.focus({ preventScroll: true });
   }
   field.addEventListener("input", measure);
+  field.addEventListener("input", () => { if (!flip.wide) arrange(); });      // on a phone the box grows with what is written
   words.addEventListener("submit", async e => { e.preventDefault(); if (await queue(saveWords)) close(); });
   $("leave").addEventListener("click", async () => { field.value = ""; if (await queue(() => saveWords(true))) close(); });
   $("shorten").addEventListener("click", e => propose(e.target, true));

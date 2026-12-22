@@ -27,6 +27,7 @@ def need(name, done, note=""):
 class MarketingSettingsAdmin(show.Shown, ModelAdmin):
     """The public IDs are filled in here; the secrets are only said to be in .env or not."""
     fieldsets = [
+        ("SEO", {"fields": ("indexed",)}),
         ("Google", {"fields": ("ga4_measurement_id", "ga4_property_id", "search_console_site", "google_ads_customer_id",
                                ("google_ads_conversion_id", "google_ads_conversion_label"))}),
         ("Microsoft", {"fields": ("clarity_project_id",)}),

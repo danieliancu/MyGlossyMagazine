@@ -84,13 +84,22 @@ def seo(request):
     title, description, shared, picture, trail = page
     base = origin(request)
     return {"title": f"{title} | {NAME}", "description": description, "shared": shared, "address": base + request.path,
-            "image": f"{base}{static(f'share/{picture}.jpg')}", "listed": not tunnelled(request) and match.url_name != "new",      # the form itself is nothing to find
+            "image": f"{base}{static(f'share/{picture}.jpg')}", "listed": indexed() and not tunnelled(request) and match.url_name != "new",      # the form itself is nothing to find
             "data": _data(match.url_name, base, trail)}
+
+
+def indexed():
+    """Whether search engines may index the site at all: the switch under SEO in the admin, off until it is turned on."""
+    from apps.marketing.models import MarketingSettings
+
+    return MarketingSettings.get().indexed
 
 
 def robots(request):
     private = "".join(f"Disallow: {path}\n" for path in ("/magazine/", "/job/", "/pdf/", "/human/"))
-    return HttpResponse(f"User-agent: *\n{private}\nSitemap: {origin(request)}{reverse('sitemap')}\n", content_type="text/plain; charset=utf-8")
+    # Not indexed: the pages may still be read, or the noindex in them would not be seen; only the sitemap is not offered.
+    listed = f"\nSitemap: {origin(request)}{reverse('sitemap')}\n" if indexed() else ""
+    return HttpResponse(f"User-agent: *\n{private}{listed}", content_type="text/plain; charset=utf-8")
 
 
 def sitemap(request):
