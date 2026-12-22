@@ -10,7 +10,7 @@
       <p>Choose a template, give it a title and add your photos. You get a finished magazine to look through and correct.</p>
       <ul class="groups" aria-label="Show on the shelves">{% for group, row in covers %}
         <li><button type="button" data-group="{{ group.id }}" aria-pressed="{{ forloop.first|yesno:'true,false' }}"><b>{{ group.name }}</b><span>{{ group.words }}</span></button></li>{% endfor %}</ul>
-      <div class="starts"><a class="button primary begin" href="{% url 'all_magazines' %}">Start your magazine for free</a>
+      <div class="starts"><a class="button primary begin" href="{% url 'all_magazines' %}">Start<span class="long"> your magazine</span> for free</a>
       {# On a phone the covers of "every" stand here instead of the shelves, and the button makes the one that is shown: static/home.js. #}
       {% with first=covers.0.1.0 %}<a class="button primary begin this" href="{% url 'new' %}?design={{ first.1.id }}&amp;look={{ first.0.slug }}">Start this magazine for free<span class="unseen">: {{ first.0.name }}</span></a>{% endwith %}
       <a class="button begin how" href="#how">How it works</a></div>
