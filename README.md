@@ -122,7 +122,7 @@ Revistele încărcate din browser se șterg singure așa:
 Filmele din „See how it comes together” arată editorul adevărat. Când i se schimbă aspectul, se refac așa:
 
 ```powershell
-.venv\Scripts\python tools\films\make.py                  # toate opt, doar de privit, în data\working\films\films
+.venv\Scripts\python tools\films\make.py                  # toate nouă, doar de privit, în data\working\films\films
 .venv\Scripts\python tools\films\make.py text move        # numai acestea
 .venv\Scripts\python tools\films\make.py text --publish   # și le pune pe site, în static\care
 ```
@@ -130,7 +130,8 @@ Filmele din „See how it comes together” arată editorul adevărat. Când i s
 Are nevoie de Node 20, ffmpeg și Edge sau Chrome. Pornește o copie separată a aplicației, cu revista exemplu din `tools/films` și
 un AI simulat: nu costă nimic și nu atinge revistele tale. Scenele sunt la sfârșitul fișierului `tools/films/film.mjs`.
 
-Primii doi pași, „Lay out your photos” și „Write your story”, nu sunt filme. Se desenează în pagină, în `static/care.js`.
+Primii doi pași, „Lay out your photos” și „Write your story”, nu sunt filme. Se desenează în pagină, în `static/care.js`. Pozele lor de
+întâi, care se văd pe telefon și până pornesc (`placed.webp`, `told.webp`), se fac tot din `make.py`, din animația din pagină.
 
 ## Teste
 

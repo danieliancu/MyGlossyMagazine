@@ -87,24 +87,24 @@ def test_the_editions_are_what_the_printer_can_make():
     for wrong in (8, 13, 30, 32, 36, 40):
         with pytest.raises(ValueError):
             standard.inside(wrong)
-    assert (standard.price_pence, premium.price_pence) == (1999, 2999)
+    assert (standard.price_pence, premium.price_pence) == (2990, 3990)
     assert (standard.print.binding, standard.print.text_gsm, premium.print.binding, premium.print.text_gsm) == ("SaddleStitch", 115, "PerfectBound", 150)
 
 
 def test_a_printed_copy_from_the_address_to_the_files(reader, issue):
     asked = page(reader, f"/magazine/{issue.pk}/unlock/?country=GB")
-    assert "Standard delivery: FREE" in asked and "£19.99" in asked and "Order Standard" in asked
+    assert "Standard delivery: FREE" in asked and "£29.90" in asked and "Order Standard" in asked
     order = order_it(reader, issue)
-    assert (order.postcode, order.pages, order.price_pence, order.delivery_charged_pence, order.production) == ("SW1A 1AA", 12, 1999, 0, "waiting")
+    assert (order.postcode, order.pages, order.price_pence, order.delivery_charged_pence, order.production) == ("SW1A 1AA", 12, 2990, 0, "waiting")
     assert order.service_name.startswith("Royal Mail") and order.service_tracked
     shown = page(reader, f"/order/{order.reference}/")
-    assert shown.count("£19.99") >= 2 and "Standard delivery<small>Usually arrives" in shown and "</small></th><td>FREE" in shown and "worldwide" not in shown
+    assert shown.count("£29.90") >= 2 and "Standard delivery<small>Usually arrives" in shown and "</small></th><td>FREE" in shown and "worldwide" not in shown
     assert reader.get(f"/order/{order.reference}/page-12.jpg").status_code == 200 and reader.get(f"/order/{order.reference}/page-13.jpg").status_code == 404
     reader.post(f"/order/{order.reference}/", {"action": "pay"})
     assert Payment.objects.get().state == "pending"                         # nothing agreed to
     order = pay(reader, order)
     payment = order.payment
-    assert (payment.state, payment.amount_pence, payment.format, payment.simulated) == ("paid", 1999, "print", True) and order.received_at
+    assert (payment.state, payment.amount_pence, payment.format, payment.simulated) == ("paid", 2990, "print", True) and order.received_at
     work()
     order.refresh_from_db()
     issue.refresh_from_db()
@@ -127,7 +127,7 @@ def test_the_pdf_alone_needs_no_address_and_no_printer(reader, issue, settings):
     assert "delivery" not in page(reader, f"/magazine/{issue.pk}/unlock/").split("<main>")[1].split("</main>")[0].lower()
     reader.post(f"/magazine/{issue.pk}/unlock/", {"action": "pay", "agree": "1"})
     payment = Payment.objects.get()
-    assert (payment.state, payment.format, payment.amount_pence) == ("paid", "pdf", 999) and not Order.objects.exists() and not Job.objects.filter(kind="prepare_order").exists()
+    assert (payment.state, payment.format, payment.amount_pence) == ("paid", "pdf", 990) and not Order.objects.exists() and not Job.objects.filter(kind="prepare_order").exists()
     assert Mail.objects.get().key == f"paid-{payment.pk}"
 
 
@@ -228,9 +228,9 @@ def test_tracking_only_while_enough_is_left(monkeypatch):
     monkeypatch.setattr(Simulated, "services", [with_it, without])
     assert offers.for_sale("standard", 12, "SW1A 1AA").service == with_it
     setup_of("standard")
-    PrintSetup.objects.update(min_margin_pence=1000)
+    PrintSetup.objects.update(min_margin_pence=2000)
     assert offers.for_sale("standard", 12, "SW1A 1AA").service == without
-    PrintSetup.objects.update(min_margin_pence=1900)
+    PrintSetup.objects.update(min_margin_pence=2400)
     with pytest.raises(offers.Blocked) as caught:
         offers.for_sale("standard", 12, "SW1A 1AA")
     assert "would be left" in caught.value.reason and "£" not in str(caught.value)          # our costs are nobody else's business
@@ -240,8 +240,8 @@ def test_the_margin_is_reckoned_in_whole_pence(settings):
     settings.STRIPE = settings.STRIPE | {"fee_percent": "1.5", "fee_fixed_pence": 20}
     settings.PRINT_VAT_PERCENT, settings.PRINT_COST_VAT_PERCENT, settings.PRINT_MIN_MARGIN_PENCE = "20", "20", 100
     found = offers.offer("standard", 12, "SW1A 1AA")
-    assert (found.production, found.delivery, found.tax, found.vat, found.fee) == (314, 390, 141, 334, 50)
-    assert found.margin == 1999 - 314 - 390 - 141 - 334 - 50
+    assert (found.production, found.delivery, found.tax, found.vat, found.fee) == (314, 390, 141, 499, 65)
+    assert found.margin == 2990 - 314 - 390 - 141 - 499 - 65
     assert all(type(v) is int for v in (found.tax, found.vat, found.fee, found.margin))
 
 
@@ -261,7 +261,7 @@ def test_an_old_offer_is_asked_for_again_before_paying(reader, issue, monkeypatc
     Order.objects.update(quoted_at=timezone.now() - timedelta(hours=2))
     monkeypatch.setattr(Simulated, "services", [Service(7, "Royal Mail Tracked 24", True, 450)])
     order = pay(reader, order)
-    assert (order.service_id, order.delivery_pence, order.price_pence, order.payment.state) == (7, 450, 1999, "paid")
+    assert (order.service_id, order.delivery_pence, order.price_pence, order.payment.state) == (7, 450, 2990, "paid")
 
 
 def test_an_old_offer_that_cannot_be_renewed_is_not_paid(reader, issue, monkeypatch):
@@ -449,7 +449,7 @@ def at_the_till(client, issue, till):
 def test_only_stripe_itself_says_that_it_is_paid(reader, issue, till):
     order, sid = at_the_till(reader, issue, till)
     asked = next(iter(till.made.values())).params
-    assert asked["line_items"][0]["price_data"]["unit_amount"] == 1999 and asked["metadata"]["order"] == order.reference
+    assert asked["line_items"][0]["price_data"]["unit_amount"] == 2990 and asked["metadata"]["order"] == order.reference
     assert "FREE" in asked["line_items"][0]["price_data"]["product_data"]["description"]
     back = reader.get(f"/payment/{order.payment_id}/")                           # coming back proves nothing
     assert "checking your payment" in back.content.decode() and "If you have already paid, do not pay again." in back.content.decode()
@@ -515,7 +515,7 @@ def test_money_given_back_stops_what_was_not_sent(reader, issue, till):
     till.paid(sid)
     tell(reader, "checkout.session.completed", {"id": sid, "object": "checkout.session"})
     work()
-    till.intents[f"pi_{sid}"] = Thing(latest_charge=Thing(amount_refunded=1999, disputed=False))
+    till.intents[f"pi_{sid}"] = Thing(latest_charge=Thing(amount_refunded=2990, disputed=False))
     tell(reader, "charge.refunded", {"id": "ch_1", "object": "charge", "payment_intent": f"pi_{sid}"}, "evt_9")
     order.refresh_from_db()
     assert order.payment.state == "refunded" and "given back" in order.review
@@ -565,7 +565,7 @@ def test_automatic_sends_what_is_right(reader, issue):
     (lambda o: Simulated.problems.append("The Text file has 9 pages"), "would not accept it: The Text file has 9 pages"),
     (lambda o: Order.objects.update(pages=32), "32 pages cannot be printed"),
     (lambda o: Order.objects.update(production_pence=100), "now asks £7.04"),
-    (lambda o: PrintSetup.objects.update(min_margin_pence=1500), "would be left, less than"),
+    (lambda o: PrintSetup.objects.update(min_margin_pence=2500), "would be left, less than"),
     (lambda o: Payment.objects.update(state="pending"), "payment is not confirmed"),
     (lambda o: Payment.objects.update(amount_pence=1), "not for the price"),
     (lambda o: Payment.objects.update(disputed=True), "asked their bank"),
@@ -779,7 +779,7 @@ def test_the_timeline_shows_only_what_was_confirmed(reader, sent):
     assert 'href="https://track.example/AB1"' in shown and "Royal Mail Tracked 48" in shown and shown.index("Order received") < shown.index("In production") < shown.index("Shipped")
     main = shown.split("<main>")[1].split("</main>")[0]
     assert '<b>Delivered</b><span class="unseen">not yet' in main and "It has arrived" in main      # only the customer or we say it arrived
-    assert sent.real_production_pence == 500 and sent.margin_pence == 1999 - 890 and not sent.cost()[1]
+    assert sent.real_production_pence == 500 and sent.margin_pence == 2990 - 890 and not sent.cost()[1]
     when = sent.shipped_at
     Simulated.put(sent.reference, stage="Acknowledged")                                        # late and out of order
     assert look(sent) == ["done", "done", "now", "later"] and sent.production == "printed" and sent.shipped_at == when
@@ -883,7 +883,7 @@ def test_an_order_keeps_its_magazine_its_files_and_its_account(client):
     assert not Issue.objects.exists() and all(p.exists() for p in paths) and "This magazine was deleted." in page(client, "/account/orders/")
     client.post("/account/settings/delete/", {"sure": "1", "current": "correct-horse-9"})
     order.refresh_from_db()
-    assert not User.objects.exists() and not any(p.exists() for p in paths) and order.address == [] and order.email == "" == order.title and order.price_pence == 1999
+    assert not User.objects.exists() and not any(p.exists() for p in paths) and order.address == [] and order.email == "" == order.title and order.price_pence == 2990
 
 
 def test_files_go_some_time_after_shipping(sent, settings):
@@ -922,7 +922,7 @@ def test_two_emails_each_of_them_once(reader, sent, post):
         production.sync(sent.pk)
         work()
     first, second = outbox.outbox
-    assert first.to == ["reader@example.com"] and "Standard delivery: FREE" in first.body and "£19.99" in first.body and sent.reference in first.body
+    assert first.to == ["reader@example.com"] and "Standard delivery: FREE" in first.body and "£29.90" in first.body and sent.reference in first.body
     assert "https://track.example/AB1" in second.body and "on its way" in second.subject and "elivered" not in second.body
     assert second.extra_headers["Idempotency-Key"] == f"shipped-{sent.reference}"
 
@@ -1078,7 +1078,7 @@ def test_the_admin_shows_what_is_left_of_every_edition(reader, sent):
     sent.refresh_from_db()
     assert sent.shipped_at and not sent.cost()[1]
     shown = page(reader, f"/orders/order/{sent.pk}/change/", **ADMIN)
-    assert "Shipped" in shown and "£10.79" in shown                              # 19.99 - 5.30 - 3.90
+    assert "Shipped" in shown and "£20.70" in shown                              # 29.90 - 5.30 - 3.90
     for path in ("/orders/printsetup/", "/orders/printsetup/premium/change/", "/orders/mail/", "/orders/hook/", "/"):
         assert reader.get(path, **ADMIN).status_code == 200, path
     assert reader.get(f"/orders/order/{sent.pk}/file/cover.pdf", **ADMIN).status_code == 200

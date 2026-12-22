@@ -92,6 +92,19 @@ class Line:
     text: str
     x_mm: float      # relative to the frame
     baseline_mm: float
+    head: bool = False      # a subhead within running text
+
+
+HEAD = "## "        # a paragraph that begins so is a subhead of the running text around it
+
+
+@dataclass(frozen=True)
+class Head:
+    """How the subheads of a running text are set: their own font, the text's size times `scale`, and a colour."""
+    font: str
+    scale: float = 1.0
+    uppercase: bool = False
+    color: str = "#000000"
 
 
 @dataclass(frozen=True)
@@ -138,28 +151,44 @@ def drop_cap(text, font, size, leading, cap, ascent):
     return Cap(letter, cap.font, em, -mm(left * em), mm(ascent * size + (cap.lines - 1) * leading - tail * em), (right - left) * em + 0.55 * size)
 
 
-def break_lines(text, font, size, tracking, width, indent=0, even=False, beside=0, beside_lines=0):
-    """Greedy, ragged-right. Returns ([(line, indent)], whether every word fits the measure).
+def paragraphs(text, head=None):
+    """[(paragraph, is a subhead)]. Without a Head the marks stay plain text; a subhead with nothing after it is left out."""
+    found = [p for p in text.split("\n") if p.strip()]
+    marked = [(p[len(HEAD):].strip() if head and p.startswith(HEAD) else p, bool(head) and p.startswith(HEAD)) for p in found]
+    marked = [(p, h) for p, h in marked if p]
+    while marked and marked[-1][1]:
+        marked.pop()
+    return marked
 
-    `indent` (points) marks the first line of every paragraph after the first. The first `beside_lines` lines leave room
-    for a drop cap, `beside` points.
+
+def break_lines(text, font, size, tracking, width, indent=0, even=False, beside=0, beside_lines=0, head=None):
+    """Greedy, ragged-right. Returns ([(line, indent, is a subhead)], whether every word fits the measure).
+
+    `indent` (points) marks the first line of every paragraph after the first, except after a subhead. The first
+    `beside_lines` lines leave room for a drop cap, `beside` points. A subhead (Head) has an empty line before it.
     """
-    lines, ok = [], True
-    for number, paragraph in enumerate(p for p in text.split("\n") if p.strip()):
-        start = indent if number else 0
+    lines, ok, after_head = [], True, False
+    for number, (paragraph, is_head) in enumerate(paragraphs(text, head)):
+        face, scale = (head.font, size * head.scale) if is_head else (font, size)
+        if is_head:
+            paragraph = paragraph.upper() if head.uppercase else paragraph
+            if lines:
+                lines.append(("", 0, False))
+        start = indent if number and not is_head and not after_head else 0
+        after_head = is_head
         current, inset = "", max(start, beside if len(lines) < beside_lines else 0)
         for word in paragraph.split(" "):
             if not word:
                 continue
             trial = f"{current} {word}" if current else word
-            if current and width_pt(trial, font, size, tracking, even) > width - inset + 0.01:
-                lines.append((current, inset))
+            if current and width_pt(trial, face, scale, tracking, even) > width - inset + 0.01:
+                lines.append((current, inset, is_head))
                 current, inset = word, beside if len(lines) < beside_lines else 0
             else:
                 current = trial
-            if current == word and width_pt(word, font, size, tracking, even) > width - inset + 0.01:
+            if current == word and width_pt(word, face, scale, tracking, even) > width - inset + 0.01:
                 ok = False
-        lines.append((current, inset))
+        lines.append((current, inset, is_head))
     return lines, ok
 
 
@@ -169,7 +198,8 @@ def block_height(lines, size, leading, ascent=ASCENT, descent=DESCENT):
 
 
 def lay_out(text, font, size, leading, tracking, width_mm, height_mm, *,
-            align="left", valign="top", columns=1, gap_mm=5, max_lines=200, ascent=ASCENT, descent=DESCENT, even=False, drop=None):
+            align="left", valign="top", columns=1, gap_mm=5, max_lines=200, ascent=ASCENT, descent=DESCENT, even=False, drop=None,
+            head=None):
     col_w = (width_mm - gap_mm * (columns - 1)) / columns
     if col_w <= 1:
         return Layout((), 0, False, 0)
@@ -177,18 +207,21 @@ def lay_out(text, font, size, leading, tracking, width_mm, height_mm, *,
     indent = 1.3 * size if max_lines > 20 and align == "left" else 0
     cap = drop_cap(text, font, size, leading, drop, ascent) if drop else None
     lines, ok = break_lines(text[1:] if cap else text, font, size, tracking, pt(col_w), indent, even,
-                            cap.beside if cap else 0, drop.lines if cap else 0)
+                            cap.beside if cap else 0, drop.lines if cap else 0, head)
     room = math.floor((pt(height_mm) + 0.05 - (ascent + descent) * size) / leading) + 1
     per_column = max(math.ceil(len(lines) / columns), 1)
     fits = ok and per_column <= room and len(lines) <= max_lines
     height = block_height(min(per_column, len(lines)), size, leading, ascent, descent)
     top = max(height_mm - height, 0) if valign == "bottom" else 0
     set_lines = []
-    for index, (line, inset) in enumerate(lines):
+    for index, (line, inset, is_head) in enumerate(lines):
         column, row = divmod(index, per_column)
-        slack = col_w - mm(width_pt(line, font, size, tracking, even))
+        if not line:
+            continue
+        face, scale = (head.font, size * head.scale) if is_head else (font, size)
+        slack = col_w - mm(width_pt(line, face, scale, tracking, even))
         shift = {"left": mm(inset), "center": slack / 2, "right": slack}[align]
-        set_lines.append(Line(line, column * (col_w + gap_mm) + shift, top + mm(ascent * size + row * leading)))
+        set_lines.append(Line(line, column * (col_w + gap_mm) + shift, top + mm(ascent * size + row * leading), is_head))
     return Layout(tuple(set_lines), height, fits, len(lines), cap)
 
 

@@ -7,7 +7,10 @@ COPY requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt
 
 COPY . .
+# The site's files gathered once, for whitenoise to serve; the key is only for this step.
+RUN DJANGO_SECRET_KEY=build DEBUG=0 python manage.py collectstatic --noinput -v 0
 
 EXPOSE 8000
-# The same as start.ps1: migrate, then the worker and the web page together.
-CMD ["sh", "-c", "python manage.py migrate -v 0 && (python manage.py runworker &) && exec python manage.py runserver 0.0.0.0:8000 --noreload"]
+# On the server (Coolify): migrate, then the worker and gunicorn side by side, see deploy/start.sh.
+# /app/data must be a persistent volume: the database, the photos and the orders are there.
+CMD ["bash", "deploy/start.sh"]

@@ -353,7 +353,7 @@ def test_6_more_photos_than_the_edition_holds_ask_for_a_choice(client, monkeypat
     story = unit_of(issue, "story")
     client.post(f"/magazine/{issue.pk}/text/{story.pk}/", {"slot": "headline", "value": "Kept"})
     page = client.get(f"/magazine/{issue.pk}/").content.decode()
-    assert issue.product == "standard" and 'data-turns="20"' in page and "Make it Premium, £29.99" in page
+    assert issue.product == "standard" and 'data-turns="20"' in page and "Make it Premium, £39.90" in page
     for i in range(12):
         assert send(client, issue.pk, tiny(300 + i)).status_code == 201         # no account and no payment
     before, url = paid(), f"/magazine/{issue.pk}"
@@ -396,7 +396,7 @@ def test_6_standard_has_at_most_28_pages_and_nothing_else_is_accepted():
     for product, pages in [(standard, 30), (standard, 32), (standard, 36), (standard, 8), (standard, 40), (premium, 28), (premium, 44)]:
         with pytest.raises(ValueError, match=f"not {pages}"):
             product.inside(pages)
-    assert (standard.price, premium.price, standard.print.text_gsm, premium.print.text_gsm) == ("£19.99", "£29.99", 115, 150)
+    assert (standard.price, premium.price, standard.print.text_gsm, premium.print.text_gsm) == ("£29.90", "£39.90", 115, 150)
 
 
 @pytest.mark.parametrize("design", ["editorial_classic", "modern_visual"])
@@ -556,7 +556,7 @@ def test_7_printed_magazines_only_where_the_admin_ticked_the_country(client, iss
     client.post(url, {"action": "pay", "agree": "1"})
     bought = Payment.objects.get()
     issue.refresh_from_db()
-    assert (bought.format, bought.country, bought.amount_pence, bought.state) == ("pdf", "FR", 999, "paid")
+    assert (bought.format, bought.country, bought.amount_pence, bought.state) == ("pdf", "FR", 990, "paid")
     assert issue.access == "unlocked" and issue.unlocked_product == issue.product == "standard"
     assert "/job/" in client.post(f"/magazine/{issue.pk}/pdf/").url
     work()
@@ -1413,7 +1413,7 @@ def test_the_first_page_shows_the_templates_and_all_magazines(client):
     assert 'name="design" value="modern_visual"' in client.get("/new/?design=modern_visual").content.decode()
     assert 'name="title" value="Birthday"' in client.get("/new/?design=modern_visual&look=birthday").content.decode()
     assert 'name="design" value="editorial_classic"' in client.get("/new/?design=unknown").content.decode()
-    assert all(price in page for price in ("£9.99", "£19.99", "£29.99")) and "£24.99" not in page
+    assert all(price in page for price in ("£9.90", "£29.90", "£39.90")) and "£24.99" not in page
     from django.conf import settings
 
     from django.utils.html import escape
@@ -2105,7 +2105,7 @@ def test_the_home_page_sells_the_pdf_and_both_magazines_at_one_price_everywhere(
     page = client.get("/").content.decode()
     prices = page[page.index('class="prices"'):page.index("</ul>", page.index('class="prices"'))]
     assert re.findall(r'<h3 class="even" aria-label="([^"]+)"', prices) == ["PDF", "Standard Magazine", "Premium Magazine"]
-    assert re.findall(r"£[0-9.]+", prices) == ["£9.99", *(p.price for p in catalogue().products)]
+    assert re.findall(r"£[0-9.]+", prices) == ["£9.90", *(p.price for p in catalogue().products)]
     assert "hardcover" not in page.lower()
 
 
@@ -2165,7 +2165,7 @@ def test_the_first_page_shows_what_one_can_do_with_a_magazine(client, settings):
     for src in re.findall(r'(?:src|data-film)="([^"]+)"', part):
         assert client.get(src).status_code == 200, src
     films = re.findall(r'data-film="[^"]*/(\w+)\.mp4', part)
-    assert films == ["text", "move", "swap", "order", "add", "again", "undo", "share"] and "<video" not in part    # a phone loads none of them
+    assert films == ["text", "move", "swap", "order", "add", "again", "undo", "cover", "share"] and "<video" not in part    # a phone loads none of them
     from apps.magazines.brief import QUESTIONS
 
     assert all(f'data-ask="{q["id"]}"' in part for q in QUESTIONS) and re.findall(r'data-scene="(\w+)"', part) == ["flight", "telling"]

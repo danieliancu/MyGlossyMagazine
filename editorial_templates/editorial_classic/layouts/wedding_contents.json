@@ -1,0 +1,327 @@
+{
+  "schema_version": 1,
+  "id": "editorial_classic_wedding_contents",
+  "name": "Wedding: contents",
+  "kind": "single_page",
+  "background": "paper",
+  "elements": [
+    {
+      "id": "a",
+      "type": "image",
+      "slot": "a",
+      "frame_mm": {
+        "x": 0,
+        "y": 0,
+        "w": 76,
+        "h": 84
+      },
+      "weight": 2,
+      "aspect_range": [
+        0.5,
+        1.63
+      ],
+      "bleed_edges": [
+        "top",
+        "left"
+      ]
+    },
+    {
+      "id": "b",
+      "type": "image",
+      "slot": "b",
+      "frame_mm": {
+        "x": 92,
+        "y": 54,
+        "w": 118,
+        "h": 94
+      },
+      "weight": 3,
+      "aspect_range": [
+        0.69,
+        2.26
+      ],
+      "bleed_edges": [
+        "right"
+      ]
+    },
+    {
+      "id": "c",
+      "type": "image",
+      "slot": "c",
+      "frame_mm": {
+        "x": 76,
+        "y": 152,
+        "w": 60,
+        "h": 94
+      },
+      "weight": 1,
+      "aspect_range": [
+        0.35,
+        1.15
+      ]
+    },
+    {
+      "id": "contents_title",
+      "type": "text",
+      "slot": "contents_title",
+      "style": "chapter_title",
+      "frame_mm": {
+        "x": 92,
+        "y": 14,
+        "w": 104,
+        "h": 26
+      },
+      "max_lines": 1,
+      "size_pt": [
+        44,
+        60
+      ],
+      "align": "center",
+      "capacity": 14
+    },
+    {
+      "id": "issue_line",
+      "type": "text",
+      "slot": "issue_line",
+      "style": "quote",
+      "frame_mm": {
+        "x": 120,
+        "y": 38,
+        "w": 76,
+        "h": 12
+      },
+      "max_lines": 1,
+      "size_pt": [
+        18,
+        22
+      ],
+      "align": "right",
+      "color": "accent",
+      "capacity": 27
+    },
+    {
+      "id": "number_b",
+      "type": "contents",
+      "frame_mm": {
+        "x": 166,
+        "y": 58,
+        "w": 30,
+        "h": 16
+      },
+      "numbers": "only",
+      "first": 0,
+      "count": 1,
+      "number_color": "paper",
+      "row_mm": 6,
+      "overlaps": [
+        "b"
+      ]
+    },
+    {
+      "id": "number_a",
+      "type": "contents",
+      "frame_mm": {
+        "x": 52,
+        "y": 70,
+        "w": 32,
+        "h": 20
+      },
+      "numbers": "only",
+      "first": 1,
+      "count": 1,
+      "number_color": "ink",
+      "row_mm": 6,
+      "overlaps": [
+        "a"
+      ]
+    },
+    {
+      "id": "number_c",
+      "type": "contents",
+      "frame_mm": {
+        "x": 80,
+        "y": 156,
+        "w": 30,
+        "h": 16
+      },
+      "numbers": "only",
+      "first": 2,
+      "count": 1,
+      "number_color": "paper",
+      "row_mm": 6,
+      "overlaps": [
+        "c"
+      ]
+    },
+    {
+      "id": "section_one",
+      "type": "text",
+      "slot": "section_one",
+      "style": "feature_headline",
+      "frame_mm": {
+        "x": 14,
+        "y": 96,
+        "w": 58,
+        "h": 9
+      },
+      "max_lines": 1,
+      "size_pt": [
+        15,
+        17
+      ],
+      "color": "accent",
+      "shown_with": "list_one",
+      "capacity": 24
+    },
+    {
+      "id": "list_one",
+      "type": "contents",
+      "frame_mm": {
+        "x": 14,
+        "y": 108,
+        "w": 58,
+        "h": 130
+      },
+      "numbers": "left",
+      "first": 0,
+      "count": 5,
+      "row_mm": 26,
+      "number_pt": 30,
+      "number_color": "ink",
+      "color": "accent",
+      "title_style": "label",
+      "note_style": "caption",
+      "note_color": "ink",
+      "upper": true
+    },
+    {
+      "id": "section_two",
+      "type": "text",
+      "slot": "section_two",
+      "style": "feature_headline",
+      "frame_mm": {
+        "x": 148,
+        "y": 156,
+        "w": 48,
+        "h": 9
+      },
+      "max_lines": 1,
+      "size_pt": [
+        15,
+        17
+      ],
+      "color": "accent",
+      "shown_with": "list_two",
+      "capacity": 18
+    },
+    {
+      "id": "list_two",
+      "type": "contents",
+      "frame_mm": {
+        "x": 148,
+        "y": 168,
+        "w": 48,
+        "h": 84
+      },
+      "numbers": "left",
+      "first": 5,
+      "count": 4,
+      "row_mm": 24,
+      "number_pt": 30,
+      "number_color": "ink",
+      "color": "accent",
+      "title_style": "label",
+      "note_style": "caption",
+      "note_color": "ink",
+      "upper": true
+    },
+    {
+      "id": "shoes",
+      "type": "art",
+      "src": "wedding_shoes.png",
+      "frame_mm": {
+        "x": 78,
+        "y": 250,
+        "w": 60,
+        "h": 44
+      }
+    },
+    {
+      "id": "earrings",
+      "type": "art",
+      "src": "wedding_earrings.png",
+      "frame_mm": {
+        "x": 146,
+        "y": 254,
+        "w": 34,
+        "h": 30
+      }
+    },
+    {
+      "id": "badge",
+      "type": "circle",
+      "frame_mm": {
+        "x": 110,
+        "y": 142,
+        "w": 34,
+        "h": 34
+      },
+      "color": "accent",
+      "shown_with": "tip"
+    },
+    {
+      "id": "tip_title",
+      "type": "text",
+      "slot": "tip_title",
+      "style": "label",
+      "frame_mm": {
+        "x": 115.3,
+        "y": 147.3,
+        "w": 23.5,
+        "h": 5
+      },
+      "max_lines": 1,
+      "align": "center",
+      "color": "paper",
+      "shown_with": "tip",
+      "capacity": 16,
+      "overlaps": [
+        "b",
+        "c"
+      ]
+    },
+    {
+      "id": "tip",
+      "type": "text",
+      "slot": "tip",
+      "style": "caption",
+      "frame_mm": {
+        "x": 115.3,
+        "y": 153.3,
+        "w": 23.5,
+        "h": 16.5
+      },
+      "max_lines": 5,
+      "align": "center",
+      "color": "paper",
+      "capacity": 84,
+      "overlaps": [
+        "c"
+      ]
+    },
+    {
+      "id": "folio",
+      "type": "text",
+      "slot": "folio",
+      "style": "folio",
+      "frame_mm": {
+        "x": 176,
+        "y": 279.5,
+        "w": 20,
+        "h": 5
+      },
+      "max_lines": 1,
+      "align": "right"
+    }
+  ]
+}

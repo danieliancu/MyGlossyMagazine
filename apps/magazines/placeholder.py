@@ -39,6 +39,11 @@ COVER = {"headline": "Lorem ipsum dolor sit amet", "subtitle": "Consectetur adip
          "teaser_one_note": "Etiam porta sem malesuada", "teaser_two_note": "Maecenas sed diam eget", "teaser_three_note": "Cras mattis consectetur",
          "teaser_four_note": "Morbi leo risus porta ac", "teaser_five_note": "Integer posuere erat a ante"}
 LINE = "Lorem ipsum dolor sit amet, consectetur adipiscing elit."
+SUBHEADS = ["Lorem ipsum", "Dolor sit amet", "Vestibulum ante", "Curabitur blandit", "Aenean lacinia", "Nullam quis"]
+TIPS = ["Lorem ipsum dolor sit amet, consectetur adipiscing elit sed do.", "Vivamus sagittis lacus vel augue laoreet rutrum."]
+# a short list: what it names, and beneath it what was told about it (apps/rendering/text.py HEAD marks the names)
+GLANCE = "## Lorem\nIpsum dolor sit amet\n## Consectetur\nAdipiscing elit, sed do\n## Eiusmod\nTempor incididunt ut labore\n" \
+         "## Magna\nAliqua ut enim ad minim\n## Veniam\nQuis nostrud exercitation"
 
 
 class Filler:
@@ -52,13 +57,19 @@ class Filler:
         n = self.used[name] = self.used.get(name, -1) + 1
         return pool[n % len(pool)]
 
-    def words_for(self, slot, role):
+    def words_for(self, slot, role, heads=0):
+        """`heads`: running text with this many subheads, spread evenly between its paragraphs."""
         if role == "cover":
             return self.cover.get(slot, "")
         if slot == "body":
             start = self.used["body"] = self.used.get("body", -1) + 1
-            return "\n".join(BODY[(start + i) % len(BODY)] for i in range(len(BODY)))
+            paragraphs = [BODY[(start + i) % len(BODY)] for i in range(len(BODY))]
+            for n in range(heads, 0, -1):           # from the back, so that the places before stay where they are
+                paragraphs.insert(n * 2, f"## {self.next('subhead', SUBHEADS)}")
+            return "\n".join(paragraphs)
+        if slot == "glance":
+            return GLANCE
         if slot.startswith("caption_"):
             return self.next("caption", CAPTIONS)
-        pools = {"headline": HEADLINES, "standfirst": STANDFIRSTS, "quote": QUOTES, "line": [LINE]}
+        pools = {"headline": HEADLINES, "standfirst": STANDFIRSTS, "quote": QUOTES, "line": [LINE], "tip": TIPS}
         return self.next(slot, pools[slot]) if slot in pools else ""

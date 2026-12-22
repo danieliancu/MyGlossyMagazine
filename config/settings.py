@@ -100,6 +100,17 @@ MIDDLEWARE = [
     "apps.marketing.sources.Attribution",
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
 ]
+# Online the site stands behind the proxy of Coolify, which ends HTTPS and passes the visitor on: it says which address and
+# that it was HTTPS. Turn on only there, as anyone could send these headers to a site that is reached directly.
+BEHIND_PROXY = os.environ.get("BEHIND_PROXY", "0") == "1"
+if BEHIND_PROXY:
+    MIDDLEWARE.insert(0, "apps.access.middleware.ClientAddress")
+    SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
+if not DEBUG:       # errors in the log of the server, which Coolify shows; here Django writes them on the console itself
+    LOGGING = {"version": 1, "disable_existing_loggers": False,
+               "formatters": {"plain": {"format": "%(asctime)s %(levelname)s %(name)s: %(message)s"}},
+               "handlers": {"console": {"class": "logging.StreamHandler", "formatter": "plain"}},
+               "root": {"handlers": ["console"], "level": "WARNING"}}
 ROOT_URLCONF = "config.urls"
 TEMPLATES = [{
     "BACKEND": "django.template.backends.django.DjangoTemplates",

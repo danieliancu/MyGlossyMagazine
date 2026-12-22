@@ -21,6 +21,16 @@
           "color_name": "Pink"
         },
         "cover": "editorial_classic_cover_bridal",
+        "layouts": [
+          "editorial_classic_wedding_aisle",
+          "editorial_classic_wedding_passion",
+          "editorial_classic_wedding_ceremony",
+          "editorial_classic_wedding_aisle_v",
+          "editorial_classic_wedding_passion_v",
+          "editorial_classic_wedding_charm",
+          "editorial_classic_wedding_sources",
+          "editorial_classic_wedding_contents"
+        ],
         "cover_words": {
           "issue_label": "Personal edition • {date}",
           "number": "01",
@@ -41,31 +51,31 @@
         "inside": [
           [
             "Opening page",
-            "Start with the place, or the dress before anyone has worn it. The contents beside it list the day hour by hour."
+            "The place where it all happened, and the contents beside it: the chapters of your day with their page numbers, under three of your photos."
           ],
           [
-            "The ceremony",
-            "The picture everyone waits for runs across the fold, with the names of the couple set large beside it."
+            "The day you said yes",
+            "The main story opens on one large photo, with the title and a few lines on white beside it."
           ],
           [
-            "In your own words",
-            "A page for the vows, the speech that made everyone cry or how you met, next to one full-page portrait."
+            "Down the aisle",
+            "One large picture and a big title in quotation marks; five more photos, a tip in a round badge and your story in three columns."
           ],
           [
-            "The guests",
-            "One large picture and two smaller ones: the front row, the table of cousins, the children under the table."
+            "Cake, candles and the long table",
+            "The cake beside its title, the tables and the toasts in a grid, and the day at a glance: the date, the place, the guests, the first song."
           ],
           [
-            "First dance",
-            "A new chapter opens the evening, with one photo wide enough to show the whole room."
+            "Golden hour",
+            "A tall portrait and two smaller pictures, four more on the right and a narrow column for how the evening went."
           ],
           [
-            "Small moments",
-            "Rings, flowers, shoes, confetti. Details that would be lost on their own look like a story together."
+            "The little things",
+            "One photo over the whole page, and beside it the details: the invitation, the flowers, the cake and what you chose."
           ],
           [
             "The last page",
-            "A line from a speech, the last song, and the two of you leaving."
+            "A line from a speech, the last dance, and the two of you leaving."
           ]
         ]
       },

@@ -11,7 +11,7 @@ import re
 
 from apps.analysis import writer
 from apps.layouts import registry
-from apps.rendering.text import split_to_fit
+from apps.rendering.text import HEAD, split_to_fit
 
 from .composer import against_blind, caption_key, no_more_than_blind, own_words, trimmed
 
@@ -50,14 +50,26 @@ def places(pages, design, pics, spoken, language, tone="drama"):
                 f"{p.sha}{spoken.get(p.id, '')}" for p in shown)]).encode()).hexdigest()[:24]
             common = {"pictures": [n for p in shown if (n := note(p, spoken, p.description))]}
             if e.slot == "body":
+                heads = [line for line in filler.split("\n") if line.startswith(HEAD)]
+                size -= sum(len(line) + 1 for line in heads)
                 parts = max(round(size / PARAGRAPH), 1)
                 seen = common["pictures"]           # each paragraph has its own picture, so they do not circle around one
                 requests = [{"pictures": seen[i * len(seen) // parts:][:1]} | {"key": f"{key}:{i}", "kind": f"{kind}, paragraph {i + 1} of {parts}",
                                       "shortest": round(size / parts), "longest": round(size / parts * 1.15)} for i in range(parts)]
+                for n in range(min(len(heads), parts - 1), 0, -1):       # a subhead before every other paragraph, not the first
+                    at = round(n * parts / (min(len(heads), parts - 1) + 1))
+                    requests.insert(at, {"key": f"{key}:h{n}", "kind": f"{kind}, subhead before part {at + 1}", "head": True,
+                                         "shortest": 8, "longest": 26, "pictures": []})
             else:
                 requests = [common | {"key": key, "kind": kind, "shortest": round(size * 0.9), "longest": max(round(size * 1.1), 12)}]
             found.append((page, e, requests))
     return found
+
+
+def glanced(text):
+    """The list "at a glance" as written, "Date: 14 June | Place: the old mill", with the name of each line above it."""
+    rows = [part.partition(":") for part in text.split("|")]
+    return "\n".join(f"{HEAD}{name.strip()}\n{value.strip()}" if value.strip() else name.strip() for name, _, value in rows if name.strip())
 
 
 def summary(pics):
@@ -88,7 +100,7 @@ def captions_for(pics, spoken, language):
 def without_echoes(known, requests):
     """Paragraphs of one article: each near its length, without the sentences that an earlier one has already said."""
     said = set()
-    for r in requests:
+    for r in (r for r in requests if not r.get("head")):
         kept = []
         for sentence in re.split(r"(?<=[.!?…])\s+", known.get(r["key"], "")):
             if sentence and (plain := sentence.lower().strip()) not in said:
@@ -115,7 +127,8 @@ def tell(issue, pages, design, pics, setting, captions, again=False):
     def put(page, e, requests):
         """Whether the place is filled well."""
         page.content.texts.pop(e.slot, None)
-        whole = "\n".join(known[r["key"]] for r in requests if known.get(r["key"]))
+        whole = "\n".join(f"{HEAD}{known[r['key']]}" if r.get("head") else glanced(known[r["key"]]) if e.slot == "glance" else known[r["key"]]
+                          for r in requests if known.get(r["key"]))
         place = page.content, setting, page.first_page, e.slot
         text = no_more_than_blind(*place, trimmed(registry.get_template(page.content.template_id), page.content, setting, page.first_page, e, whole))
         if text:

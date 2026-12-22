@@ -1,0 +1,258 @@
+{
+  "schema_version": 1,
+  "id": "editorial_classic_wedding_aisle",
+  "name": "Wedding: the aisle",
+  "kind": "spread",
+  "background": "paper",
+  "elements": [
+    {
+      "id": "hero",
+      "type": "image",
+      "slot": "hero",
+      "frame_mm": {
+        "x": 0,
+        "y": 0,
+        "w": 208,
+        "h": 176
+      },
+      "weight": 3,
+      "aspect_range": [
+        0.65,
+        2.13
+      ],
+      "bleed_edges": [
+        "top",
+        "left"
+      ]
+    },
+    {
+      "id": "kicker",
+      "type": "text",
+      "slot": "kicker",
+      "style": "kicker",
+      "frame_mm": {
+        "x": 14,
+        "y": 184,
+        "w": 182,
+        "h": 6
+      },
+      "max_lines": 1,
+      "capacity": 127
+    },
+    {
+      "id": "mark",
+      "type": "text",
+      "slot": "mark",
+      "style": "quote",
+      "frame_mm": {
+        "x": 14,
+        "y": 192,
+        "w": 24,
+        "h": 32
+      },
+      "max_lines": 1,
+      "color": "accent",
+      "size_pt": [
+        72,
+        72
+      ],
+      "default_text": "“",
+      "capacity": 1
+    },
+    {
+      "id": "headline",
+      "type": "text",
+      "slot": "headline",
+      "style": "feature_headline",
+      "frame_mm": {
+        "x": 40,
+        "y": 194,
+        "w": 156,
+        "h": 46
+      },
+      "max_lines": 2,
+      "size_pt": [
+        26,
+        44
+      ],
+      "capacity": 75
+    },
+    {
+      "id": "standfirst",
+      "type": "text",
+      "slot": "standfirst",
+      "style": "standfirst",
+      "frame_mm": {
+        "x": 40,
+        "y": 244,
+        "w": 156,
+        "h": 20
+      },
+      "max_lines": 3,
+      "below": {
+        "id": "headline",
+        "gap_mm": 4
+      },
+      "capacity": 271
+    },
+    {
+      "id": "b",
+      "type": "image",
+      "slot": "b",
+      "frame_mm": {
+        "x": 212,
+        "y": 0,
+        "w": 104,
+        "h": 110
+      },
+      "weight": 1,
+      "aspect_range": [
+        0.52,
+        1.7
+      ],
+      "bleed_edges": [
+        "top"
+      ]
+    },
+    {
+      "id": "c",
+      "type": "image",
+      "slot": "c",
+      "frame_mm": {
+        "x": 320,
+        "y": 0,
+        "w": 100,
+        "h": 110
+      },
+      "weight": 1,
+      "aspect_range": [
+        0.5,
+        1.64
+      ],
+      "bleed_edges": [
+        "top",
+        "right"
+      ]
+    },
+    {
+      "id": "d",
+      "type": "image",
+      "slot": "d",
+      "frame_mm": {
+        "x": 212,
+        "y": 114,
+        "w": 66,
+        "h": 56
+      },
+      "weight": 1,
+      "aspect_range": [
+        0.65,
+        2.12
+      ]
+    },
+    {
+      "id": "e",
+      "type": "image",
+      "slot": "e",
+      "frame_mm": {
+        "x": 282,
+        "y": 114,
+        "w": 66,
+        "h": 56
+      },
+      "weight": 1,
+      "aspect_range": [
+        0.65,
+        2.12
+      ]
+    },
+    {
+      "id": "f",
+      "type": "image",
+      "slot": "f",
+      "frame_mm": {
+        "x": 352,
+        "y": 114,
+        "w": 68,
+        "h": 56
+      },
+      "weight": 1,
+      "aspect_range": [
+        0.67,
+        2.19
+      ],
+      "bleed_edges": [
+        "right"
+      ]
+    },
+    {
+      "id": "badge",
+      "type": "circle",
+      "frame_mm": {
+        "x": 358,
+        "y": 134,
+        "w": 48,
+        "h": 48
+      },
+      "color": "accent",
+      "shown_with": "tip"
+    },
+    {
+      "id": "tip_title",
+      "type": "text",
+      "slot": "tip_title",
+      "style": "label",
+      "frame_mm": {
+        "x": 365.4,
+        "y": 141.4,
+        "w": 33.1,
+        "h": 6
+      },
+      "max_lines": 1,
+      "align": "center",
+      "color": "paper",
+      "shown_with": "tip",
+      "overlaps": [
+        "f"
+      ],
+      "capacity": 22
+    },
+    {
+      "id": "tip",
+      "type": "text",
+      "slot": "tip",
+      "style": "caption",
+      "frame_mm": {
+        "x": 365.4,
+        "y": 148.4,
+        "w": 33.1,
+        "h": 25.1
+      },
+      "max_lines": 6,
+      "align": "center",
+      "color": "paper",
+      "overlaps": [
+        "f"
+      ],
+      "capacity": 161
+    },
+    {
+      "id": "body",
+      "type": "text",
+      "slot": "body",
+      "style": "body",
+      "frame_mm": {
+        "x": 224,
+        "y": 192,
+        "w": 182,
+        "h": 88
+      },
+      "max_lines": 200,
+      "columns": 3,
+      "column_gap_mm": 5,
+      "optional": false,
+      "subheads": 2,
+      "capacity": 2333
+    }
+  ]
+}

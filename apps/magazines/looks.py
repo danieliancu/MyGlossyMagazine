@@ -48,6 +48,16 @@ def kept_covers():
     return {page["cover"] for page in looks().values() if page.get("cover")}
 
 
+def own_layouts(slug):
+    """Inside layouts a look keeps for itself (Wedding: its stories and galleries), in the order of its list."""
+    return list(looks().get(slug or "", {}).get("layouts", []))
+
+
+def kept_layouts():
+    """Inside layouts that belong to one look: no other magazine gets them."""
+    return {i for page in looks().values() for i in page.get("layouts", [])}
+
+
 def masthead(slug):
     """The look's own setting for the name on the cover, ready for the resolver; {} keeps the template's."""
     found = looks().get(slug or "", {}).get("masthead")

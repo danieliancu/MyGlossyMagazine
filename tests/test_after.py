@@ -86,9 +86,9 @@ def test_the_two_steps_are_told_once_and_only_with_consent(issue):
 
 def test_several_copies_in_one_parcel_are_paid_and_printed_together(reader, issue):
     order = order_it(reader, issue, copies="3")
-    assert (order.copies, order.price_pence, order.payment.amount_pence) == (3, 5997, 5997)
+    assert (order.copies, order.price_pence, order.payment.amount_pence) == (3, 8970, 8970)
     shown = page(reader, f"/order/{order.reference}/")
-    assert "3 copies at £19.99" in shown and shown.count("£59.97") >= 2
+    assert "3 copies at £29.90" in shown and shown.count("£89.70") >= 2
     assert reader.post(f"/magazine/{issue.pk}/print/", HOME | {"copies": "9"}).status_code == 422
     with pytest.raises(offers.Blocked):
         offers.for_sale(issue.product, issue.page_count, "SW1A 1AA", 6)
@@ -106,7 +106,7 @@ def test_a_code_lowers_the_price_counts_its_use_and_its_campaign(reader, issue):
         assert words in reply
     reader.post(f"/order/{order.reference}/", {"action": "code", "code": "wedding15"})
     order.refresh_from_db()
-    assert (order.payment.discount_code, order.payment.discount_pence, order.payment.amount_pence, order.price_pence) == ("WEDDING15", 300, 1699, 1699)
+    assert (order.payment.discount_code, order.payment.discount_pence, order.payment.amount_pence, order.price_pence) == ("WEDDING15", 448, 2542, 2542)
     assert "Code WEDDING15" in page(reader, f"/order/{order.reference}/")
     order = pay(reader, order)
     payment = Payment.objects.get(pk=order.payment_id)
@@ -118,7 +118,7 @@ def test_a_code_never_goes_under_the_least_profit(reader, issue):
     order = order_it(reader, issue)
     said = reader.post(f"/order/{order.reference}/", {"action": "code", "code": "HALF"}, follow=True).content.decode()
     order.refresh_from_db()
-    assert "cannot be used on this order" in said and order.payment.amount_pence == 1999 and not order.payment.discount_code
+    assert "cannot be used on this order" in said and order.payment.amount_pence == 2990 and not order.payment.discount_code
 
 
 def test_a_code_that_ran_out_is_taken_off_before_paying(reader, issue):
@@ -128,7 +128,7 @@ def test_a_code_that_ran_out_is_taken_off_before_paying(reader, issue):
     Discount.objects.update(used=1)
     said = reader.post(f"/order/{order.reference}/", {"action": "pay", "agree": "1"}, follow=True).content.decode()
     order.refresh_from_db()
-    assert "no longer works" in said and order.payment.state == "pending" and order.payment.amount_pence == 1999
+    assert "no longer works" in said and order.payment.state == "pending" and order.payment.amount_pence == 2990
 
 
 
@@ -144,12 +144,12 @@ def test_an_open_checkout_holds_the_last_use_of_a_code_and_lets_it_go_when_it_cl
     sessions = SimpleNamespace(create=lambda *a, **k: SimpleNamespace(id="cs_1", url="https://pay.example/1", livemode=False), expire=lambda *a: None)
     monkeypatch.setattr(payments, "client", lambda: SimpleNamespace(v1=SimpleNamespace(checkout=SimpleNamespace(sessions=sessions))))
     payments.open_checkout(first, "http://testserver")
-    second = Payment.objects.create(user=first.user, issue=issue, product=first.product, format=first.format, amount_pence=1799,
+    second = Payment.objects.create(user=first.user, issue=issue, product=first.product, format=first.format, amount_pence=2790,
                                     discount_code="ONCE", discount_pence=200)
     with pytest.raises(offers.Blocked, match="ONCE no longer works"):
         payments.open_checkout(second, "http://testserver")        # both pressed Pay: only one may take the last use
     second.refresh_from_db()
-    assert (second.discount_code, second.amount_pence, second.session_until) == ("", 1999, None)
+    assert (second.discount_code, second.amount_pence, second.session_until) == ("", 2990, None)
     with pytest.raises(offers.Blocked, match="used as often"):
         discounts.find("ONCE", first.format, second)
     assert discounts.find("ONCE", first.format, first)              # its own hold does not count against it
@@ -287,7 +287,7 @@ def test_an_invoice_once_with_numbers_one_after_the_other(reader, issue, monkeyp
     assert "An invoice for a business" in page(reader, "/account/orders/")
     reader.post(f"/invoice/{order.payment_id}/", {"buyer": "Acme Ltd", "buyer_address": "2 Main Road\nLeeds", "buyer_vat": "GB123456789"})
     shown = page(reader, f"/invoice/{order.payment_id}/")
-    assert "SE-000001" in shown and "Acme Ltd" in shown and "No VAT is charged" in shown and "£19.99" in shown
+    assert "SE-000001" in shown and "Acme Ltd" in shown and "No VAT is charged" in shown and "£29.90" in shown
     reader.post(f"/invoice/{order.payment_id}/", {"buyer": "Other", "buyer_address": "x"})
     assert Invoice.objects.get().buyer == "Acme Ltd"                                  # never changed afterwards
     assert Client().get(f"/invoice/{order.payment_id}/").status_code == 302
@@ -300,4 +300,4 @@ def test_with_a_vat_number_the_invoice_shows_vat(reader, issue, monkeypatch, set
     monkeypatch.setattr(invoices, "vat_rate", lambda: __import__("decimal").Decimal(20))
     order = pay(reader, order_it(reader, issue))
     made = invoices.make(order.payment, "Acme", "Leeds")
-    assert (made.net_pence, made.vat_pence, made.total_pence) == (1666, 333, 1999)
+    assert (made.net_pence, made.vat_pence, made.total_pence) == (2492, 498, 2990)

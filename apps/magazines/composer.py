@@ -3,6 +3,7 @@
 The design offers pages, the product offers page counts, the photographs decide which of both are used. Only saved
 facts are read here: composing again, or in another design, never asks the AI for anything.
 """
+import hashlib
 import re
 from dataclasses import dataclass
 from functools import lru_cache
@@ -96,6 +97,35 @@ def pics_from(photos, reports=None):
 
 # --- how many pages, and how many photographs on each ----------------------------
 
+def for_look(design, look, seed=""):
+    """The design as this look's magazine sees it: the layouts another look keeps for itself are gone, and where the look has
+    layouts of its own they come first and one of them sets the number of photographs preferred there. Which one, the
+    `seed` (the magazine) decides, so that not every such magazine has the same pages."""
+    mine, kept = looks.own_layouts(look), looks.kept_layouts()
+    if not kept:
+        return design
+
+    def adapted(position):
+        own = [i for i in mine if i in position.layouts]
+        others = [i for i in position.layouts if i not in kept]
+        if not own:
+            return position.model_copy(update={"layouts": others or position.layouts})
+        texted = [i for i in own if registry.get_template(i).needs] or own        # the version without text only stands in
+        pick = texted[int(hashlib.sha256(f"{seed}|{position.role}".encode()).hexdigest(), 16) % len(texted)]
+        most = registry.get_template(pick).photo_slots      # more photographs: one of its own larger pages, or elsewhere
+        others = [i for i in others if registry.get_template(i).photo_slots <= most]
+        return position.model_copy(update={"layouts": own + others, "photos": registry.get_template(pick).photo_slots})
+
+    return design.model_copy(update={"front": [adapted(p) for p in design.front], "back": [adapted(p) for p in design.back],
+                                     "modules": [[adapted(p) for p in module] for module in design.modules]})
+
+
+def firmness(position):
+    """How much a position holds on to the number of photographs it prefers: a look's own pages (Wedding's spreads) are why
+    the magazine was chosen, so the other pages give up photographs first."""
+    return 8 if position.layouts and position.layouts[0] in looks.kept_layouts() else 1
+
+
 def counts(position):
     return sorted({registry.get_template(i).photo_slots for i in position.layouts})
 
@@ -113,10 +143,10 @@ def share_out(positions, total):
     best = {0: (0, [])}
     for position in positions:
         options, step = counts(position), {}
-        home = options.index(position.photos)
+        home, firm = options.index(position.photos), firmness(position)
         for used, (cost, chosen) in best.items():
             for i, n in enumerate(options):
-                row = (cost + (i - home) ** 2, chosen + [n])
+                row = (cost + firm * (i - home) ** 2, chosen + [n])
                 if used + n <= total and (used + n not in step or row[0] < step[used + n][0]):
                     step[used + n] = row
         best = step
@@ -129,10 +159,11 @@ def share_again(positions, shares, misses, held=frozenset()):
     soft, the positions of those). `held`: positions that keep their number. Among equals, the numbers the designer prefers."""
     choices = [counts(p) for p in positions]
     home = [c.index(p.photos) for c, p in zip(choices, positions)]
+    firm = [firmness(p) for p in positions]
 
     def weighed(shares):
         missing, where = misses(shares)
-        return missing, sum((c.index(n) - h) ** 2 for c, n, h in zip(choices, shares, home)), shares, sorted(where)
+        return missing, sum(f * (c.index(n) - h) ** 2 for c, n, h, f in zip(choices, shares, home, firm)), shares, sorted(where)
 
     open_ = [weighed(list(shares))]
     best, seen = open_[0], {tuple(shares)}
@@ -471,7 +502,9 @@ def variants(position, photos, available):
     """Layouts for this number of photographs, whose required texts exist; those that use the most text."""
     usable = [t for t in map(registry.get_template, position.layouts) if t.photo_slots == photos and t.needs <= available]
     most = max(len(t.needs) for t in usable)
-    return [t for t in usable if len(t.needs) == most]
+    usable = [t for t in usable if len(t.needs) == most]
+    mine = looks.kept_layouts()         # a look's own layouts are only here for that look: first, when they fit
+    return [t for t in usable if t.id in mine] or usable
 
 
 # --- the whole magazine -----------------------------------------------------------
@@ -504,6 +537,7 @@ def setting_from(design_id, bleed, title, pics, captions, edits, contents=(), co
 
 def compose(design, pics, order, progress=lambda fraction: None):
     """Returns ([Page], notes)."""
+    design = for_look(design, order.look, order.title)
     edits = order.edits or {}
     by_id = {p.id: p for p in pics}
     pinned = {p["asset"] for p in edits.get("pins", []) if p["asset"] in by_id} | {order.cover} & set(by_id)
@@ -724,7 +758,7 @@ def fill(template, content, setting, page, filler):
     for e in template.texts:
         if e.own_only or e.slot in AUTOMATIC or e.slot == "masthead" or e.slot in content.edited or content.texts.get(e.slot):
             continue
-        value = filler.words_for(e.slot, content.role)
+        value = filler.words_for(e.slot, content.role, e.subheads)
 
         def fits(text):
             trial = content.model_copy(update={"placeholder": content.placeholder | {e.slot: text}})

@@ -1,8 +1,10 @@
 # Local run in Docker:  docker compose up --build   ->  http://localhost:8000
 # The project folder is mounted, so .env, data\ and the database are the same as with start.ps1.
+# Here Django's own server runs, as with start.ps1; the server online uses gunicorn, from the Dockerfile.
 services:
   web:
     build: .
+    command: sh -c "python manage.py migrate -v 0 && (python manage.py runworker &) && exec python manage.py runserver 0.0.0.0:8000 --noreload"
     ports:
       - "${PORT:-8000}:8000"
     volumes:

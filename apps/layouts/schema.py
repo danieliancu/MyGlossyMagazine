@@ -63,7 +63,7 @@ class Element(Strict):
     id: Id
     frame_mm: Frame
     overlaps: list[Id] = []          # intentional overlaps, by element id
-    shown_with: Id | None = None     # draw only when this slot has content
+    shown_with: Id | None = None     # draw only when this slot has content, or this contents element has rows
     outer: bool = False              # mirror horizontally on left-hand pages
 
 
@@ -102,6 +102,7 @@ class TextElement(Element):
     default_text: Annotated[str, Field(max_length=60)] = ""
     below: Link | None = None
     above: Link | None = None
+    subheads: Annotated[int, Field(ge=0, le=6)] = 0     # running text with this many subheads between its paragraphs
 
     @model_validator(mode="after")
     def check(self):
@@ -118,6 +119,15 @@ class ContentsElement(Element):
     row_mm: Annotated[float, Field(ge=6, le=40)] = 14
     color: Colour = "ink"
     rule_color: Colour = "muted"
+    numbers: Literal["right", "left", "only"] = "right"   # left: large page numbers before the titles, in number_color;
+    number_color: Colour = "accent"                     # only: just the number of one row, large, as on a photograph
+    number_pt: Annotated[float, Field(ge=8, le=200)] | None = None    # the size of those large numbers; else from the row
+    first: Annotated[int, Field(ge=0, le=40)] = 0       # the contents from this row on: two columns, or one number
+    count: Annotated[int, Field(ge=1, le=40)] | None = None
+    title_style: Id | None = None    # numbers on the left: the titles in this text style (colour: color), with the chapter's
+    note_style: Id | None = None     # standfirst beneath them in note_style, as far as it fits; no rules between the rows
+    note_color: Colour = "ink"
+    upper: bool = False              # those titles in capitals, whatever their text style
 
 
 class RectElement(Element):
@@ -125,6 +135,26 @@ class RectElement(Element):
     color: Colour
     opacity: Unit01 = 1
     bleed_edges: list[Edge] = []
+
+
+class CircleElement(Element):
+    """A round, filled shape, such as the badge of a tip laid over the photographs: as wide as its frame is high."""
+    type: Literal["circle"]
+    color: Colour = "accent"
+    opacity: Unit01 = 1
+
+    @model_validator(mode="after")
+    def round(self):
+        if abs(self.frame_mm.w - self.frame_mm.h) > 0.01:
+            raise ValueError(f"{self.id}: a circle's frame is square")
+        return self
+
+
+class ArtElement(Element):
+    """A picture that belongs to the design, not to the owner: a cut-out shoe or pair of earrings on the contents page, from
+    editorial_templates/<design>/art/, drawn whole inside its frame with its own transparent background."""
+    type: Literal["art"]
+    src: Annotated[str, Field(pattern=r"^[a-z0-9_]{1,60}\.png$")]
 
 
 class GradientElement(Element):
@@ -148,7 +178,7 @@ class BarcodeElement(Element):
 
 
 AnyElement = Annotated[
-    Union[ImageElement, TextElement, ContentsElement, RectElement, GradientElement, RuleElement, BarcodeElement],
+    Union[ImageElement, TextElement, ContentsElement, RectElement, CircleElement, ArtElement, GradientElement, RuleElement, BarcodeElement],
     Field(discriminator="type")]
 
 class Template(Strict):
@@ -216,7 +246,7 @@ class Template(Strict):
             for other in e.overlaps:
                 if other not in order:
                     raise ValueError(f"{e.id}: overlaps unknown element {other}")
-            if e.shown_with and e.shown_with not in slots:
+            if e.shown_with and e.shown_with not in slots + [c.id for c in self.elements if c.type == "contents"]:
                 raise ValueError(f"{e.id}: shown_with names unknown slot {e.shown_with}")
             for link in (getattr(e, "below", None), getattr(e, "above", None)):
                 if link and order.get(link.id, len(ids)) >= order[e.id]:
@@ -258,6 +288,15 @@ class DropCap(Strict):
     font: Annotated[str, Field(pattern=r"^[A-Za-z0-9-]{1,60}$")]
     lines: Annotated[int, Field(ge=2, le=6)] = 3      # how many lines of the text it stands beside
     color: Colour = "ink"
+
+
+class Subhead(Strict):
+    """A subhead within running text: in the font of the label style, a little larger than the text, in the colour of the
+    large first letter, so that the two belong together."""
+    font: Annotated[str, Field(pattern=r"^[A-Za-z0-9-]{1,60}$")]
+    scale: Annotated[float, Field(ge=0.8, le=2)] = 1.15
+    uppercase: bool = True
+    color: Hex = "#000000"
 
 
 TEXT_STYLES = ("masthead", "cover_line", "cover_name", "kicker", "feature_headline", "chapter_title",
@@ -353,12 +392,15 @@ class DrawnText(Drawn):
     room_mm: float = 0               # height the text may take on this page: its frame, or the free room it may grow into
     shadow: Hex | None = None        # a soft glow of this colour round the letters, where the photograph beneath is too busy
     shadow_strength: Unit01 = 0      # how much it covers the photograph right beside the letters
+    head: Subhead | None = None      # how its subheads are set, for running text that has them
 
 
 class ContentsRow(Strict):
     title: str
     page: int
     sample: bool = False
+    note: list[str] = []             # the lines of the chapter's standfirst beneath its title, when the contents show them
+    lines: list[str] = []            # the title broken into lines, when the contents show it so
 
 
 class DrawnContents(Drawn):
@@ -369,6 +411,17 @@ class DrawnContents(Drawn):
     row_mm: float
     color: Hex
     rule_color: Hex
+    numbers: Literal["right", "left", "only"] = "right"
+    number_color: Hex = "#000000"
+    number_pt: float = 0
+    number_mm: float = 0             # numbers on the left: the width kept for them
+    title_font: str = ""             # titles with notes beneath: their own font, size and case
+    title_size: float = 0
+    title_upper: bool = False
+    note_font: str = ""
+    note_size: float = 0
+    note_leading: float = 0
+    note_color: Hex = "#000000"
     overflow: bool = False
 
 
@@ -376,6 +429,17 @@ class DrawnRect(Drawn):
     type: Literal["rect"]
     color: Hex
     opacity: Unit01
+
+
+class DrawnCircle(Drawn):
+    type: Literal["circle"]
+    color: Hex
+    opacity: Unit01
+
+
+class DrawnArt(Drawn):
+    type: Literal["art"]
+    src: str                         # design/art/name.png, under the template library
 
 
 class DrawnGradient(Drawn):
@@ -397,7 +461,7 @@ class DrawnBarcode(Drawn):
 
 
 AnyDrawn = Annotated[
-    Union[DrawnImage, DrawnText, DrawnContents, DrawnRect, DrawnGradient, DrawnRule, DrawnBarcode], Field(discriminator="type")]
+    Union[DrawnImage, DrawnText, DrawnContents, DrawnRect, DrawnCircle, DrawnArt, DrawnGradient, DrawnRule, DrawnBarcode], Field(discriminator="type")]
 
 
 class Instance(Strict):

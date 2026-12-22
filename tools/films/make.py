@@ -1,7 +1,7 @@
 """Films the editor for "See how it comes together" on the first page (templates/care.html).
 
-    python tools/films/make.py                  all eight films, to look at first
-    python tools/films/make.py text move        only these
+    python tools/films/make.py                  all nine films and the two posters, to look at first
+    python tools/films/make.py text posters     only these (posters: the pictures of the two steps drawn in the page)
     python tools/films/make.py text --publish   and put them on the site, in static/care
 
 An application of its own is started in data/working/films, with the example magazine of this folder and a simulated AI: it costs
@@ -23,7 +23,8 @@ ROOT = HERE.parent.parent
 BOX = ROOT / "data" / "working" / "films"
 CARE = ROOT / "static" / "care"
 # The second of each film that stands as its picture: on a phone, and before the film has loaded.
-STILLS = {"text": 1.9, "undo": 1.76, "move": 4.0, "swap": 3.3, "order": 3.2, "add": 7.28, "again": 8.16, "share": 3.64}
+POSTERS = ("placed", "told")   # the steps drawn by static/care.js: only their pictures are taken, from the first page
+STILLS = {"text": 1.9, "undo": 1.76, "move": 4.4, "swap": 3.3, "order": 3.2, "add": 7.28, "again": 8.16, "cover": 4.0, "share": 3.64}
 
 
 def found(what, variable, *places):
@@ -53,12 +54,13 @@ def wait_for(address, server):
 
 def main():
     ask = argparse.ArgumentParser(description="Films the editor for the first page.")
-    ask.add_argument("films", nargs="*", metavar="film", help=", ".join(STILLS))
+    ask.add_argument("films", nargs="*", metavar="film", help=", ".join([*STILLS, "posters"]))
     ask.add_argument("--publish", action="store_true", help="put the new films and pictures in static/care")
     asked = ask.parse_args()
-    if unknown := set(asked.films) - set(STILLS):
-        ask.error(f"there is no film called {', '.join(sorted(unknown))}; there are {', '.join(STILLS)}")
+    if unknown := set(asked.films) - {*STILLS, "posters"}:
+        ask.error(f"there is no film called {', '.join(sorted(unknown))}; there are {', '.join(STILLS)} and posters")
     names = [n for n in STILLS if n in asked.films or not asked.films]
+    posters = "posters" in asked.films or not asked.films
 
     program_files = [os.environ.get(v, "") for v in ("ProgramFiles(x86)", "ProgramFiles", "LocalAppData")]
     browser = found("Edge or Chrome", "BROWSER_PATH", *(f"{p}/{b}" for b in ("Microsoft/Edge/Application/msedge.exe", "Google/Chrome/Application/chrome.exe")
@@ -86,7 +88,7 @@ def main():
     try:
         wait_for(f"http://127.0.0.1:{port}/help/", server)
         # "undo" takes back what "text" has written
-        wanted = ["text", *names] if "undo" in names and "text" not in names else names
+        wanted = (["text", *names] if "undo" in names and "text" not in names else names) + (["posters"] if posters else [])
         subprocess.run([node, *(["--experimental-websocket"] if version < 22 else []), str(HERE / "film.mjs"),
                         str(BOX), f"http://127.0.0.1:{port}", browser, str(free_port()), ",".join(wanted)], check=True)
     finally:
@@ -106,6 +108,12 @@ def main():
         if asked.publish:
             for kind in ("mp4", "webp"):
                 shutil.copyfile(out / f"{name}.{kind}", CARE / f"{name}.{kind}")
+    for name in POSTERS if posters else ():
+        with Image.open(BOX / "posters" / f"{name}.png") as poster:
+            poster.convert("RGB").resize((1120, 800), Image.Resampling.LANCZOS).save(out / f"{name}.webp", quality=80, method=6)
+        print(f"{name}: a picture", flush=True)
+        if asked.publish:
+            shutil.copyfile(out / f"{name}.webp", CARE / f"{name}.webp")
     for rest in BOX.iterdir():                               # hundreds of megabytes; only the films are of use
         if rest != out:
             shutil.rmtree(rest, ignore_errors=True) if rest.is_dir() else rest.unlink(missing_ok=True)

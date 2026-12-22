@@ -2,6 +2,20 @@ from django.conf import settings
 from django.http import JsonResponse
 
 
+class ClientAddress:
+    """Behind the proxy of the server every request comes from the proxy. The visitor's own address is the last one it adds
+    to X-Forwarded-For, so the limits per address count each visitor and not everyone together. Only with BEHIND_PROXY."""
+
+    def __init__(self, get_response):
+        self.get_response = get_response
+
+    def __call__(self, request):
+        forwarded = request.META.get("HTTP_X_FORWARDED_FOR", "").split(",")[-1].strip()
+        if forwarded:
+            request.META["REMOTE_ADDR"] = forwarded
+        return self.get_response(request)
+
+
 class BodyLimit:
     """Refuse oversized requests before anything reads them."""
 

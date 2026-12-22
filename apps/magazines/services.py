@@ -125,13 +125,18 @@ def setting_for(issue, contents):
     setting = setting_from(
         issue.style_id, issue.bleed_mm, issue.title, pics_from(photos, ai_reports(issue)),
         {str(p.pk): p.caption for p in photos if p.caption}, issue.edits,
-        [(" ".join(title.split()), page) for page, c in contents if c.chapter and (title := _headline(c))],
+        [(" ".join(title.split()), page, " ".join(_standfirst(c).split())) for page, c in contents if c.chapter and (title := _headline(c))],
         issue.copy if issue.story else None, issue.language, issue.look)
     return replace(setting, unwritten=frozenset(page for page, c in contents if c.chapter and not c.texts.get("headline")))
 
 
 def _headline(content):
     return content.texts.get("headline") or ("" if "headline" in content.edited else content.placeholder.get("headline", ""))
+
+
+def _standfirst(content):
+    """The few words under a chapter's title: the contents may show them beneath it."""
+    return content.texts.get("standfirst") or ("" if "standfirst" in content.edited else content.placeholder.get("standfirst", ""))
 
 
 def empty_places(issue):
@@ -431,7 +436,9 @@ def _without(issue, content, slot):
     template = registry.get_template(content.template_id)
     if slot not in template.needs:
         return template.id
-    position = registry.position_of(registry.get_design(issue.style_id), content.role)
+    from .composer import for_look
+
+    position = registry.position_of(for_look(registry.get_design(issue.style_id), issue.look), content.role)
     for other in map(registry.get_template, position.layouts if position else ()):
         if {e.slot for e in other.images} == set(content.photos) and not other.needs:
             return other.id

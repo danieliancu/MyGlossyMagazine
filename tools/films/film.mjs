@@ -100,6 +100,7 @@ async function load(turns, start) {
   await until("location.href !== 'about:blank' && document.readyState === 'complete' && document.fonts.status === 'loaded' && !!document.querySelector('#stage .spot')");
   await wait(500);
   for (let k = 0; k < turns; k++) { await js("document.querySelector('.book [data-turn=\"1\"]').click()"); await wait(1100); }
+  await js("document.getElementById('cover-hint')?.remove()");   // the one-time hint of a new magazine
   await wait(400);
   cam = FULL; cur = start;
   await onTop();
@@ -130,24 +131,20 @@ const scenes = {
     await load(4, { x: 700, y: 380 }); await hold(.5);
     const photo = spot("e.dataset.slot === 'b' && e.classList.contains('photo')"), b = await box(photo);
     await tap(photo, { s: .9, to: { x: 0, y: 120, w: 790 }, at: [.3, .62] });
-    await until("document.querySelector('#frame').offsetWidth > 0"); await wait(400); await hold(.6);
-    await press(); await glide(cur.x + b.w * .43, cur.y, 1.1, null, true); await release(); await wait(250); await hold(.5);
-    const z = await box("document.querySelector('#zoom')");
-    await glide(z.x + 9, z.y + z.h / 2, .7); await js("document.querySelector('#zoom').focus()");
-    for (let k = 1; k <= 22; k++) {
-      cur.x = z.x + 9 + k * 2.2;
-      await js(`(() => { const z = document.querySelector('#zoom'); z.value = ${1 + k * .016}; z.dispatchEvent(new Event('input', { bubbles: true })); })()`);
-      await frame();
-    }
-    await hold(.5); await tap(button("#picture", "Save"), { then: 100 });
+    await until("document.querySelector('#frame').offsetWidth > 0 && !document.querySelector('#picture').hidden"); await wait(400); await onTop(); await hold(.6);
+    await press(); await glide(cur.x + b.w * .43, cur.y, 1.1, null, true); await release(); await wait(250); await hold(.4);
+    for (let k = 0; k < 2; k++) { await tap("document.querySelector('#zoom-in')", { s: k ? .3 : .7, then: 200 }); await hold(.3); }
+    await hold(.6);
+    await tap("document.querySelector('#rotate')", { s: .4, then: 500 }); await hold(.9);
+    await tap(button("#picture", "Save"), { then: 100 });
     await until("document.querySelector('#picture').hidden"); await wait(1100); await hold(.3);
     await glide(560, 560, .6); await hold(1.5); await undo();
   },
   async swap() {
     await load(4, { x: 700, y: 700 }); await hold(.5);
-    await tap(spot("e.dataset.slot === 'a' && e.classList.contains('photo')"), { s: .9, to: { x: 40, y: 56, w: 900 } });
+    await tap(spot("e.dataset.slot === 'a' && e.classList.contains('photo')"), { s: .9, to: { x: 40, y: 0, w: 960 } });
     await until("!document.querySelector('#picture').hidden"); await wait(500); await hold(.5);
-    await tap(button("#picture", "Replace photo"));
+    await tap("document.querySelector('#replace')");
     await until("document.querySelectorAll('#tray img').length > 5"); await wait(900); await onTop();
     const dock = `[...document.querySelectorAll('#tray img')].find(i => i.offsetWidth && i.src.includes('${I.dock}'))`, asset = `(${spot("e.dataset.slot === 'a' && e.classList.contains('photo')")})?.dataset.asset`;
     await js(`(${dock}).scrollIntoView({ block: 'center' })`); await wait(300); await hold(.6);        // the photos do not always lie in the same order
@@ -178,18 +175,31 @@ const scenes = {
     await tap("document.querySelector('#adding-go')", { then: 0 }); await hold(1.4);
   },
   async again() {
-    const field = name => `document.querySelector('#asking [name=${name}]')`, chip = words => `[...document.querySelectorAll('#asking .chips label')].find(l => l.textContent.trim() === '${words}')`;
+    const field = name => `document.querySelector('#asking [name=${name}]')`, voice = id => `document.querySelector('#asking [name=voice][value=${id}]').closest('label')`;
     await load(3, { x: 640, y: 560 }); await hold(.4);
     await tap("document.querySelector('.edit .unroll')", { s: .9, to: { x: 260, y: 0, w: 860 } }); await hold(.3);
     await tap("document.querySelector('#tell')", { s: .5 }); await hold(.6);
     await js("document.querySelector('#asking form').addEventListener('submit', e => e.preventDefault())");     // nothing is written: the film ends here
-    await js(`(${chip("A trip")}).scrollIntoView({ block: 'center' })`); await wait(200);
+    await js(`${field("happened")}.scrollIntoView({ block: 'center' })`); await wait(300); await onTop();
     await glide(500, 420, .4, { x: 160, y: 60, w: 800 });
-    await tap(chip("Friends")); await js(`${field("people_more")}.focus()`);
-    await tap(field("people_more"), { at: [.4, .5] }); await type("Anna and Tom");
-    await js(`${field("where_and_when_more")}.scrollIntoView({ block: 'center' })`); await wait(300); await hold(.2);
-    await tap(field("where_and_when_more"), { at: [.4, .5] }); await type("Iceland, October"); await hold(.3);
+    await tap(field("happened"), { at: [.4, .5] }); await type("The road ran out by the sea");
+    await tap(field("details"), { at: [.4, .5] }); await type("Anna and Tom, Iceland, October"); await hold(.3);
+    await js(`(${voice("warm")}).scrollIntoView({ block: 'center' })`); await wait(300); await onTop(); await hold(.2);
+    await tap(voice("warm"), { at: [.2, .5] }); await hold(.5);
     await tap("document.querySelector('#asking .go .primary')", { then: 0 }); await hold(1.2);
+  },
+  async cover() {
+    const keep = "window.__was = document.querySelector('#pages').innerHTML", changed = "document.querySelector('#pages').innerHTML !== window.__was";
+    await load(0, { x: 640, y: 560 }); await hold(.4);
+    await tap("document.querySelector('.edit.cover .unroll')", { s: .9, to: { x: 200, y: 0, w: 920 } }); await hold(.5);
+    const other = "[...document.querySelectorAll('#colour-list [data-colour]')].find(b => b.offsetWidth && b.getAttribute('aria-pressed') !== 'true')";
+    await js(keep);
+    await tap(other, { s: .7, then: 100 });
+    await until(changed); await wait(1200); await onTop(); await hold(1);
+    await js(keep);
+    await tap("document.querySelector('#barcode-on').closest('label')", { s: .6, then: 100 });
+    await until(changed); await wait(1200); await onTop(); await hold(.6);
+    await glide(560, 600, .8, FULL); await hold(1.6); await undo(); await undo();
   },
   async share() {
     await load(0, { x: 640, y: 560 }); await hold(.4);
@@ -202,6 +212,27 @@ const scenes = {
     const w = await box("document.querySelector('[data-to=whatsapp]')");
     await glide(w.x + w.w / 2, w.y + w.h / 2, .6); await hold(.5);
     await tap("document.querySelector('[data-copy]')", { then: 150 }); await hold(1.6);
+  },
+  // The pictures of the two steps that are drawn in the page (static/care.js), at the moment they show best: on a phone, and
+  // until the drawing starts. Taken from the first page of this application, larger than they are shown.
+  async posters() {
+    await send("Emulation.setDeviceMetricsOverride", { width: 1600, height: 1100, deviceScaleFactor: 2, mobile: false });
+    await send("Page.navigate", { url: `${SITE}/` });
+    await until("document.readyState === 'complete' && document.fonts.status === 'loaded' && !!document.querySelector('.alter.astir li.on figure')");
+    await js("document.querySelectorAll('.toasts, .consent, #consent').forEach(e => e.remove()); document.querySelector('.alter').scrollIntoView({ block: 'center' })");
+    const shoot = async name => {
+      await js("document.querySelectorAll('.hush').forEach(e => { e.style.visibility = 'hidden'; })");
+      const b = await js("(() => { const b = document.querySelector('.alter li.on figure').getBoundingClientRect(); return { x: b.x + scrollX, y: b.y + scrollY, w: b.width, h: b.height }; })()");
+      const { result } = await send("Page.captureScreenshot", { format: "png", clip: { x: b.x + 1, y: b.y + 1, width: b.w - 2, height: b.h - 2, scale: 1 } });
+      fs.mkdirSync(`${BOX}/posters`, { recursive: true });
+      fs.writeFileSync(`${BOX}/posters/${name}.png`, Buffer.from(result.data, "base64"));
+    };
+    await until("document.querySelectorAll('.alter li.on .flight .flying:not([hidden]):not(.aloft)').length === 5");
+    await wait(400); await shoot("placed");
+    await js("[...document.querySelectorAll('.alter .way h4 button')].find(b => b.textContent === 'Write your story').click()");
+    await until("(() => { const l = [...document.querySelectorAll('.alter li.on .told .line')]; return l.length > 3 && l.filter(e => e.textContent).length === 3 && !document.querySelector('.alter li.on .told .typing'); })()");
+    await js("document.querySelector('.alter li.on .told').scrollTop = 0"); await wait(120); await shoot("told");                       // three answered, the last still to come
+    await send("Emulation.setDeviceMetricsOverride", { width: W, height: H, deviceScaleFactor: 2, mobile: false });
   },
 };
 

@@ -178,10 +178,11 @@ class PdfRenderer:
         canvas.drawImage(self.images[key], *space.rect(frame))
 
     def _text(self, canvas, space, e):
+        head = typography.Head(e.head.font, e.head.scale, e.head.uppercase, e.head.color) if e.head else None
         layout = typography.lay_out(
             e.text, e.font, e.size_pt, e.leading_pt, e.tracking, e.frame_mm.w, e.frame_mm.h,
             align=e.align, valign=e.valign, columns=e.columns, gap_mm=e.column_gap_mm, max_lines=e.max_lines,
-            ascent=e.ascent, descent=e.descent, even=e.even, drop=e.drop)
+            ascent=e.ascent, descent=e.descent, even=e.even, drop=e.drop, head=head)
         if e.shadow and e.shadow_strength and not e.sample:
             self._glow(canvas, space, e, layout)
         canvas.setFillColor(HexColor(e.color))
@@ -193,6 +194,13 @@ class PdfRenderer:
             typography.draw_line(canvas, cap.text, cap.font, cap.size, 0, space.x(e.frame_mm.x + cap.x_mm), space.y(e.frame_mm.y + cap.baseline_mm))
             canvas.restoreState()
         for line in layout.lines:
+            if line.head:               # a subhead: its own font and colour
+                canvas.saveState()
+                canvas.setFillColor(HexColor(head.color))
+                typography.draw_line(canvas, line.text, head.font, e.size_pt * head.scale, e.tracking,
+                                     space.x(e.frame_mm.x + line.x_mm), space.y(e.frame_mm.y + line.baseline_mm), even=e.even)
+                canvas.restoreState()
+                continue
             typography.draw_line(canvas, line.text, e.font, e.size_pt, e.tracking,
                                  space.x(e.frame_mm.x + line.x_mm), space.y(e.frame_mm.y + line.baseline_mm), even=e.even)
 
@@ -220,8 +228,34 @@ class PdfRenderer:
             if top + e.row_mm > f.bottom + 0.01:
                 break
             base = space.y(top + e.row_mm * 0.66)
-            canvas.setFillColor(HexColor(e.color))
             canvas.setFillAlpha(SAMPLE if row.sample else 1)
+            if e.numbers == "only":
+                canvas.setFillColor(HexColor(e.number_color))
+                typography.draw_line(canvas, f"{row.page:02d}", e.font, e.number_pt, 0, space.x(f.x), space.y(f.y + e.number_pt * 0.72 / MM_PT))
+                break
+            if e.numbers == "left" and e.title_font:
+                big = e.number_pt or e.row_mm * 2.2
+                canvas.setFillColor(HexColor(e.number_color))
+                typography.draw_line(canvas, f"{row.page:02d}", e.font, big, 0, space.x(f.x), space.y(top + big * 0.72 / MM_PT))
+                left, line = space.x(f.x + e.number_mm), top + e.title_size * 0.78 / MM_PT
+                canvas.setFillColor(HexColor(e.color))
+                for i, text in enumerate(row.lines or [row.title.upper() if e.title_upper else row.title]):
+                    typography.draw_line(canvas, text, e.title_font, e.title_size, 0, left, space.y(line + i * e.title_size * 1.2 / MM_PT))
+                line += (len(row.lines or [1]) - 1) * e.title_size * 1.2 / MM_PT
+                canvas.setFillColor(HexColor(e.note_color))
+                line += (e.title_size * 0.5 + e.note_size) / MM_PT
+                for text in row.note:
+                    typography.draw_line(canvas, text, e.note_font, e.note_size, 0, left, space.y(line))
+                    line += e.note_leading / MM_PT
+                continue
+            if e.numbers == "left":
+                big = e.row_mm * 2.2
+                canvas.setFillColor(HexColor(e.number_color))
+                typography.draw_line(canvas, f"{row.page:02d}", e.font, big, 0, space.x(f.x), space.y(top + e.row_mm * 0.8))
+                canvas.setFillColor(HexColor(e.color))
+                typography.draw_line(canvas, row.title, e.font, e.size_pt, 0, space.x(f.x + e.number_mm), base)
+                continue
+            canvas.setFillColor(HexColor(e.color))
             typography.draw_line(canvas, row.title, e.font, e.size_pt, 0, space.x(f.x), base)
             number = str(row.page)
             typography.draw_line(canvas, number, e.font, e.size_pt, 0,
@@ -229,6 +263,20 @@ class PdfRenderer:
             canvas.setStrokeColor(HexColor(e.rule_color))
             canvas.setLineWidth(0.4)
             canvas.line(space.x(f.x), space.y(top + e.row_mm), space.x(f.right), space.y(top + e.row_mm))
+
+    def _art(self, canvas, space, e):
+        from django.conf import settings
+
+        path = (settings.TEMPLATE_LIBRARY / e.src).resolve()
+        if not path.is_relative_to(settings.TEMPLATE_LIBRARY.resolve()) or not path.exists():
+            return
+        canvas.drawImage(ImageReader(str(path)), *space.rect(e.frame_mm), mask="auto", preserveAspectRatio=True, anchor="c")
+
+    def _circle(self, canvas, space, e):
+        canvas.setFillColor(HexColor(e.color))
+        canvas.setFillAlpha(e.opacity)
+        x, y, w, h = space.rect(e.frame_mm)
+        canvas.circle(x + w / 2, y + h / 2, w / 2, stroke=0, fill=1)
 
     def _rect(self, canvas, space, e):
         canvas.setFillColor(HexColor(e.color))

@@ -44,6 +44,11 @@
       "Decembrie"
     ],
     "labels": {
+      "Top tip": "Sfatul nostru",
+      "The day at a glance": "Ziua pe scurt",
+      "Our wedding": "Nunta noastră",
+      "Further in": "Mai departe",
+      "Issue 01": "Numărul 01",
       "Personal edition": "Ediție personală",
       "Contents": "Cuprins",
       "Editorial": "Editorial",
@@ -77,6 +82,11 @@
       "Décembre"
     ],
     "labels": {
+      "Top tip": "Notre conseil",
+      "The day at a glance": "La journée en bref",
+      "Our wedding": "Notre mariage",
+      "Further in": "À suivre",
+      "Issue 01": "Numéro 01",
       "Personal edition": "Édition personnelle",
       "Contents": "Sommaire",
       "Editorial": "Éditorial",
@@ -110,6 +120,11 @@
       "Dezember"
     ],
     "labels": {
+      "Top tip": "Unser Tipp",
+      "The day at a glance": "Der Tag auf einen Blick",
+      "Our wedding": "Unsere Hochzeit",
+      "Further in": "Weiter im Heft",
+      "Issue 01": "Ausgabe 01",
       "Personal edition": "Persönliche Ausgabe",
       "Contents": "Inhalt",
       "Editorial": "Editorial",
@@ -143,6 +158,11 @@
       "Diciembre"
     ],
     "labels": {
+      "Top tip": "Nuestro consejo",
+      "The day at a glance": "El día de un vistazo",
+      "Our wedding": "Nuestra boda",
+      "Further in": "Más adelante",
+      "Issue 01": "Número 01",
       "Personal edition": "Edición personal",
       "Contents": "Sumario",
       "Editorial": "Editorial",
@@ -176,6 +196,11 @@
       "Dicembre"
     ],
     "labels": {
+      "Top tip": "Il nostro consiglio",
+      "The day at a glance": "La giornata in breve",
+      "Our wedding": "Il nostro matrimonio",
+      "Further in": "Più avanti",
+      "Issue 01": "Numero 01",
       "Personal edition": "Edizione personale",
       "Contents": "Sommario",
       "Editorial": "Editoriale",
@@ -209,6 +234,11 @@
       "Dezembro"
     ],
     "labels": {
+      "Top tip": "A nossa dica",
+      "The day at a glance": "O dia num relance",
+      "Our wedding": "O nosso casamento",
+      "Further in": "Mais adiante",
+      "Issue 01": "Número 01",
       "Personal edition": "Edição pessoal",
       "Contents": "Sumário",
       "Editorial": "Editorial",
@@ -242,6 +272,11 @@
       "December"
     ],
     "labels": {
+      "Top tip": "Onze tip",
+      "The day at a glance": "De dag in het kort",
+      "Our wedding": "Onze bruiloft",
+      "Further in": "Verderop",
+      "Issue 01": "Nummer 01",
       "Personal edition": "Persoonlijke editie",
       "Contents": "Inhoud",
       "Editorial": "Redactioneel",
@@ -275,6 +310,11 @@
       "Grudzień"
     ],
     "labels": {
+      "Top tip": "Nasza rada",
+      "The day at a glance": "Dzień w skrócie",
+      "Our wedding": "Nasz ślub",
+      "Further in": "Dalej w numerze",
+      "Issue 01": "Numer 01",
       "Personal edition": "Wydanie osobiste",
       "Contents": "Spis treści",
       "Editorial": "Od redakcji",
@@ -308,6 +348,11 @@
       "december"
     ],
     "labels": {
+      "Top tip": "Tippünk",
+      "The day at a glance": "A nap röviden",
+      "Our wedding": "Az esküvőnk",
+      "Further in": "A folytatásban",
+      "Issue 01": "01. szám",
       "Personal edition": "Személyes kiadás",
       "Contents": "Tartalom",
       "Editorial": "Köszöntő",

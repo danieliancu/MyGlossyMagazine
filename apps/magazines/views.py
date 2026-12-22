@@ -46,7 +46,9 @@ LABELS = {"masthead": "Magazine name", "headline": "Title", "subtitle": "Subtitl
           "teaser_three": "Cover line", "teaser_four": "Cover line", "teaser_five": "Cover line", "number": "Big number",
           "teaser_one_note": "Line under the cover line", "teaser_two_note": "Line under the cover line", "teaser_three_note": "Line under the cover line",
           "teaser_four_note": "Line under the cover line", "teaser_five_note": "Line under the cover line",
-          "contents_title": "Contents title", "line": "Closing line"}
+          "contents_title": "Contents title", "line": "Closing line", "tip": "Tip", "tip_title": "Tip title",
+          "glance": "The day at a glance", "glance_title": "List title"}
+DECOR = {"mark"}        # drawn words that are part of the design, such as large quotation marks: not a place to write in
 
 
 def _designs():
@@ -83,8 +85,8 @@ def _shelves(covers, boards=3, places=3):
 
 
 def example(request, design, name):
-    """A page of the finished example magazine that every template brings along."""
-    path = next((p for p in registry.examples(design) if p.name == name), None)
+    """A page of the finished example magazine that every template brings along; ?look= the one a look has of its own."""
+    path = next((p for p in registry.examples(design, request.GET.get("look", "")) if p.name == name), None)
     if path is None:
         raise Http404
     return FileResponse(open(path, "rb"), content_type="image/jpeg")
@@ -192,6 +194,14 @@ def _name_on(look, design, cover, title):
     return name.color, name.shadow, name.shadow_strength
 
 
+def _inside(design, names, look):
+    """The pages after the cover of the example in this design: the look's own, when it has them."""
+    own = registry.examples(design.id, look["slug"]) if look["design"] == design.id else []
+    if not own or own[0].parent.name != look["slug"]:
+        return [reverse("example", args=[design.id, name]) for name in names[1:]]
+    return [reverse("example", args=[design.id, p.name]) + f"?look={look['slug']}" for p in own[1:]]
+
+
 def new(request):
     designs = {d.id: d for d, _ in _designs()}
     design = designs.get(request.GET.get("design")) or next(iter(designs.values()))
@@ -200,7 +210,7 @@ def new(request):
     least = {d: {p.id: fewest_photos(one, p.pages) for p in catalogue().products} for d, one in designs.items()}
     return render(request, "new.html", {
         "least": least, "editions": [(p, least[design.id][p.id]) for p in catalogue().products], "min_px": settings.MIN_PHOTO_PIXELS,
-        "design": design, "look": look, "inside": {d.id: [reverse("example", args=[d.id, name]) for name in names[1:]] for d, names in _designs()},
+        "design": design, "look": look, "inside": {d.id: _inside(d, names, look) for d, names in _designs()},
         "questions": brief.QUESTIONS, "mastheads": _mastheads(), "languages": languages().values(), "most": catalogue().most_photos, "standard": catalogue().standard.max_photos,
         "max_mb": settings.MAX_PHOTO_BYTES // 2**20, "ai": enabled()})
 
@@ -212,7 +222,7 @@ def collection(request, slug):
         raise Http404
     group, page = found
     design = registry.get_design(page["design"])
-    inside = [p.name for p in registry.examples(design.id)][1:-1]           # without the cover and the back
+    inside = [p.name for p in registry.examples(design.id, page["slug"])][1:-1]           # without the cover and the back
     spreads = [(inside[i:i + 2], *words) for i, words in zip(range(0, len(inside), 2), page["inside"])]
     kin = someone(page.get("kin"))                 # Mother's Day and For Mum: two pages for the same gift lead to each other
     products = catalogue().products
@@ -530,7 +540,7 @@ def _spots(unit, assets, hints):
                 part = f.model_copy(update={"x": x1, "w": x2 - x1, "y": max(f.y, 0), "h": min(f.bottom, h) - max(f.y, 0)})
                 page["photos"].append(shown | {"at": _percent(part, w, h, page["half"]), "cut": x2 < f.right - 1})
     for e in template.texts:
-        if e.slot in services.AUTOMATIC:
+        if e.slot in services.AUTOMATIC or e.slot in DECOR:
             continue
         shown = drawn.get(e.slot)
         f = (shown or e).frame_mm

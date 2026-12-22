@@ -140,9 +140,14 @@ def designs():
     return _load("designs", "*/design.json", parse_design)
 
 
-def examples(design_id):
-    """Pictures of a finished magazine in this design: editorial_templates/<design>/examples/*.jpg, cover first."""
-    return sorted((settings.TEMPLATE_LIBRARY / design_id / "examples").glob("*.jpg")) if design_id in designs() else []
+def examples(design_id, look=""):
+    """Pictures of a finished magazine in this design: editorial_templates/<design>/examples/*.jpg, cover first. A look with
+    pages of its own (Wedding) has its own example beside them, in examples/<look>/."""
+    if design_id not in designs():
+        return []
+    folder = settings.TEMPLATE_LIBRARY / design_id / "examples"
+    own = sorted((folder / look).glob("*.jpg")) if look and look.replace("-", "").isalnum() else []
+    return own or sorted(folder.glob("*.jpg"))
 
 
 def position_of(design, role):

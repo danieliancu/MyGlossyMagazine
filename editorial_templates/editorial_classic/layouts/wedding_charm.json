@@ -1,0 +1,303 @@
+{
+  "schema_version": 1,
+  "id": "editorial_classic_wedding_charm",
+  "name": "Wedding: country charm",
+  "kind": "spread",
+  "background": "paper",
+  "elements": [
+    {
+      "id": "a",
+      "type": "image",
+      "slot": "a",
+      "frame_mm": {
+        "x": 0,
+        "y": 0,
+        "w": 100,
+        "h": 160
+      },
+      "weight": 3,
+      "aspect_range": [
+        0.34,
+        1.12
+      ],
+      "bleed_edges": [
+        "top",
+        "left"
+      ]
+    },
+    {
+      "id": "headline",
+      "type": "text",
+      "slot": "headline",
+      "style": "feature_headline",
+      "frame_mm": {
+        "x": 108,
+        "y": 16,
+        "w": 88,
+        "h": 40
+      },
+      "max_lines": 3,
+      "size_pt": [
+        20,
+        34
+      ],
+      "capacity": 79
+    },
+    {
+      "id": "standfirst",
+      "type": "text",
+      "slot": "standfirst",
+      "style": "standfirst",
+      "frame_mm": {
+        "x": 108,
+        "y": 60,
+        "w": 88,
+        "h": 24
+      },
+      "max_lines": 4,
+      "below": {
+        "id": "headline",
+        "gap_mm": 4
+      },
+      "capacity": 207
+    },
+    {
+      "id": "body",
+      "type": "text",
+      "slot": "body",
+      "style": "body",
+      "frame_mm": {
+        "x": 108,
+        "y": 88,
+        "w": 88,
+        "h": 66
+      },
+      "max_lines": 60,
+      "below": {
+        "id": "standfirst",
+        "gap_mm": 5
+      },
+      "capacity": 1230
+    },
+    {
+      "id": "b",
+      "type": "image",
+      "slot": "b",
+      "frame_mm": {
+        "x": 0,
+        "y": 164,
+        "w": 140,
+        "h": 133
+      },
+      "weight": 1,
+      "aspect_range": [
+        0.58,
+        1.89
+      ],
+      "bleed_edges": [
+        "left",
+        "bottom"
+      ]
+    },
+    {
+      "id": "c",
+      "type": "image",
+      "slot": "c",
+      "frame_mm": {
+        "x": 144,
+        "y": 164,
+        "w": 64,
+        "h": 64
+      },
+      "weight": 1,
+      "aspect_range": [
+        0.55,
+        1.8
+      ]
+    },
+    {
+      "id": "d",
+      "type": "image",
+      "slot": "d",
+      "frame_mm": {
+        "x": 144,
+        "y": 232,
+        "w": 64,
+        "h": 65
+      },
+      "weight": 1,
+      "aspect_range": [
+        0.54,
+        1.77
+      ],
+      "bleed_edges": [
+        "bottom"
+      ]
+    },
+    {
+      "id": "e",
+      "type": "image",
+      "slot": "e",
+      "frame_mm": {
+        "x": 212,
+        "y": 0,
+        "w": 134,
+        "h": 120
+      },
+      "weight": 1,
+      "aspect_range": [
+        0.61,
+        2.01
+      ],
+      "bleed_edges": [
+        "top"
+      ]
+    },
+    {
+      "id": "f",
+      "type": "image",
+      "slot": "f",
+      "frame_mm": {
+        "x": 212,
+        "y": 124,
+        "w": 65,
+        "h": 90
+      },
+      "weight": 1,
+      "aspect_range": [
+        0.4,
+        1.3
+      ]
+    },
+    {
+      "id": "g",
+      "type": "image",
+      "slot": "g",
+      "frame_mm": {
+        "x": 281,
+        "y": 124,
+        "w": 65,
+        "h": 90
+      },
+      "weight": 1,
+      "aspect_range": [
+        0.4,
+        1.3
+      ]
+    },
+    {
+      "id": "h",
+      "type": "image",
+      "slot": "h",
+      "frame_mm": {
+        "x": 212,
+        "y": 218,
+        "w": 134,
+        "h": 79
+      },
+      "weight": 1,
+      "aspect_range": [
+        0.93,
+        3.05
+      ],
+      "bleed_edges": [
+        "bottom"
+      ]
+    },
+    {
+      "id": "glance_title",
+      "type": "text",
+      "slot": "glance_title",
+      "style": "kicker",
+      "frame_mm": {
+        "x": 352,
+        "y": 16,
+        "w": 54,
+        "h": 6
+      },
+      "max_lines": 1,
+      "shown_with": "glance",
+      "capacity": 36
+    },
+    {
+      "id": "glance",
+      "type": "text",
+      "slot": "glance",
+      "style": "body",
+      "frame_mm": {
+        "x": 352,
+        "y": 25,
+        "w": 54,
+        "h": 120
+      },
+      "max_lines": 40,
+      "capacity": 1327
+    },
+    {
+      "id": "folio_right",
+      "type": "text",
+      "slot": "folio_right",
+      "style": "folio",
+      "frame_mm": {
+        "x": 386,
+        "y": 279.5,
+        "w": 20,
+        "h": 5
+      },
+      "max_lines": 1,
+      "align": "right"
+    },
+    {
+      "id": "badge",
+      "type": "circle",
+      "frame_mm": {
+        "x": 318,
+        "y": 194,
+        "w": 56,
+        "h": 56
+      },
+      "color": "accent",
+      "shown_with": "tip"
+    },
+    {
+      "id": "tip_title",
+      "type": "text",
+      "slot": "tip_title",
+      "style": "label",
+      "frame_mm": {
+        "x": 326.7,
+        "y": 202.7,
+        "w": 38.6,
+        "h": 6
+      },
+      "max_lines": 1,
+      "align": "center",
+      "color": "paper",
+      "shown_with": "tip",
+      "overlaps": [
+        "g"
+      ],
+      "capacity": 26
+    },
+    {
+      "id": "tip",
+      "type": "text",
+      "slot": "tip",
+      "style": "caption",
+      "frame_mm": {
+        "x": 326.7,
+        "y": 209.7,
+        "w": 38.6,
+        "h": 30.6
+      },
+      "max_lines": 6,
+      "align": "center",
+      "color": "paper",
+      "overlaps": [
+        "g",
+        "h"
+      ],
+      "capacity": 190
+    }
+  ]
+}

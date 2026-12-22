@@ -3,13 +3,13 @@ import unicodedata
 from dataclasses import dataclass, field
 
 from apps.rendering.images import best_anchor, crop_box, oriented, turned_box, turned_point
-from apps.rendering.text import block_height, clean, fit, may_drop, width_pt
+from apps.rendering.text import HEAD, Head, block_height, clean, fit, may_drop, width_pt
 from apps.rendering.units import mm
 
 from .constraints import intersect
 from .registry import get_style, get_template
-from .schema import (Anchor, Content, ContentsRow, DrawnContents, DrawnGradient, DrawnImage, DrawnRect, DrawnBarcode, DrawnRule,
-                     DrawnText, Frame, Instance)
+from .schema import (Anchor, Content, ContentsRow, DrawnArt, DrawnCircle, DrawnContents, DrawnGradient, DrawnImage, DrawnRect, DrawnBarcode, DrawnRule,
+                     DrawnText, Frame, Instance, Subhead)
 
 
 @dataclass(frozen=True)
@@ -99,6 +99,55 @@ def _drop_cap(e, value, align, style):
     if not cap or e.style != "body" or align != "left" or e.valign != "top" or len(value) < LONG or not may_drop(value, cap.font):
         return None
     return cap.model_copy(update={"color": style.colour(cap.color)})
+
+
+def _noted(drawn, e, style, notes):
+    """Contents whose titles stand in a text style of their own, with as much of each chapter's standfirst beneath as the
+    row holds, cut after a whole word."""
+    title, note = style.text_styles[e.title_style], style.text_styles[e.note_style or "caption"]
+    width, row = drawn.frame_mm.w - drawn.number_mm, drawn.row_mm
+    upper = title.uppercase or e.upper
+    shown = [r.title.upper() if upper else r.title for r in drawn.rows]
+    small, leading = note.size_pt[1], note.size_pt[1] * note.leading
+
+    def lines(text, font, size, most, tracking=0):
+        found, words = [], text.split()
+        while words and len(found) < most:
+            line = words.pop(0)
+            while words and mm(width_pt(f"{line} {words[0]}", font, size, tracking)) <= width:
+                line += " " + words.pop(0)
+            found.append(line)
+        if words and found:
+            last = found[-1]
+            while last and mm(width_pt(last + "…", font, size, tracking)) > width:
+                last = last.rsplit(" ", 1)[0] if " " in last else ""
+            found[-1] = last.rstrip(",;:") + "…"
+        return found
+
+    def broken(size):
+        return [lines(t, title.font, size, 2, title.tracking) for t in shown]
+
+    size = title.size_pt[1]
+    while size > title.size_pt[0] and any(len(" ".join(b)) < len(t) or any(mm(width_pt(x, title.font, size, title.tracking)) > width for x in b)
+                                          for b, t in zip(broken(size), shown)):
+        size -= 0.25
+    titles = broken(size)
+    overflow = any(not b for b in titles)           # a title too long for two lines ends in an ellipsis, as a note does
+    rows = []
+    for r, n, b in zip(drawn.rows, notes + [""] * len(drawn.rows), titles):
+        room = int((row - mm(size * 1.2) * len(b) - mm(size * 0.5) - 1.5) // mm(leading))
+        rows.append(r.model_copy(update={"note": lines(n, note.font, small, max(room, 0)), "lines": b}))
+    return drawn.model_copy(update={"rows": rows, "title_font": title.font, "title_size": size, "title_upper": upper,
+                                    "note_font": note.font, "note_size": small, "note_leading": leading,
+                                    "note_color": style.colour(e.note_color), "overflow": drawn.overflow and not rows or overflow})
+
+
+def _subhead(e, value, style):
+    """How the subheads of this running text are set, or None: only running text that has some."""
+    if e.style != "body" or not (value.startswith(HEAD) or f"\n{HEAD}" in value):
+        return None
+    label, cap = style.text_styles["label"], style.drop_cap
+    return Subhead(font=label.font, color=style.colour(cap.color if cap else "accent"))
 
 
 GAP_MM = 4      # kept free between a text that grew and whatever stands beneath it
@@ -374,7 +423,8 @@ def resolve(content: Content, setting: Setting, first_page: int) -> Instance:
     boxes, drawn, missing, shaded = {}, [], [], None
 
     texts = {e.slot: clean(text_for(e, content, setting, first_page)).strip() for e in template.texts}
-    filled = {slot for slot, value in texts.items() if value} | set(content.photos)
+    filled = {slot for slot, value in texts.items() if value} | set(content.photos) | {
+        e.id for e in template.elements if e.type == "contents" and setting.contents[e.first:e.first + e.count if e.count else None]}
     cover = content.role == "cover"
     if cover:
         from apps.magazines.placeholder import COVER as COVER_SAMPLE      # the room of a line that was never there
@@ -453,6 +503,9 @@ def resolve(content: Content, setting: Setting, first_page: int) -> Instance:
             # Display type sits tight to its cap height, unless a capital carries an accent.
             ascent = 0.95 if _accented(value) else spec.ascent
             options = dict(ascent=ascent, descent=spec.descent, columns=e.columns, gap_mm=e.column_gap_mm, max_lines=e.max_lines, even=even)
+            head = _subhead(e, value, style)
+            if head:
+                options["head"] = Head(head.font, head.scale, head.uppercase, head.color)
             drop = _drop_cap(e, value, align, style)
             if drop:                        # not where it would stand taller than the text beside it, nor at the cost of words
                 with_cap = fit(value, spec.font, sizes, spec.leading, spec.tracking, frame.w, _room(e, frame, template, mirrored, texts, content).h, drop=drop, **options)[1]
@@ -495,14 +548,18 @@ def resolve(content: Content, setting: Setting, first_page: int) -> Instance:
                 tracking=spec.tracking, color=colour, align=align, valign=e.valign,
                 overflow=not layout.fits, sample=sample, drop=drop, frame_mm=frame, room_mm=room,
                 columns=e.columns, column_gap_mm=e.column_gap_mm, max_lines=e.max_lines, ascent=ascent,
-                descent=spec.descent, even=even, **base))
+                descent=spec.descent, even=even, head=head, **base))
             boxes[e.id] = frame
         elif e.type == "contents":
             spec = style.text_styles[e.style]
-            rows = [ContentsRow(title=clean(t).strip(), page=p, sample=p in setting.unwritten) for t, p in setting.contents]
+            chosen = setting.contents[e.first:e.first + e.count if e.count else None]
+            rows = [ContentsRow(title=clean(t).strip(), page=p, sample=p in setting.unwritten) for t, p, *_ in chosen]
+            notes = [clean(n[0]).strip() if n else "" for _, _, *n in chosen]
             row = min(e.row_mm, frame.h / max(len(rows), 1))
             size = min(spec.size_pt[1], row * 2.1)
             number = mm(width_pt("000", spec.font, size)) + 6
+            if e.numbers == "left":                         # the number large, as tall as the row allows, before the title
+                number = mm(width_pt("00", spec.font, e.number_pt or row * 2.2)) + 4
             while size > spec.size_pt[0] and any(
                     mm(width_pt(r.title, spec.font, size)) > frame.w - number for r in rows):
                 size -= 0.5
@@ -510,10 +567,20 @@ def resolve(content: Content, setting: Setting, first_page: int) -> Instance:
             overflow = overflow or block_height(1, size, size) > row + 0.5
             drawn.append(DrawnContents(
                 type="contents", rows=rows, font=spec.font, size_pt=size, row_mm=row, color=style.colour(e.color),
-                rule_color=style.colour(e.rule_color), overflow=overflow, frame_mm=frame, **base))
+                rule_color=style.colour(e.rule_color), numbers=e.numbers, number_color=style.colour(e.number_color),
+                number_pt=e.number_pt or (frame.h / 0.75 * 72 / 25.4 if e.numbers == "only" else 0),
+                number_mm=number if e.numbers == "left" else 0, overflow=overflow, frame_mm=frame, **base))
+            if e.numbers == "only":
+                drawn[-1] = drawn[-1].model_copy(update={"overflow": False})
+            if e.numbers == "left" and e.title_style:
+                drawn[-1] = _noted(drawn[-1], e, style, notes)
         elif e.type == "rect":
             drawn.append(DrawnRect(type="rect", color=style.colour(e.color), opacity=e.opacity,
                                    frame_mm=bled(frame, e.bleed_edges, setting.bleed_mm, flip), **base))
+        elif e.type == "art":
+            drawn.append(DrawnArt(type="art", src=f"{setting.style_id}/art/{e.src}", frame_mm=frame, **base))
+        elif e.type == "circle":
+            drawn.append(DrawnCircle(type="circle", color=style.colour(e.color), opacity=e.opacity, frame_mm=frame, **base))
         elif e.type == "gradient":
             drawn.append(DrawnGradient(
                 type="gradient", color=style.colour(e.color),

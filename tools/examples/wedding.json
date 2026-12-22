@@ -1,0 +1,219 @@
+{
+  "design": "editorial_classic",
+  "title": "Clara & Tom",
+  "contents": [
+    [
+      "The day we said yes",
+      4,
+      "A Saturday in June, a vineyard and eighty people we love."
+    ],
+    [
+      "Down the aisle to our song",
+      6,
+      "No organ, no quartet: Clara walked in to our song."
+    ],
+    [
+      "Cake, candles and the long table",
+      8,
+      "One table for everyone, and a cake that lasted eleven minutes."
+    ],
+    [
+      "Golden hour",
+      10,
+      "Twenty minutes away from everyone, just before sunset."
+    ],
+    [
+      "The little things",
+      12,
+      "Handwritten cards, borrowed vases and a playlist of our own."
+    ],
+    [
+      "The last dance",
+      15,
+      "At two in the morning, one more time to our own song."
+    ]
+  ],
+  "pages": [
+    {
+      "template": "editorial_classic_cover_bridal",
+      "role": "cover",
+      "photos": {
+        "hero": "cover.jpg"
+      },
+      "texts": {
+        "masthead": "Clara & Tom",
+        "issue_label": "Personal edition • June",
+        "number": "01",
+        "headline": "The big day",
+        "subtitle": "Every moment,",
+        "subtitle_more": "kept for good",
+        "teaser_three": "The vows",
+        "teaser_three_note": "The words we said",
+        "teaser_four": "Our\nwedding",
+        "teaser_four_note": "The whole story,\nevery detail",
+        "teaser_one": "The place",
+        "teaser_one_note": "Where it all happened",
+        "teaser_two": "The\nlook",
+        "teaser_two_note": "What we wore, and how it felt",
+        "teaser_five": "The party",
+        "teaser_five_note": "Friends, family\nand a night\nto remember"
+      }
+    },
+    {
+      "template": "editorial_classic_plate",
+      "role": "plate",
+      "photos": {
+        "hero": "plate.jpg"
+      }
+    },
+    {
+      "template": "editorial_classic_wedding_contents",
+      "role": "letter",
+      "photos": {
+        "a": "groom.jpg",
+        "b": "contents_a.jpg",
+        "c": "rings_roses.jpg"
+      },
+      "texts": {
+        "contents_title": "Contents",
+        "tip_title": "Top tip",
+        "tip": "Hand someone else the timetable. The day is yours to enjoy.",
+        "section_one": "Our wedding",
+        "section_two": "Further in",
+        "issue_line": "Issue 01"
+      }
+    },
+    {
+      "template": "editorial_classic_opener_split",
+      "role": "opener",
+      "photos": {
+        "hero": "vineyard.jpg"
+      },
+      "texts": {
+        "kicker": "The main story",
+        "headline": "The day we said yes",
+        "standfirst": "A Saturday in June, a vineyard an hour out of town and eighty people we love. This is how it went, from the first coffee to the last song."
+      }
+    },
+    {
+      "template": "editorial_classic_wedding_aisle",
+      "role": "story",
+      "photos": {
+        "hero": "church.jpg",
+        "b": "lake.jpg",
+        "c": "confetti.jpg",
+        "d": "rings_gold.jpg",
+        "e": "rings_roses.jpg",
+        "f": "hands_bouquet.jpg"
+      },
+      "texts": {
+        "kicker": "Feature",
+        "headline": "Down the aisle to our song",
+        "standfirst": "No organ and no string quartet: Clara walked in to the song we played on our first drive together.",
+        "body": "We had argued about the music for weeks, kindly but often. In the end the answer was simple. The song from our first long drive, the one we sang badly with the windows down, was the only one that sounded like us.\nThe guests did not know what to expect. When the first chords came through the little speakers under the trees, a few of them laughed, and then everyone stood up and turned around.\n## Style guide\nClara wore her mother's veil and a dress with no lace at all, which surprised everyone who knows her. Tom chose a blue suit because grey made him look, in his words, like a man selling insurance.\nThe flowers came from a farm down the road: garden roses, sweet peas and whatever was blooming that week.\n## Personal touches\nThe rings were made from the gold of Tom's grandmother's ring, melted and shared between the two. Our nieces carried the petals and threw most of them at each other.\nInstead of a guest book we put out an old typewriter. By midnight it held forty pages of advice, jokes and one very long poem.\nWhen the ceremony ended nobody threw rice. Our friends had filled paper cones with dried petals from the farm, and for a few seconds the air above the aisle was pink and gold.",
+        "tip_title": "Top tip",
+        "tip": "Choose one song that is only yours. It will bring the whole day back for years."
+      }
+    },
+    {
+      "template": "editorial_classic_wedding_charm",
+      "role": "gallery",
+      "photos": {
+        "a": "cake.jpg",
+        "b": "table.jpg",
+        "c": "invitation_green.jpg",
+        "d": "bouquet_red.jpg",
+        "e": "toast.jpg",
+        "f": "cake_roses.jpg",
+        "g": "groomsmen.jpg",
+        "h": "sparklers.jpg"
+      },
+      "texts": {
+        "headline": "Cake, candles and the long table",
+        "standfirst": "One table for everyone, so nobody sat at the far end of the room.",
+        "body": "The cake had three tiers and fresh berries, and it lasted exactly eleven minutes. Tom's sister baked it in her own kitchen the night before and drove it here on the back seat, at twenty miles an hour.\nThe long table ran the length of the barn, under strings of lights the two of us hung ourselves.",
+        "glance_title": "The day at a glance",
+        "glance": "## The date\nSaturday, 14 June\n## The place\nA vineyard outside the town\n## Guests\nEighty, and two dogs\n## First song\nThe one from our first drive\n## Colours\nSage, cream and blush",
+        "tip_title": "Top tip",
+        "tip": "Ask someone to save you two plates. You will not eat otherwise."
+      }
+    },
+    {
+      "template": "editorial_classic_wedding_passion",
+      "role": "more1_story",
+      "photos": {
+        "hero": "sunset.jpg",
+        "b": "dried_flowers.jpg",
+        "c": "hands.jpg",
+        "d": "manor.jpg",
+        "e": "groom.jpg",
+        "f": "palms.jpg",
+        "g": "first_dance.jpg"
+      },
+      "texts": {
+        "kicker": "Feature",
+        "headline": "Golden hour",
+        "standfirst": "Twenty minutes away from everyone, just before the sun went down. Our photographer told us to stop posing and just talk.",
+        "body": "We almost skipped it. The speeches had run late, the food was on its way and it felt rude to leave. Our photographer insisted, and she was right.\nWe walked to the end of the vines and for the first time that day nobody needed anything from us. We talked about the morning, about who had cried first and about the uncle who arrived at the wrong vineyard.\n## The light\nThe sun stays low there in June and turns everything the colour of honey. The pictures from those twenty minutes are the ones on our wall now.\n## The first dance\nWe had practised in the kitchen for a month. On the night we forgot every step after the first turn and laughed our way through the rest, which was better.\nBy the second song the floor was full: grandparents, children, and Tom's best man, who danced alone until two in the morning.",
+        "tip_title": "Top tip",
+        "tip": "Plan twenty quiet minutes alone together. You will remember them most."
+      }
+    },
+    {
+      "template": "editorial_classic_wedding_sources",
+      "role": "more1_gallery",
+      "photos": {
+        "a": "field.jpg",
+        "b": "invitation.jpg",
+        "c": "long_table.jpg",
+        "d": "bouquet_bright.jpg",
+        "e": "invitation_gold.jpg",
+        "f": "cake_pink.jpg",
+        "g": "dance.jpg"
+      },
+      "texts": {
+        "headline": "The little things",
+        "glance_title": "What we chose",
+        "glance": "## Invitations\nPrinted at home\n## Flowers\nFrom the farm next door\n## The cake\nBaked by Tom's sister\n## Music\nA playlist of our own",
+        "body": "Most of what made the day was small and cheap: handwritten cards, borrowed vases and a playlist we built together.\n## Worth it\nThe sparklers at the end. Everyone still talks about them.",
+        "tip_title": "Top tip",
+        "tip": "Spend on what you will see in the photos. Skip what nobody will."
+      }
+    },
+    {
+      "template": "editorial_classic_quote",
+      "role": "quote",
+      "photos": {
+        "photo": "hill.jpg"
+      },
+      "texts": {
+        "quote": "We did not need a perfect day. We needed everyone we love in one place, and we had it.",
+        "attribution": "Clara"
+      }
+    },
+    {
+      "template": "editorial_classic_closing_1",
+      "role": "closing",
+      "photos": {
+        "a": "arcade.jpg"
+      },
+      "texts": {
+        "kicker": "Last pages",
+        "headline": "The last dance",
+        "standfirst": "At two in the morning the band packed up, and we danced one more time to our own song.",
+        "body": "The barn was nearly empty by then. Someone had collected the shoes into a pile by the door, the candles had burnt down and the dogs were asleep under the long table.\nWe asked for our song one more time. Nobody watched, which was the point. For three minutes it was only the two of us again, the way it had been on that first drive.\nThe next morning we came back to help clear up and found the typewriter still on its table, with one more page in it. It said, in capital letters, that the party had been too short.\nWe have read it many times since. It is right, of course. Every good day is too short. That is why we made this magazine: so that we can open it whenever we like and be there again, under the lights, with everyone we love."
+      }
+    },
+    {
+      "template": "editorial_classic_back_1",
+      "role": "back",
+      "photos": {
+        "hero": "castle.jpg"
+      },
+      "texts": {
+        "masthead": "Clara & Tom",
+        "line": "Thank you for being there."
+      }
+    }
+  ]
+}

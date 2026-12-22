@@ -1,0 +1,174 @@
+{
+  "schema_version": 1,
+  "id": "editorial_classic_wedding_ceremony",
+  "name": "Wedding: the ceremony",
+  "kind": "spread",
+  "background": "paper",
+  "elements": [
+    {
+      "id": "kicker",
+      "type": "text",
+      "slot": "kicker",
+      "style": "kicker",
+      "frame_mm": {
+        "x": 14,
+        "y": 14,
+        "w": 182,
+        "h": 6
+      },
+      "max_lines": 1,
+      "capacity": 127
+    },
+    {
+      "id": "headline",
+      "type": "text",
+      "slot": "headline",
+      "style": "chapter_title",
+      "frame_mm": {
+        "x": 14,
+        "y": 22,
+        "w": 182,
+        "h": 52
+      },
+      "max_lines": 2,
+      "size_pt": [
+        34,
+        60
+      ],
+      "capacity": 66
+    },
+    {
+      "id": "standfirst",
+      "type": "text",
+      "slot": "standfirst",
+      "style": "standfirst",
+      "frame_mm": {
+        "x": 14,
+        "y": 78,
+        "w": 182,
+        "h": 16
+      },
+      "max_lines": 2,
+      "below": {
+        "id": "headline",
+        "gap_mm": 4
+      },
+      "capacity": 213
+    },
+    {
+      "id": "hero",
+      "type": "image",
+      "slot": "hero",
+      "frame_mm": {
+        "x": 0,
+        "y": 102,
+        "w": 100,
+        "h": 195
+      },
+      "weight": 3,
+      "aspect_range": [
+        0.28,
+        0.92
+      ],
+      "bleed_edges": [
+        "left",
+        "bottom"
+      ]
+    },
+    {
+      "id": "glance_title",
+      "type": "text",
+      "slot": "glance_title",
+      "style": "kicker",
+      "frame_mm": {
+        "x": 108,
+        "y": 104,
+        "w": 88,
+        "h": 6
+      },
+      "max_lines": 1,
+      "shown_with": "glance",
+      "capacity": 59
+    },
+    {
+      "id": "glance",
+      "type": "text",
+      "slot": "glance",
+      "style": "body",
+      "frame_mm": {
+        "x": 108,
+        "y": 113,
+        "w": 88,
+        "h": 120
+      },
+      "max_lines": 40,
+      "capacity": 2265
+    },
+    {
+      "id": "b",
+      "type": "image",
+      "slot": "b",
+      "frame_mm": {
+        "x": 212,
+        "y": 0,
+        "w": 208,
+        "h": 176
+      },
+      "weight": 1,
+      "aspect_range": [
+        0.65,
+        2.13
+      ],
+      "bleed_edges": [
+        "top",
+        "right"
+      ]
+    },
+    {
+      "id": "caption_b",
+      "type": "text",
+      "slot": "caption_b",
+      "style": "caption",
+      "frame_mm": {
+        "x": 224,
+        "y": 179,
+        "w": 182,
+        "h": 8
+      },
+      "max_lines": 2,
+      "capacity": 312
+    },
+    {
+      "id": "body",
+      "type": "text",
+      "slot": "body",
+      "style": "body",
+      "frame_mm": {
+        "x": 224,
+        "y": 192,
+        "w": 182,
+        "h": 84
+      },
+      "max_lines": 200,
+      "columns": 3,
+      "column_gap_mm": 5,
+      "optional": false,
+      "subheads": 2,
+      "capacity": 2101
+    },
+    {
+      "id": "folio_right",
+      "type": "text",
+      "slot": "folio_right",
+      "style": "folio",
+      "frame_mm": {
+        "x": 386,
+        "y": 279.5,
+        "w": 20,
+        "h": 5
+      },
+      "max_lines": 1,
+      "align": "right"
+    }
+  ]
+}

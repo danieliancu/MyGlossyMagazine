@@ -1,5 +1,5 @@
 {
-  "pdf_pence": 999,
+  "pdf_pence": 990,
   "products": [
     {
       "id": "standard",
@@ -11,7 +11,7 @@
       "pages": [12, 16, 20, 24, 28],
       "max_photos": 40,
       "recommended_photos": [12, 40],
-      "price_pence": 1999,
+      "price_pence": 2990,
       "print": {
         "binding": "SaddleStitch",
         "text_gsm": 115,
@@ -31,7 +31,7 @@
       "pages": [40, 48, 64],
       "max_photos": 100,
       "recommended_photos": [60, 80],
-      "price_pence": 2999,
+      "price_pence": 3990,
       "print": {
         "binding": "PerfectBound",
         "text_gsm": 150,

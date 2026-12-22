@@ -33,12 +33,17 @@
         "editorial_classic_letter_0",
         "editorial_classic_letter_1",
         "editorial_classic_letter_0_v",
-        "editorial_classic_letter_1_v"
+        "editorial_classic_letter_1_v",
+        "editorial_classic_wedding_contents"
       ],
       "photos": 1,
       "texts": {
         "kicker": "Editorial",
-        "contents_title": "Contents"
+        "contents_title": "Contents",
+        "tip_title": "Top tip",
+        "section_one": "Our wedding",
+        "section_two": "Further in",
+        "issue_line": "Issue 01"
       }
     },
     {
@@ -64,12 +69,19 @@
         "editorial_classic_story_1_v",
         "editorial_classic_story_2_v",
         "editorial_classic_story_3_v",
-        "editorial_classic_story_4_v"
+        "editorial_classic_story_4_v",
+        "editorial_classic_wedding_aisle",
+        "editorial_classic_wedding_passion",
+        "editorial_classic_wedding_ceremony",
+        "editorial_classic_wedding_aisle_v",
+        "editorial_classic_wedding_passion_v"
       ],
       "photos": 2,
       "chapter": true,
       "texts": {
-        "kicker": "Feature"
+        "kicker": "Feature",
+        "tip_title": "Top tip",
+        "glance_title": "The day at a glance"
       }
     },
     {
@@ -79,10 +91,16 @@
         "editorial_classic_gallery_3",
         "editorial_classic_gallery_4",
         "editorial_classic_gallery_5",
-        "editorial_classic_gallery_6"
+        "editorial_classic_gallery_6",
+        "editorial_classic_wedding_charm",
+        "editorial_classic_wedding_sources"
       ],
       "photos": 4,
-      "chapter": true
+      "chapter": true,
+      "texts": {
+        "tip_title": "Top tip",
+        "glance_title": "The day at a glance"
+      }
     }
   ],
   "modules": [

@@ -283,3 +283,13 @@ def test_the_list_of_users_takes_the_same_number_of_queries_for_many(django_asse
         User.objects.create_user(f"u{k}@example.com", f"u{k}@example.com")
     with django_assert_max_num_queries(14):
         assert boss.get("/auth/user/", HTTP_HOST="admin.localhost").status_code == 200
+
+
+def test_behind_the_proxy_each_visitor_counts_with_their_own_address(rf):
+    from apps.access.middleware import ClientAddress
+
+    seen = []
+    middleware = ClientAddress(lambda request: seen.append(request.META["REMOTE_ADDR"]))
+    middleware(rf.get("/", HTTP_X_FORWARDED_FOR="203.0.113.9, 198.51.100.7", REMOTE_ADDR="10.0.1.7"))   # the last one is the proxy's
+    middleware(rf.get("/", REMOTE_ADDR="10.0.1.7"))
+    assert seen == ["198.51.100.7", "10.0.1.7"]

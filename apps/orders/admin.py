@@ -1,4 +1,5 @@
 from datetime import date, timedelta
+from types import SimpleNamespace
 
 from django.conf import settings
 from django.contrib import admin, messages
@@ -392,8 +393,17 @@ class PrintSetupAdmin(show.Shown, ModelAdmin):
     def panels(self, row):
         lost, seen, product = offers.missing(row.product), row.checked or {}, get_product(row.product)
         lines = []
+
+        def left(d):
+            """What is left at today's price and rates: the printer's costs are kept, the margin it was checked with may be old."""
+            try:
+                return offers.reckon(product, SimpleNamespace(production_pence=r["production_pence"]), SimpleNamespace(pence=d["pence"])).margin
+            except NotSetUp:
+                return None
+
         for r in seen.get("rows", []):
-            margins = [d["margin_pence"] for d in r.get("delivery", {}).values() if d and "margin_pence" in d]
+            margins = [left(d) for d in r.get("delivery", {}).values() if d and "production_pence" in r]
+            margins = [m for m in margins if m is not None]
             none = [place for place, d in r.get("delivery", {}).items() if not d]
             lines.append([show.cell(r["pages"], f"{r['inside']} inside"), show.cell(r.get("sku", "No"), r.get("error", "")), show.cell(f"{r['spine_mm']:g} mm" if "spine_mm" in r else ""),
                           show.cell(pounds(r["production_pence"]) if "production_pence" in r else ""), show.cell(pounds(min(margins)) if margins else "Not known", "where it is least"),
