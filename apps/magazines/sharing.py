@@ -22,7 +22,7 @@ CARD = (1200, 630)           # beside a link on Facebook, WhatsApp, X...
 POST = (1080, 1350)          # a picture to post: the tallest that Instagram shows whole, and fine everywhere else
 KINDS = ("card", "post")
 DRAWN = "1"                  # changes when the pictures below are drawn differently
-CREAM, INK, QUIET, GOLD = "#f3ebdd", "#12212b", "#62584a", "#96672b"
+PAPER, INK, QUIET, SILVER = "#eceef0", "#12212b", "#5c6168", "#808790"
 
 
 # --- the link ------------------------------------------------------------------------------
@@ -98,7 +98,7 @@ def stand(size, cover, x, y):
     """A cover with its shadow on the site's paper."""
     shade = Image.new("L", size, 0)
     ImageDraw.Draw(shade).rectangle((x + 8, y + 14, x + cover.width + 8, y + cover.height + 14), fill=90)
-    picture = Image.new("RGB", size, CREAM)
+    picture = Image.new("RGB", size, PAPER)
     picture.paste(INK, (0, 0), shade.filter(ImageFilter.GaussianBlur(16)))
     picture.paste(cover, (x, y))
     return picture
@@ -146,19 +146,23 @@ def lines(draw, text, face, width):
     return rows
 
 
+GAP = 4                        # a little room between UNIQUE and MAGAZINE, as .08em on the site
+
+
 def _brand():
-    """The two halves of the name, the second bold."""
-    return [("SHELF", font("bodonimoda/BodoniModa.ttf", 40, 450, optical=28), INK), ("EDITION", font("bodonimoda/BodoniModa.ttf", 40, 800, optical=28), GOLD)]
+    """The two halves of the name, joined as in the logo of the site, the second in silver."""
+    face = font("cormorantgaramond/CormorantGaramond.woff2", 46, 600)
+    return [("UNIQUE", face, INK), ("MAGAZINE", face, SILVER)]
 
 
 def brand_width(draw):
-    return sum(draw.textlength(half, font=face) for half, face, _ in _brand())
+    return sum(draw.textlength(half, font=face) for half, face, _ in _brand()) + GAP
 
 
 def brand(draw, x, y):
     for half, face, ink in _brand():
         draw.text((x, y), half, font=face, fill=ink)
-        x += draw.textlength(half, font=face)
+        x += draw.textlength(half, font=face) + GAP
 
 
 def words(draw, x, width, heading, under):

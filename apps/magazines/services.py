@@ -17,12 +17,12 @@ from apps.layouts.resolver import resolve
 from apps.layouts.schema import Anchor, Content, DrawnRect, Frame, Instance, PhotoPlacement
 from apps.library.models import Photo
 from apps.library.uploads import admit, limit_message, waiting
-from apps.rendering.images import LibrarySource, effective_ppi, load_assets
+from apps.rendering.images import LibrarySource, effective_ppi, load_assets, oriented
 from apps.rendering.pdf import RENDERER_VERSION, rasterise, render_bytes, write_atomic
 from apps.rendering.text import split_to_fit
 
 from . import looks, state
-from .composer import AUTOMATIC, SHORT, against_blind, fill, no_more_than_blind, own_words, pics_from, say, setting_from
+from .composer import AUTOMATIC, SHORT, against_blind, fill, no_more_than_blind, own_words, pics_from, framed, say, setting_from
 from .languages import get_language
 from .models import TITLE_LENGTH, Issue, Revision, Unit
 from .placeholder import Filler
@@ -515,8 +515,7 @@ def words_of(issue):
 # --- photographs on the pages ------------------------------------------------------
 
 def _placement(issue, asset_id):
-    row = issue.edits.get("photos", {}).get(asset_id, {})
-    return PhotoPlacement(asset_id=asset_id, crop=Anchor(**row["crop"]) if row.get("crop") else None, zoom=row.get("zoom", 1))
+    return framed(asset_id, issue.edits.get("photos", {}).get(asset_id, {}))
 
 
 @transaction.atomic
@@ -557,19 +556,23 @@ def replace_photo(issue, unit, slot, photo):
 
 
 @transaction.atomic
-def set_crop(issue, unit, slot, x, y, zoom):
-    """Move or enlarge a photograph inside its frame. The frame itself never changes."""
+def set_crop(issue, unit, slot, x, y, zoom, turn=0, mirror=False):
+    """Move, enlarge, turn or mirror a photograph inside its frame. The frame itself never changes. `x` None: back to the
+    place we chose for it, unturned."""
     issue = lock_issue(issue)
     content = Content.model_validate(unit.content)
     old = content.photos.get(slot)
     if old is None:
         raise EditError("There is no photo here.")
     crop = None if x is None else {"x": x, "y": y}
+    if crop is None:
+        zoom, turn, mirror = 1, 0, False
     try:
-        content.photos[slot] = PhotoPlacement(asset_id=old.asset_id, crop=crop, zoom=zoom)
+        content.photos[slot] = PhotoPlacement(asset_id=old.asset_id, crop=crop, zoom=zoom, turn=turn, mirror=mirror)
     except ValidationError as exc:
         raise EditError("This position is not possible.") from exc
-    issue.edits = state.set_photo(issue.edits, old.asset_id, crop=crop, zoom=zoom if crop else None)
+    issue.edits = state.set_photo(issue.edits, old.asset_id, crop=crop, zoom=zoom if crop else None,
+                                  turn=turn or None, mirror=mirror or None)
     issue.save(update_fields=["edits"])
     unit.content = content.model_dump(mode="json")
     unit.save(update_fields=["content"])
@@ -580,7 +583,7 @@ def set_crop(issue, unit, slot, x, y, zoom):
 
 def sharpness_of(drawn, asset):
     """(effective PPI at the printed size, '', 'warning' or 'serious')."""
-    ppi = effective_ppi(asset.width, asset.height, drawn.frame_mm, (drawn.crop.x, drawn.crop.y), drawn.zoom, drawn.fit)
+    ppi = effective_ppi(*oriented(asset.width, asset.height, drawn.turn), drawn.frame_mm, (drawn.crop.x, drawn.crop.y), drawn.zoom, drawn.fit)
     return round(ppi), "serious" if ppi < settings.PPI_SERIOUS else "warning" if ppi < settings.PPI_TARGET else ""
 
 

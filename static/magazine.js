@@ -59,7 +59,7 @@ if (pages) editing();
 
 function editing() {
   const words = $("words"), field = words.elements.value, error = $("error"), room = $("room");
-  const picture = $("picture"), frame = $("frame"), img = frame.querySelector("img"), zoom = $("zoom"), tray = $("tray");
+  const picture = $("picture"), frame = $("frame"), img = frame.querySelector("img"), tray = $("tray");
   let open = null;                          // {kind, unit, slot, before, ...}
   let saving = Promise.resolve(true);
   const queue = task => (saving = saving.then(task, task));          // one change at a time, in order
@@ -73,7 +73,7 @@ function editing() {
   };
   const close = () => { open = null; words.hidden = picture.hidden = frame.hidden = true; mark(); };
   const url = (o, name) => $(o.unit).dataset[name];
-  const changed = () => open?.kind === "words" ? field.value !== open.before : open?.kind === "photo" && (open.moved || $("photo-words").value !== open.told);
+  const changed = () => open?.kind === "words" ? field.value !== open.before : open?.kind === "photo" && open.moved;
 
   // --- leafing through. The pages that can be changed lie on the open magazine and step aside while a sheet turns.
   const stage = $("stage"), place_ = `at:${location.pathname}`;
@@ -353,23 +353,42 @@ function editing() {
     open.moved = true;
     place();
   }
+  // The photograph as it is on disk; turned and mirrored here, so that what is seen is what Save keeps.
+  const source = new Image();
+  async function orient(photo) {
+    await source.decode().catch(() => {});
+    if (open !== photo || !source.naturalWidth) return;
+    const old = img.src.startsWith("blob:") ? img.src : "";
+    if (!photo.turn && !photo.mirror) img.src = source.src;
+    else {
+      const [w, h] = photo.turn % 180 ? [source.naturalHeight, source.naturalWidth] : [source.naturalWidth, source.naturalHeight];
+      const canvas = Object.assign(document.createElement("canvas"), { width: w, height: h }), c = canvas.getContext("2d");
+      c.translate(w / 2, h / 2);
+      if (photo.mirror) c.scale(-1, 1);      // turned first, then mirrored, as the print is made
+      c.rotate(photo.turn * Math.PI / 180);
+      c.drawImage(source, -source.naturalWidth / 2, -source.naturalHeight / 2);
+      const blob = await new Promise(done => canvas.toBlob(done, "image/jpeg", .9));
+      if (open !== photo) return;
+      img.src = URL.createObjectURL(blob);
+    }
+    await img.decode().catch(() => {});
+    if (old) URL.revokeObjectURL(old);
+  }
   function openPhoto(spot) {
     const d = spot.dataset;
     const photo = open = { kind: "photo", unit: spot.closest(".unit").id, slot: d.slot, asset: d.asset, ratio: +d.ratio, w: +d.w, h: +d.h, mm: +d.mm,
-             box: d.box.split(" ").map(Number), x: +d.x, y: +d.y, zoom: +d.zoom, moved: false, told: d.caption ?? "", dummy: !!d.dummy, ready: false };
-    $("photo-words").value = d.caption ?? "";
-    $("telling").hidden = d.caption === undefined;             // the photo on the cover
+             box: d.box.split(" ").map(Number), x: +d.x, y: +d.y, zoom: +d.zoom, turn: +d.rotation || 0, mirror: !!d.mirror, moved: false, ready: false };
     $("picture-error").textContent = "";
     tray.hidden = true;
     words.hidden = frame.hidden = true;
     picture.hidden = false;
-    zoom.value = open.zoom;
-    img.src = picture.dataset.large.replace(/[^/]+\.jpg$/, `${open.asset}.jpg?size=large`);
+    source.src = picture.dataset.large.replace(/[^/]+\.jpg$/, `${open.asset}.jpg?size=large`);
+    const turned = orient(photo);
     mark();
     arrange();
     // The printed page stays in sight until the photograph and what lies over it are there to take its place.
     const layers = [...$(open.unit).querySelectorAll(".sheet.shown")].map(s => Object.assign(new Image(), { src: above(s) }));
-    there([img, ...layers]).then(() => {
+    Promise.all([turned, there(layers)]).then(() => {
       if (open !== photo) return;
       photo.ready = true;
       arrange();
@@ -378,7 +397,6 @@ function editing() {
   }
   const enlarge = to => {
     open.zoom = Math.min(Math.max(to, 1), 4);
-    zoom.value = open.zoom;
     open.moved = true;
     place();
   };
@@ -416,8 +434,23 @@ function editing() {
     if (step) { e.preventDefault(); move(...step); }
     if (e.key === "+" || e.key === "-") enlarge(open.zoom * (e.key === "+" ? 1.1 : 1 / 1.1));
   });
-  $("photo-words").addEventListener("focus", e => { if (open?.dummy && e.target.value === open.told) e.target.select(); });
-  zoom.addEventListener("input", () => enlarge(+zoom.value));
+  // The tools beside the photograph. Move is what a drag does anyway; the two Zooms take one step each; Rotate turns it a
+  // quarter clockwise and Flip changes left and right over, both drawn here at once and saved with Save.
+  $("move").addEventListener("click", () => frame.focus({ preventScroll: true }));
+  $("zoom-in").addEventListener("click", () => enlarge(open.zoom * 1.15));
+  $("zoom-out").addEventListener("click", () => enlarge(open.zoom / 1.15));
+  $("rotate").addEventListener("click", async () => {
+    const photo = open;
+    Object.assign(photo, { turn: (photo.turn + 90) % 360, w: photo.h, h: photo.w, x: .5, y: .5, zoom: 1, moved: true });
+    await orient(photo);
+    if (open === photo) place();
+  });
+  $("flip").addEventListener("click", async () => {
+    const photo = open;
+    Object.assign(photo, { mirror: !photo.mirror, x: 1 - photo.x, moved: true });
+    await orient(photo);
+    if (open === photo) place();
+  });
   const sendPhoto = fields => queue(async () => {
     if (!open) return false;
     const reply = await wait(post(url(open, "photo"), { slot: open.slot, ...fields }));
@@ -427,13 +460,10 @@ function editing() {
     return true;
   });
   const savePhoto = async () => {            // its place in the frame and its words, whichever were changed
-    const words = $("photo-words").value, target = open;
-    if (target.moved && !await sendPhoto({ x: target.x.toFixed(5), y: target.y.toFixed(5), zoom: target.zoom })) return false;
+    const target = open;
+    if (target.moved && !await sendPhoto({ x: target.x.toFixed(5), y: target.y.toFixed(5), zoom: target.zoom, turn: target.turn, mirror: target.mirror ? "1" : "" })) return false;
     target.moved = false;
-    if (words === target.told || open !== target) return true;
-    if (!await sendPhoto({ words })) return false;
-    target.told = words;
-    return !$("picture-error").textContent;
+    return true;
   };
   picture.addEventListener("submit", async e => {
     e.preventDefault();
@@ -506,6 +536,13 @@ function editing() {
     if (open === target) close();
   }
 
+  // Both parts of a photograph across the fold light up together, and so does its one corner icon
+  for (const name of ["pointerover", "pointerout"]) document.addEventListener(name, e => {
+    const spot = e.target.closest?.(".spot.photo");
+    if (!spot || spot.contains(e.relatedTarget)) return;
+    spot.closest(".unit").querySelectorAll(`.spot.photo[data-slot="${CSS.escape(spot.dataset.slot)}"]`)
+      .forEach(part => part.classList.toggle("lit", name === "pointerover"));
+  });
   document.addEventListener("click", async event => {
     const found = event.target.closest(".spot");
     if (!found) return leave(event);

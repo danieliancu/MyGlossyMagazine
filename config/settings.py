@@ -158,8 +158,8 @@ SESSION_COOKIE_AGE = 60 * 60 * 24 * 30          # for accounts, set when signing
 SESSION_EXPIRE_AT_BROWSER_CLOSE = True          # for everyone else
 SESSION_COOKIE_SECURE = CSRF_COOKIE_SECURE = not DEBUG
 
-PPI_TARGET = env_float("PPI_TARGET", 300)      # recommended for print
-PPI_SERIOUS = env_float("PPI_SERIOUS", 200)    # visibly soft below this
+PPI_TARGET = env_float("PPI_TARGET", 250)      # recommended for print
+PPI_SERIOUS = env_float("PPI_SERIOUS", 150)    # visibly soft below this
 PPI_EMBED_MAX = env_float("PPI_EMBED_MAX", 450)
 
 # --- Photographs

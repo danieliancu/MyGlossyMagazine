@@ -5,7 +5,7 @@ from PIL import Image, ImageDraw
 
 from apps.magazines.collections import collections
 from apps.magazines.seo import SLOGAN
-from apps.magazines.sharing import CARD, CREAM, card, words
+from apps.magazines.sharing import CARD, PAPER, card, words
 
 
 def save(picture, name):
@@ -20,7 +20,7 @@ class Command(BaseCommand):
     def handle(self, **options):
         fan = Image.open(settings.BASE_DIR / "static" / "step-1.webp").convert("RGBA")
         fan = fan.resize((620, round(620 * fan.height / fan.width)), Image.Resampling.LANCZOS)
-        picture = Image.new("RGB", CARD, CREAM)
+        picture = Image.new("RGB", CARD, PAPER)
         picture.paste(fan, (CARD[0] - fan.width - 24, (CARD[1] - fan.height) // 2), fan)
         words(ImageDraw.Draw(picture), 64, 480, "Your photos, made into a magazine", SLOGAN.replace(". ", ".\n"))
         save(picture, "home")

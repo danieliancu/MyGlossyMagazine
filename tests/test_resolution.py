@@ -16,7 +16,9 @@ from apps.rendering.images import crop_box, cropped_jpeg, effective_ppi
 
 pytestmark = pytest.mark.django_db
 DESIGNS = ["editorial_classic", "modern_visual"]
-LARGE, UPRIGHT, SMALL, TINY = (4000, 3000), (3000, 4000), (1300, 1000), (450, 420)
+# Sizes chosen for a serious limit of 200 pixels per inch, scaled with the limit, so that each stays on its side of it
+_SCALE = django_settings.PPI_SERIOUS / 200
+LARGE, UPRIGHT, SMALL, TINY = [tuple(round(v * _SCALE) for v in size) for size in ((4000, 3000), (3000, 4000), (1300, 1000), (450, 420))]
 
 
 def name_of(i):
@@ -65,7 +67,7 @@ def test_small_photographs_never_take_the_large_places(design, sizes):
     photos = pics(*sizes)
     rows = rows_of(design, photos)
     assert soft(rows) == [] and len({r[2] for r in rows}) == len(rows)
-    assert next(r for r in rows if r[0] == "cover")[3] >= 200
+    assert next(r for r in rows if r[0] == "cover")[3] >= django_settings.PPI_SERIOUS
 
 
 @pytest.mark.parametrize("design", DESIGNS)
@@ -110,9 +112,9 @@ def test_a_file_called_cover_is_the_cover_whatever_its_size():
 
 def test_the_frame_is_counted_with_its_bleed():
     e = registry.get_template("editorial_classic_plate").images[0]
-    exact = round(200 * 210 / 25.4) + 3                      # enough for the trimmed page, not for what is printed
-    assert effective_ppi(exact, exact * 2, e.frame_mm) >= 200 and too_soft(Pic("a", exact, exact * 2, "a"), e, 3)
-    assert not too_soft(Pic("a", 3000, 4000, "a"), e, 3) and too_soft(Pic("a", 3000, 4000, "a"), e, 3, zoom=2)
+    exact = round(django_settings.PPI_SERIOUS * 210 / 25.4) + 3                      # enough for the trimmed page, not for what is printed
+    assert effective_ppi(exact, exact * 2, e.frame_mm) >= django_settings.PPI_SERIOUS and too_soft(Pic("a", exact, exact * 2, "a"), e, 3)
+    assert not too_soft(Pic("a", *UPRIGHT, "a"), e, 3) and too_soft(Pic("a", *UPRIGHT, "a"), e, 3, zoom=2)
 
 
 def test_a_way_that_moves_three_photographs_is_found():

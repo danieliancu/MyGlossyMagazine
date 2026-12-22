@@ -3,7 +3,7 @@ from dataclasses import asdict, dataclass
 
 from django.conf import settings
 
-from apps.rendering.images import effective_ppi
+from apps.rendering.images import effective_ppi, oriented
 from apps.rendering.text import missing_glyphs
 
 ERROR, SERIOUS, WARNING, INFO = "error", "serious", "warning", "info"
@@ -70,7 +70,7 @@ def check(instance, assets, first_page=1):
             elif asset is None:
                 add("missing_photo", ERROR, "A photo no longer exists.", e)
             else:
-                ppi = effective_ppi(asset.width, asset.height, f, (e.crop.x, e.crop.y), e.zoom, e.fit)
+                ppi = effective_ppi(*oriented(asset.width, asset.height, e.turn), f, (e.crop.x, e.crop.y), e.zoom, e.fit)
                 if ppi < settings.PPI_SERIOUS:
                     add("low_ppi", SERIOUS, f"{asset.label} has only {ppi:.0f} PPI at this size and will look soft in print.", e)
                 elif ppi < settings.PPI_TARGET:

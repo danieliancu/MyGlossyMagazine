@@ -316,9 +316,9 @@ def test_5_resolution_is_judged_at_the_printed_size(client, issue):
     mark = f'data-name="{photo.name}"'
     tag = lambda: next(line for line in page().splitlines() if mark in line).split(mark)[0].rsplit("<button", 1)[1]
     assert "warning" not in tag() and "serious" not in tag()
-    client.post(f"/magazine/{issue.pk}/photo/{unit.pk}/", {"slot": "hero", "x": ".5", "y": ".5", "zoom": "1.3"})
-    assert "warning" in tag()
-    client.post(f"/magazine/{issue.pk}/photo/{unit.pk}/", {"slot": "hero", "x": ".5", "y": ".5", "zoom": "2"})
+    client.post(f"/magazine/{issue.pk}/photo/{unit.pk}/", {"slot": "hero", "x": ".5", "y": ".5", "zoom": "1.7"})
+    assert "warning" in tag() and "serious" not in tag()
+    client.post(f"/magazine/{issue.pk}/photo/{unit.pk}/", {"slot": "hero", "x": ".5", "y": ".5", "zoom": "3"})
     assert "serious" in tag() and "pixels per inch" not in page()
 
 
@@ -1319,7 +1319,7 @@ def test_the_fonts_of_the_site_are_small():
 
     static = settings.BASE_DIR / "static"
     files = [static / f for f in re.findall(r"@font-face[^}]*url\(([^)]+)\)", (static / "site.css").read_text("utf-8"))]
-    assert len(files) == 3 and all(f.read_bytes()[:4] == b"wOF2" for f in files) and sum(f.stat().st_size for f in files) < 200_000
+    assert len(files) == 4 and all(f.read_bytes()[:4] == b"wOF2" for f in files) and sum(f.stat().st_size for f in files) < 200_000
 
 
 def test_static_files_may_be_kept_and_texts_are_compressed(client):
@@ -1347,13 +1347,13 @@ def test_every_magazine_can_be_made_from_the_shelves(client):
     page = client.get("/magazines/").content.decode()
     links = re.findall(r'<a class="make" href="([^"]+)"><i></i><span>(.+?)</span>', page)
     assert "<h1>Make your own magazine</h1>" in page
-    assert len(links) == page.count('<img src=') == page.count("See what’s inside") and "Make a Wedding Magazine" in dict(map(reversed, links)) and "Make an Anniversary Magazine" in dict(map(reversed, links))
+    assert len(links) == page.count('<img src=') == page.count("See what’s inside") and "Make your Wedding magazine" in dict(map(reversed, links)) and "Make your Anniversary magazine" in dict(map(reversed, links))
     assert 'alt="Wedding magazine"' in page
     for address, _ in links[:3]:
         form = client.get(address.replace("&amp;", "&")).content.decode()
         assert f'name="look" value="{address.split("look=")[1]}"' in form and '<link rel="canonical" href="http://testserver/new/">' in form
         assert 'content="noindex"' in form and "Change</a>" not in form and "data-stage=" not in form and 'class="every"' not in form      # nothing to find here, and nothing else to choose
-    assert "<h1>Make a Wedding Magazine</h1>" in client.get("/new/?look=wedding").content.decode()
+    assert "<h1>Make your Wedding magazine</h1>" in client.get("/new/?look=wedding").content.decode()
 
 
 def test_the_pillars_keep_only_what_was_written():
@@ -1927,7 +1927,7 @@ def test_each_magazine_says_something_of_its_own_beside_its_pages(client):
     assert len(texts) == len(set(texts)) == 7 * len(pages)
     for page in pages:
         shown = client.get(f"/magazines/{page['slug']}/").content.decode()
-        assert "Look inside" not in shown and '<dialog class="look"' not in shown and shown.count(f'look={page["slug"]}">Make this magazine') == 2 and "12 to 64 pages, up to 100 photos" in shown
+        assert "Look inside" not in shown and '<dialog class="look"' not in shown and shown.count(f'look={page["slug"]}">Make your {page["name"]} magazine'.replace("'", "&#x27;")) == 2 and "Free to start." in shown and "12 to 64 pages, up to 100 photos" in shown
         assert shown.count('class="inside"') == 7 and "Lorem" not in shown and "Maecenas" not in shown
 
 

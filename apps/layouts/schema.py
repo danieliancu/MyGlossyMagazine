@@ -295,6 +295,8 @@ class PhotoPlacement(Strict):
     asset_id: Annotated[str, Field(max_length=64)]
     crop: Anchor | None = None
     zoom: Annotated[float, Field(ge=1, le=4)] = 1
+    turn: Literal[0, 90, 180, 270] = 0      # clockwise, as the user turned it
+    mirror: bool = False                    # left and right changed over, after the turn
 
 
 class Content(Strict):
@@ -324,6 +326,8 @@ class DrawnImage(Drawn):
     fit: Literal["cover", "contain"]
     crop: Anchor
     zoom: Annotated[float, Field(ge=1, le=4)] = 1
+    turn: Literal[0, 90, 180, 270] = 0
+    mirror: bool = False
 
 
 class DrawnText(Drawn):

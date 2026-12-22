@@ -17,7 +17,7 @@ from reportlab.lib.utils import ImageReader
 from reportlab.pdfgen.canvas import Canvas
 
 from . import text as typography
-from .images import LibrarySource, contain_frame, cropped_jpeg, load_assets
+from .images import LibrarySource, contain_frame, cropped_jpeg, load_assets, oriented
 from .units import PageSpace, pt
 
 rl_config.useA85 = 0
@@ -173,7 +173,8 @@ class PdfRenderer:
         key = (id(self.instance), e.id)
         if key not in self.images:
             self.images[key] = ImageReader(cropped_jpeg(self.source.open(asset), e))
-        frame = contain_frame(e.frame_mm, asset.width / asset.height) if e.fit == "contain" else e.frame_mm
+        width, height = oriented(asset.width, asset.height, e.turn)
+        frame = contain_frame(e.frame_mm, width / height) if e.fit == "contain" else e.frame_mm
         canvas.drawImage(self.images[key], *space.rect(frame))
 
     def _text(self, canvas, space, e):

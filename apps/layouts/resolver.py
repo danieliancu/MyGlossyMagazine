@@ -2,7 +2,7 @@
 import unicodedata
 from dataclasses import dataclass, field
 
-from apps.rendering.images import best_anchor, crop_box
+from apps.rendering.images import best_anchor, crop_box, oriented, turned_box, turned_point
 from apps.rendering.text import block_height, clean, fit, may_drop, width_pt
 from apps.rendering.units import mm
 
@@ -144,12 +144,15 @@ def _beneath(frame, drawn, setting):
         facts = setting.facts.get(e.asset_id)
         if facts is None:
             return None
-        left, top, right, bottom = crop_box(facts.width, facts.height, f.w / f.h, e.crop.x, e.crop.y, e.zoom)
-        u = lambda x: (left + (x - f.x) / f.w * (right - left)) / facts.width
-        v = lambda y: (top + (y - f.y) / f.h * (bottom - top)) / facts.height
+        width, height = oriented(facts.width, facts.height, e.turn)
+        left, top, right, bottom = crop_box(width, height, f.w / f.h, e.crop.x, e.crop.y, e.zoom)
+        u = lambda x: (left + (x - f.x) / f.w * (right - left)) / width
+        v = lambda y: (top + (y - f.y) / f.h * (bottom - top)) / height
         box = (max(u(frame.x), 0), max(v(frame.y), 0), min(u(frame.right), 1), min(v(frame.bottom), 1))
         if not (box[2] > box[0] and box[3] > box[1]):
             return None
+        if e.turn or e.mirror:                  # the colours are read from the photograph as it is on disk
+            box = turned_box(*box, e.turn, e.mirror, back=True)
         return _veiled(setting.tone(e.asset_id, box), frame, drawn)
     return None
 
@@ -402,17 +405,19 @@ def resolve(content: Content, setting: Setting, first_page: int) -> Instance:
             if placement is None and e.optional:
                 continue
             crop = (placement and placement.crop) or e.crop_anchor
+            turn, mirror = (placement.turn, placement.mirror) if placement else (0, False)
             if crop is None:
                 facts = setting.facts.get(placement.asset_id) if placement else None
                 crop = Anchor()
                 if facts:
                     place = bled(frame, e.bleed_edges, setting.bleed_mm, flip)
-                    x, y = best_anchor(facts.width, facts.height, place.w / place.h, facts.focus,
-                                       facts.keep if e.crop.protect else (), placement.zoom)
+                    keep = tuple((k[0], *turned_box(*k[1:], turn, mirror)) for k in facts.keep) if e.crop.protect else ()
+                    x, y = best_anchor(*oriented(facts.width, facts.height, turn), place.w / place.h,
+                                       turned_point(*facts.focus, turn, mirror), keep, placement.zoom)
                     crop = Anchor(x=min(max(x, 0), 1), y=min(max(y, 0), 1))
             drawn.append(DrawnImage(
                 type="image", slot=e.slot, asset_id=placement.asset_id if placement else None, fit=e.fit,
-                crop=crop, zoom=placement.zoom if placement else 1,
+                crop=crop, zoom=placement.zoom if placement else 1, turn=turn, mirror=mirror,
                 frame_mm=bled(frame, e.bleed_edges, setting.bleed_mm, flip), **base))
             continue
 

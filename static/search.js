@@ -43,11 +43,36 @@ function missed(question) {
 async function update() {
   clearTimeout(waiting);
   const asked = tidy(field.value);
-  if (!asked) { asking?.abort(); answered = ""; list.replaceChildren(); said.textContent = ""; show(false); return; }
+  if (!asked) return suggest();
   if (asked === answered) { show(true); return; }
   const found = await ask(asked);
   if (!found || tidy(field.value) !== asked) return;
   answered = asked;
+  draw(found);
+  nothing.hidden = found.length > 0;
+  if (!found.length) waiting = setTimeout(missed, 2000, asked);
+  said.textContent = found.length ? `${found.length} result${found.length > 1 ? "s" : ""}` : "Nothing found";
+  mark(-1);
+  show(true);
+}
+// Before anything is typed: the visitor's own magazines and the first few of every kind, so the box is never empty.
+const FEW = 4, LEFT_OUT = new Set(["Help", "Pages"]);
+let suggestions = null;
+async function suggest() {
+  asking?.abort();
+  answered = "";
+  suggestions ??= fetch(form.dataset.index).then(reply => reply.ok ? reply.json() : null).then(reply => reply?.entries ?? null).catch(() => null);
+  const all = await suggestions;
+  if (!all) { suggestions = null; show(false); return; }
+  if (tidy(field.value) || document.activeElement !== field) return;
+  const count = new Map();
+  draw(all.filter(e => !LEFT_OUT.has(e.group) && count.set(e.group, (count.get(e.group) ?? 0) + 1).get(e.group) <= (e.group === "My Magazines" ? 5 : FEW)));
+  nothing.hidden = true;
+  said.textContent = "Suggestions";
+  mark(-1);
+  show(true);
+}
+function draw(found) {
   const groups = Map.groupBy ? Map.groupBy(found, e => e.group) : found.reduce((m, e) => m.set(e.group, [...(m.get(e.group) ?? []), e]), new Map());
   let n = 0;
   list.replaceChildren(...[...groups].map(([name, rows]) => {
@@ -65,23 +90,19 @@ async function update() {
     }));
     return group;
   }));
-  nothing.hidden = found.length > 0;
-  if (!found.length) waiting = setTimeout(missed, 2000, asked);
-  said.textContent = found.length ? `${found.length} result${found.length > 1 ? "s" : ""}` : "Nothing found";
-  mark(-1);
-  show(true);
 }
 function close() { show(false); menu.classList.remove("seeking"); seek.setAttribute("aria-expanded", "false"); }
 
-field.addEventListener("focus", () => { if (field.value) update(); });
+field.addEventListener("focus", update);
+field.addEventListener("click", () => { if (panel.hidden) update(); });
 field.addEventListener("input", update);
 field.addEventListener("keydown", e => {
   const many = options().length, step = { ArrowDown: 1, ArrowUp: -1 }[e.key];
   if (step && many && !panel.hidden) { e.preventDefault(); mark(active < 0 ? (step > 0 ? 0 : many - 1) : (active + step + many) % many); }
-  if (e.key === "Escape" && (field.value || menu.classList.contains("seeking"))) {
+  if (e.key === "Escape" && (field.value || !panel.hidden || menu.classList.contains("seeking"))) {
     e.preventDefault();
     e.stopPropagation();                               // the first Escape empties the field, the next one closes the menu
-    if (field.value) { field.value = ""; update(); } else { close(); seek.focus(); }
+    if (field.value) { field.value = ""; update(); } else if (!panel.hidden && !menu.classList.contains("seeking")) show(false); else { close(); seek.focus(); }
   }
 });
 form.addEventListener("submit", async e => {

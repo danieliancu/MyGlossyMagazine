@@ -2,7 +2,7 @@
 
 edits = {
   "texts":  [{"id", "design", "role", "slot", "value", "photo"}],   # photo: the main picture of that page
-  "photos": {asset id: {"caption", "crop": {"x", "y"}, "zoom"}},    # belong to the photograph wherever it goes
+  "photos": {asset id: {"caption", "crop": {"x", "y"}, "zoom", "turn", "mirror"}},    # belong to the photograph wherever it goes
   "pins":   [{"design", "role", "slot", "asset"}],                  # photographs placed by hand
   "barcode": False,                                                 # taken off the cover
   "colours": "accent",                                              # the cover's words: "" by themselves, "accent", "light", "dark"

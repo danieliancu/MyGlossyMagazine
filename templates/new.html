@@ -2,7 +2,7 @@
 {% block scripts %}<script type="module" src="{% static 'new.js' %}"></script>{% endblock %}
 {% block content %}
 <form class="new" id="new" method="post" action="{% url 'create' %}" data-most="{{ most }}" data-mb="{{ max_mb }}" data-px="{{ min_px }}">{% csrf_token %}
-  <section class="start" id="details"><div class="naming"><h1>Make a{% if look.name|slice:":1" in "AEIOU" %}n{% endif %} {{ look.name }} Magazine</h1><p id="intro" aria-live="polite">{{ look.intro }}</p>
+  <section class="start" id="details"><div class="naming"><h1>Make your {{ look.name }} magazine</h1><p id="intro" aria-live="polite">{{ look.intro }}</p>
       <label for="title">Magazine title</label><input id="title" name="title" value="{{ look.name }}" maxlength="16" required autocomplete="off">
       <label for="language">Magazine language</label><select id="language" name="language">{% for l in languages %}<option value="{{ l.id }}">{{ l.name }}</option>{% endfor %}</select><button type="button" class="primary" id="continue">Add Your Photos</button></div>
     <figure><div class="open" id="front" role="img" data-cover="{% static 'covers/' %}{{ design.id }}/{{ look.slug }}.webp"></div>

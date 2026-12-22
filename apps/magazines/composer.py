@@ -17,7 +17,7 @@ from apps.layouts import registry
 from apps.layouts.resolver import Facts, Setting, bled, resolve
 from apps.layouts.schema import Anchor, Content, PhotoPlacement
 from apps.library.importer import derived_path
-from apps.rendering.images import best_anchor, crop_box, cut_away, effective_ppi, load_assets
+from apps.rendering.images import best_anchor, crop_box, cut_away, effective_ppi, load_assets, oriented
 from apps.rendering.preflight import contrast_findings
 from apps.rendering.text import split_to_fit
 
@@ -643,9 +643,7 @@ def compose(design, pics, order, progress=lambda fraction: None):
         progress(i / len(rows))
         template, photos = group[0], {}
         for slot, pic in placed[i].items():
-            row = edits.get("photos", {}).get(pic.id, {})
-            photos[slot] = PhotoPlacement(asset_id=pic.id, crop=Anchor(**row["crop"]) if row.get("crop") else None,
-                                          zoom=row.get("zoom", 1))
+            photos[slot] = framed(pic.id, edits.get("photos", {}).get(pic.id, {}))
         mine = {slot: e for (r, slot), e in saved.items() if r == role}
         content = Content(template_id=template.id, photos=photos, role=role, chapter=position.chapter,
                           texts={s: e["value"] for s, e in mine.items()}, edited=sorted(mine),
@@ -697,6 +695,12 @@ def say(template, content, setting, page, spoken):
     return silent
 
 
+def framed(asset_id, row):
+    """A photograph in its place as the user framed it (`row`: its entry in edits["photos"])."""
+    return PhotoPlacement(asset_id=asset_id, crop=Anchor(**row["crop"]) if row.get("crop") else None, zoom=row.get("zoom", 1),
+                          turn=row.get("turn", 0), mirror=row.get("mirror", False))
+
+
 def write(template, content, setting, page, order, position):
     """What stands on every magazine."""
     look = getattr(order, "look", "")
@@ -737,7 +741,7 @@ def clearest(group, content, setting, page, assets, pics):
     def problems(template):
         busy = any(unrest(pics[content.photos[e.slot].asset_id], template, e) > UNREST_LIMIT for e in template.images)
         instance = resolve(content.model_copy(update={"template_id": template.id}), setting, page)
-        soft = sum(effective_ppi(pics[e.asset_id].width, pics[e.asset_id].height, e.frame_mm, (e.crop.x, e.crop.y), e.zoom, e.fit)
+        soft = sum(effective_ppi(*oriented(pics[e.asset_id].width, pics[e.asset_id].height, e.turn), e.frame_mm, (e.crop.x, e.crop.y), e.zoom, e.fit)
                    < settings.PPI_SERIOUS for e in instance.elements if e.type == "image" and e.asset_id)
         return soft, busy, len(contrast_findings(instance, assets, page))
 

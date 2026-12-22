@@ -27,7 +27,7 @@ from apps.library.importer import derived_path, working_copy
 from apps.library.uploads import UploadError, receive, receive_original
 from apps.library.watcher import loose_photos
 from apps.marketing.sources import of as came_from
-from apps.rendering.images import load_assets
+from apps.rendering.images import load_assets, oriented
 from apps.rendering.text import clean, font_files, missing_glyphs, placed
 
 from . import brief, services, sharing
@@ -521,13 +521,14 @@ def _spots(unit, assets, hints):
         ppi, level = services.sharpness_of(e, asset)
         shown = {"slot": e.slot, "asset": e.asset_id, "name": asset.label, "ppi": ppi, "level": level, "ratio": f.w / f.h,
                  "box": " ".join(f"{v:.5f}" for v in (f.x / w, f.y / h, f.w / w, f.h / h)),     # all of it, also beyond the edge
-                 "width_px": asset.width, "height_px": asset.height, "width_mm": f.w, "x": e.crop.x, "y": e.crop.y, "zoom": e.zoom,
+                 "width_px": oriented(asset.width, asset.height, e.turn)[0], "height_px": oriented(asset.width, asset.height, e.turn)[1],
+                 "turn": e.turn, "mirror": e.mirror, "width_mm": f.w, "x": e.crop.x, "y": e.crop.y, "zoom": e.zoom,
                  "own": content.photos[e.slot].crop is not None}
         for page in pages:              # a photograph across the fold can be clicked on both pages
             x1, x2 = max(f.x, page["half"] * w), min(f.right, (page["half"] + 1) * w)
             if x2 - x1 > 1:
                 part = f.model_copy(update={"x": x1, "w": x2 - x1, "y": max(f.y, 0), "h": min(f.bottom, h) - max(f.y, 0)})
-                page["photos"].append(shown | {"at": _percent(part, w, h, page["half"])})
+                page["photos"].append(shown | {"at": _percent(part, w, h, page["half"]), "cut": x2 < f.right - 1})
     for e in template.texts:
         if e.slot in services.AUTOMATIC:
             continue
@@ -804,12 +805,15 @@ def photo(request, pk, unit_pk):
             if new is None:
                 raise services.EditError("This photo does not belong to the magazine.")
             changed = services.replace_photo(issue, unit, slot, new)
+        elif request.POST.get("reset") == "1":           # back to the place we chose, unturned
+            changed = services.set_crop(issue, unit, slot, None, None, 1)
         else:
             try:
                 x, y, zoom = (float(request.POST[k]) for k in ("x", "y", "zoom"))
+                turn, mirror = int(request.POST.get("turn", 0)), request.POST.get("mirror") == "1"
             except (KeyError, ValueError) as exc:
                 raise services.EditError("This position is not possible.") from exc
-            changed = services.set_crop(issue, unit, slot, x, y, zoom)
+            changed = services.set_crop(issue, unit, slot, x, y, zoom, turn, mirror)
     except services.EditError as exc:
         return HttpResponse(str(exc), status=422)
     return _changed(request, issue, unit, changed)

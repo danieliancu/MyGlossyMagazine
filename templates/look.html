@@ -1,6 +1,6 @@
 {# A magazine to look into, opened by static/look.js. On a phone the way to its page stands between the arrows. #}
 <dialog class="look" id="look-{{ design.id }}" data-page="{% url 'collection' 'this-one' %}" aria-label="Example magazine, {{ design.name }}">
-  <header><b>{{ design.name }}</b><span class="where" role="status"></span><a class="button primary" href="{% url 'new' %}?design={{ design.id }}">Make this magazine</a><a class="button what" href="{% url 'all_magazines' %}">What’s inside<span class="unseen"></span></a><button type="button" data-close>Close</button></header>
+  <header><b>{{ design.name }}</b><span class="where" role="status"></span><a class="button primary" href="{% url 'new' %}?design={{ design.id }}">Use this style</a><a class="button what" href="{% url 'all_magazines' %}">What’s inside<span class="unseen"></span></a><button type="button" data-close>Close</button></header>
   <div class="book">{% include "arrow.html" with way="-1" turn=True %}
     <div class="open" role="img" data-pages="{% for name in examples %}{% url 'example' design.id name %}{% if not forloop.last %} {% endif %}{% endfor %}"></div>
     {% include "arrow.html" with way="1" turn=True %}

@@ -21,6 +21,37 @@ def to_srgb(image):
         return image
 
 
+TURNS = {90: Image.Transpose.ROTATE_270, 180: Image.Transpose.ROTATE_180, 270: Image.Transpose.ROTATE_90}   # PIL turns anticlockwise
+
+
+def oriented(width, height, turn=0):
+    """The size of a photograph once turned (clockwise, in degrees)."""
+    return (height, width) if turn in (90, 270) else (width, height)
+
+
+def orient(image, turn=0, mirror=False):
+    """The photograph as the user set it: turned clockwise, then left and right changed over."""
+    if turn in TURNS:
+        image = image.transpose(TURNS[turn])
+    return image.transpose(Image.Transpose.FLIP_LEFT_RIGHT) if mirror else image
+
+
+def turned_point(x, y, turn=0, mirror=False):
+    """A point given in 0..1 of the photograph, where it lies once the photograph is turned and mirrored."""
+    x, y = {90: (1 - y, x), 180: (1 - x, 1 - y), 270: (y, 1 - x)}.get(turn, (x, y))
+    return (1 - x, y) if mirror else (x, y)
+
+
+def turned_box(x1, y1, x2, y2, turn=0, mirror=False, back=False):
+    """A box in 0..1 of the photograph, once turned; `back`: from the turned photograph to the one on disk."""
+    def point(x, y):
+        if not back:
+            return turned_point(x, y, turn, mirror)
+        return turned_point(1 - x if mirror else x, y, (360 - turn) % 360)
+    (a, b), (c, d) = point(x1, y1), point(x2, y2)
+    return min(a, c), min(b, d), max(a, c), max(b, d)
+
+
 def crop_box(width, height, frame_aspect, anchor_x=0.5, anchor_y=0.5, zoom=1.0):
     """Largest box of `frame_aspect` inside the image, divided by zoom, placed by the anchor (0..1)."""
     if min(width, height, frame_aspect, zoom) <= 0:
@@ -148,6 +179,7 @@ class LibrarySource:
 def cropped_jpeg(image, drawn):
     """Crop, reduce only if far beyond print resolution, and encode."""
     frame = drawn.frame_mm
+    image = orient(image, getattr(drawn, "turn", 0), getattr(drawn, "mirror", False))
     if drawn.fit == "cover":
         box = crop_box(image.width, image.height, frame.w / frame.h, drawn.crop.x, drawn.crop.y, drawn.zoom)
         image = image.crop(tuple(round(v) for v in box))

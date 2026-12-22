@@ -30,20 +30,19 @@
   <aside class="spreads" id="spreads" aria-label="All pages" data-arrange="{% url 'arrange' issue.pk %}"><header><b>All pages</b><button type="button" class="shut" aria-label="Close" title="Close">×</button></header><ol></ol></aside>
   <div class="paging"><button type="button" id="spreads-open" aria-controls="spreads" aria-expanded="false" title="See every page and go to any of them">All pages</button><span id="count" aria-hidden="true"></span></div></div>
 <p class="unseen" id="where" role="status"></p>
-<form class="editor" id="words" hidden>{% csrf_token %}
+<form class="editor tools" id="words" hidden>{% csrf_token %}
   <label for="value" id="label"></label>
   <textarea id="value" name="value"></textarea>
   <p class="small" id="room"></p>
   <p class="problem" id="error" role="alert"></p>
-  <div class="row"><button>Save</button><button type="button" id="cancel">Cancel</button>{% if ai %}<button type="button" id="rewrite">Let us rewrite it</button>{% endif %}<button type="button" id="shorten" hidden>Shorten</button><button type="button" id="leave" hidden>Remove this text</button></div>
+  <div class="row">{% if ai %}<button type="button" id="rewrite" class="more">Let us rewrite it</button>{% endif %}<button type="button" id="shorten" class="more" hidden>Shorten</button><button type="button" id="leave" class="more" hidden>Remove this text</button><button type="button" id="cancel">Cancel</button><button class="save">Save</button></div>
 </form>
-<form class="editor" id="picture" hidden data-photos="{% url 'photos' issue.pk %}" data-upload="{% url 'upload' issue.pk %}" data-large="{% url 'photo_image' issue.pk issue.pk %}">{% csrf_token %}
-  <label id="telling">Caption of this photo<textarea id="photo-words" rows="2" maxlength="120" placeholder="Printed with the photo"></textarea></label>
-  <label class="zoom">Zoom <input type="range" id="zoom" min="1" max="4" step="0.01"></label>
-  <div class="row"><button>Save</button><button type="button" id="replace">Replace photo</button><button type="button" id="picture-cancel">Cancel</button></div>
+<form class="editor tools" id="picture" hidden data-photos="{% url 'photos' issue.pk %}" data-upload="{% url 'upload' issue.pk %}" data-large="{% url 'photo_image' issue.pk issue.pk %}" aria-label="Change this photo">{% csrf_token %}
+  <div class="toolbar"><button type="button" id="move" class="tool" aria-pressed="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v18M3 12h18M12 3l-3 3M12 3l3 3M12 21l-3-3M12 21l3-3M3 12l3-3M3 12l3 3M21 12l-3-3M21 12l-3 3"/></svg><span>Move</span></button><button type="button" id="zoom-in" class="tool"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5M11 8v6M8 11h6"/></svg><span>Zoom in</span></button><button type="button" id="zoom-out" class="tool"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5M8 11h6"/></svg><span>Zoom out</span></button><button type="button" id="rotate" class="tool"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12a7 7 0 1 1-2.05-4.95"/><path d="M19.500 4.500v4h-4"/></svg><span>Rotate</span></button><button type="button" id="flip" class="tool"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v18" stroke-dasharray="2 2"/><path d="M9 6L4 18h5zM15 6l5 12h-5z"/></svg><span>Flip</span></button><button type="button" id="replace" class="tool"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.500" y="5" width="13" height="14" rx="1.500"/><path d="M3.500 15l4-4 3 3 2-2 4 4M19 3v6M16 6h6"/></svg><span>Replace</span></button></div>
+  <div class="row"><button type="button" id="picture-cancel">Cancel</button><button class="save">Save</button></div>
   <p class="problem" id="picture-error" role="alert"></p>
-  <div class="tray" id="tray" hidden></div>
   <p class="small" id="ppi" role="status"></p>
+  <div class="tray" id="tray" hidden></div>
 </form>
 {% include "share_cover.html" %}
 {% endblock %}
