@@ -267,7 +267,8 @@ def problem(request, reference):
     order = _own(request, reference)
     if not order.received_at or order.production == Order.CANCELLED:
         return redirect("orders")
-    form = Problem(request.POST or None, request.FILES or None)
+    kind = request.GET.get("kind", "")
+    form = Problem(request.POST or None, request.FILES or None, initial={"kind": kind} if kind in dict(Report.KINDS) else None)
     if request.method == "POST" and form.is_valid():
         try:
             limits.check(request, "build")
@@ -347,7 +348,10 @@ def order_page(request, reference):
         return redirect("order", reference=reference)
     halves = [u["first_page"] + n for u in order.frozen["units"] for n in range(u["span"])]
     changed = bool(order.issue) and not order.copy_of_id and services.current_revision(order.issue) != order.revision
-    return render(request, "order.html", {"order": order, "product": product, "pages": halves, "changed": changed, "simulated": payments.provider() == "simulated"})
+    from apps.magazines.services import empty_places
+
+    return render(request, "order.html", {"order": order, "product": product, "pages": halves, "changed": changed, "simulated": payments.provider() == "simulated",
+                                          "empty": empty_places(order.issue) if order.issue and not order.copy_of_id else None})
 
 
 def _code(request, payment, order=None):

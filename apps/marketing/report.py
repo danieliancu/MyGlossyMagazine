@@ -19,15 +19,18 @@ def _key(came):
 
 
 def funnel(start, end):
-    """[{source, medium, campaign, visits, made, previews, checkouts, paid, income}] between two days, most paid first."""
-    rows = defaultdict(lambda: {"visits": 0, "made": 0, "previews": 0, "checkouts": 0, "paid": 0, "income": 0})
+    """[{source, medium, campaign, visits, made, built, previews, checkouts, paid, income}] between two days, most paid first.
+    made: magazines begun with photos; built: those whose pages were made; previews: those its owner's browser opened at the cover."""
+    rows = defaultdict(lambda: {"visits": 0, "made": 0, "built": 0, "previews": 0, "checkouts": 0, "paid": 0, "income": 0})
     for v in Visit.objects.filter(day__range=(start, end)).values("source", "medium", "campaign").annotate(n=Sum("count")):
         rows[(v["source"], v["medium"], v["campaign"])]["visits"] += v["n"]
-    issues = {i.pk: _key(i.came_from) for i in Issue.objects.filter(origin="upload", created_at__date__range=(start, end)).only("pk", "came_from")}
-    for key in issues.values():
-        rows[key]["made"] += 1
+    begun = list(Issue.objects.filter(origin="upload", created_at__date__range=(start, end)).only("pk", "came_from", "opened_at"))
+    issues = {i.pk: _key(i.came_from) for i in begun}
+    for i in begun:
+        rows[issues[i.pk]]["made"] += 1
+        rows[issues[i.pk]]["previews"] += i.opened_at is not None
     for pk in set(Job.objects.filter(kind="build", status=Job.DONE, issue__in=issues).values_list("issue", flat=True)):
-        rows[issues[pk]]["previews"] += 1
+        rows[issues[pk]]["built"] += 1
     for pk in set(Payment.objects.filter(issue__in=issues).values_list("issue", flat=True)):
         rows[issues[pk]]["checkouts"] += 1
     for p in Payment.objects.filter(state=Payment.PAID, simulated=False, paid_at__date__range=(start, end)):
@@ -39,26 +42,44 @@ def funnel(start, end):
 
 
 def _left(payment):
-    """What a real payment leaves: a printed copy by its order's margin, the PDF after Stripe and the VAT in the price."""
-    order = payment.orders.filter(reprint_of=None).first()
-    if order is not None:
-        return order.margin_pence or 0
+    """What a real payment leaves after what was given back: its printed copies, reprints we paid for included, by their costs;
+    the PDF after Stripe and the VAT in what was kept. A cost not known yet counts as its estimate."""
+    orders = list(payment.orders.all())
+    if orders:
+        return sum(o.income_pence - sum(v or 0 for v in o.cost()[0].values()) for o in orders)
     from apps.orders.offers import rate_values
 
-    vat = rate_values()["vat"] or Decimal(0)
-    return payment.amount_pence - (payment.fee_pence or 0) - int(round(payment.amount_pence * vat / (100 + vat)))
+    vat, kept = rate_values()["vat"] or Decimal(0), max((payment.amount_pence or 0) - payment.refunded_pence, 0)
+    return kept - (payment.fee_pence or 0) - int(round(kept * vat / (100 + vat)))
+
+
+def _money(payments, micro, spend):
+    """{orders, income, refunded, left, spend, ai, contribution} in pence."""
+    left = sum(_left(p) for p in payments)
+    ai = int(round(micro / 1_000_000 * settings.USD_TO_GBP * 100))
+    return {"orders": sum(p.state == Payment.PAID for p in payments), "income": sum((p.amount_pence or 0) - p.refunded_pence for p in payments),
+            "refunded": sum(p.refunded_pence for p in payments), "left": left, "spend": spend, "ai": ai, "contribution": left - spend - ai}
+
+
+def _real():
+    return Payment.objects.filter(state__in=[Payment.PAID, Payment.REFUNDED], simulated=False)
 
 
 def contribution(campaign):
-    """{orders, income, left, spend, ai, contribution} in pence: what remains after ads and every AI cost of its magazines, sold or not."""
-    paid = [p for p in Payment.objects.filter(state=Payment.PAID, simulated=False) if (p.came_from or {}).get("campaign") == campaign.utm_campaign]
-    left = sum(_left(p) for p in paid)
+    """What remains after ads and every AI cost of its magazines, sold or not. Money given back is not income; what it cost stays spent."""
+    paid = [p for p in _real() if (p.came_from or {}).get("campaign") == campaign.utm_campaign]
     spend = campaign.spend.aggregate(n=Sum("amount_pence"))["n"] or 0
     micro = AICost.objects.exclude(state=AICost.RELEASED).filter(campaign=campaign.utm_campaign).aggregate(n=Sum("micro_usd"))["n"] or 0
-    ai = int(round(micro / 1_000_000 * settings.USD_TO_GBP * 100))
-    return {"orders": len(paid), "income": sum(p.amount_pence for p in paid), "left": left, "spend": spend, "ai": ai, "contribution": left - spend - ai}
+    return _money(paid, micro, spend)
+
+
+def overall():
+    """The same for everything: every real payment, every ad and every AI cost, with or without a campaign."""
+    from .models import AdSpend
+
+    micro = AICost.objects.exclude(state=AICost.RELEASED).aggregate(n=Sum("micro_usd"))["n"] or 0
+    return _money(list(_real()), micro, AdSpend.objects.aggregate(n=Sum("amount_pence"))["n"] or 0)
 
 
 def campaigns():
     return [(c, contribution(c)) for c in Campaign.objects.all()]
-

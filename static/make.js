@@ -40,18 +40,19 @@ form.addEventListener("submit", event => {
 
 // --- the cover: the photo tapped, or none and we choose
 const said = document.getElementById("cover-said");
+const preview = document.getElementById("front-preview"), wide = matchMedia("(min-width: 801px)");      // beside the photos, on a wide screen
+const ask = document.getElementById("front-more"), large = document.getElementById("front-large");     // on a phone: under them, on request
 form.querySelectorAll("[name=cover_way]").forEach(one => one.addEventListener("change", () => {
-  if (one.value === "us") { form.querySelectorAll("[name=cover]").forEach(c => { c.checked = false; }); preview.hidden = true; }
+  if (one.value === "us") { form.querySelectorAll("[name=cover]").forEach(c => { c.checked = false; }); preview.hidden = ask.hidden = true; }
 }));
-const preview = document.getElementById("front-preview"), wide = matchMedia("(min-width: 801px)");      // on a phone the tiles say enough
-async function cover(one) {
-  if (!one?.value || !wide.matches) { preview.hidden = true; return; }
-  // a look with a cover of its own: drawn by us, as the magazine will make it, in the colours this photo asks for
+
+// The cover as the magazine will make it, drawn on `canvas`: false when another photo was tapped in the meantime.
+async function drawn(one, canvas) {
+  // a look with a cover of its own: drawn by us, in the colours this photo asks for
   const own = form.dataset.own, photo = new Image();
   photo.src = own ? own.replace("00000000-0000-0000-0000-000000000000", one.value) : one.dataset.large;
   const shown = await wait(photo.decode().then(() => true, () => false));
-  if (form.querySelector("[name=cover]:checked") !== one) return;          // another was tapped in the meantime
-  const canvas = preview.querySelector("canvas");
+  if (form.querySelector("[name=cover]:checked") !== one) return false;
   if (own && shown) {
     canvas.width = photo.naturalWidth; canvas.height = photo.naturalHeight;
     canvas.getContext("2d").drawImage(photo, 0, 0);
@@ -59,13 +60,24 @@ async function cover(one) {
     if (own) { photo.src = one.dataset.large; await wait(photo.decode().catch(() => {})); }        // not drawn just now: the title on the photo
     await draw(canvas, photo, form.dataset.title, form.dataset.design, form.dataset.look);
   }
-  preview.hidden = false;
+  return true;
+}
+async function cover(one) {
+  ask.hidden = !one?.value || wide.matches;
+  if (!one?.value || !wide.matches) { preview.hidden = true; return; }
+  if (await drawn(one, preview.querySelector("canvas"))) preview.hidden = false;
 }
 form.querySelectorAll("[name=cover]").forEach(one => one.addEventListener("change", () => {
   said.textContent = "This one goes on the cover.";
   cover(one);
 }));
-wide.addEventListener("change", () => cover(form.querySelector("[name=cover]:checked")));
+wide.addEventListener("change", () => { large.close(); cover(form.querySelector("[name=cover]:checked")); });
+ask.querySelector("button").addEventListener("click", async () => {
+  const one = form.querySelector("[name=cover]:checked");
+  if (one && await drawn(one, large.querySelector("canvas"))) large.showModal();
+});
+large.querySelector(".shut").addEventListener("click", () => large.close());
+large.addEventListener("click", e => { if (e.target === large || e.target.tagName === "CANVAS") large.close(); });   // a tap on it or around it closes it
 
 ready();
 

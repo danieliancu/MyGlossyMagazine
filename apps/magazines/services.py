@@ -5,6 +5,7 @@ import json
 from dataclasses import replace
 
 from django.conf import settings
+from django.urls import reverse
 from django.db import transaction
 from django.db.models import Max, Q
 from PIL import Image
@@ -131,6 +132,18 @@ def setting_for(issue, contents):
 
 def _headline(content):
     return content.texts.get("headline") or ("" if "headline" in content.edited else content.placeholder.get("headline", ""))
+
+
+def empty_places(issue):
+    """Before paying: {count, href} of the places that show sample text and would be empty in print, by the same rule as
+    without_placeholders (a place emptied on purpose is not one), with a link to the first page of them; None when there is none."""
+    count, first = 0, None
+    for unit in issue.units.order_by("first_page"):
+        content = unit.content
+        dummy = [s for s in content.get("placeholder", {}) if not content.get("texts", {}).get(s) and s not in content.get("edited", [])]
+        count += len(dummy)
+        first = first or (unit.first_page if dummy else None)
+    return {"count": count, "href": f"{reverse('magazine', args=[issue.pk])}?page={first}"} if count else None
 
 
 def without_placeholders(issue, units):

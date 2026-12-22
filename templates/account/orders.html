@@ -15,7 +15,8 @@
       {% elif not o.shipped_at and o|arrives %}<p>{% if o.new_estimate %}Now expected {{ o|arrives }}.{% else %}Usually arrives {{ o|arrives }}.{% endif %}</p>{% endif %}
       {% if o.received_at and not o.reprint_of_id and o.production != "cancelled" %}<p class="small"><a href="{% url 'problem' o.reference %}">Something wrong with it?</a></p>{% endif %}
       {% if o.can_copy %}<p><a class="button" href="{% url 'another' o.reference %}">Order another copy</a></p>{% elif o.copies_closed %}<p class="small">We no longer keep the approved pages of this copy.</p>{% endif %}
-      {% if o.shipped_at %}<p>Sent{% if o.carrier_said %} with {{ o.carrier_said }}{% endif %}.{% if o.tracking_url %} <a href="{{ o.tracking_url }}" target="_blank" rel="noopener noreferrer">Follow your parcel</a>{% elif o.tracking_number %} Tracking number {{ o.tracking_number }}.{% endif %}</p>
+      {% if o.shipped_at %}<p>Sent on {{ o.shipped_at|date:"D j F" }}{% if o.carrier_said %} with {{ o.carrier_said }}{% endif %}.{% if not o.delivered_at and o|arrives %} {% if o.new_estimate %}Now expected{% else %}Usually arrives{% endif %} {{ o|arrives }}.{% endif %}{% if o.tracking_url %} <a href="{{ o.tracking_url }}" target="_blank" rel="noopener noreferrer">Follow your parcel</a>{% elif o.tracking_number %} Tracking number {{ o.tracking_number }}.{% endif %}</p>
+      {% if o|overdue and not o.reprint_of_id %}<p>Not arrived yet? <a href="{% url 'problem' o.reference %}?kind=missing">Tell us</a> and we look into it.</p>{% endif %}
       {% if not o.delivered_at and not o.reprint_of_id %}<form method="post" action="{% url 'arrived' o.reference %}">{% csrf_token %}<button>It has arrived</button></form>{% endif %}{% endif %}</div>{% endfor %}</li>{% endfor %}</ul>
 {% else %}<p>You have not ordered anything yet. What you order, with its PDF, is listed here.</p>{% endif %}
 {% endblock %}

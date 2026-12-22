@@ -72,6 +72,7 @@ def build(ctx):
             except Exception as exc:
                 log.exception("The story could not be written for %s", issue.pk)
                 Issue.objects.filter(pk=issue.pk).update(writing_failures=[{"reason": f"Writing stopped: {type(exc).__name__}"}])
+                more.append(story.STOPPED)
         if issue.origin == "folder":
             broken = [p.name for p in importer.Photo.objects.filter(
                 origin="folder", folder__startswith=issue.folder, missing=False).exclude(error="")]

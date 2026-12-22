@@ -1,5 +1,7 @@
 """Discount codes on a payment that is not paid yet. The price of a printed order with a code is asked of the printer again: if too
-little would be left, the code is refused for that order. Uses are counted when the payment is confirmed."""
+little would be left, the code is refused for that order. A code with a limit is held by a payment while its checkout is open
+(PENDING, with session_until still ahead): no one else can take that use meanwhile. The hold ends by itself when the checkout
+expires, is cancelled or loses the code; the use is counted once, when the payment is confirmed."""
 from django.db import transaction
 from django.db.models import F
 from django.utils import timezone
@@ -13,7 +15,13 @@ from .models import Order
 NOT_THIS = "This code cannot be used on this order."
 
 
-def find(code, format):
+def held(code, but=None):
+    """How many uses of this code open checkouts hold now, other than `but`'s."""
+    rows = Payment.objects.filter(state=Payment.PENDING, discount_code=code, session_until__gt=timezone.now())
+    return rows.exclude(pk=but.pk).count() if but else rows.count()
+
+
+def find(code, format, payment=None):
     """The discount for this code, or Blocked in the customer's words."""
     from apps.marketing.models import Discount
 
@@ -22,7 +30,7 @@ def find(code, format):
     today = timezone.localdate()
     if not found or found.starts and found.starts > today or found.ends and found.ends < today:
         raise offers.Blocked("We do not know this code, or it no longer works.")
-    if found.most_uses is not None and found.used >= found.most_uses:
+    if found.most_uses is not None and found.used + held(found.code, payment) >= found.most_uses:
         raise offers.Blocked("This code has been used as often as it can be.")
     if found.applies not in (Discount.BOTH, format):
         raise offers.Blocked(f"This code is for the {'PDF' if found.applies == Discount.PDF else 'printed magazine'} only.")
@@ -37,7 +45,7 @@ def full_price(payment, order=None):
 
 def apply(payment, code, order=None):
     """The code on this payment, or Blocked. A Stripe page already open for the old price is closed: the next one has the new price."""
-    found = find(code, payment.format)
+    found = find(code, payment.format, payment)
     full = full_price(payment, order)
     off = found.off(full)
     fields = {}
@@ -83,10 +91,27 @@ def still(payment, order=None):
     if not code:
         return
     try:
-        find(code, payment.format)
+        find(code, payment.format, payment)
     except offers.Blocked as exc:
-        remove(payment, order)
-        raise offers.Blocked(f"The code {code} no longer works, so the full price applies. Check the total and pay again.") from exc
+        gone(payment, order, exc)
+
+
+def gone(payment, order, exc):
+    code = payment.discount_code
+    remove(payment, order)
+    raise offers.Blocked(f"The code {code} no longer works, so the full price applies. Check the total and pay again.") from exc
+
+
+def hold(payment):
+    """Inside the transaction that opens a checkout: the code's row is locked, and a code with no use left is refused."""
+    from apps.marketing.models import Discount
+
+    if not payment.discount_code:
+        return
+    Discount.objects.filter(code=payment.discount_code).update(used=F("used"))      # takes the write lock on SQLite as well
+    found = Discount.objects.select_for_update().filter(code=payment.discount_code).first()
+    if found is None or found.most_uses is not None and found.used + held(found.code, payment) >= found.most_uses:
+        raise offers.Blocked("This code has been used as often as it can be.")
 
 
 def used(payment):

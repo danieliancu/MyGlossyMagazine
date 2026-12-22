@@ -69,13 +69,20 @@ def cancel(payment):
 
 
 def open_checkout(payment, site):
-    """The address of the page where this is paid. Pressed twice it is the same checkout. Raises stripe.StripeError."""
-    with transaction.atomic():
-        row = Payment.objects.select_for_update().get(pk=payment.pk)
-        now = timezone.now()
-        if not row.session_until or row.session_until < now + timedelta(minutes=2):
-            row.session_until = (now + timedelta(minutes=OPEN_MINUTES)).replace(microsecond=0)
-            row.save(update_fields=["session_until"])
+    """The address of the page where this is paid. Pressed twice it is the same checkout. Raises stripe.StripeError, or Blocked
+    when the last use of its code was taken by another checkout a moment before: then the code comes off and the full price is shown."""
+    from . import discounts, offers
+
+    try:
+        with transaction.atomic():
+            row = Payment.objects.select_for_update().get(pk=payment.pk)
+            discounts.hold(row)                 # before session_until: the open checkout is what holds the use
+            now = timezone.now()
+            if not row.session_until or row.session_until < now + timedelta(minutes=2):
+                row.session_until = (now + timedelta(minutes=OPEN_MINUTES)).replace(microsecond=0)
+                row.save(update_fields=["session_until"])
+    except offers.Blocked as exc:
+        discounts.gone(payment, order_of(payment), exc)
     order, until = order_of(row), int(row.session_until.timestamp())
     name = get_product(row.product).name
     about = {"payment": str(row.pk), **({"order": order.reference} if order else {})}

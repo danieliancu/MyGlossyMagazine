@@ -131,6 +131,31 @@ def test_a_code_that_ran_out_is_taken_off_before_paying(reader, issue):
     assert "no longer works" in said and order.payment.state == "pending" and order.payment.amount_pence == 1999
 
 
+
+def test_an_open_checkout_holds_the_last_use_of_a_code_and_lets_it_go_when_it_closes(reader, issue, monkeypatch):
+    from types import SimpleNamespace
+
+    from apps.orders import discounts, payments
+
+    Discount.objects.create(code="ONCE", pence=200, most_uses=1)
+    order = order_it(reader, issue)
+    reader.post(f"/order/{order.reference}/", {"action": "code", "code": "ONCE"})
+    first = Payment.objects.get(pk=order.payment_id)
+    sessions = SimpleNamespace(create=lambda *a, **k: SimpleNamespace(id="cs_1", url="https://pay.example/1", livemode=False), expire=lambda *a: None)
+    monkeypatch.setattr(payments, "client", lambda: SimpleNamespace(v1=SimpleNamespace(checkout=SimpleNamespace(sessions=sessions))))
+    payments.open_checkout(first, "http://testserver")
+    second = Payment.objects.create(user=first.user, issue=issue, product=first.product, format=first.format, amount_pence=1799,
+                                    discount_code="ONCE", discount_pence=200)
+    with pytest.raises(offers.Blocked, match="ONCE no longer works"):
+        payments.open_checkout(second, "http://testserver")        # both pressed Pay: only one may take the last use
+    second.refresh_from_db()
+    assert (second.discount_code, second.amount_pence, second.session_until) == ("", 1999, None)
+    with pytest.raises(offers.Blocked, match="used as often"):
+        discounts.find("ONCE", first.format, second)
+    assert discounts.find("ONCE", first.format, first)              # its own hold does not count against it
+    Payment.objects.filter(pk=first.pk).update(state=Payment.EXPIRED)
+    assert discounts.find("ONCE", first.format, second)             # the checkout closed: the use is free again
+
 # --- 7: a gift -------------------------------------------------------------------------------------
 
 def test_a_gift_goes_to_them_and_a_note_only_once_the_printer_takes_one(reader, issue):
@@ -179,6 +204,53 @@ def test_delivered_by_the_customer_or_the_admin(reader, issue):
     order.refresh_from_db()
     assert order.delivered_at and order.delivered_by == "the customer" and order.steps[-1]["state"] == "now"
 
+
+
+def test_after_sending_the_date_stays_and_past_it_the_customer_may_say_it_has_not_come(reader, issue):
+    order = pay(reader, order_it(reader, issue))
+    Order.objects.filter(pk=order.pk).update(shipped_at=timezone.now())
+    order.refresh_from_db()
+    main = page(reader, "/account/orders/")
+    assert f"Sent on {timezone.localtime(order.shipped_at):%a} " in main and "Usually arrives " in main and "Not arrived yet?" not in main
+    Order.objects.filter(pk=order.pk).update(arrives_by=timezone.localdate() - timedelta(days=1))
+    main = page(reader, "/account/orders/")
+    assert "Not arrived yet?" in main and f"/order/{order.reference}/problem/?kind=missing" in main
+    assert re.search(r'value="missing"[^>]*checked', page(reader, f"/order/{order.reference}/problem/?kind=missing"))
+    order.refresh_from_db()
+    assert not order.delivered_at                                   # nothing is marked delivered or lost by itself
+    reader.post(f"/order/{order.reference}/arrived/")
+    assert "Not arrived yet?" not in page(reader, "/account/orders/")
+
+
+def test_a_preview_counts_as_opened_only_when_its_owner_sees_it_once(reader, issue):
+    from apps.marketing import report
+
+    Issue.objects.update(origin="upload", came_from={"source": "google", "medium": "cpc", "campaign": "x"})
+    today = timezone.localdate()
+    (row,) = report.funnel(today, today)
+    assert (row["made"], row["built"], row["previews"]) == (1, 1, 0)           # made by the worker, not yet seen
+    page(reader, f"/magazine/{issue.pk}/")
+    page(reader, f"/magazine/{issue.pk}/")
+    (row,) = report.funnel(today, today)
+    assert row["previews"] == 1 and Issue.objects.get().opened_at
+    assert list(Event.objects.values_list("name", flat=True)) == ["view_preview"]
+
+
+def test_before_paying_places_without_words_are_said_once_and_nothing_is_held_up(reader, issue):
+    from apps.magazines.services import empty_places
+
+    empty = empty_places(issue)
+    assert empty and empty["count"] > 0 and "?page=" in empty["href"]           # sample text: no story was written here
+    said = f"{empty['count']} place"
+    assert said in page(reader, f"/magazine/{issue.pk}/unlock/?country=GB") and empty["href"] in page(reader, f"/magazine/{issue.pk}/unlock/?country=GB")
+    order = order_it(reader, issue)
+    assert "will be empty in print" in page(reader, f"/order/{order.reference}/")
+    for u in issue.units.all():                                                # written everywhere, or emptied on purpose
+        u.content = u.content | {"edited": [*u.content.get("edited", []), *u.content.get("placeholder", {})]}
+        u.save(update_fields=["content"])
+    assert empty_places(issue) is None and "will be empty in print" not in page(reader, f"/order/{order.reference}/")
+    order = pay(reader, order)
+    assert order.payment.state == "paid"                                        # nothing was held up
 
 # --- 11: the one reminder --------------------------------------------------------------------------
 

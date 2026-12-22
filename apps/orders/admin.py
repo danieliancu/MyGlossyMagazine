@@ -102,7 +102,7 @@ class OrderAdmin(show.OnlyShown, ModelAdmin):
         return []
 
     def changelist_view(self, request, extra_context=None):
-        paid = list(Order.objects.exclude(received_at=None).exclude(production=Order.CANCELLED).select_related("payment"))
+        paid = list(Order.objects.exclude(received_at=None).select_related("payment"))     # a cancelled one too: what it cost stays spent
         real, recent = [o for o in paid if not o.simulated], timezone.now() - timedelta(days=DAYS)
         shown, simulated = real or paid, not real and bool(paid)
         periods = [(f"Last {DAYS} days", totals([o for o in shown if o.received_at > recent])), ("Since the start", totals(shown))]

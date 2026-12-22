@@ -65,7 +65,7 @@ class MarketingSettingsAdmin(show.Shown, ModelAdmin):
 
 @admin.register(Visit)
 class VisitAdmin(show.OnlyShown, ModelAdmin):
-    """The funnel by source: visits, magazines made, previews, checkouts, paid. Real payments only. One page, not a list of rows."""
+    """The funnel by source: visits, magazines begun, made, opened, checkouts, paid. Real payments only. One page, not a list of rows."""
     PERIODS = [(7, "7 days"), (30, "30 days"), (90, "90 days"), (365, "A year")]
 
     def changelist_view(self, request, extra_context=None):
@@ -78,16 +78,17 @@ class VisitAdmin(show.OnlyShown, ModelAdmin):
             end, start = timezone.localdate(), timezone.localdate() - timedelta(days=days - 1)
         chosen = days or ((end - start).days + 1 if end == timezone.localdate() else None)
         rows = report.funnel(start, end)
-        totals = {k: sum(r[k] for r in rows) for k in ("visits", "made", "previews", "checkouts", "paid", "income")}
+        totals = {k: sum(r[k] for r in rows) for k in ("visits", "made", "built", "previews", "checkouts", "paid", "income")}
         rate = lambda part, whole: f"{100 * part / whole:.0f}%" if whole and part else ""
         shown = [r | {"money": pounds(r["income"]), "unknown": r["source"] == "not known",
                       "source_said": "Not known" if r["source"] == "not known" else r["source"].capitalize() if r["source"] == "direct" else r["source"],
                       "medium_said": {"none": "—", "no consent": "Did not accept measuring"}.get(r["medium"], r["medium"]),
-                      "preview_rate": rate(r["previews"], r["made"]), "paid_rate": rate(r["paid"], r["made"])} for r in rows]
+                      "preview_rate": rate(r["previews"], r["built"]), "paid_rate": rate(r["paid"], r["made"])} for r in rows]
         steps = [
             {"title": "Visits", "icon": "travel_explore", "value": totals["visits"], "note": "entries to the public pages"},
-            {"title": "Magazines made", "icon": "add_photo_alternate", "value": totals["made"], "note": "photos brought"},
-            {"title": "Previews opened", "icon": "auto_stories", "value": totals["previews"], "note": rate(totals["previews"], totals["made"]) and f"{rate(totals['previews'], totals['made'])} of the magazines made"},
+            {"title": "Magazines begun", "icon": "add_photo_alternate", "value": totals["made"], "note": "photos brought"},
+            {"title": "Magazines made", "icon": "auto_awesome", "value": totals["built"], "note": rate(totals["built"], totals["made"]) and f"{rate(totals['built'], totals['made'])} of those begun"},
+            {"title": "Previews opened", "icon": "auto_stories", "value": totals["previews"], "note": rate(totals["previews"], totals["built"]) and f"{rate(totals['previews'], totals['built'])} of those made, seen at the cover"},
             {"title": "Checkouts started", "icon": "shopping_cart", "value": totals["checkouts"], "note": rate(totals["checkouts"], totals["previews"]) and f"{rate(totals['checkouts'], totals['previews'])} of the previews"},
             {"title": "Paid", "icon": "payments", "value": totals["paid"], "note": f"{pounds(totals['income'])}, real payments only"},
         ]
@@ -107,6 +108,14 @@ class SpendInline(TabularInline):
 class CampaignAdmin(show.Shown, ModelAdmin):
     list_display = ("name", "utm_campaign", "channel", "starts", "ends", "orders", "left")
     inlines = [SpendInline]
+    list_before_template = "admin/campaign_totals.html"
+
+    def changelist_view(self, request, extra_context=None):
+        c = report.overall()
+        said = [("Paid orders", str(c["orders"])), ("Paid, after what was given back", pounds(c["income"])),
+                ("What the orders leave", pounds(c["left"])), ("Ads, every campaign", "−" + pounds(c["spend"])),
+                ("AI, every magazine, also those never bought", "−" + pounds(c["ai"])), ("Contribution", pounds(c["contribution"]))]
+        return super().changelist_view(request, (extra_context or {}) | {"overall": said, "overall_loss": c["contribution"] < 0})
 
     @admin.display(description="Paid orders")
     def orders(self, row):
@@ -120,10 +129,11 @@ class CampaignAdmin(show.Shown, ModelAdmin):
         c = report.contribution(row)
         return [
             show.head(row.name, f"utm_campaign={row.utm_campaign}" + (f" · {row.channel}" if row.channel else "")),
-            show.tiles(show.tile("Paid orders", c["orders"], "shopping_bag", f"{pounds(c['income'])} paid, real payments only"),
+            show.tiles(show.tile("Paid orders", c["orders"], "shopping_bag", f"{pounds(c['income'])} paid after what was given back, real payments only"),
                        show.tile("What the orders leave", pounds(c["left"]), "savings", "after printing, delivery, Stripe and VAT"),
                        show.tile("Contribution", pounds(c["contribution"]), "account_balance", "after ads and AI", alert=c["contribution"] < 0)),
-            show.facts("How it is reckoned", ("What the orders leave", pounds(c["left"])), ("Ads, entered below", "−" + pounds(c["spend"])),
+            show.facts("How it is reckoned", ("Given back to customers, not counted as income", pounds(c["refunded"])),
+                       ("What the orders leave, after what they cost even when the money was given back", pounds(c["left"])), ("Ads, entered below", "−" + pounds(c["spend"])),
                        ("AI for every magazine of the campaign, also those never bought", "−" + pounds(c["ai"])), ("Contribution", pounds(c["contribution"]))),
             show.note(show.PLAIN, "Deciding the budget", "Decide by what remains here, not by visits or clicks. Only visitors who accepted "
                       "analytics are tied to a campaign, so the true figure is at least this."),
@@ -138,7 +148,7 @@ class DiscountAdmin(ModelAdmin):
     readonly_fields = ("used",)
     fieldsets = [(None, {"fields": ("code", "active", "applies", "campaign")}), ("How much", {"fields": ("percent", "pence")}),
                  ("When and how often", {"fields": ("starts", "ends", "most_uses", "used"),
-                                         "description": "Counted when a payment with the code is confirmed. A printed order keeps at least the least profit: "
+                                         "description": "Counted when a payment with the code is confirmed; while a checkout with it is open, that use is held for it. A printed order keeps at least the least profit: "
                                                         "a code that would go under it is refused for that order."})]
 
     @admin.display(description="Off")
@@ -147,7 +157,10 @@ class DiscountAdmin(ModelAdmin):
 
     @admin.display(description="Used")
     def uses(self, row):
-        return f"{row.used} of {row.most_uses}" if row.most_uses is not None else row.used
+        from apps.orders.discounts import held
+
+        now = held(row.code)
+        return (f"{row.used} of {row.most_uses}" if row.most_uses is not None else str(row.used)) + (f", {now} being paid" if now else "")
 
     def save_model(self, request, obj, form, change):
         obj.code = obj.code.strip().upper()

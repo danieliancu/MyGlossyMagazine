@@ -1,6 +1,7 @@
 {% extends "base.html" %}{% load static arrival %}
 {% block title %}Unlock {{ issue.title }}{% endblock %}
 {% block scripts %}<script type="module" src="{% static 'country.js' %}"></script>{% endblock %}
+{% block told %}{% include "empty_places.html" %}{% endblock %}
 {% block content %}
 <section class="job wide">
   <h1>Unlock “{{ issue.title }}”</h1>

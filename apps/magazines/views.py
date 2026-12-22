@@ -464,7 +464,7 @@ def make(request, pk):
         fewer = {"name": least["product"].name, "fewest": least["fewest"], "missing": least["fewest"] - count}
     own = looks.own_cover(issue.look) and reverse("own_cover", args=[issue.pk, uuid.UUID(int=0)])     # the photo's id goes in place of the zeros
     return render(request, "make.html", {
-        "own_cover": own, "issue": issue, "count": count, "editions": rows, "ai": ai, "questions": brief.questions(issue.look), "voices": brief.VOICES,
+        "own_cover": own, "issue": issue, "count": count, "editions": rows, "ai": ai, "questions": brief.questions(issue.look, issue.brief), "voices": brief.VOICES,
         "chosen": standard["product"].id if standard and standard["fits"] else "",              # above Standard the choice is theirs
         "over": standard and count > standard["product"].max_photos, "standard": standard and standard["product"], "fewer": fewer,
         "photos": [{"id": str(p.pk), "name": p.name, "thumb": reverse("photo_image", args=[issue.pk, p.pk])} for p in photos],
@@ -576,8 +576,19 @@ def magazine(request, pk):
     if not units:
         if active:
             return redirect("job", pk=active.pk)
+        if issue.origin != "folder" and issue.access != Issue.UNLOCKED:
+            # begun and left, or stopped, or not finished: back to "Make it yours", where the photos, the edition,
+            # the words and the cover are chosen again before anything is made. Nothing is made from here.
+            if issue.problem:
+                messages.error(request, issue.problem)
+            return redirect("make", pk=pk)
         return render(request, "problem.html", _controls(request, issue) | {"issue": issue})
     _prepare(issue, units)
+    if not issue.opened_at and not request.user.is_staff:     # seen by its owner, once; a look from the admin does not count
+        from apps.marketing.conversions import step
+
+        if type(issue).objects.filter(pk=issue.pk, opened_at=None).update(opened_at=timezone.now()):
+            step(issue, "view_preview")
     record = None
     if may_print(issue):
         try:

@@ -36,6 +36,8 @@
     <div class="cover-pick" id="cover-pick" hidden><div class="fronts" role="group" aria-labelledby="cover-said">{% for p in photos %}
       <label class="front-pick"><input type="radio" name="cover" value="{{ p.id }}" data-large="{{ p.thumb }}?size=large"><img src="{{ p.thumb }}" alt="{{ p.name }}" loading="lazy"></label>{% endfor %}</div>
       <figure class="front-preview" id="front-preview" hidden><canvas role="img" aria-label="Your cover with this photo"></canvas></figure></div>
+    <p class="front-more" id="front-more" hidden><button type="button" class="link" aria-haspopup="dialog">Preview cover</button></p>
+    <dialog class="front-large" id="front-large" aria-label="Your cover with this photo"><button type="button" class="shut" title="Close" aria-label="Close">×</button><canvas role="img" aria-label="Your cover with this photo"></canvas></dialog>
     {{ mastheads|json_script:"mastheads" }}
   </fieldset>
 

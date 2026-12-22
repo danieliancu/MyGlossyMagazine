@@ -99,8 +99,12 @@ def without_echoes(known, requests):
             known[r["key"]] = split_to_fit(text, lambda t: len(t) <= most, whole_sentences=True)[0] if len(text) > most else text
 
 
+STOPPED = "We couldn't write your story just now. Try Pages > Rewrite my story again in a few minutes."
+
+
 def tell(issue, pages, design, pics, setting, captions, again=False):
-    """Put the story into the pages. Returns '': nothing about the writing is told to the customer."""
+    """Put the story into the pages. Returns '', or STOPPED when no words at all could be written: a place or two that
+    did not fit is not told to the customer (the admin sees writing_failures), a story that is not there at all is."""
     spoken = own_words(captions, issue.edits)
     wanted, lines = places(pages, design, pics, spoken, issue.language, stamp(issue)), captions_for(pics, spoken, issue.language)
     asked = [r for _, _, requests in wanted for r in requests] + lines
@@ -167,6 +171,8 @@ def tell(issue, pages, design, pics, setting, captions, again=False):
             fits(page, e, page.content.texts[e.slot]) if e.slot != "body" else against_blind(
                 page.content, setting, page.first_page, e.slot, page.content.texts[e.slot]) == 0)))]
     type(issue).objects.filter(pk=issue.pk).update(copy=issue.copy, writing_failures=issue.writing_failures)
+    if problem and not any(page.content.texts.get(e.slot) for page, e, _ in wanted):
+        return STOPPED
     return ""          # the customer is told nothing: the admin sees writing_failures
 
 

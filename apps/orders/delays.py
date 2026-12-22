@@ -5,21 +5,12 @@ from django.db import transaction
 from django.utils import timezone
 
 from .models import Mail, Order, PrintRates
+from .workdays import move
 
 
 def promised(order):
     """The date the customer has now: the new estimate when one was given, else the one said at payment."""
     return order.new_estimate or order.arrives_by
-
-
-def _back(day, count):
-    """The working day `count` working days before `day`."""
-    from datetime import timedelta
-
-    while count:
-        day -= timedelta(days=1)
-        count -= day.weekday() < 5
-    return day
 
 
 def why(order, today=None):
@@ -30,7 +21,7 @@ def why(order, today=None):
         return f"The printer reports trouble: {order.review}"
     today = today or timezone.localdate()
     post = max(PrintRates.objects.get_or_create(pk=1)[0].post_to, 0)
-    latest = _back(promised(order), post)
+    latest = move(promised(order), -post)
     if today > latest:
         return f"Not sent yet, and Royal Mail needs up to {post} working days: it would have had to leave by {latest:%a %d %b}."
     return ""

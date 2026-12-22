@@ -1,0 +1,5 @@
+{# Above the campaigns: what every real payment leaves after every ad and every AI cost, with or without a campaign. Style in static/css/admin/show.css. #}
+<div class="mgd mgs"><div class="mgs-grid mgs-totals">
+  <section class="mgd-card mgd-flush"><div class="mgd-card-head"><h2>All campaigns and none, since the start</h2></div>
+    <table class="mgd-table mgs-table"><tbody>{% for name, value in overall %}<tr><td>{{ name }}</td><td class="num{% if forloop.last and overall_loss %} is-loss{% endif %}">{% if forloop.last %}<b>{{ value }}</b>{% else %}{{ value }}{% endif %}</td></tr>{% endfor %}</tbody></table></section>
+</div></div>

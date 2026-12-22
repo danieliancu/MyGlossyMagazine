@@ -1,7 +1,6 @@
 """What a printed copy costs us and what is left, before anybody pays. In pence; nothing here is guessed: a missing rate stops the sale."""
 import re
 from dataclasses import asdict, dataclass, replace
-from datetime import timedelta
 from decimal import ROUND_CEILING, Decimal, InvalidOperation
 
 from django.conf import settings
@@ -13,6 +12,7 @@ from apps.magazines.products import get_product
 from . import payments
 from .models import PrintRates, setup_of
 from .printer import Made, NotSetUp, PrinterDown, PrinterError, Service, printer
+from .workdays import move
 
 OUTSIDE = ("JE", "GY", "IM")          # Jersey, Guernsey and the Isle of Man have postcodes of the same form, and customs of their own
 POSTCODE = re.compile(r"([A-Z]{1,2}[0-9][A-Z0-9]?) ?([0-9][A-Z]{2})")
@@ -116,19 +116,11 @@ def on_sale(product_id):
     return samples() or setup_of(product_id).selling and not missing(product_id)
 
 
-def _working(day, count):
-    """The working day (Monday to Friday) `count` working days after `day`."""
-    while count:
-        day += timedelta(days=1)
-        count -= day.weekday() < 5
-    return day
-
-
 def arrival(start=None):
     """(earliest, latest) day a printed copy paid on `start` usually arrives: the printer's days, then Royal Mail's. An estimate."""
     row = PrintRates.objects.get_or_create(pk=1)[0]
     day = timezone.localdate(start) if start else timezone.localdate()
-    return _working(day, row.making_from + row.post_from), _working(day, max(row.making_to, row.making_from) + max(row.post_to, row.post_from))
+    return move(day, row.making_from + row.post_from), move(day, max(row.making_to, row.making_from) + max(row.post_to, row.post_from))
 
 
 def said_day(day):

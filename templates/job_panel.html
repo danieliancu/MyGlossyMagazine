@@ -14,6 +14,6 @@
   {% else %}
   <h1>{% if job.kind == "export" %}The PDF was not made{% else %}The magazine was not finished{% endif %}</h1>
   <p class="problem" role="alert">{% if job.status == "cancelled" %}This was stopped before it was finished.{% else %}{{ job.error }}{% endif %}</p>
-  <a class="button" href="{{ magazine }}">Back to the magazine</a>
+  <a class="button" href="{{ magazine }}">{% if job.kind == "build" and not issue.units.exists %}Choose again and make it{% else %}Back to the magazine{% endif %}</a>
   {% endif %}
 </section>

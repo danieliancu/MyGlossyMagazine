@@ -32,10 +32,6 @@ def status(request, pk):
     originals = {}
     # Ready: it opens at its cover at once. The large photographs go on arriving meanwhile (the magazine says so), and print waits for them.
     if job.status == Job.DONE:
-        if job.kind == "build":
-            from apps.marketing.conversions import step
-
-            step(issue, "view_preview")
         target = f"{magazine}?pdf={job.result['export']}" if job.kind == "export" else f"{magazine}?cover=1" if job.kind == "build" else magazine
         if request.headers.get("HX-Request"):
             response = render(request, "job_panel.html", {"job": job, "issue": issue, "magazine": magazine})

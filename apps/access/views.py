@@ -16,7 +16,7 @@ from django.views.decorators.http import require_POST
 from apps.magazines import countries
 from apps.magazines.models import Issue
 from apps.magazines.products import catalogue, get_product, may_print, product_ids
-from apps.magazines.services import originals_missing, originals_of
+from apps.magazines.services import empty_places, originals_missing, originals_of
 
 from . import letters, limits
 from .models import Payment, Profile, country_of, remember_country, rename
@@ -273,7 +273,8 @@ def unlock(request, pk):
             "edition": get_product(issue.product), "unlocked": may_print(issue), "simulated": provider == "simulated", "signed": signed,
             "countries": countries.names().items(), "country": country, "guess": not country and "country" not in request.GET, "guessed": guessed, "place": countries.said(country),
             "prints": offers.prints_to(country), "pending": waiting, "pending_name": waiting and get_product(waiting.product).name,
-            "wrong": "" if originals_missing(issue) else obstacles(issue), "originals": originals | {"saved": originals["total"] - originals["left"], "needed": originals_missing(issue)}})
+            "wrong": "" if originals_missing(issue) else obstacles(issue), "originals": originals | {"saved": originals["total"] - originals["left"], "needed": originals_missing(issue)},
+            "empty": None if may_print(issue) else empty_places(issue)})
     action, wanted, country = request.POST.get("action"), request.POST.get("product"), request.POST.get("country", "")
     if action == "start" and not signed:        # the account comes now, and then straight back to this choice
         if wanted not in (Payment.PDF, *product_ids()):

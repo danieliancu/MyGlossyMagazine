@@ -21,6 +21,7 @@ class Issue(models.Model):
     origin = models.CharField(max_length=6, default="folder")
     source = models.CharField(max_length=20, default="browser")   # where uploaded photographs came from, see config/sources.json
     came_from = models.JSONField(default=dict, blank=True)          # {source, medium, campaign, clicks} when analytics was accepted (apps/marketing)
+    opened_at = models.DateTimeField(null=True, blank=True)          # the first time its owner's browser showed it, at its cover
     owner = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.CASCADE, related_name="magazines")
     owner_token = models.CharField(max_length=64, blank=True, db_index=True)
     folder = models.CharField(max_length=200, default="", db_index=True)

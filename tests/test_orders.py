@@ -1158,3 +1158,15 @@ def test_only_staff_with_the_right_sets_printing_up(client):
     User.objects.create_user("helper", password="correct-horse-9", is_staff=True)
     client.force_login(User.objects.get())
     assert client.get("/orders/printrates/", **ADMIN).status_code == client.post("/orders/printrates/ask/", **ADMIN).status_code == 403
+
+
+def test_working_days_leave_out_weekends_and_the_bank_holidays_of_england_and_wales():
+    from datetime import date
+
+    from apps.orders.workdays import move
+
+    assert move(date(2026, 12, 24), 1) == date(2026, 12, 29)       # Christmas, Boxing Day on a Saturday, its Monday in lieu
+    assert move(date(2026, 12, 29), -1) == date(2026, 12, 24)
+    assert move(date(2027, 3, 25), 1) == date(2027, 3, 30)         # Good Friday and Easter Monday
+    assert move(date(2027, 3, 30), -2) == date(2027, 3, 24)
+    assert move(date(2026, 12, 23), 0) == date(2026, 12, 23)

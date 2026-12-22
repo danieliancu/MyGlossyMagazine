@@ -122,10 +122,15 @@ def test_a_campaign_is_judged_by_what_remains(client, settings):
     AICost.objects.create(issue=Issue.objects.get(pk=unsold), purpose="photo", micro_usd=2_500_000, model="m", campaign="wedding-2027", state=AICost.SETTLED)
     c = report.contribution(wedding)
     vat = round(999 * 20 / 120)
-    assert c == {"orders": 1, "income": 999, "left": 999 - 50 - vat, "spend": 1000, "ai": 200, "contribution": 999 - 50 - vat - 1000 - 200}
+    assert c == {"orders": 1, "income": 999, "refunded": 0, "left": 999 - 50 - vat, "spend": 1000, "ai": 200, "contribution": 999 - 50 - vat - 1000 - 200}
     rows = report.funnel(timezone.localdate(), timezone.localdate())
     meta = next(r for r in rows if r["campaign"] == "wedding-2027")
     assert (meta["made"], meta["checkouts"], meta["paid"], meta["income"]) == (2, 1, 1, 999)
+    back = paid(Issue.objects.get(pk=sold), amount=500)               # given back in full: no income, and Stripe keeps its fee
+    Payment.objects.filter(pk=back.pk).update(state=Payment.REFUNDED, refunded_pence=500)
+    after = report.contribution(wedding)
+    assert (after["orders"], after["income"], after["refunded"], after["left"]) == (1, 999, 500, c["left"] - 50)
+    assert report.overall()["contribution"] == after["contribution"]       # nothing else was sold or spent
     boss(client)
     assert "Wedding" in html(client, "/marketing/campaign/", **ADMIN) and "Contribution" in html(client, f"/marketing/campaign/{wedding.pk}/change/", **ADMIN)
     assert "Checkouts started" in html(client, "/marketing/visit/", **ADMIN)

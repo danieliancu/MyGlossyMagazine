@@ -102,7 +102,9 @@ function editing() {
     || from && from.origin === location.origin && (from.pathname.startsWith(location.pathname) || from.pathname.startsWith("/job/"));
   const fresh = new URLSearchParams(location.search).has("cover");      // just made: at its cover, also after a reload of this address
   if (fresh) history.replaceState(history.state, "", location.pathname + location.search.replace(/[?&]cover=1/, "").replace(/^&/, "?") + location.hash);
-  const start = here && !fresh ? Math.min(+sessionStorage.getItem(place_) || 0, flip.pages.length - 1) : 0;
+  const asked = +new URLSearchParams(location.search).get("page") || 0;    // ?page=7: from a link that points at a page, once
+  if (asked) history.replaceState(history.state, "", location.pathname + location.search.replace(/[?&]page=\d+/, "").replace(/^&/, "?") + location.hash);
+  const start = asked ? Math.min(asked - 1, flip.pages.length - 1) : here && !fresh ? Math.min(+sessionStorage.getItem(place_) || 0, flip.pages.length - 1) : 0;
   flip.show(flip.wide ? Math.floor((start + 1) / 2) : start);
   const there = (images, most = 2500) => wait(Promise.race([Promise.all(images.map(i => i.decode().catch(() => {}))), new Promise(done => setTimeout(done, most))]));
   async function leaf() {                    // after a change: the old picture stays until the new one is there

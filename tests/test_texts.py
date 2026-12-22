@@ -105,7 +105,9 @@ def test_every_role_has_its_instruction_and_a_photo_page_has_no_text(client, db,
             assert unit.content["texts"] == {}           # a full-page photo without a box stays without words
 
 
-def test_a_text_that_cannot_be_written_is_not_told_to_the_customer(client, db, monkeypatch):
+def test_a_story_that_could_not_be_written_at_all_is_told_once_at_the_bottom(client, db, monkeypatch):
+    from apps.magazines import story
+
     real = SimulatedProvider.complete
 
     def mute(self, system, text, schema, *a, **k):
@@ -114,10 +116,10 @@ def test_a_text_that_cannot_be_written_is_not_told_to_the_customer(client, db, m
         return real(self, system, text, schema, *a, **k)
     monkeypatch.setattr(SimulatedProvider, "complete", mute)
     issue = made(client, story="1")
-    assert not issue.notes and not issue.problem and issue.units.exists()
+    assert issue.notes == [story.STOPPED] and not issue.problem and issue.units.exists()
     assert issue.writing_failures and "No answer" in issue.writing_failures[0]["reason"]
     page = client.get(f"/magazine/{issue.pk}/").content.decode()
-    assert 'id="tell"' in page and "could not be written" not in page
+    assert 'id="tell"' in page and 'class="toast"' in page and "couldn&#x27;t write your story just now" in page
 
 
 def test_a_failure_inside_the_writer_does_not_stop_the_magazine(client, db, monkeypatch):
@@ -126,6 +128,7 @@ def test_a_failure_inside_the_writer_does_not_stop_the_magazine(client, db, monk
     monkeypatch.setattr(story, "tell", lambda *a, **k: 1 / 0)
     issue = made(client, story="1")
     assert issue.units.exists() and not issue.problem and issue.writing_failures[0]["reason"].startswith("Writing stopped")
+    assert issue.notes == [story.STOPPED]
 
 
 def test_text_written_by_hand_is_kept_when_the_story_is_written_again(client, db):
@@ -331,3 +334,14 @@ def test_on_a_cover_a_removed_line_keeps_its_room_and_a_rule_goes_with_the_group
     services.set_text(issue, unit, "teaser_three_note", "")
     unit, after = places(issue)
     assert "rule_left" not in after and after["teaser_four"] == before["teaser_four"]   # the group is gone, and its rule
+
+
+def test_a_magazine_left_before_it_was_made_goes_back_to_make_it_yours_with_what_was_told(client, db):
+    from apps.magazines.models import Issue
+
+    pk = start(client)
+    Issue.objects.filter(pk=pk).update(brief={"about": "Our week by the sea"}, problem="These photos do not make a magazine yet.")
+    reply = client.get(f"/magazine/{pk}/")
+    assert reply.status_code == 302 and reply["Location"] == f"/magazine/{pk}/make/"      # never built straight from here
+    page = client.get(reply["Location"]).content.decode()
+    assert "These photos do not make a magazine yet." in page and 'value="Our week by the sea"' in page

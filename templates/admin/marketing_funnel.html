@@ -38,16 +38,17 @@
     <div class="mgd-card-head"><div><h2>By source and campaign</h2>
       <p class="mgd-muted">Visits are counted for everybody, without a cookie. Magazines, previews and checkouts are tied to a source only when the visitor accepted measuring; the others are under “Not known”. Paid means confirmed by Stripe with real money.</p></div></div>
     <table class="mgd-table mgs-table">
-      <thead><tr><th>Source</th><th>Medium</th><th>Campaign</th><th class="num">Visits</th><th class="num">Magazines made</th><th class="num">Previews opened</th><th class="num">Checkouts started</th><th class="num">Paid</th><th class="num">Paid, in money</th></tr></thead>
+      <thead><tr><th>Source</th><th>Medium</th><th>Campaign</th><th class="num">Visits</th><th class="num">Magazines begun</th><th class="num">Magazines made</th><th class="num">Previews opened</th><th class="num">Checkouts started</th><th class="num">Paid</th><th class="num">Paid, in money</th></tr></thead>
       <tbody>{% for r in rows %}<tr{% if r.unknown %} class="mgf-unknown"{% endif %}>
         <td data-name="Source"><b>{{ r.source_said }}</b></td><td data-name="Medium">{{ r.medium_said }}</td><td data-name="Campaign">{{ r.campaign|default:"—" }}</td>
         <td data-name="Visits" class="num">{{ r.visits }}</td>
-        <td data-name="Magazines made" class="num">{{ r.made }}</td>
+        <td data-name="Magazines begun" class="num">{{ r.made }}</td>
+        <td data-name="Magazines made" class="num">{{ r.built }}</td>
         <td data-name="Previews opened" class="num">{{ r.previews }}{% if r.preview_rate %}<span class="mgf-rate">{{ r.preview_rate }} of made</span>{% endif %}</td>
         <td data-name="Checkouts started" class="num">{{ r.checkouts }}</td>
-        <td data-name="Paid" class="num"><b>{{ r.paid }}</b>{% if r.paid_rate %}<span class="mgf-rate">{{ r.paid_rate }} of made</span>{% endif %}</td>
+        <td data-name="Paid" class="num"><b>{{ r.paid }}</b>{% if r.paid_rate %}<span class="mgf-rate">{{ r.paid_rate }} of begun</span>{% endif %}</td>
         <td data-name="Paid, in money" class="num">{{ r.money }}</td></tr>
-        {% empty %}<tr><td colspan="9" class="mgd-muted">Nothing in these days.</td></tr>{% endfor %}</tbody>
+        {% empty %}<tr><td colspan="10" class="mgd-muted">Nothing in these days.</td></tr>{% endfor %}</tbody>
       {% if rows %}<tfoot><tr><th colspan="3">In all</th><th class="num">{{ totals.visits }}</th><th class="num">{{ totals.made }}</th><th class="num">{{ totals.previews }}</th><th class="num">{{ totals.checkouts }}</th><th class="num">{{ totals.paid }}</th><th class="num">{{ totals.money }}</th></tr></tfoot>{% endif %}
     </table>
   </section>

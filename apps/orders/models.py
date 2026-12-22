@@ -144,6 +144,10 @@ class Order(models.Model):
         planned = {"production": self.production_pence, "delivery": self.delivery_pence, "tax": self.tax_pence, "vat": self.vat_pence, "fee": self.fee_pence}
         if self.reprint_of_id:
             real["fee"] = real["vat"] = 0
+        if self.production == self.CANCELLED and not self.provider_id:       # stopped before the printer: nothing printed or posted
+            real |= {k: 0 for k in ("production", "delivery", "tax") if real[k] is None}
+        if real["vat"] and self.payment.refunded_pence and self.price_pence:  # VAT only on what we kept; Stripe keeps its fee
+            real["vat"] = round(real["vat"] * self.income_pence / self.price_pence)
         return {k: real[k] if real[k] is not None else planned[k] for k in planned}, {k for k in planned if real[k] is None}
 
     @property

@@ -1,7 +1,7 @@
 {% load arrival %}<!DOCTYPE html>
 <html lang="en-GB"><body style="margin:0;padding:24px;background:#f3ebdd;font:16px/1.55 Georgia,serif;color:#1c2730">
 <div style="max-width:520px;margin:0 auto;padding:32px;background:#fffdf8">
-<p style="margin:0 0 24px;font-size:20px;letter-spacing:.07em">SHELF <span style="color:#96672b">EDITION</span></p>
+<p style="margin:0 0 24px;font:600 22px/1.2 'Cormorant Garamond',Georgia,serif;white-space:nowrap">UNIQUE<span style="margin-left:.08em;color:#808790">MAGAZINE</span></p>
 {% if what == "shipped" %}<h1 style="margin:0 0 16px;font-size:24px;line-height:1.25">Your magazine is on its way</h1>
 <p>“{{ title }}”, printed {{ edition }}<br>Order {{ order.reference }}{% if order.carrier_said %}<br>Sent with {{ order.carrier_said }}{% endif %}</p>
 {% if order.tracking_url %}<p><a href="{{ order.tracking_url }}" style="color:#96672b">Follow your parcel</a></p>{% endif %}
