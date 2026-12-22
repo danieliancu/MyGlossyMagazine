@@ -269,7 +269,7 @@ main:has(.rack) { overflow-x: clip; }
   .home:has(> .lead), .lead, .lead > div:not(.rack) { display: contents; } .lead > .rack, .lead .groups, .lead .begin.this { display: none; }
   .lead > div > .motto { order: 1; margin: 28px 24px 10px; font-size: 11px; letter-spacing: .16em; } .lead > div > .motto span:first-child { display: none; } .lead h1 { order: 2; margin-inline: 24px; }
   .first main > .every { order: 3; padding: 0; background: none; } .first .every > h2 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
-  .lead .starts { order: 4; display: flex; flex-wrap: nowrap; gap: 8px; box-sizing: border-box; width: max(var(--wide), 280px); margin: 8px auto 0; }     /* Start for free | How it works, on one line under the cover */
+  .lead .starts { order: 4; display: flex; flex-wrap: nowrap; gap: 8px; box-sizing: border-box; width: auto; margin: 8px 24px 0; }     /* Start for free | How it works, on one line under the cover, from edge to edge */
   .lead .starts .begin { flex: 1 1 0; min-width: 0; padding-inline: 6px; font-size: 15px; white-space: nowrap; } .lead .starts .long { display: none; } .lead > div > p:not(.motto) { order: 5; margin: 18px 24px 0; } .first .rates { order: 6; margin-top: 40px; padding-block: 48px 56px; background: var(--panel); } #magazines { order: 7; margin: 24px 24px 72px; border-top: 0; }
   .first .tabs { margin-block: 8px 6px; } .first .covers a { position: relative; justify-items: center; gap: 0; } .first .covers b { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
   /* the cover is as tall as the screen leaves room for, so that the button is seen without scrolling */
