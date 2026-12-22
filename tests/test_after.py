@@ -64,7 +64,7 @@ def test_the_address_is_confirmed_by_its_link(client, mailing):
 def test_a_missing_page_is_our_own_page(client, settings):
     settings.DEBUG = False
     reply = client.get("/no-such-page/")
-    assert reply.status_code == 404 and "SHELFEDITION" in reply.content.decode()
+    assert reply.status_code == 404 and "Unique Magazine" in reply.content.decode()
 
 
 # --- 3: two steps told to GA4, only with consent ---------------------------------------------------

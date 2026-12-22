@@ -352,10 +352,12 @@ def set_text(issue, unit, slot, value):
         issue.edits, entry = state.set_text(issue.edits, issue.style_id, content.role, slot, value, _main_photo(content),
                                             content.applied.get(slot))
         issue.save(update_fields=["edits"])
+        gone = {slot: content.texts[slot]} if not value and content.role == "cover" and content.texts.get(slot) else {}
         content = Content.model_validate(content.model_dump() | {
             "texts": content.texts | {slot: value}, "edited": sorted({*content.edited, slot}),
-            "applied": content.applied | {slot: entry}, "said": [s for s in content.said if s != slot]})
-        if not value:
+            "applied": content.applied | {slot: entry}, "said": [s for s in content.said if s != slot],
+            "placeholder": content.placeholder | gone})     # on a cover the removed line keeps its room: nothing moves
+        if not value and content.role != "cover":
             content.template_id = _without(issue, content, slot)
         unit.content = content.model_dump(mode="json")
         unit.save(update_fields=["content"])

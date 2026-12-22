@@ -25,7 +25,7 @@ def send(to, subject, text):
     if not settings.EMAIL_READY:
         log.warning("Email is not set up. To %s: %s\n%s", to, subject, text)
         return False
-    EmailMultiAlternatives(subject, text + "\n\nSHELFEDITION\n", None, [to]).send()
+    EmailMultiAlternatives(subject, text + "\n\nUnique Magazine\n", None, [to]).send()
     return True
 
 

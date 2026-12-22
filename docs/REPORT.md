@@ -1,4 +1,4 @@
-# SHELFEDITION: raport
+# Unique Magazine: raport
 
 16 decembrie 2026. Aplicația rulează local. Cum se folosește: [README](../README.md).
 

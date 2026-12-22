@@ -9,7 +9,7 @@
   <meta name="robots" content="noindex">{% endif %}
   <link rel="canonical" href="{{ seo.address }}">
   <meta property="og:type" content="website">
-  <meta property="og:site_name" content="SHELFEDITION">
+  <meta property="og:site_name" content="Unique Magazine">
   <meta property="og:locale" content="en_GB">
   <meta property="og:title" content="{{ seo.shared }}">
   <meta property="og:description" content="{{ seo.description }}">
@@ -20,7 +20,7 @@
   <meta property="og:image:alt" content="{{ seo.shared }}">
   <meta name="twitter:card" content="summary_large_image">{% if seo.data %}
   <script type="application/ld+json">{{ seo.data }}</script>{% endif %}
-  {% else %}<title>{% block title %}SHELFEDITION | Exquisite editions. Extraordinarily yours.{% endblock %}</title>
+  {% else %}<title>{% block title %}Unique Magazine | Exquisite editions. Extraordinarily yours.{% endblock %}</title>
   <meta name="robots" content="noindex">{% endif %}
   <link rel="icon" href="{% static 'icon.svg' %}" type="image/svg+xml">
   <link rel="icon" href="{% static 'icon-96.png' %}" type="image/png" sizes="96x96">
@@ -37,7 +37,7 @@
 </head>
 <body class="{% block page %}{% endblock %}" data-human="{% url 'human' %}" data-later="{% static 'originals.js' %}"{% if consent_url %} data-consent="{{ consent_url }}" data-ask="{{ ask_consent|yesno:'1,0' }}" data-token="{{ csrf_token }}" data-cookies="{% url 'privacy' %}#cookies"{% endif %}>
   <header class="bar">
-    <a class="brand" href="{% url 'home' %}">SHELF<span>EDITION</span></a>
+    <a class="brand" href="{% url 'home' %}">{% include "logo.html" %}</a>
     {% block bar %}{% include "menu.html" %}{% endblock %}
     {% if user.is_authenticated %}{# everything of the account is under the name; on a phone under a lock, green because one is signed in #}
     <div class="who me unrolls"><button type="button" class="unroll" aria-label="Your account, {{ shown_as }}" aria-expanded="false" aria-controls="me-list"><span>{{ shown_as }}</span><svg class="lock" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="10.500" width="14" height="10" rx="2"/><path d="M8 10.500V7.500a4 4 0 0 1 8 0v3M12 14.500v2.500"/></svg><svg viewBox="0 0 12 8" aria-hidden="true"><path d="M1.500 1.500L6 6l4.500-4.500"/></svg></button>
@@ -50,7 +50,7 @@
   </main>
   <div class="toasts" id="toasts" role="status">{% for message in messages %}<div class="toast"><p>{{ message }}</p><button type="button" class="shut" aria-label="Close" title="Close">×</button></div>{% endfor %}{% block told %}{% endblock %}</div>
   {% block foot %}<footer class="foot"><div>
-    <section class="about"><a class="brand" href="{% url 'home' %}">SHELF<span>EDITION</span></a><p class="motto"><span>Exquisite editions.</span> <span>Extraordinarily yours.</span></p></section>
+    <section class="about"><a class="brand" href="{% url 'home' %}">{% include "logo.html" %}</a><p class="motto"><span>Exquisite editions.</span> <span>Extraordinarily yours.</span></p></section>
     <nav aria-label="Make"><h2>Make</h2><ul>
       <li><a href="{% url 'all_magazines' %}">Make a magazine</a></li><li><a class="mine" href="{{ my_place }}">My Magazines <span class="count" aria-label="{{ my_count }} magazine{{ my_count|pluralize }}">{{ my_count }}</span></a></li>
       <li><a href="{% url 'editions' %}">Standard or Premium</a></li>{% if not user.is_authenticated %}
@@ -65,7 +65,7 @@
       <li><a href="{% url 'help' %}#print">Print PDF</a></li><li><a href="{% url 'help' %}#languages">Languages</a></li>
       <li><a href="{% url 'help' %}#your-photos">How we use your photos</a></li><li><a href="{% url 'help' %}#storage">Storage and deletion</a></li>
       <li><a href="{% url 'help' %}#cookies">Cookies</a></li></ul></nav>
-    <div class="end"><small>© {% now "Y" %} SHELFEDITION, operated by {{ company.name }}, {{ company.city }}. Facebook is a trademark of its owner.</small>
+    <div class="end"><small>© {% now "Y" %} Unique Magazine, operated by {{ company.name }}, {{ company.city }}. Facebook is a trademark of its owner.</small>
       <nav aria-label="Legal"><ul>{% for page in legal_pages %}<li><a href="{% url page.name %}">{{ page.short }}</a></li>{% endfor %}{% if consent_url %}<li><a href="{% url 'privacy' %}#cookies" data-cookie-choices>Cookie choices</a></li>{% endif %}</ul></nav></div>
   </div></footer>{% endblock %}
 </body>

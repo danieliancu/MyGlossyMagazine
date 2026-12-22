@@ -4,7 +4,7 @@ Subject: API v4, transient orders: cover stock, printing inside the cover, testi
 
 Hello,
 
-We are connecting our website, SHELFEDITION, to your API (version 4). We will send single copies to customers in the United Kingdom, as transient orders without a catalogue title or an ISBN. We have read the documentation and could not find answers to the questions below. We will not place live orders until they are clear.
+We are connecting our website, Unique Magazine, to your API (version 4). We will send single copies to customers in the United Kingdom, as transient orders without a catalogue title or an ISBN. We have read the documentation and could not find answers to the questions below. We will not place live orders until they are clear.
 
 The two products are A4 portrait, 210 × 297 mm, full colour, with a 250 gsm gloss laminated cover:
 

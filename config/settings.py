@@ -267,8 +267,8 @@ from django.templatetags.static import static as _static  # noqa: E402
 from django.urls import reverse_lazy as _url  # noqa: E402
 
 UNFOLD = {
-    "SITE_TITLE": "SHELFEDITION admin",
-    "SITE_HEADER": "SHELFEDITION",
+    "SITE_TITLE": "Unique Magazine admin",
+    "SITE_HEADER": "Unique Magazine",
     "SITE_SUBHEADER": "Admin",
     "SITE_URL": os.environ.get("PUBLIC_SITE_URL", "http://127.0.0.1:8010/"),
     "SITE_SYMBOL": "auto_stories",

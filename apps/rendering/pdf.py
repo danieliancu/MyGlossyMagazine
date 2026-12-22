@@ -119,10 +119,10 @@ class PdfRenderer:
             self.assets = load_assets(e.asset_id for i in instances for e in i.elements if e.type == "image")
         canvas = Canvas(str(target) if isinstance(target, Path) else target, pageCompression=1)
         metadata = metadata or {}
-        canvas.setTitle(metadata.get("title", "SHELFEDITION"))
+        canvas.setTitle(metadata.get("title", "Unique Magazine"))
         canvas.setAuthor(metadata.get("author", ""))
         canvas.setSubject(metadata.get("subject", "Personal magazine"))
-        canvas.setCreator("SHELFEDITION")
+        canvas.setCreator("Unique Magazine")
         total = len(sheets)
         for done, sheet in enumerate(sheets):
             on_page(done, total)

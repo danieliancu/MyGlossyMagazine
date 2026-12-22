@@ -306,5 +306,28 @@ def test_the_wedding_cover_writes_only_its_large_line(client, db):
 
     issue = made(client, look="wedding")
     _, content = cover(issue)
-    if content.template_id == "editorial_classic_cover_bridal":
-        assert set(services.cover_places(issue, content)) == {"headline"}
+    assert content.template_id == "editorial_classic_cover_bridal"
+    assert set(services.cover_places(issue, content)) == {"headline"}
+
+
+def test_on_a_cover_a_removed_line_keeps_its_room_and_a_rule_goes_with_the_group_beneath_it(client, db):
+    from apps.magazines import services
+
+    def places(issue):
+        unit, _ = cover(issue)
+        return unit, {e["id"]: e["frame_mm"] for e in unit.instance["elements"]}
+
+    issue = made(client, look="wedding")
+    unit, content = cover(issue)
+    assert content.template_id == "editorial_classic_cover_bridal"     # the Wedding cover, with its rules
+    unit, before = places(issue)
+    assert "rule_left" in before
+    services.set_text(issue, unit, "headline", "")
+    unit, after = places(issue)
+    assert "headline" not in after and all(after[k] == before[k] for k in after)       # nothing below the title moved
+    services.set_text(issue, unit, "teaser_three", "")
+    unit, after = places(issue)
+    assert "rule_left" in after                                     # its note is still there: the rule stays
+    services.set_text(issue, unit, "teaser_three_note", "")
+    unit, after = places(issue)
+    assert "rule_left" not in after and after["teaser_four"] == before["teaser_four"]   # the group is gone, and its rule

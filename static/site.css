@@ -1,3 +1,4 @@
+@font-face { font-family: "Cormorant Garamond"; src: url(fonts/cormorantgaramond/CormorantGaramond.woff2) format("woff2"); font-weight: 300 700; font-display: swap; }     /* the logo */
 @font-face { font-family: "Bodoni Moda"; src: url(fonts/bodonimoda/BodoniModa.woff2) format("woff2"); font-weight: 400 900; font-display: swap; }
 @font-face { font-family: "Bodoni Moda"; src: url(fonts/bodonimoda/BodoniModa-Italic.woff2) format("woff2"); font-weight: 400 900; font-style: italic; font-display: swap; }
 @font-face { font-family: Jost; src: url(fonts/jost/Jost.woff2) format("woff2"); font-weight: 100 900; font-display: swap; }
@@ -15,7 +16,7 @@ button:hover:not(:disabled), .button:hover { border-color: var(--ink); } button:
 .primary { background: var(--accent); border-color: var(--accent); color: #fff; } .primary:hover:not(:disabled) { background: #a02313; border-color: #a02313; }
 progress { accent-color: var(--accent); width: 100%; height: 8px; }
 .bar { position: sticky; top: 0; z-index: 5; display: flex; align-items: center; flex-wrap: wrap; gap: 8px 12px; padding: 10px 24px; background: var(--panel); border-bottom: 1px solid var(--line); min-height: 60px; }
-.brand { font: 600 20px/1.2 "Bodoni Moda", Georgia, serif; letter-spacing: .07em; text-decoration: none; padding: 8px 0; } .brand:hover { color: var(--quiet); } .brand span { margin-left: .2em; color: var(--second); }
+.brand { font: 600 22px/1.2 "Cormorant Garamond", Georgia, serif; letter-spacing: 0; text-decoration: none; padding: 8px 0; } .brand:hover { color: var(--quiet); } .brand .second { margin-left: .08em; color: var(--second); }     /* A, G, A: their round sides stand closer */
 /* The two halves of the name: the first dark and light, the second golden and bold. */
 .brand { --second: #96672b; white-space: nowrap; }
 .motto { font: 400 12px/1.6 Jost, sans-serif; letter-spacing: .2em; text-transform: uppercase; } .motto span { white-space: nowrap; }
@@ -24,7 +25,8 @@ progress { accent-color: var(--accent); width: 100%; height: 8px; }
 .problem { color: #9c2011; }
 .home { max-width: 1160px; margin: 0 auto; padding: 56px 24px 96px; } #magazines { margin-top: 64px; padding-top: 48px; border-top: 1px solid var(--line); } @media (max-width: 800px) { #magazines { margin-top: 40px; padding-top: 36px; } } #magazines > p { margin-top: 10px; max-width: 64ch; }
 .lead { display: grid; grid-template-columns: 1.1fr 1fr; gap: 56px; align-items: center; } .lead p { margin-top: 20px; max-width: 46ch; } .lead .small { margin-top: 14px; }
-.small { font-size: 14.5px; color: var(--quiet); } .push { margin-left: auto; } .who { display: flex; gap: 10px; align-items: center; font-size: 15px; color: var(--quiet); } .plain { background: none; border-color: transparent; padding-inline: 8px; text-decoration: underline; text-underline-offset: 3px; }
+.small { font-size: 14.5px; color: var(--quiet); }
+.collection header .small, .shelf-page h2 { font-family: "Cormorant Garamond", Georgia, serif; font-size: 22px; text-transform: uppercase; font-weight: 600; }     /* By Occasion, By Theme...: set like the logo */ .push { margin-left: auto; } .who { display: flex; gap: 10px; align-items: center; font-size: 15px; color: var(--quiet); } .plain { background: none; border-color: transparent; padding-inline: 8px; text-decoration: underline; text-underline-offset: 3px; }
 .shelf { list-style: none; padding: 0; margin: 28px 0 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 48px 14px; }
 .shelf li { display: grid; gap: 4px; align-content: start; } .shelf h3 a { text-decoration: none; } .shelf p { color: var(--quiet); } .shelf .problem { color: #9c2011; }
 .shelf img, .blank { text-decoration: none; display: block; width: 100%; height: auto; aspect-ratio: 210/297; box-shadow: var(--shadow); margin-bottom: 12px; }
@@ -110,7 +112,7 @@ body { min-height: 100dvh; display: flex; flex-direction: column; } main { flex:
 .unseen { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 @media (max-width: 700px) { .reading .book { padding: 8px 12px; grid-template-rows: 1fr auto; gap: 8px; } .stand { grid-area: 1 / 1 / 2 / -1; } .reading .open { --h: min(calc(100cqh - 28px), calc((100cqw - 8px) * 1.41429)); } .live .sheet, .live .sheet.right { left: 0; width: 100%; } .reading .turn { height: 48px; min-height: 0; } .reading .turn svg { width: 18px; } .reading .bar { gap: 6px 8px; padding-block: 8px; } }
 .controls :is(button, .button) span { color: inherit; }
-@media (max-width: 700px) { .reading .bar { min-height: 0; } .reading .brand { font-size: 16px; letter-spacing: .04em; } .reading .facts { flex: 1 1 0; min-width: 0; margin: 0; font-size: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .reading .facts b { font-size: 16px; margin: 0; } .reading .brand, .reading .caret { margin: 0; } .reading .bar .burger { order: 1; padding: 0; } .reading .bar > :is(form:not(.who), .edit, .button) { order: 3; flex: 1 1 0; } .reading .bar > form:not(.who) button, .reading .bar > .button { width: 100%; text-align: center; white-space: nowrap; } .reading .bar :is(button, .button, select) { font-size: 14px; padding: 8px 10px; } .reading .bar:has(> .edit)::after { content: ""; order: 2; flex-basis: 100%; } }
+@media (max-width: 700px) { .reading .bar { min-height: 0; } .reading .brand { font-size: 17px; letter-spacing: 0; } .reading .facts { flex: 1 1 0; min-width: 0; margin: 0; font-size: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .reading .facts b { font-size: 16px; margin: 0; } .reading .brand, .reading .caret { margin: 0; } .reading .bar .burger { order: 1; padding: 0; } .reading .bar > :is(form:not(.who), .edit, .button) { order: 3; flex: 1 1 0; } .reading .bar > form:not(.who) button, .reading .bar > .button { width: 100%; text-align: center; white-space: nowrap; } .reading .bar :is(button, .button, select) { font-size: 14px; padding: 8px 10px; } .reading .bar:has(> .edit)::after { content: ""; order: 2; flex-basis: 100%; } }
 /* What a magazine can be about, below the title: three quiet columns; the chosen one fills the shelves. */
 .lead > div { min-width: 0; } .starts { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 28px; } .begin { display: block; flex: 1 0 auto; text-align: center; padding: 15px 24px; font-size: 17px; } .begin.how { border-color: var(--ink); background: none; } .begin.how:hover { background: var(--ink); color: #fff; }
 @media (prefers-reduced-motion: no-preference) { html:has(#how) { scroll-behavior: smooth; } }
@@ -311,7 +313,7 @@ main:has(.rack) { overflow-x: clip; }
 @media (min-width: 701px) and (max-width: 1000px) { body:not(.reading) .bar { column-gap: 8px; padding-inline: 16px; } .menu { column-gap: 16px; margin-left: 10px; font-size: 15px; } .bar > .mine { margin-right: 0; } }
 :where(main [id]) { scroll-margin-top: 92px; }     /* a heading one is led to does not end under the bar */
 @media (min-width: 701px) and (max-width: 880px) {     /* the narrowest window with the whole menu: smaller steps, and signing in is an icon as on a phone */
-  body:not(.reading) .bar { column-gap: 4px; padding-inline: 12px; } body:not(.reading) .brand { font-size: 17px; } .seek { width: 30px; } .menu { column-gap: 10px; margin-left: 8px; font-size: 14.5px; white-space: nowrap; } .bar > .mine { font-size: 14.5px; }
+  body:not(.reading) .bar { column-gap: 4px; padding-inline: 12px; } body:not(.reading) .brand { font-size: 15px; } .seek { width: 30px; } .menu { column-gap: 10px; margin-left: 8px; font-size: 14.5px; white-space: nowrap; } .bar > .mine { font-size: 14.5px; }
   a.who svg { display: block; } a.who span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 }
 /* beside the menu the field is white in a thin cream frame; on a phone it keeps the line */
@@ -320,7 +322,7 @@ main:has(.rack) { overflow-x: clip; }
   .search label:focus-within { border-color: var(--quiet); box-shadow: none; }
 }
 @media (min-width: 1240px) { body:not(.reading) .menu { flex: 1 1 auto; } .search { flex: 1 1 210px; width: 210px; max-width: 560px; } .found { left: 0; width: 100%; min-width: 400px; } }     /* it takes the room that is left in the bar */
-@media (max-width: 350px) { body:not(.reading) .brand { font-size: 18px; } }
+@media (max-width: 350px) { body:not(.reading) .brand { font-size: 16px; } }
 /* The icons of the bar on a phone stand at equal distances: each box is its drawing (the empty edges of the drawing are taken off)
    with the same room on both sides. The number on My Magazines lies over its corner and takes no room: the gaps are those of the drawings. */
 .my-icon { display: none; position: relative; color: var(--ink); text-decoration: none; } .my-icon svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
@@ -450,7 +452,7 @@ label.captions { display: flex; gap: 12px; align-items: start; max-width: 720px;
   .reading .bar > button.burger { margin-right: -6px; }
 }
 @media (max-width: 385px) { .reading .bar { --sign: 32px; --gap: 6px; } .reading .bar > button.burger { margin-right: -4px; } }
-@media (max-width: 350px) { .reading .bar > :is(.facts, .caret) { display: none; } .reading .bar > .brand { margin-right: auto; } }     /* the title is on the cover */
+@media (max-width: 700px) { .reading .bar > :is(.facts, .caret) { display: none; } .reading .bar > .brand { margin-right: auto; } }     /* on a phone only the logo: the title is on the cover */
 
 /* --- the account: its pages at the left, on a phone three tabs on top */
 .own .bar .fresh { padding: 9px 16px; font-size: 15px; line-height: 20px; } .area { max-width: 1240px; margin: 0 auto; padding: 48px 24px 96px; display: grid; grid-template-columns: 190px minmax(0, 1fr); gap: 56px; align-items: start; } .area h1 { margin: 0 0 24px; }
@@ -476,7 +478,7 @@ label.captions { display: flex; gap: 12px; align-items: start; max-width: 720px;
   .bar .me .my-list :is(a, button) { padding-block: 12px; font-size: 16px; }
 }
 @media (min-width: 701px) and (max-width: 880px) { body:not(.reading) .bar .me > .unroll { min-width: 30px; } }
-@media (min-width: 701px) and (max-width: 759px) { body:not(.reading) .bar { column-gap: 2px; padding-inline: 10px; } body:not(.reading) .brand { font-size: 16px; } .menu { column-gap: 7px; margin-left: 5px; font-size: 14px; } .bar > .mine { font-size: 14px; } }
+@media (min-width: 701px) and (max-width: 759px) { body:not(.reading) .bar { column-gap: 2px; padding-inline: 10px; } body:not(.reading) .brand { font-size: 14px; } .menu { column-gap: 7px; margin-left: 5px; font-size: 14px; } .bar > .mine { font-size: 14px; } }
 @media (max-width: 700px) { body:not(.reading) .bar .me > .unroll { min-width: 0; padding: 0 var(--side, 9px); } .reading .bar .me > .unroll { min-width: 0; } body:not(.own) .me .my-list { right: -30px; } }
 /* --- You're in good hands: from choosing a magazine to the last change (templates/care.html) */
 .tour { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.35fr); gap: 80px; align-items: center; margin-top: 72px; } .tour + .tour { margin-top: 104px; }
@@ -513,7 +515,7 @@ label.captions { display: flex; gap: 12px; align-items: start; max-width: 720px;
 /* room for the carets in the bar of a window between a phone and a wide screen */
 @media (min-width: 1001px) and (max-width: 1180px) { body:not(.reading) .menu { column-gap: 16px; margin-left: 12px; } }
 @media (min-width: 881px) and (max-width: 1000px) { body:not(.reading) .menu { column-gap: 11px; margin-left: 8px; font-size: 14.5px; } }
-@media (min-width: 701px) and (max-width: 800px) { body:not(.reading) .menu { column-gap: 6px; margin-left: 4px; font-size: 13.5px; } .menu summary svg { width: 7px; margin-left: 3px; } body:not(.reading) .bar { column-gap: 2px; padding-inline: 10px; } body:not(.reading) .brand { font-size: 15.5px; } .bar > .mine { font-size: 13.5px; } }
+@media (min-width: 701px) and (max-width: 800px) { body:not(.reading) .menu { column-gap: 6px; margin-left: 4px; font-size: 13.5px; } .menu summary svg { width: 7px; margin-left: 3px; } body:not(.reading) .bar { column-gap: 2px; padding-inline: 10px; } body:not(.reading) .brand { font-size: 13.5px; } .bar > .mine { font-size: 13.5px; } }
 /* --- ordering a printed copy */
 .buying { max-width: 860px; text-align: left; grid-template-columns: minmax(0, 1fr); } .buying h1 { margin: 0 0 14px; } .steps-said { margin: 0 0 6px; font-size: 14.5px; color: var(--quiet); } .wrong { color: #a02318; }
 .address { display: grid; grid-template-columns: 1fr 1fr; gap: 16px 20px; width: 100%; max-width: 620px; margin-top: 24px; } .address p { margin: 0; display: grid; gap: 6px; align-content: start; } .address :is(.name, .line1, .line2, .phone, .country, .row, .gift, .gift_note) { grid-column: 1 / -1; } .address textarea { width: 100%; box-sizing: border-box; } .address label { font-size: 15px; } .address input { width: 100%; box-sizing: border-box; } .address .row { align-items: center; gap: 20px; }

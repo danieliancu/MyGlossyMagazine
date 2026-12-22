@@ -352,6 +352,17 @@ def ean13(title):
     return digits + str(check)
 
 
+def _group(template, rule):
+    """The words a rule stands above: the text placed beneath it, and those placed beneath that one, up to the next rule."""
+    group, ids = [], {rule}
+    for e in template.elements:
+        link = getattr(e, "below", None)
+        if e.type == "text" and link and link.id in ids:
+            group.append(e.slot)
+            ids.add(e.id)
+    return group
+
+
 def resolve(content: Content, setting: Setting, first_page: int) -> Instance:
     template = get_template(content.template_id)
     style = get_style(setting.style_id)
@@ -361,6 +372,11 @@ def resolve(content: Content, setting: Setting, first_page: int) -> Instance:
 
     texts = {e.slot: clean(text_for(e, content, setting, first_page)).strip() for e in template.texts}
     filled = {slot for slot, value in texts.items() if value} | set(content.photos)
+    cover = content.role == "cover"
+    if cover:
+        from apps.magazines.placeholder import COVER as COVER_SAMPLE      # the room of a line that was never there
+    # On a cover the places are the design: a removed line keeps its room, and a rule goes with the group beneath it
+    unruled = {r.id for r in template.elements if r.type == "rule" and cover and not any(texts.get(t) for t in _group(template, r.id))}
 
     for e in template.elements:
         if e.shown_with and e.shown_with not in filled:
@@ -407,7 +423,11 @@ def resolve(content: Content, setting: Setting, first_page: int) -> Instance:
                 m = setting.masthead
                 spec = spec.model_copy(update={k: m[k] for k in ("font", "uppercase", "tracking", "ascent", "descent")})
                 colour, even = m.get("color") or colour, m.get("even", False)
-            value = texts[e.slot]
+            value, ghost = texts[e.slot], False
+            if not value and cover and (stand := content.placeholder.get(e.slot) or COVER_SAMPLE.get(e.slot)):
+                if not e.optional and e.slot not in content.edited:
+                    missing.append(e.slot)
+                value, ghost = clean(stand).strip(), True       # measured as if it were there, and not drawn
             if not value:
                 if not e.optional and e.slot not in content.edited:     # removing a text is the user's right
                     missing.append(e.slot)
@@ -444,13 +464,16 @@ def resolve(content: Content, setting: Setting, first_page: int) -> Instance:
                     more = fit(value, spec.font, (sizes[0], sizes[0]), spec.leading, spec.tracking, grown.w, grown.h, **options)
                     if more[1].fits:
                         (size, layout), frame = more, grown
-            if not layout.fits and _proposed(e.slot, content, setting):
+            if not layout.fits and _proposed(e.slot, content, setting) and not ghost:
                 boxes[e.id] = Frame(x=frame.x, y=frame.y, w=frame.w, h=0.001)
                 continue
             if layout.fits:  # shrink to the real text, so checks and neighbours see true geometry
                 height = min(layout.height_mm + 0.02, frame.h)
                 y = frame.bottom - height if e.valign == "bottom" else frame.y
                 frame = Frame(x=frame.x, y=y, w=frame.w, h=height)
+            if ghost:
+                boxes[e.id] = frame
+                continue
             if e.slot == "masthead" and template.colours:
                 # the name keeps its colour (or the one the owner chose); where it does not read its letters get a shadow,
                 # or, by themselves, another colour when a light shadow would not do (decided with the other words)
@@ -503,6 +526,8 @@ def resolve(content: Content, setting: Setting, first_page: int) -> Instance:
             drawn.append(DrawnBarcode(type="barcode", digits=digits, frame_mm=spot, vertical=vertical, **base))
         elif e.type == "rule":
             boxes[e.id] = frame
+            if e.id in unruled:
+                continue
             drawn.append(DrawnRule(type="rule", color=style.colour(e.color), frame_mm=frame, **base))
 
     if template.colours:

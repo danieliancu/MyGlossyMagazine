@@ -15,7 +15,7 @@ class MarketingSettings(models.Model):
     ga4_measurement_id = _id("GA4 measurement ID", "G-XXXXXXXXXX, in Google Analytics: Admin, Data streams.")
     ga4_property_id = _id("GA4 property ID", "The number of the property, for reading reports later.")
     search_console_site = models.CharField("Search Console site", max_length=200, blank=True, default="",
-                                           help_text="As Search Console writes it, for example sc-domain:shelfedition.com.")
+                                           help_text="As Search Console writes it, for example sc-domain:uniquemagazine.com.")
     clarity_project_id = _id("Microsoft Clarity project ID")
     google_ads_customer_id = _id("Google Ads customer ID", "123-456-7890.")
     google_ads_conversion_id = _id("Google Ads conversion ID", "AW-XXXXXXXXX.")

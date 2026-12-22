@@ -96,7 +96,7 @@ def forgot(request):
     user = User.objects.filter(email__iexact=email, is_active=True).first() if email else None
     if user and user.has_usable_password():
         link = letters.reset_link(request, user)
-        sent = letters.send(user.email, "A new password for SHELFEDITION", f"Someone asked for a new password for this account. If it was you, "
+        sent = letters.send(user.email, "A new password for Unique Magazine", f"Someone asked for a new password for this account. If it was you, "
                             f"choose it here:\n\n{link}\n\nThe link works for three hours and only once. If it was not you, ignore this email: "
                             "nothing changes.")
         if not sent and settings.DEBUG:

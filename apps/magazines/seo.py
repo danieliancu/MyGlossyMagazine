@@ -11,7 +11,7 @@ from django.utils.safestring import mark_safe
 from .collections import collections, everyone, find, someone
 from .legal import PAGES, company
 
-NAME = "SHELFEDITION"
+NAME = "Unique Magazine"
 SLOGAN = "Exquisite editions. Extraordinarily yours."
 
 # The address's name in config/urls.py: (title, description). The magazines, the people and the legal pages have their own.
@@ -61,7 +61,7 @@ def _data(name, base, trail):
     """Structured data (schema.org), as search engines read it."""
     if name == "home":
         owner = company()
-        graph = [{"@type": "WebSite", "@id": f"{base}/#site", "url": f"{base}/", "name": NAME, "alternateName": ["Shelfedition", "SHELFEDITION.com"],
+        graph = [{"@type": "WebSite", "@id": f"{base}/#site", "url": f"{base}/", "name": NAME, "alternateName": ["UniqueMagazine", "UniqueMagazine.com"],
                   "description": PUBLIC["home"][1], "inLanguage": "en-GB", "publisher": {"@id": f"{base}/#company"}},
                  {"@type": "Organization", "@id": f"{base}/#company", "url": f"{base}/", "name": NAME, "legalName": owner["name"], "slogan": SLOGAN,
                   "email": owner["email"], "logo": base + static("icon-180.png")}]
