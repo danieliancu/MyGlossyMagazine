@@ -700,8 +700,11 @@ def say(template, content, setting, page, spoken):
 def write(template, content, setting, page, order, position):
     """What stands on every magazine."""
     look = getattr(order, "look", "")
-    # a look's own cover comes with its own lines, written in as on the sample cover; each can be changed like any text
-    own = looks.cover_words(look) if content.role == "cover" and template.id == looks.own_cover(look) else {}
+    # every cover comes with its look's lines, true of any such magazine, printed as they are; each can be changed like any
+    # text, and Cover > Write my cover lines writes the large ones from the photos
+    own = {slot: words.replace("{date}", order.date) for slot, words in looks.cover_words(look).items()} if content.role == "cover" else {}
+    if "subtitle_more" in own and "subtitle_more" not in template.text_slots:      # one line where the cover has no second
+        own["subtitle"] = f"{own.get('subtitle', '')} {own.pop('subtitle_more')}".strip()
     proposed = {"masthead": order.title, "date_label": order.date, "issue_label": "Personal edition"} | own | position.texts
     label = get_language(order.language).label
     for e in template.texts:

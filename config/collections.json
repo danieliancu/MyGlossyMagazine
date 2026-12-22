@@ -22,21 +22,21 @@
         },
         "cover": "editorial_classic_cover_bridal",
         "cover_words": {
-          "issue_label": "ISSUE 168 • MAY 2027 • £4.99",
-          "number": "45",
-          "headline": "Fresh ideas",
-          "subtitle": "for a truly",
-          "subtitle_more": "personal wedding",
-          "teaser_three": "The modern bride’s checklist",
-          "teaser_three_note": "Plan, book, relax",
-          "teaser_four": "Real\nweddings",
-          "teaser_four_note": "Inspiring stories,\nbeautiful details",
-          "teaser_one": "Dream venues in the UK",
-          "teaser_one_note": "From countryside charm to city chic",
-          "teaser_two": "Bridal\ntrends\n2027",
-          "teaser_two_note": "Dresses, jewellery and styling ideas",
-          "teaser_five": "Budget smart",
-          "teaser_five_note": "Expert tips\nto save without\ncompromise"
+          "issue_label": "Personal edition • {date}",
+          "number": "01",
+          "headline": "The big day",
+          "subtitle": "Every moment,",
+          "subtitle_more": "kept for good",
+          "teaser_three": "The vows",
+          "teaser_three_note": "The words we said",
+          "teaser_four": "Our\nwedding",
+          "teaser_four_note": "The whole story,\nevery detail",
+          "teaser_one": "The place",
+          "teaser_one_note": "Where it all happened",
+          "teaser_two": "The\nlook",
+          "teaser_two_note": "What we wore, and how it felt",
+          "teaser_five": "The party",
+          "teaser_five_note": "Friends, family\nand a night\nto remember"
         },
         "inside": [
           [
@@ -112,7 +112,13 @@
             "Last ones standing",
             "The joke of the evening as a quotation, and two pictures from the end of the night."
           ]
-        ]
+        ],
+        "cover_words": {
+          "headline": "Another year, beautifully",
+          "subtitle": "The people, the laughter and the moments worth keeping",
+          "teaser_one": "A year in pictures",
+          "teaser_two": "The faces we love"
+        }
       },
       {
         "slug": "new-baby",
@@ -157,7 +163,13 @@
             "Looking ahead",
             "A wish for the years to come, with two last photos from the first weeks."
           ]
-        ]
+        ],
+        "cover_words": {
+          "headline": "Hello, little one",
+          "subtitle": "The first days, the first smiles, the first everything",
+          "teaser_one": "Tiny hands, big love",
+          "teaser_two": "Welcome to the family"
+        }
       },
       {
         "slug": "anniversary",
@@ -202,7 +214,13 @@
             "Today",
             "Something you always say to each other as a quotation, and the two of you now."
           ]
-        ]
+        ],
+        "cover_words": {
+          "headline": "Still us, still here",
+          "subtitle": "The years together, and the moments that made them",
+          "teaser_one": "Side by side",
+          "teaser_two": "The little things"
+        }
       },
       {
         "slug": "christmas",
@@ -247,7 +265,13 @@
             "Until next year",
             "The line of the day as a quotation, and the last candle burning."
           ]
-        ]
+        ],
+        "cover_words": {
+          "headline": "Home for the holidays",
+          "subtitle": "Lights, family and the days we'll talk about all year",
+          "teaser_one": "Around the table",
+          "teaser_two": "The season in pictures"
+        }
       },
       {
         "slug": "graduation",
@@ -292,10 +316,17 @@
             "What comes next",
             "Advice from a favourite teacher as a quotation, and two pictures of the road ahead."
           ]
-        ]
+        ],
+        "cover_words": {
+          "headline": "The next chapter",
+          "subtitle": "The day it all paid off, and the people who were there",
+          "teaser_one": "Proud moments",
+          "teaser_two": "What comes next"
+        }
       },
       {
-        "slug": "mothers-day", "kin": "mum",
+        "slug": "mothers-day",
+        "kin": "mum",
         "name": "Mother's Day",
         "design": "editorial_classic",
         "intro": "A magazine for her, made from the photos she was too busy taking to be in.",
@@ -337,10 +368,17 @@
             "Thank you, Mum",
             "The sentence she says most often as a quotation, and everyone around her."
           ]
-        ]
+        ],
+        "cover_words": {
+          "headline": "All about Mum",
+          "subtitle": "The moments, the hugs and the love she gives every day",
+          "teaser_one": "Mum, in pictures",
+          "teaser_two": "Thank you, for everything"
+        }
       },
       {
-        "slug": "fathers-day", "kin": "dad",
+        "slug": "fathers-day",
+        "kin": "dad",
         "name": "Father's Day",
         "design": "modern_visual",
         "intro": "A magazine for him: the games, the trips, the shoulders everyone rode on.",
@@ -384,7 +422,13 @@
             "The last word",
             "His best joke as a quotation, and two photos of the people who laughed at it."
           ]
-        ]
+        ],
+        "cover_words": {
+          "headline": "All about Dad",
+          "subtitle": "The laughs, the lessons and the love he gives every day",
+          "teaser_one": "Dad, in pictures",
+          "teaser_two": "Thank you, for everything"
+        }
       },
       {
         "slug": "valentines",
@@ -429,7 +473,13 @@
             "To be continued",
             "A line from a message as a quotation, and the latest photo of you both."
           ]
-        ]
+        ],
+        "cover_words": {
+          "headline": "You and me",
+          "subtitle": "A love story told in the moments we keep",
+          "teaser_one": "Just the two of us",
+          "teaser_two": "Reasons to smile"
+        }
       },
       {
         "slug": "first-year",
@@ -474,7 +524,13 @@
             "One today",
             "The first birthday cake, and a wish for the second year."
           ]
-        ]
+        ],
+        "cover_words": {
+          "headline": "Our first year",
+          "subtitle": "Twelve months of firsts, smiles and growing up",
+          "teaser_one": "Month by month",
+          "teaser_two": "So many firsts"
+        }
       },
       {
         "slug": "easter",
@@ -519,7 +575,13 @@
             "After lunch",
             "A remark from the youngest as a quotation, and the family around the table."
           ]
-        ]
+        ],
+        "cover_words": {
+          "headline": "Spring is here",
+          "subtitle": "Family, sunshine and a long weekend together",
+          "teaser_one": "Easter in pictures",
+          "teaser_two": "Fresh starts"
+        }
       },
       {
         "slug": "retirement",
@@ -566,7 +628,13 @@
             "Good luck",
             "The best line from the cards as a quotation, and a photo from the farewell."
           ]
-        ]
+        ],
+        "cover_words": {
+          "headline": "The next adventure",
+          "subtitle": "A career celebrated, and the freedom that comes after",
+          "teaser_one": "Well deserved",
+          "teaser_two": "What comes next"
+        }
       }
     ],
     "also": []
@@ -619,7 +687,13 @@
             "Said at home",
             "The sentence everyone in the family can repeat, and one last photo together."
           ]
-        ]
+        ],
+        "cover_words": {
+          "headline": "All of us",
+          "subtitle": "The people we love and the days we share",
+          "teaser_one": "Family in pictures",
+          "teaser_two": "Moments to keep"
+        }
       },
       {
         "slug": "travel",
@@ -666,7 +740,13 @@
             "The way home",
             "A thought from your notebook as a quotation, and the last view before the airport."
           ]
-        ]
+        ],
+        "cover_words": {
+          "headline": "The journey",
+          "subtitle": "The places, the people and the stories we brought home",
+          "teaser_one": "Postcards from the road",
+          "teaser_two": "Where we wandered"
+        }
       },
       {
         "slug": "pets",
@@ -713,7 +793,13 @@
             "Good dog, good cat",
             "What you say to them every day as a quotation, and two last pictures."
           ]
-        ]
+        ],
+        "cover_words": {
+          "headline": "Best friend",
+          "subtitle": "All the reasons we love them, in pictures",
+          "teaser_one": "A day in the life",
+          "teaser_two": "Pure joy"
+        }
       },
       {
         "slug": "sports",
@@ -760,7 +846,13 @@
             "Next season",
             "The coach's favourite sentence as a quotation, and two pictures with the medal."
           ]
-        ]
+        ],
+        "cover_words": {
+          "headline": "Game on",
+          "subtitle": "The effort, the team and the moments that counted",
+          "teaser_one": "In action",
+          "teaser_two": "Every point counts"
+        }
       },
       {
         "slug": "food-and-friends",
@@ -805,7 +897,13 @@
             "Who cooks next?",
             "The best line of the night as a quotation, and the last guests at the door."
           ]
-        ]
+        ],
+        "cover_words": {
+          "headline": "Good food, good friends",
+          "subtitle": "The table, the laughter and the long evenings together",
+          "teaser_one": "Around the table",
+          "teaser_two": "Second helpings"
+        }
       },
       {
         "slug": "fashion",
@@ -852,7 +950,13 @@
             "Credits",
             "A short remark from the shoot as a quotation, with two last frames."
           ]
-        ]
+        ],
+        "cover_words": {
+          "headline": "The style issue",
+          "subtitle": "The looks, the details and the attitude behind them",
+          "teaser_one": "Street style",
+          "teaser_two": "Details that matter"
+        }
       },
       {
         "slug": "lifestyle",
@@ -897,7 +1001,13 @@
             "Keep this",
             "A sentence you live by as a quotation, with two pictures of the things that stay."
           ]
-        ]
+        ],
+        "cover_words": {
+          "headline": "Life, beautifully",
+          "subtitle": "The everyday moments that make life feel like ours",
+          "teaser_one": "Slow days",
+          "teaser_two": "Little rituals"
+        }
       }
     ],
     "also": [
@@ -955,7 +1065,13 @@
             "A quiet ending",
             "One sentence in large italics on a dark ground, then the closing pages."
           ]
-        ]
+        ],
+        "cover_words": {
+          "headline": "The fine things",
+          "subtitle": "Moments of quiet elegance, captured in every detail",
+          "teaser_one": "Pure elegance",
+          "teaser_two": "The art of living"
+        }
       },
       {
         "slug": "minimalist",
@@ -1001,7 +1117,13 @@
             "The end",
             "One line of light italics under a photo, and two last pictures."
           ]
-        ]
+        ],
+        "cover_words": {
+          "headline": "Less, but better",
+          "subtitle": "A quiet collection of the moments that matter",
+          "teaser_one": "Simple things",
+          "teaser_two": "In the light"
+        }
       },
       {
         "slug": "glamour",
@@ -1046,7 +1168,13 @@
             "Exit",
             "A bold remark as a quotation on a dark page, and the last look back."
           ]
-        ]
+        ],
+        "cover_words": {
+          "headline": "Pure glamour",
+          "subtitle": "Sparkle, style and the nights we won't forget",
+          "teaser_one": "All eyes on us",
+          "teaser_two": "After dark"
+        }
       },
       {
         "slug": "modern",
@@ -1093,7 +1221,13 @@
             "Last pages",
             "A quotation in italics, then two pictures and a closing title."
           ]
-        ]
+        ],
+        "cover_words": {
+          "headline": "Right now",
+          "subtitle": "The people, places and moments shaping our story",
+          "teaser_one": "Now and next",
+          "teaser_two": "Fresh perspective"
+        }
       },
       {
         "slug": "classic",
@@ -1140,7 +1274,13 @@
             "Closing pages",
             "A quotation set large, and a last article under two photographs."
           ]
-        ]
+        ],
+        "cover_words": {
+          "headline": "Timeless",
+          "subtitle": "Moments worth keeping, the way they deserve to be kept",
+          "teaser_one": "A story in pictures",
+          "teaser_two": "Made to last"
+        }
       },
       {
         "slug": "vintage",
@@ -1185,7 +1325,13 @@
             "Remembered",
             "Something a grandparent used to say as a quotation, and the last photo of the roll."
           ]
-        ]
+        ],
+        "cover_words": {
+          "headline": "Golden days",
+          "subtitle": "Memories with the warmth of an old photograph",
+          "teaser_one": "Back in the day",
+          "teaser_two": "Moments to treasure"
+        }
       },
       {
         "slug": "bold",
@@ -1232,7 +1378,13 @@
             "The last line",
             "A single sentence in large type on a dark page, above one last photo."
           ]
-        ]
+        ],
+        "cover_words": {
+          "headline": "Loud and proud",
+          "subtitle": "Big moments, bright colours and no half measures",
+          "teaser_one": "Make it count",
+          "teaser_two": "Turn it up"
+        }
       },
       {
         "slug": "playful",
@@ -1277,7 +1429,13 @@
             "Who said that?",
             "The strangest sentence of the year as a quotation, with two suspects."
           ]
-        ]
+        ],
+        "cover_words": {
+          "headline": "Just for fun",
+          "subtitle": "Silly faces, big laughs and the best kind of chaos",
+          "teaser_one": "Good times only",
+          "teaser_two": "Laugh out loud"
+        }
       }
     ],
     "also": [

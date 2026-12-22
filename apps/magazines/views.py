@@ -594,6 +594,7 @@ def magazine(request, pk):
         now = (issue.edits or {}).get("colours", "")
         now = now if own or now != "accent" else ""
         colours = {"url": reverse("colours", args=[issue.pk, cover.pk]), "barcode": reverse("barcode", args=[issue.pk, cover.pk]),
+                   "lines": reverse("cover_lines", args=[issue.pk, cover.pk]), "written": bool((issue.edits or {}).get("cover_lines")),
                    "barcode_on": (issue.edits or {}).get("barcode", True) is not False, "choices": [
             {"value": v, "name": name, "on": v == now}
             for v, name in services.COLOURS.items() if v != "accent" or own]}
@@ -722,6 +723,25 @@ def barcode(request, pk, unit_pk):
     if unit is None:
         return HttpResponse(GONE, status=409)
     return _changed(request, issue, unit, services.set_barcode(issue, unit, request.POST.get("on") == "1"))
+
+
+@require_POST
+def cover_lines(request, pk, unit_pk):
+    """Cover > Write my cover lines: the large lines written from the photos, where they take the room of those there."""
+    issue = get_issue(request, pk)
+    unit = _unit(issue, unit_pk)
+    if unit is None:
+        return HttpResponse(GONE, status=409)
+    try:
+        limits.check(request, "rewrite")
+        if not enabled():
+            raise services.EditError("We can't write just now. Please try again later.")
+        changed, note = services.write_cover_lines(issue, unit)
+    except limits.Refused as exc:
+        return refusal(exc)
+    except services.EditError as exc:
+        return HttpResponse(str(exc), status=422)
+    return _changed(request, issue, unit, changed, note)
 
 
 @require_POST

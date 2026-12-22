@@ -244,3 +244,67 @@ def test_too_few_different_photos_says_how_many_more_and_takes_them_there(client
     assert send(client, pk, tiny(99), "new.jpg").status_code == 201
     page = client.get(f"/magazine/{pk}/make/").content.decode()
     assert 'id="more-photos"' not in page and 'name="product" value="standard" checked' in page
+
+
+def cover(issue):
+    from apps.layouts.schema import Content
+
+    unit = next(u for u in issue.units.all() if u.content.get("role") == "cover")
+    return unit, Content.model_validate(unit.content)
+
+
+def test_every_cover_starts_with_its_look_lines_printed_and_none_of_them_false(client, db):
+    from apps.magazines import looks
+
+    _, content = cover(made(client, look="travel"))
+    assert content.texts["headline"] == "The journey" and content.texts["subtitle"].startswith("The places")
+    assert not ({"headline", "subtitle"} & {s for s in content.placeholder if not content.texts.get(s)})     # printed, not samples
+    _, content = cover(made(client, look="wedding"))
+    label = content.texts["issue_label"]
+    assert label.startswith("Personal edition • ") and "{date}" not in label and "£" not in label
+    words = json.dumps(looks.cover_words("wedding"))
+    assert not any(false in words for false in ("£", "ISSUE 168", "UK", "Expert", "2027"))
+    for slug in looks.looks():                              # every look has lines of its own for the large places
+        assert {"headline", "subtitle"} <= set(looks.cover_words(slug)), slug
+
+
+def test_write_my_cover_lines_changes_only_lines_that_take_their_room_and_undo_brings_them_back(client, db, monkeypatch):
+    from apps.magazines import services, story
+
+    issue = made(client, look="travel")
+    unit, before = cover(issue)
+    page = client.get(f"/magazine/{issue.pk}/").content.decode()
+    assert "Write my cover lines" in page.split('id="cover-list"')[1].split("</ul>")[0]
+    reply = client.post(f"/magazine/{issue.pk}/cover-lines/{unit.pk}/")
+    assert reply.status_code == 200
+    issue.refresh_from_db()
+    unit, after = cover(issue)
+    written = issue.edits["cover_lines"]
+    assert written and all(after.texts[s] == t for s, t in written.items()) and set(written) <= {"headline", "subtitle"}
+    assert after.texts["teaser_one"] == before.texts["teaser_one"]               # the small lines keep the look's words
+    assert "Rewrite my cover lines" in client.get(f"/magazine/{issue.pk}/").content.decode()
+    client.post(f"/magazine/{issue.pk}/undo/")
+    issue.refresh_from_db()
+    unit, content = cover(issue)                             # undo draws the pages anew
+    assert content.texts["headline"] == "The journey"
+
+    # a line that would not take its room is not used, and the user is told
+    monkeypatch.setattr(writer, "write_story", lambda issue, places, *a, **k: {p["key"]: "A line far too long " * 12 for p in places})
+    reply = client.post(f"/magazine/{issue.pk}/cover-lines/{unit.pk}/")
+    assert reply.status_code == 200 and reply["X-Note"] == services.KEPT_ALL
+    assert cover(issue)[1].texts["headline"] == "The journey"
+
+    # the lines the user wrote are never written over
+    services.set_text(issue, unit, "headline", "Our own words")
+    issue.refresh_from_db()
+    assert "headline" not in services.cover_places(issue, cover(issue)[1])
+    assert story.COVER_TRIES == 3
+
+
+def test_the_wedding_cover_writes_only_its_large_line(client, db):
+    from apps.magazines import services
+
+    issue = made(client, look="wedding")
+    _, content = cover(issue)
+    if content.template_id == "editorial_classic_cover_bridal":
+        assert set(services.cover_places(issue, content)) == {"headline"}

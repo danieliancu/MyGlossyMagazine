@@ -536,6 +536,18 @@ function editing() {
     redraw(reply.text);
     shades.querySelectorAll("[data-colour]").forEach(b => b.setAttribute("aria-pressed", b === one));
   });
+  // Cover > Write my cover lines: the large lines written from the photos; a line that would not take its place stays as it
+  // was, and the user is told. Undo brings back the lines that were there.
+  const lines = $("cover-lines");
+  lines?.addEventListener("click", async () => {
+    if (changed() && !await keep()) return;
+    close();
+    const reply = await wait(post(lines.dataset.lines, {}));
+    if (!reply.ok) { refused(reply.error); return; }
+    redraw(reply.text);
+    if (reply.note) refused(reply.note);
+    if (!reply.note || reply.note.includes("a few")) lines.textContent = "Rewrite my cover lines";
+  });
   // Cover > Barcode: ticked, it stands on the cover; unticked, it is taken off. Undo brings back what was there.
   const barcodeOn = $("barcode-on");
   barcodeOn?.addEventListener("change", async () => {

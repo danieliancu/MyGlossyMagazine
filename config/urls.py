@@ -37,6 +37,7 @@ urlpatterns = [
     path("magazine/<uuid:pk>/rewrite/<uuid:unit_pk>/", views.rewrite, name="rewrite"),
     path("magazine/<uuid:pk>/barcode/<uuid:unit_pk>/", views.barcode, name="barcode"),
     path("magazine/<uuid:pk>/colours/<uuid:unit_pk>/", views.colours, name="colours"),
+    path("magazine/<uuid:pk>/cover-lines/<uuid:unit_pk>/", views.cover_lines, name="cover_lines"),
     path("magazine/<uuid:pk>/photo/<uuid:unit_pk>/", views.photo, name="photo"),
     path("magazine/<uuid:pk>/page/<uuid:unit_pk>-<int:half>-<slug:key>.jpg", views.page_image, name="page_image"),
     path("magazine/<uuid:pk>/above/<uuid:unit_pk>-<int:half>-<slug:key>.png", views.above, name="above"),

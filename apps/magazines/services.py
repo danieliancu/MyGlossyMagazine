@@ -656,3 +656,64 @@ def above(unit, slot, half):
     buffer = io.BytesIO()
     rasterise(render_bytes([instance], LibrarySource("proxy"), assets, paper=False), half, PREVIEW_DPI, paper=False).save(buffer, "PNG")
     return buffer.getvalue()
+
+
+# --- Cover > Write my cover lines ----------------------------------------------
+
+# Only the large lines are written from the photos: the small ones, the numbers and the lines set in fixed breaks keep
+# the look's words, which read well on every magazine.
+WRITTEN_ON_COVER = {"editorial_classic_cover_bridal": ("headline",)}
+COVER_LINES = ("headline", "subtitle")
+KEPT_SOME = "We kept a few lines as they were, so the cover stays in shape."
+KEPT_ALL = "We kept the cover lines as they were, so the cover stays in shape."
+
+
+def cover_places(issue, content):
+    """{slot: the line there now} that Write my cover lines may change: not the ones the user wrote."""
+    template = registry.get_template(content.template_id)
+    ours = (issue.edits or {}).get("cover_lines", {})
+    return {slot: content.texts.get(slot) or content.placeholder.get(slot, "")
+            for slot in WRITTEN_ON_COVER.get(template.id, COVER_LINES)
+            if slot in template.text_slots and (slot not in content.edited or content.texts.get(slot) == ours.get(slot))}
+
+
+def write_cover_lines(issue, unit):
+    """Write the large lines of the cover from the photos. A line that does not take the room of the one there stays as it
+    was. Returns (the units that look different, a note for the user or "")."""
+    from apps.analysis import writer
+
+    from . import story
+
+    content = Content.model_validate(unit.content)
+    if content.role != "cover":
+        raise EditError("This is not the cover.")
+    lines = {slot: line for slot, line in cover_places(issue, content).items() if line}
+    if not lines:
+        return [], KEPT_ALL
+    photos = list(issue_photos(issue))
+    pics = pics_from(photos, ai_reports(issue))
+    spoken = own_words({str(p.pk): p.caption for p in photos if p.caption}, issue.edits)
+    setting = setting_for(issue, [(u.first_page, Content.model_validate(u.content)) for u in issue.units.all()])
+    try:
+        found = story.cover_lines(issue, content, setting, unit.first_page, pics, spoken, lines)
+    except (writer.budget.BudgetExhausted, writer.ProviderError) as exc:
+        raise EditError("We can't write just now. Please try again later.") from exc
+    if not found:
+        return [], KEPT_ALL
+    with transaction.atomic():
+        issue = lock_issue(issue)
+        unit = Unit.objects.select_for_update().get(pk=unit.pk)
+        content = Content.model_validate(unit.content)
+        for slot, text in found.items():
+            issue.edits, entry = state.set_text(issue.edits, issue.style_id, content.role, slot, text, _main_photo(content),
+                                                content.applied.get(slot))
+            content = Content.model_validate(content.model_dump() | {
+                "texts": content.texts | {slot: text}, "edited": sorted({*content.edited, slot}),
+                "applied": content.applied | {slot: entry}, "said": [s for s in content.said if s != slot]})
+        issue.edits["cover_lines"] = {**issue.edits.get("cover_lines", {}), **found}
+        issue.save(update_fields=["edits"])
+        unit.content = content.model_dump(mode="json")
+        unit.save(update_fields=["content"])
+        changed = refresh(issue)
+        snapshot(issue, "Cover lines written")
+    return changed, "" if len(found) == len(lines) else KEPT_SOME

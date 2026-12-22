@@ -168,3 +168,36 @@ def tell(issue, pages, design, pics, setting, captions, again=False):
                 page.content, setting, page.first_page, e.slot, page.content.texts[e.slot]) == 0)))]
     type(issue).objects.filter(pk=issue.pk).update(copy=issue.copy, writing_failures=issue.writing_failures)
     return ""          # the customer is told nothing: the admin sees writing_failures
+
+
+COVER_TRIES = 3     # the cover lines are asked for again only where they did not take their place exactly
+
+
+def cover_lines(issue, content, setting, page, pics, spoken, lines):
+    """Cover > Write my cover lines. `lines`: {slot: the line that stands there now}, whose room each new line has to take:
+    the same type size and the same lines, or a line nearly as long. Returns {slot: text} for those that did; the others
+    keep their line. Raises writer.ProviderError or BudgetExhausted when nothing could be asked."""
+    by_id = {p.id: p for p in pics}
+    shown = [by_id[p.asset_id] for p in content.photos.values() if p.asset_id in by_id]
+    everything = [n for p in pics if (n := note(p, spoken, p.caption))]
+    trial = content.model_copy(update={"placeholder": content.placeholder | lines,
+                                       "texts": {s: t for s, t in content.texts.items() if s not in lines},
+                                       "edited": [s for s in content.edited if s not in lines]})
+
+    def fits(slot, text):
+        room = against_blind(trial, setting, page, slot, text)
+        return room == 0 or (room < 0 and len(text) >= NEARLY * len(lines[slot]))
+
+    found, missing = {}, dict(lines)
+    for _ in range(COVER_TRIES):
+        asked = [{"key": slot, "kind": f"cover {slot.replace('_', ' ')}", "shortest": round(len(line) * 0.9),
+                  "longest": max(round(len(line) * 1.1), 12), "pictures": [n for p in shown if (n := note(p, spoken, p.description))]}
+                 for slot, line in missing.items()]
+        written = writer.write_story(issue, asked, everything, [*found.values(), *content.texts.values()], summary(pics))
+        for slot, text in written.items():
+            if slot in missing and text.strip().lower() != issue.title.strip().lower() and fits(slot, text):
+                found[slot] = text
+                del missing[slot]
+        if not missing:
+            break
+    return found

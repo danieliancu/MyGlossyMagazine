@@ -28,7 +28,7 @@ class File:
 
 
 def drawn(template, slug, page, image, name):
-    texts = {"masthead": name} | {k: v for k, v in looks.cover_words(slug).items() if k in template.text_slots}
+    texts = {"masthead": name} | {k: v.replace("{date}", "May 2027") for k, v in looks.cover_words(slug).items() if k in template.text_slots}
     content = Content(template_id=template.id, photos={e.slot: PhotoPlacement(asset_id="sample") for e in template.images},
                       texts=texts, role="cover")
     setting = Setting(page["design"], title=page["name"], masthead=looks.masthead(slug), facts={"sample": Facts(*image.size)},
