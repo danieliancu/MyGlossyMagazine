@@ -1,5 +1,5 @@
 {% extends "base.html" %}{% load static %}
-{% block title %}A new password | Unique Magazine{% endblock %}
+{% block title %}A new password | Chique Magazine{% endblock %}
 {% block scripts %}{% if challenge %}<script type="module" src="{% static 'human.js' %}"></script>{% endif %}{% endblock %}
 {% block content %}
 <form class="job account" method="post" {% if challenge %}data-nonce="{{ challenge.nonce }}" data-bits="{{ challenge.bits }}"{% endif %}>{% csrf_token %}

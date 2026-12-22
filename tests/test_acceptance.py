@@ -1694,7 +1694,7 @@ def test_the_admin_answers_only_on_its_own_subdomain(client):
     assert client.get("/admin/").status_code == 404
     login = client.get("/", HTTP_HOST="admin.localhost")
     assert login.status_code == 302 and login["Location"].startswith("/login/")
-    assert "Unique Magazine admin" in client.get("/login/", HTTP_HOST="admin.localhost").content.decode()
+    assert "Chique Magazine admin" in client.get("/login/", HTTP_HOST="admin.localhost").content.decode()
 
 
 def test_the_admin_dashboard_shows_the_figures_and_every_list_opens(client, issue):
@@ -1887,7 +1887,7 @@ def test_every_public_page_tells_search_engines_and_shared_links_what_it_is(clie
         head = reply.content.decode().split("</head>")[0]
         (title,), (description,) = re.findall("<title>(.*?)</title>", head), re.findall('<meta name="description" content="([^"]+)">', head)
         titles.add(title), descriptions.add(description)
-        assert title.endswith(" | Unique Magazine") and 50 <= len(unescape(description)) <= 165, (path, len(unescape(description)))
+        assert title.endswith(" | Chique Magazine") and 50 <= len(unescape(description)) <= 165, (path, len(unescape(description)))
         assert f'<link rel="canonical" href="http://testserver{path}">' in head and "noindex" not in head
         assert 'property="og:title"' in head and f'property="og:url" content="http://testserver{path}"' in head
         picture = re.search('property="og:image" content="http://testserver([^"]+[.]jpg)"', head)[1]
@@ -1895,7 +1895,7 @@ def test_every_public_page_tells_search_engines_and_shared_links_what_it_is(clie
         for data in re.findall(r'<script type="application/ld\+json">(.*?)</script>', head):
             assert json.loads(data)["@context"] == "https://schema.org"
     assert len(titles) == len(descriptions) == len(paths)
-    assert "Personalised Photo Magazine from Your Photos | Unique Magazine" in titles
+    assert "Personalised Photo Magazine from Your Photos | Chique Magazine" in titles
     home = client.get("/").content.decode()
     assert '"@type": "Organization"' in home and "Ola Technologies Ltd" in home.split("</head>")[0]
     assert '"@type": "BreadcrumbList"' in client.get("/magazines/wedding/").content.decode()

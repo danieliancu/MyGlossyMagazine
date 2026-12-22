@@ -34,4 +34,4 @@ Your orders: {{ orders }}
 {% endif %}
 Something is not right? {{ help }}
 
-Unique Magazine{% endautoescape %}
+Chique Magazine{% endautoescape %}

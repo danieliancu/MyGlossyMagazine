@@ -220,7 +220,7 @@ def _archive(document, files):
 def copy(request):
     document, files = _everything(request.user)
     response = StreamingHttpResponse(_archive(document, files), content_type="application/zip")
-    response["Content-Disposition"] = f'attachment; filename="uniquemagazine-{timezone.localdate():%Y-%m-%d}.zip"'
+    response["Content-Disposition"] = f'attachment; filename="chiquemagazine-{timezone.localdate():%Y-%m-%d}.zip"'
     return response
 
 

@@ -11,13 +11,13 @@ from .products import catalogue
 
 PAGES = [
     {"name": "privacy", "title": "Privacy notice", "short": "Privacy", "dated": True,
-     "description": "What Unique Magazine does with your photos and personal data, who receives them, how long we keep them, and your rights."},
+     "description": "What Chique Magazine does with your photos and personal data, who receives them, how long we keep them, and your rights."},
     {"name": "terms", "title": "Terms of use", "short": "Terms", "dated": True,
-     "description": "The terms for making a magazine with Unique Magazine: your photos, your account, the print file, payment and our responsibility."},
+     "description": "The terms for making a magazine with Chique Magazine: your photos, your account, the print file, payment and our responsibility."},
     {"name": "returns", "title": "Returns and refunds", "short": "Returns", "dated": True,
-     "description": "When you can cancel or have your money back for a Unique Magazine magazine, and how to ask for a refund."},
+     "description": "When you can cancel or have your money back for a Chique Magazine magazine, and how to ask for a refund."},
     {"name": "contact", "title": "Contact", "short": "Contact", "dated": False,
-     "description": "How to contact Unique Magazine about a magazine, a refund, your account or your personal data."},
+     "description": "How to contact Chique Magazine about a magazine, a refund, your account or your personal data."},
 ]
 
 

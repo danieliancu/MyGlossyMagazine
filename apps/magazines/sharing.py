@@ -21,7 +21,7 @@ from .seo import NAME, origin
 CARD = (1200, 630)           # beside a link on Facebook, WhatsApp, X...
 POST = (1080, 1350)          # a picture to post: the tallest that Instagram shows whole, and fine everywhere else
 KINDS = ("card", "post")
-DRAWN = "1"                  # changes when the pictures below are drawn differently
+DRAWN = "2"                  # changes when the pictures below are drawn differently
 PAPER, INK, QUIET, SILVER = "#eceef0", "#12212b", "#5c6168", "#808790"
 
 
@@ -146,13 +146,13 @@ def lines(draw, text, face, width):
     return rows
 
 
-GAP = 4                        # a little room between UNIQUE and MAGAZINE, as .08em on the site
+GAP = 4                        # a little room between CHIQUE and MAGAZINE, as .08em on the site
 
 
 def _brand():
     """The two halves of the name, joined as in the logo of the site, the second in silver."""
     face = font("cormorantgaramond/CormorantGaramond.woff2", 46, 600)
-    return [("UNIQUE", face, INK), ("MAGAZINE", face, SILVER)]
+    return [("CHIQUE", face, INK), ("MAGAZINE", face, SILVER)]
 
 
 def brand_width(draw):

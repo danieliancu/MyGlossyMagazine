@@ -9,7 +9,7 @@
   <meta name="robots" content="noindex">{% endif %}
   <link rel="canonical" href="{{ seo.address }}">
   <meta property="og:type" content="website">
-  <meta property="og:site_name" content="Unique Magazine">
+  <meta property="og:site_name" content="Chique Magazine">
   <meta property="og:locale" content="en_GB">
   <meta property="og:title" content="{{ seo.shared }}">
   <meta property="og:description" content="{{ seo.description }}">
@@ -20,7 +20,7 @@
   <meta property="og:image:alt" content="{{ seo.shared }}">
   <meta name="twitter:card" content="summary_large_image">{% if seo.data %}
   <script type="application/ld+json">{{ seo.data }}</script>{% endif %}
-  {% else %}<title>{% block title %}Unique Magazine | Exquisite editions. Extraordinarily yours.{% endblock %}</title>
+  {% else %}<title>{% block title %}Chique Magazine | Exquisite editions. Extraordinarily yours.{% endblock %}</title>
   <meta name="robots" content="noindex">{% endif %}
   <link rel="icon" href="{% static 'icon.svg' %}" type="image/svg+xml">
   <link rel="icon" href="{% static 'icon-96.png' %}" type="image/png" sizes="96x96">
@@ -65,7 +65,7 @@
       <li><a href="{% url 'help' %}#print">Print PDF</a></li><li><a href="{% url 'help' %}#languages">Languages</a></li>
       <li><a href="{% url 'help' %}#your-photos">How we use your photos</a></li><li><a href="{% url 'help' %}#storage">Storage and deletion</a></li>
       <li><a href="{% url 'help' %}#cookies">Cookies</a></li></ul></nav>
-    <div class="end"><small>© {% now "Y" %} Unique Magazine, operated by {{ company.name }}, {{ company.city }}. Facebook is a trademark of its owner.</small>
+    <div class="end"><small>© {% now "Y" %} Chique Magazine, operated by {{ company.name }}, {{ company.city }}. Facebook is a trademark of its owner.</small>
       <nav aria-label="Legal"><ul>{% for page in legal_pages %}<li><a href="{% url page.name %}">{{ page.short }}</a></li>{% endfor %}{% if consent_url %}<li><a href="{% url 'privacy' %}#cookies" data-cookie-choices>Cookie choices</a></li>{% endif %}</ul></nav></div>
   </div></footer>{% endblock %}
 </body>
