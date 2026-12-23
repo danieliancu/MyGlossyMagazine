@@ -172,7 +172,7 @@
       },
       "max_lines": 40,
       "subheads": 1,
-      "capacity": 692
+      "capacity": 652
     },
     {
       "id": "g",
@@ -189,20 +189,6 @@
         0.69,
         2.25
       ]
-    },
-    {
-      "id": "folio_right",
-      "type": "text",
-      "slot": "folio_right",
-      "style": "folio",
-      "frame_mm": {
-        "x": 386,
-        "y": 279.5,
-        "w": 20,
-        "h": 5
-      },
-      "max_lines": 1,
-      "align": "right"
     },
     {
       "id": "badge",

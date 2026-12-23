@@ -6,20 +6,6 @@
   "background": "paper",
   "elements": [
     {
-      "id": "kicker",
-      "type": "text",
-      "slot": "kicker",
-      "style": "kicker",
-      "frame_mm": {
-        "x": 14,
-        "y": 20,
-        "w": 90,
-        "h": 6
-      },
-      "max_lines": 1,
-      "capacity": 56
-    },
-    {
       "id": "headline",
       "type": "text",
       "slot": "headline",
@@ -103,20 +89,6 @@
         "h": 64
       },
       "row_mm": 13
-    },
-    {
-      "id": "folio",
-      "type": "text",
-      "slot": "folio",
-      "style": "folio",
-      "frame_mm": {
-        "x": 176,
-        "y": 279.5,
-        "w": 20,
-        "h": 5
-      },
-      "max_lines": 1,
-      "align": "right"
     }
   ]
 }

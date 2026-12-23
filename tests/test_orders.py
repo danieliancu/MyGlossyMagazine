@@ -328,7 +328,9 @@ def test_two_files_the_inside_and_the_cover_printed_on_both_sides(reader, issue)
     inside, cover = (PdfReader(order.files.get(kind=k).path) for k in ("inside", "cover"))
     assert len(inside.pages) == 8 and sizes(inside) == {(216, 303, 210, 297)}
     assert len(cover.pages) == 2 and sizes(cover) == {(426, 303, 420, 297)}
-    words = lambda unit: next((e["text"].split()[0] for e in unit.instance["elements"] if e["type"] == "text" and e["text"]), "")
+    # a word of the cover other than the magazine's title, which also stands at the top of every page inside
+    words = lambda unit: next((e["text"].split()[0] for e in unit.instance["elements"] if e["type"] == "text" and e["text"]
+                               and e["text"].split()[0].lower() not in issue.title.lower()), "")
     units = list(issue.units.all())
     outside = cover.pages[0].extract_text()
     assert words(units[0]).lower() in outside.lower()

@@ -28,24 +28,6 @@
       ]
     },
     {
-      "id": "kicker",
-      "type": "text",
-      "slot": "kicker",
-      "style": "kicker",
-      "frame_mm": {
-        "x": 16,
-        "y": 20,
-        "w": 120,
-        "h": 6
-      },
-      "max_lines": 1,
-      "color": "ink",
-      "overlaps": [
-        "hero"
-      ],
-      "capacity": 74
-    },
-    {
       "id": "headline",
       "type": "text",
       "slot": "headline",
@@ -62,10 +44,6 @@
         40,
         92
       ],
-      "below": {
-        "id": "kicker",
-        "gap_mm": 4
-      },
       "overlaps": [
         "hero"
       ],

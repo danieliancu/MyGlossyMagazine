@@ -32,6 +32,7 @@ from apps.library.uploads import UploadError, receive
 from apps.magazines import services
 from apps.magazines.models import Issue
 from apps.magazines.products import catalogue
+from apps.magazines.story import STOPPED
 
 from .conftest import make_image, work
 from .test_magazine import errors, unit_of, used
@@ -185,6 +186,22 @@ def test_4_editing_cropping_and_replacing_keep_the_design(client, issue):
     assert unit_of(issue, "story").content["photos"]["hero"]["asset_id"] == other
 
 
+def test_4_running_text_is_written_in_paragraphs_and_subheadings(client, issue):
+    """The text box offers subheadings for running text only, and saves them as the magazine reads them."""
+    import re
+
+    page = client.get(f"/magazine/{issue.pk}/").content.decode()
+    spots = re.findall(r'<button type="button" class="spot words[^>]*>', page)
+    heads = {re.search(r'data-slot="([^"]+)"', s).group(1) for s in spots if 'data-heads="1"' in s}
+    assert "body" in heads and "headline" not in heads
+    assert 'id="rich"' in page and 'data-kind="h"' in page
+    unit = unit_of(issue, "story")
+    value = "We met in May.\n## The day\nIt rained, and we did not mind."
+    assert client.post(f"/magazine/{issue.pk}/text/{unit.pk}/", {"slot": "body", "value": value}).status_code == 200
+    assert unit_of(issue, "story").content["texts"]["body"] == value
+    client.post(f"/magazine/{issue.pk}/undo/")
+
+
 def test_4_a_photo_from_the_device_takes_the_place_of_another(client, issue):
     unit, url = unit_of(issue, "story"), f"/magazine/{issue.pk}"
     old, pages = unit.content["photos"]["hero"]["asset_id"], issue.units.count()
@@ -210,8 +227,13 @@ def test_4_impossible_positions_are_refused(client, issue, fields):
 def test_4_changes_travel_between_templates_and_come_back(client, issue):
     story = unit_of(issue, "story")
     url = f"/magazine/{issue.pk}"
+    # a place for words that only Classic has (the title of the magazine and the page numbers are the same in both)
+    modern = {s for i in registry.templates() if i.startswith("modern_visual_") for s in registry.get_template(i).text_slots}
+    own, slot = next((u, s) for u in issue.units.all() if u.content["role"] != "cover"
+                     for s in sorted(registry.get_template(u.content["template_id"]).text_slots)
+                     if s not in modern and not s.startswith("caption_"))
     client.post(f"{url}/text/{story.pk}/", {"slot": "headline", "value": "Our own words"})
-    client.post(f"{url}/text/{story.pk}/", {"slot": "kicker", "value": "Only in Classic"})
+    client.post(f"{url}/text/{own.pk}/", {"slot": slot, "value": "Only in Classic"})
     asset = story.content["photos"]["hero"]["asset_id"]
     client.post(f"{url}/photo/{story.pk}/", {"slot": "hero", "x": "0.55", "y": "0.45", "zoom": "1.3"})
     switch(client, issue, design="modern_visual")
@@ -220,8 +242,8 @@ def test_4_changes_travel_between_templates_and_come_back(client, issue):
     placed = [p for u in issue.units.all() for p in u.content["photos"].values() if p["asset_id"] == asset]
     assert placed[0]["zoom"] == 1.3
     switch(client, issue, design="editorial_classic")
-    texts = unit_of(issue, "story").content["texts"]
-    assert (texts["headline"], texts["kicker"]) == ("Our own words", "Only in Classic")
+    texts, kept = unit_of(issue, "story").content["texts"], unit_of(issue, own.content["role"]).content["texts"]
+    assert (texts["headline"], kept[slot]) == ("Our own words", "Only in Classic")
 
 
 def test_4_removing_the_article_uses_the_page_drawn_without_it(client, issue):
@@ -1068,7 +1090,7 @@ def test_undo_takes_the_story_back(client, issue):
 def test_without_budget_the_places_keep_their_blind_text(client, issue, settings):
     settings.AI_BUDGET = settings.AI_BUDGET | {"free_daily": 0}
     tell_story(client, issue)
-    assert shown_texts(issue)["cover", "headline"].lower() == "lorem ipsum dolor sit amet" and not issue.notes      # nothing said to the customer
+    assert shown_texts(issue)["cover", "headline"].lower() == "lorem ipsum dolor sit amet" and issue.notes == [STOPPED]    # no words at all: told once
     assert "budget" in issue.writing_failures[0]["reason"]                                                          # the admin sees it
 
 

@@ -142,33 +142,6 @@
       },
       "max_lines": 2,
       "capacity": 126
-    },
-    {
-      "id": "folio_left",
-      "type": "text",
-      "slot": "folio_left",
-      "style": "folio",
-      "frame_mm": {
-        "x": 16,
-        "y": 279.5,
-        "w": 20,
-        "h": 5
-      },
-      "max_lines": 1
-    },
-    {
-      "id": "folio_right",
-      "type": "text",
-      "slot": "folio_right",
-      "style": "folio",
-      "frame_mm": {
-        "x": 384,
-        "y": 279.5,
-        "w": 20,
-        "h": 5
-      },
-      "max_lines": 1,
-      "align": "right"
     }
   ]
 }

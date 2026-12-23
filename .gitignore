@@ -13,3 +13,6 @@ __pycache__/
 /data/orders/*
 !/data/*/.gitkeep
 /backup/
+
+# Pages from real magazines, used only as models for our layouts: never in the repo
+/docs/exemple/

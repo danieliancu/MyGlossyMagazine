@@ -225,13 +225,14 @@ function editing() {
       panel.style.left = `${left}px`;
       panel.style.top = `${top}px`;
       open.side = panel.dataset.side = "";
-      const most = Math.max(60, bottom - top - (panel.offsetHeight - field.offsetHeight));     // the visual viewport ends at the keyboard
-      field.style.maxHeight = `${most}px`;
-      field.style.height = "auto";
-      field.style.height = `${Math.min(field.scrollHeight + field.offsetHeight - field.clientHeight, most)}px`;
+      const box = writing();
+      const most = Math.max(60, bottom - top - (panel.offsetHeight - box.offsetHeight));     // the visual viewport ends at the keyboard
+      box.style.maxHeight = `${most}px`;
+      box.style.height = "auto";
+      box.style.height = `${Math.min(box.scrollHeight + box.offsetHeight - box.clientHeight, most)}px`;
       return;
     }
-    if (panel === words) field.style.height = field.style.maxHeight = "";
+    if (panel === words) writing().style.height = writing().style.maxHeight = "";
     const [back, on] = [...document.querySelectorAll(".turn")].map(b => b.getBoundingClientRect());     // never over the arrows:
     if (flip.wide) { left = Math.max(left, back.right); right = Math.min(right, on.left); }              // they stand at the sides,
     else bottom = Math.min(bottom, back.top - EDGE);                                                     // on a phone below the page
@@ -267,7 +268,85 @@ function editing() {
   [words, picture, stage].forEach(node => watch.observe(node));
   for (const name of ["resize", "scroll"]) window.visualViewport?.addEventListener(name, arrange);
 
-  // --- words
+  // --- words. Running text is written paragraph by paragraph, each a paragraph or a subheading, and saved as before: one
+  // paragraph a line, a subheading's line beginning with "## " (apps/rendering/text.py HEAD).
+  const rich = $("rich"), kinds = $("kinds"), HEAD = "## ";
+  const writing = () => (open?.heads ? rich : field);
+  document.execCommand("defaultParagraphSeparator", false, "p");
+  function render(value) {
+    rich.replaceChildren(...value.split("\n").filter(line => line.trim()).map(line => {
+      const head = line.startsWith(HEAD), block = document.createElement(head ? "h4" : "p");
+      block.textContent = head ? line.slice(HEAD.length).trim() : line;
+      return block;
+    }));
+  }
+  function plain(node) {                    // the words as typed: a line break kept, never as the style shows them (capitals)
+    if (node.nodeType === Node.TEXT_NODE) return node.textContent;
+    if (node.nodeName === "BR") return "\n";
+    const inner = [...node.childNodes].map(plain).join("");
+    return /^(P|DIV|H4)$/.test(node.nodeName) && node.parentNode !== rich ? inner + "\n" : inner;
+  }
+  function written() {                      // the paragraphs as the magazine reads them
+    const lines = [];
+    for (const node of rich.childNodes) {
+      const head = node.nodeName === "H4";
+      const text = plain(node);
+      for (const line of text.split("\n")) {
+        const clean = line.replace(/\s+/g, " ").trim();
+        if (clean) lines.push(head ? HEAD + clean : clean);
+      }
+    }
+    return lines.join("\n");
+  }
+  const blockAt = () => {                   // the paragraph the caret stands in
+    const at = getSelection().anchorNode;
+    if (!at || !rich.contains(at)) return null;
+    let node = at;
+    while (node.parentNode && node.parentNode !== rich) node = node.parentNode;
+    return node === rich ? null : node;
+  };
+  const shown = () => {
+    const head = blockAt()?.nodeName === "H4";
+    kinds.querySelectorAll("button").forEach(b => b.setAttribute("aria-pressed", String((b.dataset.kind === "h") === head)));
+  };
+  const typed = () => { field.value = written(); measure(); if (!flip.wide) arrange(); shown(); };
+  rich.addEventListener("input", typed);
+  document.addEventListener("selectionchange", () => { if (open?.heads && rich.contains(getSelection().anchorNode)) shown(); });
+  kinds.addEventListener("mousedown", e => e.preventDefault());          // the caret stays in the words
+  kinds.addEventListener("click", e => {
+    const button = e.target.closest("button[data-kind]");
+    if (!button) return;
+    let block = blockAt();
+    if (!block) { rich.focus(); block = blockAt(); }
+    if (!block) {                           // nothing written yet: the first paragraph, of this kind
+      block = document.createElement("p");
+      block.append(document.createElement("br"));
+      rich.append(block);
+    }
+    const kind = button.dataset.kind === "h" ? "H4" : "P";
+    if (block.nodeType === Node.TEXT_NODE || block.nodeName !== kind) {
+      const into = document.createElement(kind);
+      if (block.nodeType === Node.TEXT_NODE) into.textContent = block.textContent;
+      else into.append(...block.childNodes);
+      if (!into.firstChild) into.append(document.createElement("br"));
+      block.replaceWith(into);
+      const range = document.createRange();
+      range.selectNodeContents(into);
+      range.collapse(false);
+      getSelection().removeAllRanges();
+      getSelection().addRange(range);
+    }
+    rich.focus();
+    typed();
+  });
+  rich.addEventListener("paste", e => {    // only the words: each line of them a paragraph
+    e.preventDefault();
+    const lines = (e.clipboardData?.getData("text/plain") ?? "").replace(/\r\n?/g, "\n").split("\n");
+    lines.forEach((line, n) => {
+      if (n) document.execCommand("insertParagraph");
+      if (line) document.execCommand("insertText", false, line);
+    });
+  });
   const measure = () => {
     const limit = +open.room;
     room.textContent = limit ? open.slot === "masthead" ? `${field.value.length} of at most ${limit} characters` : `${field.value.length} characters. About ${limit} fit here.` : "";
@@ -298,16 +377,20 @@ function editing() {
     if (!reply.ok) { error.textContent = reply.error; return; }
     if (!reply.data.text) { error.textContent = said; return; }       // nothing usable came back: all stays as it was
     field.value = reply.data.text;
+    if (target.heads) render(field.value);
     measure();
     error.textContent = "";
     room.textContent += " Save to keep this version.";
   }
   function openWords(spot) {
-    open = { kind: "words", unit: spot.closest(".unit").id, slot: spot.dataset.slot, before: spot.dataset.value, dummy: !!spot.dataset.dummy, room: spot.dataset.room };
+    open = { kind: "words", unit: spot.closest(".unit").id, slot: spot.dataset.slot, before: spot.dataset.value, dummy: !!spot.dataset.dummy, room: spot.dataset.room, heads: !!spot.dataset.heads };
     $("label").textContent = spot.dataset.label;
     if (open.slot === "masthead") field.maxLength = open.room; else field.removeAttribute("maxlength");
     field.value = open.before;
     field.placeholder = spot.dataset.hint ?? "";
+    field.hidden = open.heads;
+    rich.hidden = kinds.hidden = !open.heads;
+    if (open.heads) { render(open.before); rich.dataset.placeholder = spot.dataset.hint ?? ""; shown(); }
     $("leave").hidden = !open.dummy;
     if ($("rewrite")) $("rewrite").textContent = open.dummy ? "Let us write it" : "Let us rewrite it";
     field.rows = open.slot === "body" ? 12 : spot.dataset.long ? 4 : 2;
@@ -319,7 +402,7 @@ function editing() {
     words.hidden = false;
     mark();
     arrange();
-    field.focus({ preventScroll: true });
+    writing().focus({ preventScroll: true });
   }
   field.addEventListener("input", measure);
   field.addEventListener("input", () => { if (!flip.wide) arrange(); });      // on a phone the box grows with what is written

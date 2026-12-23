@@ -20,6 +20,7 @@
           "color": "#C20255",
           "color_name": "Pink"
         },
+        "accents": ["#C75990"],
         "cover": "editorial_classic_cover_bridal",
         "layouts": [
           "editorial_classic_wedding_aisle",

@@ -68,20 +68,6 @@
         "gap_mm": 4
       },
       "capacity": 219
-    },
-    {
-      "id": "folio",
-      "type": "text",
-      "slot": "folio",
-      "style": "folio",
-      "frame_mm": {
-        "x": 174,
-        "y": 279.5,
-        "w": 20,
-        "h": 5
-      },
-      "max_lines": 1,
-      "align": "right"
     }
   ]
 }

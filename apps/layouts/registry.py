@@ -6,7 +6,7 @@ from pydantic import ValidationError
 
 from apps.rendering.text import font_files
 
-from .schema import Design, Frame, GradientElement, StylePack, Template, TextElement
+from .schema import RUNNING, RUNNING_EDGE_MM, Design, Frame, GradientElement, StylePack, Template, TextElement
 
 MAX_TEMPLATE_BYTES = 200_000
 
@@ -86,6 +86,41 @@ def captioned(template):
     return Template.model_validate(template.model_dump() | {"elements": [e.model_dump() for e in elements]})
 
 
+HEAD_MM, FOLIO_MM, HEAD_W, FOLIO_W = 6, 6, 80, 20   # from the trim to the title and to the numbers; their widths
+
+
+def running(template):
+    """Every inner page gets the title of the magazine in its top outer corner and its number in the bottom one, the same on
+    every page and never from the example a page was drawn from: in the margin, outside the frame of the texts, at its
+    edge. Over a photograph they are white where it is dark (the resolver decides). A layout's own are left out."""
+    if template.kind == "cover":
+        return template
+    W, H, safe = template.canvas_width, template.trim_mm.height, template.safe_margin_mm
+    elements = [e for e in template.elements if not (e.type == "text" and e.slot in RUNNING)]
+    images = [e for e in elements if e.type == "image"]
+    head_y, folio_y = max(HEAD_MM, RUNNING_EDGE_MM), H - max(FOLIO_MM, RUNNING_EDGE_MM) - 5
+    if template.span == 2:
+        places = [("running_head", "kicker", safe, head_y, HEAD_W, "left", False),
+                  ("running_head_right", "kicker", W - safe - HEAD_W, head_y, HEAD_W, "right", False),
+                  ("folio_left", "folio", safe, folio_y, FOLIO_W, "left", False),
+                  ("folio_right", "folio", W - safe - FOLIO_W, folio_y, FOLIO_W, "right", False)]
+    else:                                          # drawn as a right-hand page, mirrored on a left-hand one
+        places = [("running_head", "kicker", W - safe - HEAD_W, head_y, HEAD_W, "right", True),
+                  ("folio", "folio", W - safe - FOLIO_W, folio_y, FOLIO_W, "right", True)]
+    taken = {e.id for e in elements}
+    for slot, style, x, y, w, align, outer in places:
+        frame = Frame(x=x, y=y, w=w, h=5)
+        # where it stands, and on a left-hand page where it is mirrored to (the photographs may stay where they are)
+        places_of = [frame] + ([Frame(x=W - frame.right, y=y, w=w, h=5)] if outer else [])
+        under = [i.id for i in images if any(i.frame_mm.x < f.right + 3 and f.x - 3 < i.frame_mm.right
+                                             and i.frame_mm.y < f.bottom + 3 and f.y - 3 < i.frame_mm.bottom for f in places_of)]
+        if slot in taken:
+            continue
+        elements.append(TextElement(id=slot, type="text", slot=slot, style=style, frame_mm=frame, max_lines=1, align=align,
+                                    overlaps=under, outer=outer, optional=True))
+    return Template.model_validate(template.model_dump() | {"elements": [e.model_dump() for e in elements]})
+
+
 def parse_template(raw):
     if len(raw.encode() if isinstance(raw, str) else raw) > MAX_TEMPLATE_BYTES:
         raise TemplateError("The file is too large to be a template.")
@@ -98,7 +133,10 @@ def parse_template(raw):
         style = getattr(element, "style", None)
         if style and style not in known:
             raise TemplateError(f"{element.id}: unknown text style {style}")
-    return captioned(template)
+        font = getattr(element, "font", None)
+        if font and font not in font_files():
+            raise TemplateError(f"{element.id}: font {font} is not installed")
+    return running(captioned(template))
 
 
 def parse_style(raw):

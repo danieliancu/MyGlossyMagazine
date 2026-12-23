@@ -78,7 +78,8 @@ def test_signing_in_leads_to_the_account_or_back_to_what_one_was_doing():
     assert 'href="/sign-in/"' in read(guest, "/") and 'href="/sign-in/"' in read(guest, "/magazines/wedding/")
     assert "/sign-in/?next=/new/" in read(guest, "/new/")
     made = guest.post("/new/create/", {"title": "Mine", "design": "modern_visual"}).json()["id"]
-    assert f"/sign-in/?next=/magazine/{made}/" in read(guest, f"/magazine/{made}/")
+    assert guest.get(f"/magazine/{made}/").url == f"/magazine/{made}/make/"            # not made yet: back to Make it yours
+    assert f"/sign-in/?next=/magazine/{made}/make/" in read(guest, f"/magazine/{made}/make/")
     assert guest.post("/sign-up/", {"email": "new@example.com", "password": SECRET}).url == "/account/"
     assert "Delete Mine" in read(guest, "/account/")                               # it came along
     assert Client().post("/sign-in/", {"email": "new@example.com", "password": SECRET, "next": "https://evil.example"}).url == "/account/"

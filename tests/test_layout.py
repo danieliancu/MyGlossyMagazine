@@ -13,7 +13,7 @@ from apps.layouts import registry
 from apps.layouts.constraints import check, check_sequence
 from apps.layouts.resolver import Facts, Setting, resolve
 from apps.rendering.text import fit
-from apps.layouts.schema import Content, Frame, PhotoPlacement
+from apps.layouts.schema import RUNNING, Content, Frame, PhotoPlacement
 from apps.rendering import text as type_
 from apps.rendering.images import Asset, best_anchor, crop_box, cut_away, effective_ppi
 from apps.rendering.pdf import rasterise, render_bytes
@@ -58,7 +58,7 @@ def test_every_layout_is_clean_when_filled_to_capacity(template):
     for page in (4, 5):
         t, instance = filled(template, page)
         assert [f.message for f in check(instance, ASSET, page)] == []
-    assert all(e.capacity for e in t.texts if e.slot not in ("folio", "folio_left", "folio_right", "running_title"))
+    assert all(e.capacity for e in t.texts if e.slot not in (*RUNNING, "running_title"))
 
 
 @pytest.mark.parametrize("template", TEMPLATES)
@@ -193,9 +193,9 @@ def test_missing_glyph_is_reported():
 
 
 def test_text_closes_up_when_optional_parts_are_absent():
-    with_kicker = place("editorial_classic_opener_ink", texts={"headline": "Vara", "kicker": "Capitol"})
-    without = place("editorial_classic_opener_ink", texts={"headline": "Vara"})
-    y = [next(e.frame_mm.y for e in i.elements if e.id == "headline") for i in (with_kicker, without)]
+    with_standfirst = place("editorial_classic_story_1", texts={"headline": "Vara", "standfirst": "Un capitol", "body": "Text"})
+    without = place("editorial_classic_story_1", texts={"headline": "Vara", "body": "Text"})
+    y = [next(e.frame_mm.y for e in i.elements if e.id == "body") for i in (with_standfirst, without)]
     assert y[1] < y[0]
 
 
@@ -341,6 +341,41 @@ def test_the_shadow_of_a_name_is_as_weak_as_it_can_be(light):
     assert weaker == 0 or legible(name.color, _veiled(seen, box, [glow])) < READABLE      # one step less would not read
 
 
+def test_the_accent_is_the_looks_whatever_the_design_had():
+    """A look with a colour of its own (Wedding: its pink) sets in it all that the design sets in its accent: the large letter
+    and the subheadings of the main text; other looks keep the design's."""
+    from apps.magazines import looks
+
+    pink = looks.accent("wedding")
+    assert pink and looks.looks()["wedding"]["accents"][0] == pink and len(looks.looks()["wedding"]["accents"]) <= 3
+    words = PROSE[:300].strip() + "\n## The day\n" + PROSE[300:600].strip()
+    content = Content(template_id="editorial_classic_letter_0", texts={"body": words, "headline": "Hello"})
+    for accent, colour in ((pink, pink), ("", registry.get_style("editorial_classic").colour("accent"))):
+        e = next(e for e in resolve(content, Setting("editorial_classic", title="x", accent=accent), 3).elements
+                 if e.type == "text" and e.slot == "body")
+        assert e.head and e.head.color.lower() == e.drop.color.lower() == colour.lower()
+
+
+def test_one_large_letter_a_page_and_the_other_running_text_without_serifs():
+    """A page has one running text in the design's running face, with its large letter: the main one. Any other running
+    text of that page is set in the face of the captions, without one."""
+    style, long = registry.get_style("editorial_classic"), PROSE[:900].strip()
+    content = Content(template_id="editorial_classic_wedding_sources", texts={"body": long, "glance": long})
+    drawn = {e.slot: e for e in resolve(content, Setting("editorial_classic", title="x"), 3).elements if e.type == "text"}
+    assert drawn["body"].drop and drawn["body"].font == style.text_styles["body"].font
+    assert drawn["glance"].drop is None and drawn["glance"].font == style.text_styles["caption"].font
+
+
+def test_a_top_tip_has_a_large_title_in_capitals_and_words_as_heavy_as_the_subheads():
+    style = registry.get_style("editorial_classic")
+    content = Content(template_id="editorial_classic_wedding_aisle", texts={"tip_title": "Top tip", "tip": "Book early."})
+    drawn = {e.slot: e for e in resolve(content, Setting("editorial_classic", title="x"), 3).elements if e.type == "text"}
+    title, words = drawn["tip_title"], drawn["tip"]
+    assert title.text == "TOP TIP" and title.size_pt > style.text_styles["label"].size_pt[1]
+    assert words.font == style.text_styles["label"].font
+    assert words.size_pt == pytest.approx(style.text_styles["body"].size_pt[1] * 1.15, abs=0.1)
+
+
 def test_a_long_text_begins_with_a_large_letter():
     from apps.rendering.text import lay_out
 
@@ -353,7 +388,8 @@ def test_a_long_text_begins_with_a_large_letter():
     for design in registry.designs():
         style, e = registry.get_style(design), body(design, long)
         assert e.drop and e.drop.font == style.drop_cap.font and e.drop.color.startswith("#") and not e.overflow and e.text == long
-        assert body(design, long[:200]).drop is None and body(design, "“" + long).drop is None and body(design, "7 " + long).drop is None
+        # the main text of a page always begins with one, even short; never before a quotation mark or a figure
+        assert body(design, long[:200]).drop and body(design, "“" + long).drop is None and body(design, "7 " + long).drop is None
         for first in "TQÎÀJWI":
             options = dict(columns=e.columns, gap_mm=e.column_gap_mm, max_lines=e.max_lines, ascent=e.ascent, descent=e.descent)
             words = first + long[1:]

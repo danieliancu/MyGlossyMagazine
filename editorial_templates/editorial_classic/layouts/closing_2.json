@@ -103,20 +103,6 @@
         "gap_mm": 7
       },
       "capacity": 1713
-    },
-    {
-      "id": "folio",
-      "type": "text",
-      "slot": "folio",
-      "style": "folio",
-      "frame_mm": {
-        "x": 176,
-        "y": 279.5,
-        "w": 20,
-        "h": 5
-      },
-      "max_lines": 1,
-      "align": "right"
     }
   ]
 }

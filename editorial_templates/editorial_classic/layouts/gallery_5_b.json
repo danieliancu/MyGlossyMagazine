@@ -152,20 +152,6 @@
         "gap_mm": 2
       },
       "capacity": 108
-    },
-    {
-      "id": "folio_left",
-      "type": "text",
-      "slot": "folio_left",
-      "style": "folio",
-      "frame_mm": {
-        "x": 14,
-        "y": 279.5,
-        "w": 20,
-        "h": 5
-      },
-      "max_lines": 1,
-      "align": "left"
     }
   ]
 }

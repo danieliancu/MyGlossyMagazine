@@ -188,7 +188,7 @@ def _name_on(look, design, cover, title):
     image = looks.thumb(str(picture))
     content = Content(template_id=template.id, photos={e.slot: PhotoPlacement(asset_id="sample") for e in template.images},
                       texts={"masthead": title}, role="cover")
-    setting = Setting(design, title=title, masthead=looks.masthead(look), facts={"sample": Facts(*image.size)},
+    setting = Setting(design, title=title, masthead=looks.masthead(look), accent=looks.accent(look), facts={"sample": Facts(*image.size)},
                       tone=lambda asset, box: looks.patches(image, box), barcode=False)
     name = next(e for e in resolve(content, setting, 1).elements if e.type == "text" and e.slot == "masthead")
     return name.color, name.shadow, name.shadow_strength
@@ -553,7 +553,7 @@ def _spots(unit, assets, hints):
             p["caption"], p["dummy"] = value, dummy
         pages[half]["spots"].append({
             "slot": e.slot, "label": LABELS.get(e.slot, "Photo caption"), "value": value, "empty": shown is None, "dummy": dummy, "hint": hints.get(re.sub(r"^(caption|teaser)_.*", r"\1", e.slot), "") if dummy else "",
-            "bad": bool(shown and shown.overflow), "long": e.max_lines > 2, "room": TITLE_LENGTH if e.slot == "masthead" else _capacity(e, shown) or "",
+            "bad": bool(shown and shown.overflow), "long": e.max_lines > 2, "heads": e.style == "body", "room": TITLE_LENGTH if e.slot == "masthead" else _capacity(e, shown) or "",
             "at": _percent(f, w, h, half, 5)})
     for page in pages:                  # places without words on this page: say so, outside the image that is printed
         page["sample"] = any(s["dummy"] for s in page["spots"]) or any(p.get("dummy") for p in page["photos"]) or any(
@@ -622,7 +622,7 @@ def magazine(request, pk):
             for v, name in services.COLOURS.items() if v != "accent" or own]}
     return render(request, "magazine.html", _controls(request, issue) | {"colours": colours,
         "issue": issue, "units": units, "asks": brief.questions(issue.look, issue.brief), "voices": brief.VOICES, "record": record, "can_undo": bool(latest and latest.undo_to),
-        "used": len(used), "active": active, "originals": originals, "target": round(settings.PPI_TARGET), "soft": round(settings.PPI_SERIOUS)})
+        "used": len(used), "accent": looks.accent(issue.look), "active": active, "originals": originals, "target": round(settings.PPI_TARGET), "soft": round(settings.PPI_SERIOUS)})
 
 
 def _cover_colour(issue, cover):

@@ -33,7 +33,7 @@ UNREST_LIMIT = 0.75      # above this, words on the photograph would cross a fac
 ORDER_WEIGHT = 0.045     # cost of moving a photograph one place away from its turn
 SOFT = 50                # cost of printing below PPI_SERIOUS: more than everything else together
 OTHER_SHARES = 1500      # how many other ways of sharing the photographs out are looked at when some would print too soft
-AUTOMATIC = {"folio", "folio_left", "folio_right", "running_title"}
+AUTOMATIC = {"folio", "folio_left", "folio_right", "running_title", "running_head", "running_head_right"}
 
 
 class ComposeError(Exception):
@@ -531,7 +531,7 @@ def setting_from(design_id, bleed, title, pics, captions, edits, contents=(), co
                    facts={p.id: p.facts for p in pics}, captions=spoken | own,
                    suggested={p.id: text for p in pics if (text := (copy or {}).get(caption_key(p, language)))},
                    everywhere=(edits or {}).get("captions") is True,
-                   masthead=looks.masthead(look), tone=looks.photo_tone, barcode=(edits or {}).get("barcode", True) is not False,
+                   masthead=looks.masthead(look), accent=looks.accent(look), tone=looks.photo_tone, barcode=(edits or {}).get("barcode", True) is not False,
                    colours=(edits or {}).get("colours", ""))
 
 

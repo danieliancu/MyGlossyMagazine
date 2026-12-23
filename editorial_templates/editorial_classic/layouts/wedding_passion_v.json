@@ -6,20 +6,6 @@
   "background": "paper",
   "elements": [
     {
-      "id": "kicker",
-      "type": "text",
-      "slot": "kicker",
-      "style": "kicker",
-      "frame_mm": {
-        "x": 14,
-        "y": 14,
-        "w": 182,
-        "h": 6
-      },
-      "max_lines": 1,
-      "capacity": 127
-    },
-    {
       "id": "headline",
       "type": "text",
       "slot": "headline",

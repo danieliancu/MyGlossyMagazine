@@ -27,20 +27,6 @@
       ]
     },
     {
-      "id": "kicker",
-      "type": "text",
-      "slot": "kicker",
-      "style": "kicker",
-      "frame_mm": {
-        "x": 224,
-        "y": 20,
-        "w": 182,
-        "h": 6
-      },
-      "max_lines": 1,
-      "capacity": 116
-    },
-    {
       "id": "headline",
       "type": "text",
       "slot": "headline",

@@ -1,4 +1,5 @@
 """Template + style pack + content -> Instance. All adaptive geometry happens here."""
+import re
 import unicodedata
 from dataclasses import dataclass, field
 
@@ -8,6 +9,7 @@ from apps.rendering.units import mm
 
 from .constraints import intersect
 from .registry import get_style, get_template
+from .schema import RUNNING
 from .schema import (Anchor, Content, ContentsRow, DrawnArt, DrawnCircle, DrawnContents, DrawnGradient, DrawnImage, DrawnRect, DrawnBarcode, DrawnRule,
                      DrawnText, Frame, Instance, Subhead)
 
@@ -38,6 +40,7 @@ class Setting:
     barcode_at: str = ""                           # a place the bar code should take when it is free: corner, beside_name...
     barcode: bool = True                           # False: the owner took it off the cover
     colours: str = ""                              # on a cover whose words adapt: "" by themselves, "accent", "light" or "dark"
+    accent: str = ""                               # the look's own accent (Wedding: its pink), in place of the design's
 
 
 def bled(frame, edges, amount, flip=False):
@@ -79,7 +82,7 @@ def text_for(element, content, setting, first_page):
         return str(first_page)
     if slot == "folio_right":
         return str(first_page + 1)
-    if slot == "running_title":
+    if slot in ("running_title", "running_head", "running_head_right"):
         return setting.title
     return content.placeholder.get(slot) or element.default_text
 
@@ -93,12 +96,56 @@ def _sample(slot, value, content):
 LONG = 350      # characters from which a text may begin with a large letter
 
 
-def _drop_cap(e, value, align, style):
-    """The large first letter of this text, or None: only running text that is long enough has one."""
+def _drop_cap(e, value, align, style, leads=None):
+    """The large first letter of this text, or None. The main running text of a page (slot body) always begins with one, in
+    every magazine; another running text only when it is the one of its page and long enough: one large letter a page.
+    Never before a quotation mark or a figure."""
     cap = style.drop_cap
-    if not cap or e.style != "body" or align != "left" or e.valign != "top" or len(value) < LONG or not may_drop(value, cap.font):
+    if not cap or e.style != "body" or not may_drop(value, cap.font):
+        return None
+    if leads is not None and e.id not in leads:
+        return None
+    if not main_text(e) and (align != "left" or e.valign != "top" or len(value) < LONG):
         return None
     return cap.model_copy(update={"color": style.colour(cap.color)})
+
+
+def main_text(e):
+    """Whether a text is the main running text of its page."""
+    return e.style == "body" and e.slot == "body"
+
+
+def _leads(template, texts):
+    """The running text of each page that is set in the design's running face, with its large first letter: the main text
+    (slot body) where it stands, otherwise the largest. Any other running text of that page is set without serifs."""
+    width = template.trim_mm.width
+    pages = {}
+    for e in template.texts:
+        if e.style == "body" and texts.get(e.slot):
+            f = e.frame_mm
+            pages.setdefault(int(max(f.x + f.w / 2, 0) // width), []).append(e)
+    return {max(group, key=lambda e: (main_text(e), e.frame_mm.w * e.frame_mm.h)).id for group in pages.values()}
+
+
+TIP_TITLE_PT = 18      # the most a Top tip's title is set at: large, in capitals, as wide as its badge allows
+
+
+def _tip(e, frame, style):
+    """A Top tip in every magazine: its title large and in capitals, its words as large and as heavy as the subheads of the
+    running text (smaller only where they would not fit). The sizes and what changes in the text style, or None."""
+    if not re.match(r"^tip_title(_\d+)?$", e.slot or "") and not re.match(r"^tip(_\d+)?$", e.slot or ""):
+        return None
+    label, body = style.text_styles["label"], style.text_styles["body"]
+    if e.slot.startswith("tip_title"):
+        most = max(min(TIP_TITLE_PT, frame.h / e.max_lines / max(label.leading, 1) / 0.3528), label.size_pt[0])
+        return (label.size_pt[0], round(most, 1)), {"uppercase": True}
+    head = round(body.size_pt[1] * Subhead.model_fields["scale"].default, 1)
+    return (style.text_styles["caption"].size_pt[0], head), {"font": label.font}
+
+
+def _plain_face(style):
+    """The face without serifs of a design, for a page's second running text: its captions'."""
+    return style.text_styles["caption"].font
 
 
 def _noted(drawn, e, style, notes):
@@ -156,13 +203,15 @@ GAP_MM = 4      # kept free between a text that grew and whatever stands beneath
 def _room(e, frame, template, mirrored, texts, content):
     """How far a text may grow when it does not fit: down to what stands beneath it, or the safe margin; up instead when
     it is set from the bottom. What it is meant to lie on (a photograph, a panel) also holds it in."""
+    if e.shown_with and e.shown_with.startswith("tip") or re.match(r"^tip(_title)?(_\d+)?$", e.slot or ""):
+        return frame                    # the words of a badge stay inside its circle
     width, height, margin = template.canvas_width, template.trim_mm.height, template.safe_margin_mm
     down = e.valign == "top"
     limit = height - margin if down else margin
     for o in template.elements:
         if o.id == e.id or o.id in e.overlaps or e.id in o.overlaps or o.type == "gradient":
             continue
-        if o.type == "text" and not texts.get(o.slot) or o.type == "image" and o.slot not in content.photos:
+        if o.type == "text" and (not texts.get(o.slot) or o.slot in RUNNING) or o.type == "image" and o.slot not in content.photos:
             continue
         if o.shown_with and not (texts.get(o.shown_with) or o.shown_with in content.photos):
             continue
@@ -415,9 +464,12 @@ def _group(template, rule):
     return group
 
 
-def resolve(content: Content, setting: Setting, first_page: int) -> Instance:
-    template = get_template(content.template_id)
+def resolve(content: Content, setting: Setting, first_page: int, template=None) -> Instance:
+    """`template`: a layout not in the library yet, such as a draft of the layout lab; otherwise content.template_id."""
+    template = template or get_template(content.template_id)
     style = get_style(setting.style_id)
+    if setting.accent:
+        style = style.model_copy(update={"palette": style.palette | {"accent": setting.accent}})
     width = template.canvas_width
     mirrored = template.span == 1 and first_page % 2 == 0
     boxes, drawn, missing, shaded = {}, [], [], None
@@ -429,6 +481,7 @@ def resolve(content: Content, setting: Setting, first_page: int) -> Instance:
     if cover:
         from apps.magazines.placeholder import COVER as COVER_SAMPLE      # the room of a line that was never there
     # On a cover the places are the design: a removed line keeps its room, and a rule goes with the group beneath it
+    leads = _leads(template, texts)
     unruled = {r.id for r in template.elements if r.type == "rule" and cover and not any(texts.get(t) for t in _group(template, r.id))}
 
     for e in template.elements:
@@ -473,6 +526,15 @@ def resolve(content: Content, setting: Setting, first_page: int) -> Instance:
 
         if e.type == "text":
             spec = style.text_styles[e.style]
+            if e.font:
+                spec = spec.model_copy(update={"font": e.font})
+            if e.uppercase is not None:
+                spec = spec.model_copy(update={"uppercase": e.uppercase})
+            if e.style == "body" and e.id not in leads and not e.font:      # one serif running text a page
+                spec = spec.model_copy(update={"font": _plain_face(style)})
+            tip_sizes = _tip(e, frame, style)
+            if tip_sizes:
+                spec = spec.model_copy(update=tip_sizes[1])
             colour, even = style.colour(e.color or spec.color), False
             if e.slot == "masthead" and setting.masthead:
                 m = setting.masthead
@@ -499,15 +561,15 @@ def resolve(content: Content, setting: Setting, first_page: int) -> Instance:
             align = e.align or spec.align
             if flip:
                 align = {"left": "right", "right": "left"}.get(align, align)
-            sizes = e.size_pt or spec.size_pt
+            sizes = tip_sizes[0] if tip_sizes else e.size_pt or spec.size_pt
             # Display type sits tight to its cap height, unless a capital carries an accent.
             ascent = 0.95 if _accented(value) else spec.ascent
             options = dict(ascent=ascent, descent=spec.descent, columns=e.columns, gap_mm=e.column_gap_mm, max_lines=e.max_lines, even=even)
             head = _subhead(e, value, style)
             if head:
                 options["head"] = Head(head.font, head.scale, head.uppercase, head.color)
-            drop = _drop_cap(e, value, align, style)
-            if drop:                        # not where it would stand taller than the text beside it, nor at the cost of words
+            drop = _drop_cap(e, value, align, style, leads)
+            if drop and not main_text(e):   # not where it would stand taller than the text beside it, nor at the cost of words
                 with_cap = fit(value, spec.font, sizes, spec.leading, spec.tracking, frame.w, _room(e, frame, template, mirrored, texts, content).h, drop=drop, **options)[1]
                 if with_cap.line_count < (drop.lines + 2) * e.columns or not with_cap.fits:
                     drop = None
@@ -536,6 +598,14 @@ def resolve(content: Content, setting: Setting, first_page: int) -> Instance:
                 # the name keeps its colour (or the one the owner chose); where it does not read its letters get a shadow,
                 # or, by themselves, another colour when a light shadow would not do (decided with the other words)
                 colour = CHOSEN.get(setting.colours) or colour
+            elif e.slot in RUNNING:
+                # the title of the magazine and the page numbers keep their colour, and are white over a dark photograph
+                from apps.magazines.looks import READABLE, WHITE, legible
+                beneath = _beneath(frame, drawn, setting)
+                if beneath:
+                    seen = [beneath] if isinstance(beneath[0], (int, float)) else beneath
+                    if legible(colour, seen) < READABLE and legible(WHITE, seen) > legible(colour, seen):
+                        colour = WHITE
             elif e.slot == "masthead":
                 from apps.magazines.looks import READABLE, legible, readable
                 beneath = _beneath(frame, drawn, setting)     # the name is read first: it has to stand out where it stands

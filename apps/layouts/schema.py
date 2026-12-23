@@ -15,6 +15,10 @@ from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 SCHEMA_VERSION = 1
 Id = Annotated[str, Field(pattern=r"^[a-z][a-z0-9_]{0,59}$")]
+# Set on every inner page by the library, the same everywhere: the title of the magazine in the top outer corners and the
+# page numbers in the bottom ones, in the margin outside the frame of the texts, never less than this from the trim.
+RUNNING = ("running_head", "running_head_right", "folio", "folio_left", "folio_right")
+RUNNING_EDGE_MM = 4
 Hex = Annotated[str, Field(pattern=r"^#[0-9A-Fa-f]{6}$")]
 PALETTE = ("paper", "ink", "muted", "accent", "tint", "dark", "on_dark")
 Token = Literal["paper", "ink", "muted", "accent", "tint", "dark", "on_dark"]
@@ -103,6 +107,10 @@ class TextElement(Element):
     below: Link | None = None
     above: Link | None = None
     subheads: Annotated[int, Field(ge=0, le=6)] = 0     # running text with this many subheads between its paragraphs
+    # another face of a family the design already uses, in place of the style's own (a title set thin, as in the example
+    # the page was drawn from): the size, colour and spacing stay the style's
+    font: Annotated[str, Field(pattern=r"^[A-Za-z0-9]+-[A-Za-z0-9]+$|^[A-Za-z0-9]+$", max_length=60)] | None = None
+    uppercase: bool | None = None    # in capitals or not, whatever its style says (a badge's title, as in the example)
 
     @model_validator(mode="after")
     def check(self):
@@ -254,7 +262,12 @@ class Template(Strict):
             f, W, H = e.frame_mm, self.canvas_width, self.trim_mm.height
             if f.x < -0.01 or f.y < -0.01 or f.right > W + 0.01 or f.bottom > H + 0.01:
                 raise ValueError(f"{e.id}: frame leaves the page; use bleed_edges to bleed")
-            if e.type in ("text", "contents"):
+            if e.type == "text" and e.slot in RUNNING:
+                # the title of the magazine and the page numbers stand outside the frame of the texts, in the margin
+                if f.x < RUNNING_EDGE_MM - 0.01 or f.y < RUNNING_EDGE_MM - 0.01 or f.right > W - RUNNING_EDGE_MM + 0.01 \
+                        or f.bottom > H - RUNNING_EDGE_MM + 0.01:
+                    raise ValueError(f"{e.id}: too close to the trimmed edge")
+            elif e.type in ("text", "contents"):
                 m = self.safe_margin_mm - 0.01
                 if f.x < m or f.y < m or f.right > W - m or f.bottom > H - m:
                     raise ValueError(f"{e.id}: text must stay inside the safe margin")

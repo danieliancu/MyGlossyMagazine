@@ -6,6 +6,8 @@ from django.conf import settings
 from apps.rendering.images import effective_ppi, oriented
 from apps.rendering.text import missing_glyphs
 
+from .schema import RUNNING, RUNNING_EDGE_MM
+
 ERROR, SERIOUS, WARNING, INFO = "error", "serious", "warning", "info"
 TOLERANCE = 0.3  # mm
 
@@ -52,8 +54,9 @@ def check(instance, assets, first_page=1):
         if e.type in ("text", "contents"):
             if e.overflow:
                 add("overflow", ERROR, "A text does not fit in its place. Shorten it.", e)
-            if (f.x < safe - TOLERANCE or f.y < safe - TOLERANCE
-                    or f.right > width - safe + TOLERANCE or f.bottom > trim_h - safe + TOLERANCE):
+            edge = RUNNING_EDGE_MM if getattr(e, "slot", "") in RUNNING else safe    # the title and the numbers: in the margin
+            if (f.x < edge - TOLERANCE or f.y < edge - TOLERANCE
+                    or f.right > width - edge + TOLERANCE or f.bottom > trim_h - edge + TOLERANCE):
                 add("safe_margin", ERROR, f"“{e.id}” is too close to the trimmed edge.", e)
             if instance.span == 2 and f.x < trim_w + instance.gutter_mm - TOLERANCE \
                     and f.right > trim_w - instance.gutter_mm + TOLERANCE:

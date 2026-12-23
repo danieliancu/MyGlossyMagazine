@@ -1,0 +1,44 @@
+{% load static %}<!DOCTYPE html>
+<html lang="ro">
+<head>
+<meta charset="utf-8">
+<title>Laboratorul de layout · Chique Magazine</title>
+<meta name="robots" content="noindex">
+<link rel="stylesheet" href="{% static 'lab/lab.css' %}?v={{ version }}">
+</head>
+<body>
+<header>
+  <h1>Laboratorul de layout</h1>
+  <label>Colecția <select id="look"></select></label>
+  <label>Felul <select id="kind"><option value="spread">spread</option><option value="single_page">pagină simplă</option></select></label>
+  <label>Poziția <select id="position"></select></label>
+  <label>Exemplul <select id="example"></select></label>
+  <label class="file">Încarcă exemplul<input type="file" id="upload" accept="image/png,image/jpeg"></label>
+  <span class="grow"></span>
+  <label>Deschide <select id="open"></select></label>
+  <button id="new" class="quiet">Nou</button>
+</header>
+<main>
+  <nav id="tools" aria-label="Casete"></nav>
+  <section id="stage"><div id="canvas"></div></section>
+  <aside id="side"></aside>
+</main>
+<footer>
+  <button id="propose">Propune casetele</button>
+  <label>Exemplul dedesubt <input type="range" id="opacity" min="0" max="1" step="0.01" value="0.85"></label>
+  <label><input type="checkbox" id="guides" checked> liniile de lucru</label>
+  <label><input type="checkbox" id="snap" checked> lipire</label>
+  <span class="grow"></span>
+  <button id="preview">Previzualizare</button>
+  <button id="back" class="quiet" hidden>Înapoi la casete</button>
+  <label class="mix" hidden>Pagina noastră <input type="range" id="mix" min="0" max="1" step="0.01" value="0.5"> exemplul</label>
+  <button id="half" class="quiet" hidden>50%</button>
+  <input id="name" placeholder="nume_ciornă" size="16" pattern="[a-z][a-z0-9_]*">
+  <button id="save">Salvează ciorna</button>
+</footer>
+<div id="toast" role="status" hidden></div>
+<input type="hidden" name="csrfmiddlewaretoken" value="{{ csrf }}">
+<script>const LAB = {designs: "{% url 'lab_designs' %}", root: "{% url 'lab' %}"};</script>
+<script src="{% static 'lab/lab.js' %}?v={{ version }}"></script>
+</body>
+</html>

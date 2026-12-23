@@ -37,6 +37,14 @@ def cover_words(slug):
     return dict(looks().get(slug or "", {}).get("cover_words", {}))
 
 
+def accent(slug):
+    """The look's own colour for everything the design sets in its accent (the drop cap, subheadings, a Top tip), the same on
+    every page whatever colours the examples its pages were drawn from had; "" keeps the design's. `accents` in
+    config/collections.json: the colour, then at most two alternatives."""
+    found = looks().get(slug or "", {}).get("accents") or []
+    return found[0] if found else ""
+
+
 def coloured(colour):
     """Neither white, black nor grey: a colour of its own."""
     channels = rgb(colour)
