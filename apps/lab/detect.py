@@ -675,13 +675,13 @@ def propose(path, kind="spread", design=None):
             if (g_right - g_left) / PX < 6:
                 continue
             mixed = False
-            if len(lines) == 1 and heights[0] >= 7:
-                # one tall "line" whose narrow strips are mostly lines and white rows between them is small type that ran
-                # into a picture beside it, not a title
-                gaps = _rows_apart(piece)
-                if gaps:
-                    n = gaps + 1
-                    heights, pitch, lines = [heights[0] / n * 0.75], heights[0] / n, [(0, 0)] * n
+            if min(heights) >= 7:
+                # tall "lines" whose narrow strips are mostly lines and white rows between them are small type that ran
+                # into a picture beside it, or that a soft scan ran together two or three lines at a time: not a title
+                gaps = [_rows_apart(piece[t:b]) for t, b in lines]
+                if all(gaps):
+                    n = sum(gaps) + len(lines)
+                    heights, pitch, lines = [sum(heights) / n * 0.75], sum(heights) / n, [(0, 0)] * n
                     mixed = True
             pieces.append({"top": g_top / PX, "left": g_left / PX, "bottom": g_bottom / PX, "right": g_right / PX,
                            "lines": len(lines), "height": float(np.median(heights)), "pitch": float(pitch),
@@ -708,12 +708,14 @@ def propose(path, kind="spread", design=None):
                 body_mm = h
                 break
     small_mm = max(SMALL_MM, 1.2 * body_mm)
-    # two lines of running text the scan ran together look like one line twice as tall, between lines of that column
-    for p in pieces:
-        if p["lines"] == 1 and 1.7 * body_mm <= p["height"] <= 2.5 * body_mm and p["right"] - p["left"] > 35 and any(
-                q is not p and q["height"] < small_mm and abs(q["left"] - p["left"]) < 4
+    # two or three lines of running text the scan ran together look like one line twice or three times as tall, beside lines
+    # of that column: level with them on the left, or on the right where the column runs around a photograph
+    for p in sorted(pieces, key=lambda p: p["top"]):
+        if p["lines"] == 1 and 1.7 * body_mm <= p["height"] <= 5 * body_mm and p["right"] - p["left"] > 35 and any(
+                q is not p and q["height"] < small_mm and (abs(q["left"] - p["left"]) < 4 or abs(q["right"] - p["right"]) < 2)
                 and (0 <= p["top"] - q["bottom"] < 3 or 0 <= q["top"] - p["bottom"] < 3) for q in pieces):
-            p.update(lines=2, height=p["height"] / 2, pitch=p["height"] / 2 * 1.2)
+            n = min(3, max(2, 1 + round((p["height"] - body_mm) / (1.6 * body_mm))))     # lines about 1.6 letters apart
+            p.update(lines=n, height=p["height"] / n, pitch=p["height"] / n * 1.2)
     blocks = _side_by_side(_columns(pieces, small_mm), width_mm, kind, small_mm)
     for b in blocks:
         b["small_mm"] = small_mm
@@ -782,7 +784,9 @@ def _style(block, height_mm, first_title, under_title=None):
     size, lines = block["height"], block["lines"]
     if under_title is not None and 0 <= block["top"] - under_title < 45 and lines <= 5 and size >= 2.8 and block["grey"]:
         return "standfirst", "standfirst"
-    if block["top"] > height_mm - 20 and lines == 1 and size < 3.5:
+    if block["top"] > height_mm - 20 and lines == 1 and size < 5.5:
+        # one line at the foot of the page is the example's folio or its running foot, never ours: a soft scan makes it
+        # look larger than it is, and the shadow beneath a photograph runs into it
         return "folio", "folio"
     if size >= 7:
         return ("headline", "feature_headline") if first_title else ("title", "chapter_title")
@@ -1025,6 +1029,18 @@ def _regular(boxes, width_mm, height_mm, kind, grid):
             for side in ("left", "right"):
                 if abs(te[side] - e[side]) < 8:
                     te[side] = e[side]
+        # a small photograph the example's column runs around, standing inside the words at one side: ours cannot run
+        # around it, so the words keep to the other side of it, a fixed space away
+        for e in found:
+            wide = min(te["right"], e["right"]) - max(te["left"], e["left"])
+            tall = min(te["bottom"], e["bottom"]) - max(te["top"], e["top"])
+            photo_w, photo_h = e["right"] - e["left"], e["bottom"] - e["top"]
+            if wide <= 0 or tall <= 0 or wide * tall < 0.5 * photo_w * photo_h or photo_w > 0.5 * (te["right"] - te["left"]):
+                continue
+            if e["left"] - te["left"] <= te["right"] - e["right"]:
+                te["left"] = e["right"] + PHOTO_TEXT_MM
+            else:
+                te["right"] = e["left"] - PHOTO_TEXT_MM
         for side in ("left", "right"):                 # and on the working lines, when nearly so
             line = nearest(te[side], across, NEAR_LINE)
             if line is not None:
@@ -1111,6 +1127,10 @@ def _boxes(photos, circles, blocks, width_mm, height_mm, kind, grid=(4, 14, 12))
             pitch = block["pitch"] if block["lines"] > 1 else block["height"] * 1.3
             size = min(max(pitch / 0.3528 / 1.1, 6), 160)
             box["size_pt"] = [round(size * 0.88, 1), round(size, 1)]       # about the size of the example's
+            if block["lines"] == 1 and style in ("feature_headline", "chapter_title"):
+                # a title on one line spans the example's width: guessed from its height alone, and set in our face, wider
+                # or narrower than theirs, it may need to be smaller to keep to that width and to its one line
+                box["size_pt"][0] = round(size * 0.75, 1)
         if block["align"]:
             box["align"] = block["align"]
         if block["colour"] and style != "body":        # running text is never set in colour (on a coloured panel it looks so)

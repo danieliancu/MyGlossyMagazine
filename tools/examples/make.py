@@ -53,6 +53,7 @@ def main(look, publish):
         sys.exit(f"These photos are not in {photos.folder}: {', '.join(missing)}")
     assets = {n: Asset(n, *photos.open(Asset(n, 1, 1, n)).size, n) for n in names}
     setting = Setting(design, title=plan["title"], contents=[tuple(row) for row in plan["contents"]], masthead=looks.masthead(look),
+                      accent=looks.accent(look),             # the look's own colour (Wedding pink), as in its magazines
                       facts={n: Facts(a.width, a.height, tuple(plan.get("focus", {}).get(n, (0.5, 0.45)))) for n, a in assets.items()},
                       barcode=False)
     out = ROOT / "data" / "working" / "examples" / look

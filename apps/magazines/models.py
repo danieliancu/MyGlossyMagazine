@@ -46,6 +46,7 @@ class Issue(models.Model):
     cover = models.CharField(max_length=36, blank=True)      # id of the photograph the user wants on the cover
     bleed_mm = models.FloatField(default=3)
     notes = models.JSONField(default=list)
+    left_out = models.JSONField(default=list, blank=True)     # ids of the photos the arranging left out, shown with its note
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
     share = models.CharField(max_length=40, blank=True, default="", db_index=True)   # the link to its cover, see apps/magazines/sharing.py

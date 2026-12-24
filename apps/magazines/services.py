@@ -256,8 +256,9 @@ def undo(issue):
 
 
 @transaction.atomic
-def save_pages(issue, pages, notes):
+def save_pages(issue, pages, notes, left_out=()):
     issue = lock_issue(issue)
+    issue.left_out = list(left_out)
     issue.units.all().delete()
     Unit.objects.bulk_create([Unit(issue=issue, first_page=p.first_page, span=p.span, instance={},
                                    content=p.content.model_dump(mode="json")) for p in pages])

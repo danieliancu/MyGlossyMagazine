@@ -32,7 +32,7 @@ from apps.rendering.text import clean, font_files, missing_glyphs, placed
 
 from . import brief, services, sharing
 from .collections import collections, everyone, find, someone
-from .composer import fewest_photos
+from .composer import fewest_photos, left_out_words
 from . import looks
 from .sources import local_folders
 from .models import TITLE_LENGTH, Export, Issue, Unit
@@ -609,6 +609,7 @@ def magazine(request, pk):
     originals = services.originals_of(issue)
     originals["saved"] = originals["total"] - originals["left"]
     used = {p["asset_id"] for u in units for p in u.content["photos"].values()}
+    left_out, notes = _left_out(issue, used)
     cover = next((u for u in units if u.content.get("role") == "cover"), None)
     colours = None
     if cover and registry.get_template(cover.content["template_id"]).colours:      # only a cover whose words adapt
@@ -622,7 +623,7 @@ def magazine(request, pk):
             for v, name in services.COLOURS.items() if v != "accent" or own]}
     return render(request, "magazine.html", _controls(request, issue) | {"colours": colours,
         "issue": issue, "units": units, "asks": brief.questions(issue.look, issue.brief), "voices": brief.VOICES, "record": record, "can_undo": bool(latest and latest.undo_to),
-        "used": len(used), "accent": looks.accent(issue.look), "active": active, "originals": originals, "target": round(settings.PPI_TARGET), "soft": round(settings.PPI_SERIOUS)})
+        "used": len(used), "left_out": left_out, "notes": notes, "accent": looks.accent(issue.look), "active": active, "originals": originals, "target": round(settings.PPI_TARGET), "soft": round(settings.PPI_SERIOUS)})
 
 
 def _cover_colour(issue, cover):
@@ -647,6 +648,24 @@ def _controls(request, issue):
             "turns": _turns(issue), "larger": catalogue().products[-1], "counted": services.photo_count(issue), "ai": enabled(), "payments": settings.SIMULATED_PAYMENTS,
             "over": too_many(issue) or issue.selection is None and issue.origin == "folder"
             and services.issue_photos(issue).order_by().values("sha256").distinct().count() > photo_limit(issue)}
+
+
+PILE = 6    # thumbnails in the pile of the photos left out: the first whole, the others a narrow strip beside it
+
+
+def _left_out(issue, used):
+    """The photos the arranging left out and that are still not in the magazine, for their message: its words, counted now,
+    and their thumbnails. The other notes without the words saved for them."""
+    told = left_out_words(len(issue.left_out)) if issue.left_out else None
+    notes = [n for n in issue.notes or [] if n != told]
+    waiting = [i for i in issue.left_out or [] if i not in used]
+    if not waiting:
+        return None, notes
+    found = {str(p.pk): p for p in services.issue_photos(issue).filter(pk__in=waiting)}
+    photos = [{"name": found[i].name, "thumb": reverse("photo_image", args=[issue.pk, i])} for i in waiting if i in found]
+    if not photos:
+        return None, notes
+    return {"words": left_out_words(len(photos)), "photos": photos, "pile": photos[:PILE]}, notes
 
 
 def photos(request, pk):

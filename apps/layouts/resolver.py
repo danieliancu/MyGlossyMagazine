@@ -98,7 +98,8 @@ LONG = 350      # characters from which a text may begin with a large letter
 
 def _drop_cap(e, value, align, style, leads=None):
     """The large first letter of this text, or None. The main running text of a page (slot body) always begins with one, in
-    every magazine; another running text only when it is the one of its page and long enough: one large letter a page.
+    every magazine; another running text only when it is the one of its page or spread and long enough: one large letter a
+    spread.
     Never before a quotation mark or a figure."""
     cap = style.drop_cap
     if not cap or e.style != "body" or not may_drop(value, cap.font):
@@ -116,15 +117,13 @@ def main_text(e):
 
 
 def _leads(template, texts):
-    """The running text of each page that is set in the design's running face, with its large first letter: the main text
-    (slot body) where it stands, otherwise the largest. Any other running text of that page is set without serifs."""
-    width = template.trim_mm.width
-    pages = {}
-    for e in template.texts:
-        if e.style == "body" and texts.get(e.slot):
-            f = e.frame_mm
-            pages.setdefault(int(max(f.x + f.w / 2, 0) // width), []).append(e)
-    return {max(group, key=lambda e: (main_text(e), e.frame_mm.w * e.frame_mm.h)).id for group in pages.values()}
+    """The one running text of a page, or of a whole spread, that is set in the design's running face, with its large first
+    letter: the main text (slot body) where it stands, otherwise the largest. Any other running text of that page or spread
+    is set without serifs: one large letter a spread."""
+    running = [e for e in template.texts if e.style == "body" and texts.get(e.slot)]
+    if not running:
+        return set()
+    return {max(running, key=lambda e: (main_text(e), e.frame_mm.w * e.frame_mm.h)).id}
 
 
 TIP_TITLE_PT = 18      # the most a Top tip's title is set at: large, in capitals, as wide as its badge allows
@@ -194,7 +193,7 @@ def _subhead(e, value, style):
     if e.style != "body" or not (value.startswith(HEAD) or f"\n{HEAD}" in value):
         return None
     label, cap = style.text_styles["label"], style.drop_cap
-    return Subhead(font=label.font, color=style.colour(cap.color if cap else "accent"))
+    return Subhead(font=label.font, uppercase=e.subheads_upper, color=style.colour(cap.color if cap else "accent"))
 
 
 GAP_MM = 4      # kept free between a text that grew and whatever stands beneath it
@@ -530,7 +529,7 @@ def resolve(content: Content, setting: Setting, first_page: int, template=None) 
                 spec = spec.model_copy(update={"font": e.font})
             if e.uppercase is not None:
                 spec = spec.model_copy(update={"uppercase": e.uppercase})
-            if e.style == "body" and e.id not in leads and not e.font:      # one serif running text a page
+            if e.style == "body" and e.id not in leads and not e.font:      # one serif running text a page or spread
                 spec = spec.model_copy(update={"font": _plain_face(style)})
             tip_sizes = _tip(e, frame, style)
             if tip_sizes:

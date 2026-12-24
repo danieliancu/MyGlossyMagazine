@@ -341,6 +341,18 @@ def test_the_shadow_of_a_name_is_as_weak_as_it_can_be(light):
     assert weaker == 0 or legible(name.color, _veiled(seen, box, [glow])) < READABLE      # one step less would not read
 
 
+def test_subheads_stay_as_written_unless_the_layout_asks_for_capitals():
+    words = PROSE[:300].strip() + "\n## The first dance\n" + PROSE[300:600].strip()
+    content = Content(template_id="editorial_classic_letter_0", texts={"body": words, "headline": "Hello"})
+    body = lambda: next(e for e in resolve(content, Setting("editorial_classic", title="x"), 3).elements if e.type == "text" and e.slot == "body")
+    assert body().head and body().head.uppercase is False
+    template = registry.get_template("editorial_classic_letter_0")
+    upper = template.model_copy(update={"elements": [e.model_copy(update={"subheads_upper": True}) if getattr(e, "slot", "") == "body" else e
+                                                     for e in template.elements]})
+    e = next(e for e in resolve(content, Setting("editorial_classic", title="x"), 3, upper).elements if e.type == "text" and e.slot == "body")
+    assert e.head.uppercase is True
+
+
 def test_the_accent_is_the_looks_whatever_the_design_had():
     """A look with a colour of its own (Wedding: its pink) sets in it all that the design sets in its accent: the large letter
     and the subheadings of the main text; other looks keep the design's."""
@@ -364,6 +376,17 @@ def test_one_large_letter_a_page_and_the_other_running_text_without_serifs():
     drawn = {e.slot: e for e in resolve(content, Setting("editorial_classic", title="x"), 3).elements if e.type == "text"}
     assert drawn["body"].drop and drawn["body"].font == style.text_styles["body"].font
     assert drawn["glance"].drop is None and drawn["glance"].font == style.text_styles["caption"].font
+
+
+def test_one_large_letter_a_spread_even_with_running_text_on_both_pages():
+    """On a spread the rule holds for both pages together: the running text of the other page has neither the large letter
+    nor the serif face."""
+    style, long = registry.get_style("editorial_classic"), PROSE[:900].strip()
+    for template_id in ("editorial_classic_wedding_ceremony", "editorial_classic_wedding_charm"):
+        content = Content(template_id=template_id, texts={"body": long, "glance": long})
+        drawn = {e.slot: e for e in resolve(content, Setting("editorial_classic", title="x"), 3).elements if e.type == "text"}
+        assert drawn["body"].drop and drawn["body"].font == style.text_styles["body"].font
+        assert drawn["glance"].drop is None and drawn["glance"].font == style.text_styles["caption"].font
 
 
 def test_a_top_tip_has_a_large_title_in_capitals_and_words_as_heavy_as_the_subheads():

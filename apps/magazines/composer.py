@@ -478,6 +478,28 @@ def against_blind(content, setting, page, slot, text):
     return 0 if long or len(text) >= 0.8 * len(blind.text) else -1
 
 
+SIZES_ITSELF = {"cover_display"}   # the styles of the large cover lines set as large as their words allow
+COVER_SMALLEST = 0.75   # of the size of the line it replaces: a cover line set smaller than that no longer reads as large
+
+
+def keeps_cover_shape(content, setting, page, slot, text):
+    """Whether these words can stand in a large line of the cover that sizes itself to its words (the Wedding headline):
+    they fit, take no more height than the line there now or than the design gave the place, and stay large."""
+    place = next((e for e in registry.get_template(content.template_id).texts if e.slot == slot), None)
+    if place is None or place.style not in SIZES_ITSELF:
+        return False
+
+    def drawn(texts):
+        trial = content.model_copy(update={"texts": texts, "edited": [s for s in content.edited if s != slot]})
+        return next((e for e in resolve(trial, setting, page).elements if e.type == "text" and e.slot == slot), None)
+
+    others = {s: t for s, t in content.texts.items() if s != slot}
+    blind, mine = drawn(others), drawn(others | {slot: text})
+    if blind is None or mine is None or mine.overflow:
+        return False
+    return mine.frame_mm.h <= max(blind.frame_mm.h, place.frame_mm.h) + 0.1 and mine.size_pt >= COVER_SMALLEST * blind.size_pt
+
+
 def no_more_than_blind(content, setting, page, slot, text):
     """The words without the sentences that the blind text has no room for: one within an article, when that leaves exactly
     its room, or else the last ones. Unchanged when not one sentence fits."""
@@ -535,6 +557,17 @@ def setting_from(design_id, bleed, title, pics, captions, edits, contents=(), co
                    colours=(edits or {}).get("colours", ""))
 
 
+class LeftOut(str):
+    """The note that some photographs were left out, carrying their ids (`photos`) so the page can show them. Saved, it is the
+    plain words."""
+    photos = ()
+
+
+def left_out_words(count):
+    return (f"{count} photo{'s were' if count > 1 else ' was'} left out because the pages are full or similar, "
+            "clearer ones are already in. You can still place them by hand.")
+
+
 def compose(design, pics, order, progress=lambda fraction: None):
     """Returns ([Page], notes)."""
     design = for_look(design, order.look, order.title)
@@ -552,8 +585,9 @@ def compose(design, pics, order, progress=lambda fraction: None):
     pics = grouping.reading_order([p for p in pics if p in set(good)])
     notes = []
     if spare:
-        notes.append(f"{len(spare)} photo{'s were' if len(spare) > 1 else ' was'} left out because the pages are full or similar, "
-                     "clearer ones are already in. You can still place them by hand.")
+        note = LeftOut(left_out_words(len(spare)))
+        note.photos = [p.id for p in spare]
+        notes.append(note)
 
     filler = Filler(looks.cover_words(order.look))
     setting = setting_from(design.id, order.bleed, order.title, pics, order.captions, edits, look=order.look)

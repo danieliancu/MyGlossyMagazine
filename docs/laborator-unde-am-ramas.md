@@ -1,4 +1,4 @@
-# Laboratorul de layout: unde am rămas (23 dec. 2026)
+# Laboratorul de layout: unde am rămas (24 dec. 2026)
 
 Punct de plecare pentru data viitoare. Regulile complete, planul și etapele sunt în `docs/laborator-layout.md`, iar aici e doar starea de acum.
 
@@ -31,31 +31,41 @@ Punct de plecare pentru data viitoare. Regulile complete, planul și etapele sun
 |---|---|
 | Titlul revistei și numerele de pagină | Titlul în colțul de sus, numerele în colțul de jos. Albe peste poze închise. Niciodată luate din exemplu |
 | Culoarea revistei | O culoare și cel mult două alternative pe look (`accents` în `config/collections.json`). Wedding = roz #C75990 |
-| Letrina | Una singură pe pagină, la textul cu serif (textul principal). Celelalte texte curente de pe pagină sunt fără serif și fără letrină |
+| Letrina | Una singură pe pagină, iar la un spread una pe tot spreadul, la textul cu serif (textul principal). Celelalte texte curente de pe pagină sau spread sunt fără serif și fără letrină |
 | Centrare | Pe spațiul dintre liniile de lucru ale paginii, nu pe caseta din exemplu |
 | Spații | Ale noastre: poza se oprește la cotor, între poze e distanța designului, iar textul stă la 5 mm de poză |
 | Marginea | O poză până la tăietură doar dacă exemplul o ducea la mai puțin de 3 mm de ea, altfel la margine. Dacă are doar hârtie goală până la margine, stă pe linia de lucru |
 | Top tip | Titlul „TOP TIP” mare, cu majuscule, pe un rând. Textul la mărimea intertitlurilor și mai gros, și primește cel puțin jumătate din loc. Textul nu iese niciodată din cerc |
 | Bulina | Nu acoperă text: urcă (sau coboară) până se desparte de cuvinte |
 | Textul curent | Niciodată colorat. Paragrafele și subtitlurile le alege clientul în editor |
+| Subtitluri | Ca în sursă, adică așa cum le scrie clientul. Cu majuscule doar dacă așa e setat în laborator, la Text · body („Subtitluri: majuscule”) |
 | Cuprinsul | Exemplul se vede și se salvează așa cum arată. Lista de capitole și cifrele vin automat din revistă, așezate în cel mai mare spațiu liber |
 | Rânduri | Previzualizarea umple exact câte rânduri ceri, iar caseta crește cât să le cuprindă |
 | Nimic nu dispare pe tăcute | O casetă care nu mai are loc pe pagină e numită în previzualizare („This box is not on the page…”) |
+
+## Făcut pe 24 dec. 2026
+
+| Ce | Cum |
+|---|---|
+| „details”: supratitlul de jos | Era numărul paginii din exemplu („106 BRIDETOBE.COM.AU”) lipit de umbra unei poze: un singur rând în ultimii 20 mm ai paginii e acum folio, deci nu se mai propune. Paragraful „GOOD GROOMING”, citit ca titlu (rânduri contopite de scanare), e acum text curent |
+| „Contents”: titlul semnalat ca „nu încape” | Caseta unui text cu mărime măsurată crește cât să-și cuprindă rândurile la cea mai mică mărime (măsurată pe cerneala literelor, îi lipsea loc deasupra și dedesubt). Lista de capitole apare și în încercarea rapidă |
+| „True passion”: titlul peste text | Paragraful de jos („AUTUMN THEME”) era citit ca titlu plus un rând: două sau trei rânduri contopite se recunosc acum și după marginea dreaptă, iar textul ocolește pe partea cealaltă o poză mică din interiorul lui. Un titlu pe un rând poate coborî la 3/4 din mărimea ghicită, ca să încapă în lățimea exemplului |
+| Câmpurile de mărime ale bulinei | Scoase din panou; a rămas „Rânduri sfat”, singurul care mai are efect |
+| Imaginile-exemplu Wedding | Refăcute în roz: `tools/examples/make.py` trimite acum culoarea look-ului |
+| Letrina | Una pe pagină, iar la un spread una pe tot spreadul |
+| Testele | Capacitățile Top tip din layouturile Wedding, măsurate cu fonturile reale (7 teste căzute înainte) |
+
+Încercarea rapidă dă acum zero semnalări pe 5 din cele 6 exemple Wedding.
 
 ## Ce e de făcut
 
 | Ce | Cât de greu |
 |---|---|
-| Elemente pe colecție: fiecare colecție își alege elementele (de exemplu, Sport nu are neapărat bulina „Top tip”, ci alte elemente ale ei), iar laboratorul propune doar elementele colecției | Mediu |
+| Elemente pe colecție: fiecare colecție își alege elementele (de exemplu, Sport nu are neapărat bulina „Top tip”, ci alte elemente ale ei), iar laboratorul propune doar elementele colecției. Trebuie întâi lista elementelor fiecărei colecții | Mediu |
+| „Country charm”: paragraful de sub titlu iese un singur „rând” de 56 mm, iar lista „Contributors” nu e găsită. Scanarea e atât de moale încât între rânduri nu rămâne niciun rând alb: trebuie altă citire a rândurilor, care atinge toate exemplele (problemă mai veche, era și în commit) | Mediu |
+| Pe cuprins, accesoriile decupate (sandaua, cerceii) ies ca o poză mică. La rezoluția exemplelor (~2 px/mm) nu se deosebesc sigur de poze adevărate (hârtie în dreptunghi: 17% față de 13–19% la poze reale): deocamdată se pun de mână, cu „Accesoriu” | Mediu |
 | Cifre mari pe pozele cuprinsului, cu poza luată din capitolul respectiv (amânat la cererea ta) | Câteva ore |
-| „details”: supratitlul de jos nu are loc (acum e semnalat în previzualizare) | Mic |
-| „Contents”: titlul e semnalat ca „nu încape”, deși apare întreg | Mic |
-| Pe cuprins, detectarea pozelor e mai slabă (poza cu inelele iese mică) | Mediu |
-| „True passion”: titlul iese peste text (problemă mai veche) | Mediu |
-| Câmpurile de mărime ale bulinei din panou nu mai au efect: de scos | Mic |
-| Imaginile-exemplu Wedding de pe site sunt încă roșii: de refăcut în roz | Mic |
-| Subtitluri: cu majuscule (acum) sau ca în sursă: aștept decizia | — |
-| Commit: nimic nu e comis | Când spui |
+| Commit: schimbările de pe 24 dec. nu sunt comise | Când spui |
 
 ## Fișierele laboratorului
 

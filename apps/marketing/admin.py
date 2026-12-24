@@ -23,6 +23,15 @@ def need(name, done, note=""):
     return {"name": name, "done": bool(done), "note": note, "href": ""}
 
 
+def setup(row):
+    """What Services & keys asks for: the public IDs and the secrets in .env, each said to be there or not."""
+    ids = [need("GA4", row.ga4_measurement_id), need("Search Console", row.search_console_site), need("Microsoft Clarity", row.clarity_project_id),
+           need("Google Ads", row.google_ads_conversion_id, "Purchases reach it through GA4: import the purchase event as a conversion in Google Ads."),
+           need("Meta pixel", row.meta_pixel_id), need("Pinterest tag", row.pinterest_tag_id), need("TikTok pixel", row.tiktok_pixel_id)]
+    keys = [need(name, secret(name), "There." if secret(name) else f"{name}, in the .env file on the server. {words}") for name, words in SECRETS.items()]
+    return ids, keys
+
+
 @admin.register(MarketingSettings)
 class MarketingSettingsAdmin(show.Shown, ModelAdmin):
     """The public IDs are filled in here; the secrets are only said to be in .env or not."""
@@ -46,10 +55,7 @@ class MarketingSettingsAdmin(show.Shown, ModelAdmin):
         return redirect("admin:marketing_marketingsettings_change", MarketingSettings.get().pk)
 
     def panels(self, row):
-        ids = [need("GA4", row.ga4_measurement_id), need("Search Console", row.search_console_site), need("Microsoft Clarity", row.clarity_project_id),
-               need("Google Ads", row.google_ads_conversion_id, "Purchases reach it through GA4: import the purchase event as a conversion in Google Ads."),
-               need("Meta pixel", row.meta_pixel_id), need("Pinterest tag", row.pinterest_tag_id), need("TikTok pixel", row.tiktok_pixel_id)]
-        keys = [need(name, secret(name), "There." if secret(name) else f"{name}, in the .env file on the server. {words}") for name, words in SECRETS.items()]
+        ids, keys = setup(row)
         return [
             show.head("Services & keys", "Public IDs here, secrets only in .env", show.pill(show.OK, "Nothing to do") if all(n["done"] for n in ids + keys)
                       else show.pill(show.WARN, f"{sum(not n['done'] for n in ids + keys)} to do")),
@@ -60,7 +66,7 @@ class MarketingSettingsAdmin(show.Shown, ModelAdmin):
                        ("Events", "view_preview, begin_checkout, purchase: the same names in every service"),
                        ("Counted once", "A purchase carries the payment's number as its event id, in the browser and from the server"),
                        ("Only after consent", "Tags load only on public pages, after the visitor accepts, never in the editor, the account or the checkout"),
-                       ("Never sent", "Photos, texts, names, emails, addresses, IP addresses")),
+                       ("Never sent", "Photos, texts, names, emails, addresses, IP addresses"), left=True),
         ]
 
 

@@ -16,7 +16,7 @@ from apps.library import importer
 from apps.magazines import services
 from apps.magazines import story
 from apps.magazines.languages import get_language
-from apps.magazines.composer import ComposeError, Order, compose, pics_from, setting_from
+from apps.magazines.composer import ComposeError, LeftOut, Order, compose, pics_from, setting_from
 from apps.magazines.models import Export, Issue
 from apps.magazines.products import choice, get_product, may_print, photo_limit, too_many
 from apps.orders import production
@@ -78,7 +78,8 @@ def build(ctx):
                 origin="folder", folder__startswith=issue.folder, missing=False).exclude(error="")]
             if broken:
                 notes.append(f"These files could not be read: {', '.join(broken[:5])}{'…' if len(broken) > 5 else ''}")
-        services.save_pages(issue, pages, [n for n in notes + more if n])
+        left_out = next((list(n.photos) for n in more if isinstance(n, LeftOut)), [])
+        services.save_pages(issue, pages, [str(n) for n in notes + more if n], left_out)
     except ComposeError as exc:
         Issue.objects.filter(pk=issue.pk).update(problem=str(exc))
         return {"problem": str(exc)}

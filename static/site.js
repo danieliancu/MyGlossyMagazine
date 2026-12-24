@@ -3,6 +3,14 @@ import { begin, end } from "./wait.js";
 // --- messages at the bottom: they go by themselves or with a click; those that ask for something stay until they are closed
 const toasts = document.getElementById("toasts");
 toasts.addEventListener("click", e => { if (e.target.closest(".shut, .toast:not(.stay)") && !e.target.closest("a")) e.target.closest(".toast").remove(); });
+// a message that stays until it is closed, and once closed is not told again in this visit to the site
+toasts.querySelectorAll("[data-shut-once]").forEach(note => {
+  const key = `shut ${note.dataset.shutOnce} ${note.querySelector("p").textContent}`;
+  if (sessionStorage.getItem(key)) return note.remove();
+  note.querySelector(".shut").addEventListener("click", () => sessionStorage.setItem(key, "1"));
+  const pile = note.querySelector(".pile"), row = note.querySelector(".left-row");
+  pile?.addEventListener("click", () => { row.hidden = !row.hidden; pile.setAttribute("aria-expanded", String(!row.hidden)); });
+});
 toasts.querySelectorAll("[data-once]").forEach(note => {       // the same note is not told again on every visit to the magazine
   const key = `told ${note.dataset.once} ${note.textContent}`;
   if (sessionStorage.getItem(key)) note.remove(); else sessionStorage.setItem(key, "1");

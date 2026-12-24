@@ -30,11 +30,12 @@ Reguli ale revistei, aceleași în toate revistele și neinfluențate niciodată
 - **Textul principal nu e niciodată colorat**, nici când în exemplu stă pe o casetă colorată. Culoarea rămâne pentru textele scurte, de exemplu numele.
 - **Un badge** e doar un cerc cu câteva rânduri mici de text înăuntru, colorat sau alb. O pată rotundă dintr-o poză (o floare) nu e badge.
 - **Badge-ul „Top tip”**, în toate revistele: titlul mare și cu majuscule (cât încape în badge, până la 18 pt); textul de dedesubt la mărimea intertitlurilor și mai gros (fontul intertitlurilor). Mai mic doar unde nu încape. Din exemplu se ia doar locul badge-ului.
-- **O singură letrină pe pagină**, la textul curent cu serif: textul principal (`body`) acolo unde e, altfel cel mai mare text curent al paginii. Orice alt text curent de pe aceeași pagină e fără serif (fontul legendelor) și fără letrină.
+- **O singură letrină pe pagină, iar la un spread una pe tot spreadul**, la textul curent cu serif: textul principal (`body`) acolo unde e, altfel cel mai mare text curent al paginii sau al spreadului. Orice alt text curent de pe aceeași pagină sau de pe același spread e fără serif (fontul legendelor) și fără letrină.
 - **Nimic nu dispare pe tăcute**: în previzualizare, o casetă care nu mai are loc pe pagină e numită. Textul bulinei primește cel puțin jumătate din ea și nu iese din cerc; titlul ei e pe un rând.
 - **Badge-ul nu acoperă text**: urcă (sau coboară, dacă e mai aproape) până se desparte de cuvinte, rămânând peste poze.
 - **O poză cu doar hârtie goală până la marginea paginii** (la mai puțin de 24 mm de tăietură) stă pe linia de lucru, nu la distanța din exemplu.
 - **Pagina de cuprins**: exemplul ei se încarcă și se vede în laborator, iar pagina se salvează în JSON așa cum arată (poze, titlul „Contents”, badge, accesorii). Lista de capitole și cifrele vin automat din revistă: laboratorul nu face casete pentru ele, ci pune lista în cel mai mare spațiu liber dintre liniile de lucru. Un exemplu e de cuprins când numele lui conține „contents”, „cuprins” sau „sumar”.
+- **Subtitlurile din textul curent** rămân așa cum sunt scrise (ca în sursă). Cu majuscule doar dacă layoutul o cere: în laborator, la Text · body, „Subtitluri: majuscule” (`subheads_upper` în template).
 - **„Rânduri”** în laborator: previzualizarea umple exact atâtea rânduri, iar caseta crește cât să le cuprindă.
 
 Prin chat, Claude estimează pozițiile din imagine. Rămân câțiva milimetri de diferență și ture repetate. Unde se pierd lucrurile:

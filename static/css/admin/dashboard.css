@@ -142,3 +142,16 @@
 .mgd-head { margin-bottom: .5rem; }
 .mgd > * + * { margin-top: 1.5rem; }
 .mgd { gap: 0; }
+
+/* The Marketing page: four large cards, the whole card a link, with Add where a section takes new rows */
+.mgd-kpis-four { grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); }
+@media (min-width: 1000px) { .mgd-kpis-four { grid-template-columns: repeat(2, 1fr); } }
+@media (min-width: 1400px) { .mgd-kpis-four { grid-template-columns: repeat(4, 1fr); } }
+/* the same rows in every card (title, figure, note), so the figures stand level whether or not a card has Add */
+.mgd-kpi-big { position: relative; }
+.mgd-kpi-big .mgd-kpi-top { align-items: center; min-height: 2.25rem; }
+.mgd-kpi-big .mgd-kpi-label { font-size: 1.0625rem; font-weight: 600; color: var(--mgd-text); }
+.mgd-kpi-big .mgd-kpi-value { font-size: 3rem; }
+.mgd-kpi-side { display: flex; align-items: center; gap: .5rem; }
+.mgd-kpi-cover { position: absolute; inset: 0; border-radius: inherit; }
+.mgd-kpi-add { position: relative; padding-block: .25rem; }

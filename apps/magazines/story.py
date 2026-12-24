@@ -13,7 +13,7 @@ from apps.analysis import writer
 from apps.layouts import registry
 from apps.rendering.text import HEAD, split_to_fit
 
-from .composer import against_blind, caption_key, no_more_than_blind, own_words, trimmed
+from .composer import against_blind, caption_key, keeps_cover_shape, no_more_than_blind, own_words, trimmed
 
 KEPT = 900          # texts remembered per magazine, enough for several templates and sizes
 ENOUGH = 0.95       # of the room: a shorter article is asked for once more
@@ -194,7 +194,8 @@ COVER_TRIES = 3     # the cover lines are asked for again only where they did no
 
 def cover_lines(issue, content, setting, page, pics, spoken, lines):
     """Cover > Write my cover lines. `lines`: {slot: the line that stands there now}, whose room each new line has to take:
-    the same type size and the same lines, or a line nearly as long. Returns {slot: text} for those that did; the others
+    the same type size and the same lines, or a line nearly as long; a line that sizes itself to its words may also be set
+    smaller, while it stays large, or larger within the height it has now. Returns {slot: text} for those that did; the others
     keep their line. Raises writer.ProviderError or BudgetExhausted when nothing could be asked."""
     by_id = {p.id: p for p in pics}
     shown = [by_id[p.asset_id] for p in content.photos.values() if p.asset_id in by_id]
@@ -205,7 +206,7 @@ def cover_lines(issue, content, setting, page, pics, spoken, lines):
 
     def fits(slot, text):
         room = against_blind(trial, setting, page, slot, text)
-        return room == 0 or (room < 0 and len(text) >= NEARLY * len(lines[slot]))
+        return room == 0 or (room < 0 and len(text) >= NEARLY * len(lines[slot])) or keeps_cover_shape(trial, setting, page, slot, text)
 
     found, missing = {}, dict(lines)
     for _ in range(COVER_TRIES):

@@ -1218,6 +1218,55 @@ def test_what_is_told_about_a_magazine_stands_in_the_messages_at_the_bottom(clie
     assert "left out" not in page[:page.index('id="toasts"')] and 'class="notes"' not in page
 
 
+def test_the_photos_left_out_are_shown_small_in_their_message_until_it_is_closed(client):
+    """The arranging's note of the photos it left out shows those still out of the magazine: a pile of thumbnails, the first
+    whole and the others a strip beside it, all of them at a click, and it stays until it is closed. Placed, they are not told."""
+    from apps.magazines.composer import left_out_words
+    from apps.magazines.services import issue_photos
+
+    pk = start(client)
+    for i in range(14):
+        send(client, pk, tiny(i), f"p{i:02d}.jpg")
+    client.post(f"/magazine/{pk}/build/")
+    (job,) = work()
+    assert job.status == "done", job.error
+    for i in (20, 21):                                       # brought after the arranging: out of the magazine
+        send(client, pk, tiny(i), f"later{i}.jpg")
+    issue = Issue.objects.get(pk=pk)
+    used = {p["asset_id"] for u in issue.units.all() for p in u.content["photos"].values()}
+    out = [str(p.pk) for p in issue_photos(issue) if str(p.pk) not in used]
+    assert out, "every photo was placed: nothing left out to show"
+    placed = sorted(used)[:2]
+    Issue.objects.filter(pk=pk).update(left_out=out + placed, notes=[left_out_words(len(out) + 2), "Another note."])
+    page = client.get(f"/magazine/{pk}/").content.decode()
+    told = page[page.index('id="toasts"'):]
+    box = told[told.index('class="toast stay left-out"'):told.index("</div></div>", told.index("left-out"))]
+    assert f"<p>{left_out_words(len(out))}</p>" in box and 'data-shut-once="' in box and 'class="shut"' in told
+    assert box.count('style="--i: ') == min(len(out), 6) and box.count('loading="lazy"') == len(out)
+    assert all(i in box for i in out) and not any(i in box for i in placed)
+    assert told.count(left_out_words(len(out) + 2)) == 0 and "<p>Another note.</p>" in told     # the saved words are not told twice
+    Issue.objects.filter(pk=pk).update(left_out=placed, notes=[left_out_words(2)])
+    told = client.get(f"/magazine/{pk}/").content.decode().split('id="toasts"')[1]
+    assert "left-out" not in told and "left out" not in told      # all of them in the magazine: nothing to tell
+
+
+def test_a_photo_the_arranging_leaves_out_is_kept_with_its_note(client):
+    """Making the magazine keeps the ids of the photos it left out, so their message can show them."""
+    from apps.magazines.composer import left_out_words
+
+    pk = start(client)
+    for i in range(14):
+        send(client, pk, tiny(i), f"p{i:02d}.jpg")
+    for i in range(3):                                   # the same picture a little larger: similar, so set aside
+        send(client, pk, tiny(0, (900 + 3 * (i + 1), 700 + 2 * (i + 1))), f"again{i}.jpg")
+    client.post(f"/magazine/{pk}/build/")
+    (job,) = work()
+    assert job.status == "done", job.error
+    issue = Issue.objects.get(pk=pk)
+    assert issue.left_out and left_out_words(len(issue.left_out)) in issue.notes
+    assert 'class="toast stay left-out"' in client.get(f"/magazine/{pk}/").content.decode()
+
+
 def test_the_magazine_page_has_no_notices_and_no_template_or_product_switch(client, issue):
     page = client.get(f"/magazine/{issue.pk}/").content.decode()
     assert 'name="design"' not in page and 'name="product"' not in page and 'class="notice"' not in page

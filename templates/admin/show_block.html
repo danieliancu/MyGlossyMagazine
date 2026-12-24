@@ -87,7 +87,7 @@
     {% elif p.type == "scores" %}
     <ul class="mgs-scores">{% for r in p.rows %}<li title="{{ r.label }}: {{ r.value }} out of 10"><span>{{ r.label }}</span><b>{{ r.value }}<small> / 10</small></b><div class="mgs-track"><span style="width:{{ r.pct }}%"></span></div></li>{% endfor %}</ul>
     {% elif p.type == "facts" %}
-    <dl class="mgs-facts">{% for r in p.rows %}<div><dt>{{ r.label }}</dt><dd>{% if r.href %}<a href="{{ r.href }}">{{ r.value }}</a>{% else %}{{ r.value }}{% endif %}</dd></div>{% endfor %}</dl>
+    <dl class="mgs-facts{% if p.left %} mgs-facts-left{% endif %}">{% for r in p.rows %}<div><dt>{{ r.label }}</dt><dd>{% if r.href %}<a href="{{ r.href }}">{{ r.value }}</a>{% else %}{{ r.value }}{% endif %}</dd></div>{% endfor %}</dl>
     {% elif p.type == "chips" %}
       {% if p.values %}<div class="mgs-chips">{% for v in p.values %}<span>{{ v }}</span>{% endfor %}</div>{% else %}<p class="mgd-muted">{{ p.empty }}</p>{% endif %}
     {% elif p.type == "texts" %}

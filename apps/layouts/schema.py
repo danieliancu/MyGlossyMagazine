@@ -107,6 +107,7 @@ class TextElement(Element):
     below: Link | None = None
     above: Link | None = None
     subheads: Annotated[int, Field(ge=0, le=6)] = 0     # running text with this many subheads between its paragraphs
+    subheads_upper: bool = False     # its subheads in capitals; otherwise as they were written (the layout lab sets it)
     # another face of a family the design already uses, in place of the style's own (a title set thin, as in the example
     # the page was drawn from): the size, colour and spacing stay the style's
     font: Annotated[str, Field(pattern=r"^[A-Za-z0-9]+-[A-Za-z0-9]+$|^[A-Za-z0-9]+$", max_length=60)] | None = None
@@ -308,7 +309,7 @@ class Subhead(Strict):
     large first letter, so that the two belong together."""
     font: Annotated[str, Field(pattern=r"^[A-Za-z0-9-]{1,60}$")]
     scale: Annotated[float, Field(ge=0.8, le=2)] = 1.15
-    uppercase: bool = True
+    uppercase: bool = False          # as written, unless the layout asks for capitals
     color: Hex = "#000000"
 
 

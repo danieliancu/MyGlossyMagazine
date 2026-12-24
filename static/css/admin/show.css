@@ -109,6 +109,9 @@
 .mgs-facts dt { color: var(--mgd-muted); }
 .mgs-facts dd { min-width: 0; margin: 0; text-align: right; font-weight: 500; overflow-wrap: anywhere; }
 .mgs .mgs-facts a { color: var(--mgd-accent); }
+.mgs-facts-left div { justify-content: flex-start; }
+.mgs-facts-left dt { flex: 0 0 10rem; }
+.mgs-facts-left dd { text-align: left; }
 .mgs-chips { display: flex; flex-wrap: wrap; gap: .5rem; }
 .mgs-chips span { padding: .25rem .625rem; border-radius: 999px; background: var(--color-primary-100); color: var(--color-primary-800); font-size: .8125rem; font-weight: 500; }
 .dark .mgs-chips span { background: rgb(255 255 255 / .08); color: var(--color-primary-300); }
@@ -194,6 +197,7 @@
 @media (max-width: 600px) {
   .mgs-facts div { flex-direction: column; gap: .125rem; }
   .mgs-facts dd { text-align: left; }
+  .mgs-facts-left dt { flex: none; }
   .mgs-tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .mgs .mgd-card { padding: 1rem; }
 }

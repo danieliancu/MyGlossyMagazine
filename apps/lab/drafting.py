@@ -22,6 +22,7 @@ from apps.layouts.resolver import TIP_TITLE_PT, Facts, Setting, resolve
 from apps.layouts.schema import Content, PhotoPlacement
 from apps.magazines.placeholder import Filler
 from apps.rendering.images import Asset
+from apps.rendering.text import block_height
 from apps.rendering.pdf import rasterise, render_bytes
 
 NAME = re.compile(r"^[a-z][a-z0-9_]{0,40}$")
@@ -33,7 +34,7 @@ TIP_SQUARE = 0.69          # the words of a badge stand in the square inside its
 # What the lab manages itself; everything else of an element is kept in "extra".
 MANAGED = {"id", "type", "frame_mm", "parts", "drawn_w", "slot", "style", "align", "color", "max_lines", "columns", "subheads",
            "size_pt", "capacity", "weight", "bleed_edges", "aspect_range", "overlaps", "src", "numbers", "first", "count", "valign",
-           "default_text", "font", "uppercase"}
+           "default_text", "font", "uppercase", "subheads_upper"}
 
 
 class LabError(ValueError):
@@ -116,11 +117,20 @@ def template_from(spec):
                     e[field] = b[field]
             if b.get("uppercase") is not None:
                 e["uppercase"] = bool(b["uppercase"])
+            if b.get("subheads_upper"):
+                e["subheads_upper"] = True             # otherwise its subheads stay as they were written
             for field in ("columns", "subheads", "capacity"):
                 if b.get(field):
                     e[field] = int(b[field])
             if b.get("size_pt"):
                 e["size_pt"] = [float(v) for v in b["size_pt"]]
+                # the box holds its lines at the smallest size it was given: measured on the ink of the example's letters,
+                # it lacks the room above and below them that every line of ours keeps
+                if e["max_lines"] <= 20:
+                    smallest = e["size_pt"][0]
+                    needed = block_height(e["max_lines"], smallest, smallest * text_style.leading, text_style.ascent, text_style.descent)
+                    if frame["h"] < needed:
+                        frame["h"] = round(needed + 0.25, 2)
             if e["slot"] == "body" and "extra" not in b:
                 e["optional"] = False             # a new column of running text: the page is unfinished without it
         elif k in ("circle", "tip"):
@@ -164,26 +174,19 @@ def template_from(spec):
             side = frame["w"] * TIP_SQUARE
             x, y = frame["x"] + (frame["w"] - side) / 2, frame["y"] + (frame["h"] - side) / 2
             base = {"type": "text", "align": "center", "color": "paper", "shown_with": f"tip{mark}"}
-            # the words as large as the example's, its title in capitals when it was (measured by the detection, or set here)
-            title_pt, text_pt = _pt(b.get("title_pt")), _pt(b.get("text_pt"))
-            title_lines = 1                 # TOP TIP, on one line: whatever the example's badge said, the words get the rest
-            # its title large and in capitals in every magazine (the resolver's rule): the room for TIP_TITLE_PT
-            title_pt = TIP_TITLE_PT
-            title_h = round(min(title_lines * title_pt * 0.3528 * 1.25 + 1, side / 2), 2)   # its words keep half the room
+            # TOP TIP, large, in capitals and on one line in every magazine (the resolver's rule): the room for TIP_TITLE_PT,
+            # and its words keep the other half at least
+            title_lines, text_pt = 1, _pt(b.get("text_pt"))
+            title_h = round(min(title_lines * TIP_TITLE_PT * 0.3528 * 1.25 + 1, side / 2), 2)
             title = base | {"id": f"{b['id']}_title", "slot": f"tip_title{mark}", "style": "label", "max_lines": title_lines,
                             "frame_mm": {"x": round(x, 2), "y": round(y, 2), "w": round(side, 2), "h": title_h}}
-            if title_pt:
-                title["size_pt"] = [round(max(title_pt * 0.85, 4), 1), title_pt]
             if b.get("title_font"):
                 title["font"] = b["title_font"]
-            if b.get("title_upper") not in (None, ""):
-                title["uppercase"] = b["title_upper"] in (True, "true", "1")
             text = base | {"id": f"{b['id']}_text", "slot": f"tip{mark}", "style": "caption", "max_lines": int(b.get("text_lines") or 6),
                            "frame_mm": {"x": round(x, 2), "y": round(y + title_h + 1, 2), "w": round(side, 2), "h": round(side - title_h - 1, 2)}}
             if b.get("text_font"):
                 text["font"] = b["text_font"]
-            if text_pt:
-                text["size_pt"] = [round(max(text_pt * 0.85, 4), 1), text_pt]
+            if text_pt:          # as many lines as the example's words would take: their size is the resolver's
                 text["max_lines"] = max(text["max_lines"], int((side - title_h - 1) / (text_pt * 0.3528 * 1.3)))
             elements.append(title)
             elements.append(text)
@@ -266,7 +269,8 @@ def boxes_from(raw):
         f = e["frame_mm"]
         b = {"id": e["id"], "kind": "tip" if e["id"] in tipped else e["type"], "x": f["x"], "y": f["y"], "w": f["w"], "h": f["h"]}
         for field in ("slot", "style", "align", "color", "max_lines", "columns", "subheads", "size_pt", "capacity", "weight", "src",
-                      "numbers", "first", "count", "valign", "default_text", "bleed_edges", "aspect_range", "font", "uppercase"):
+                      "numbers", "first", "count", "valign", "default_text", "bleed_edges", "aspect_range", "font", "uppercase",
+                      "subheads_upper"):
             if field in e:
                 b[field] = e[field]
         if e["type"] == "image":

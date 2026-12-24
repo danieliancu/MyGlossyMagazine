@@ -20,7 +20,9 @@
   <div data-lost hidden><p>Before we can print, we need the originals of {{ originals.left }} photo{{ originals.left|pluralize }}. They are no longer on this device, or the magazine was made on another one.</p>
     <details><summary>Which ones</summary><ul>{% for p in originals.missing %}<li>{{ p.name }}</li>{% endfor %}</ul></details>
     <p class="ways"><label class="button">Choose them again<input type="file" accept="image/jpeg,image/png,image/webp" multiple hidden data-again="{% url 'originals' issue.pk %}"></label></p><p data-again-said role="status"></p></div></div><button type="button" class="shut" aria-label="Close" title="Close">×</button></div>{% endif %}
-{% for note in issue.notes %}<div class="toast" data-once="{{ issue.pk }}"><p>{{ note }}</p><button type="button" class="shut" aria-label="Close" title="Close">×</button></div>{% endfor %}
+{% if left_out %}<div class="toast stay left-out" data-shut-once="{{ issue.pk }}"><button type="button" class="pile" style="--n: {{ left_out.pile|length }}" aria-expanded="false" aria-label="See the photos left out" title="See them">{% for p in left_out.pile %}<img src="{{ p.thumb }}" alt="" style="--i: {{ forloop.counter0 }}">{% endfor %}</button>
+  <div><p>{{ left_out.words }}</p><div class="left-row" hidden>{% for p in left_out.photos %}<img src="{{ p.thumb }}" alt="{{ p.name }}" title="{{ p.name }}" loading="lazy">{% endfor %}<p>To place one, click a photo in the magazine, then Replace.</p></div></div><button type="button" class="shut" aria-label="Close" title="Close">×</button></div>{% endif %}
+{% for note in notes %}<div class="toast" data-once="{{ issue.pk }}"><p>{{ note }}</p><button type="button" class="shut" aria-label="Close" title="Close">×</button></div>{% endfor %}
 {% if not ai %}<div class="toast" data-once="{{ issue.pk }}"><p>Photo descriptions are switched off here, so photos are placed using local measurements.</p><button type="button" class="shut" aria-label="Close" title="Close">×</button></div>{% endif %}{% endblock %}
 {% block content %}
 <div class="book">{% include "arrow.html" with way="-1" turn=True %}

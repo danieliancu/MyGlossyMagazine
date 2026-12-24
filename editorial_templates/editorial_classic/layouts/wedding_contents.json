@@ -284,7 +284,7 @@
       "align": "center",
       "color": "paper",
       "shown_with": "tip",
-      "capacity": 16,
+      "capacity": 14,
       "overlaps": [
         "b",
         "c"
@@ -304,7 +304,7 @@
       "max_lines": 5,
       "align": "center",
       "color": "paper",
-      "capacity": 84,
+      "capacity": 69,
       "overlaps": [
         "c"
       ]

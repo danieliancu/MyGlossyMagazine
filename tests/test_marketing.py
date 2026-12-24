@@ -1,5 +1,7 @@
 """Measuring: consent first, tags only on public pages, where a buyer came from without anything about the person, keys never shown,
 and what a campaign leaves."""
+from datetime import timedelta
+
 import pytest
 from django.contrib.auth.models import User
 from django.utils import timezone
@@ -65,6 +67,20 @@ def test_where_a_visitor_came_from_is_counted_for_all_and_kept_only_with_consent
     assert came == {"source": "pinterest", "medium": "paid_social", "campaign": "wedding-2027", "clicks": {"epik": "xyz"}}
     client.get("/", HTTP_REFERER="https://www.google.com/")
     assert Visit.objects.get(source="google.com").medium == "organic"
+
+
+def test_the_marketing_page_shows_a_large_card_with_its_figure_for_each_section(client, monkeypatch):
+    for name in conversions.SECRETS:
+        monkeypatch.delenv(name, raising=False)
+    boss(client)
+    Campaign.objects.create(name="Wedding 2027", utm_campaign="wedding-2027")
+    Campaign.objects.create(name="Over", utm_campaign="over", ends=timezone.localdate() - timedelta(days=1))
+    Visit.objects.create(day=timezone.localdate(), source="google", medium="cpc", landing="/", count=12)
+    shown = html(client, "/marketing/", **ADMIN)
+    assert shown.count("mgd-kpi-big") == 4 and "/marketing/campaign/add/" in shown and "/marketing/discount/add/" in shown
+    for words in ("Campaigns", "Discounts", "Services &amp; keys", "Sources", "2 in all", "12<small>visits</small>", "1<small>running</small>"):
+        assert words in shown, words
+    assert "0<small>of " in shown and "to do" in shown
 
 
 def test_the_services_tab_lists_every_key_and_never_shows_one(client, monkeypatch):

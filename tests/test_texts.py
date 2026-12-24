@@ -313,6 +313,24 @@ def test_the_wedding_cover_writes_only_its_large_line(client, db):
     assert set(services.cover_places(issue, content)) == {"headline"}
 
 
+def test_a_cover_line_that_sizes_itself_may_be_shorter_or_longer_while_it_keeps_the_cover_in_shape(client, db, monkeypatch):
+    """The Wedding headline is set as large as its words allow: a line of another length is used while it fits the room the
+    design gave it and stays large; one far too long is still refused."""
+    from apps.magazines import services
+
+    issue = made(client, look="wedding")
+    unit, _ = cover(issue)
+    for line in ("I said yes", "Yes forever"):
+        monkeypatch.setattr(writer, "write_story", lambda issue, places, *a, line=line, **k: {p["key"]: line for p in places})
+        reply = client.post(f"/magazine/{issue.pk}/cover-lines/{unit.pk}/")
+        issue.refresh_from_db()
+        assert reply.status_code == 200 and not reply.get("X-Note") and cover(issue)[1].texts["headline"] == line
+    monkeypatch.setattr(writer, "write_story", lambda issue, places, *a, **k: {p["key"]: "Two hearts and one forever " * 3 for p in places})
+    reply = client.post(f"/magazine/{issue.pk}/cover-lines/{unit.pk}/")
+    issue.refresh_from_db()
+    assert reply["X-Note"] == services.KEPT_ALL and cover(issue)[1].texts["headline"] == "Yes forever"
+
+
 def test_on_a_cover_a_removed_line_keeps_its_room_and_a_rule_goes_with_the_group_beneath_it(client, db):
     from apps.magazines import services
 

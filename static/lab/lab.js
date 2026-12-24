@@ -291,14 +291,15 @@ function side() {
       if (["feature_headline", "chapter_title", "quote"].includes(b.style))
         html += `<div class="row one">${field("font", `Fontul (al stilului: ${d.fonts[b.style]})`, b.font || "", "text", ["", ...d.faces])}</div>`;
       html += `<div class="row">${field("max_lines", "Rânduri", b.max_lines, "number")}${field("columns", "Coloane", b.columns || 1, "number")}${field("subheads", "Subtitluri", b.subheads || 0, "number")}${field("capacity", "Caractere", b.capacity || "", "number")}</div>`;
+      if (b.style === "body")
+        html += `<div class="row one">${field("subheads_upper", "Subtitluri", b.subheads_upper ? "majuscule" : "ca în sursă", "text", ["ca în sursă", "majuscule"])}</div>`;
       html += `<div class="row two">${field("size_min", "Mărime min pt", b.size_pt?.[0] ?? "", "number")}${field("size_max", "Mărime max pt", b.size_pt?.[1] ?? "", "number")}</div>`;
       if (b.lines_seen) html += `<div class="info">În exemplu: ${b.lines_seen} rânduri, la ${b.line_mm} mm unul de altul. Stilul (italic sau drept, regular sau bold) se verifică din ochi.</div>`;
     }
     if (["tip", "circle", "rule", "rect"].includes(b.kind)) html += `<div class="row two">${field("color", "Culoare", b.color || "", "text", colours)}</div>`;
     if (b.kind === "tip" && !b.parts) {
-      html += `<div class="row">${field("title_pt", "Titlu pt", b.title_pt ?? "", "number")}${field("title_lines", "Rânduri titlu", b.title_lines ?? 1, "number")}${field("title_upper", "Majuscule", b.title_upper === undefined ? "" : String(b.title_upper), "text", ["", "true", "false"])}</div>`;
-      html += `<div class="row two">${field("text_pt", "Sfat pt", b.text_pt ?? "", "number")}${field("text_lines", "Rânduri sfat", b.text_lines ?? 6, "number")}</div>`;
-      html += `<div class="info">Măsurate din exemplu: mărimea literelor și dacă titlul e cu majuscule.</div>`;
+      html += `<div class="row two">${field("text_lines", "Rânduri sfat", b.text_lines ?? 6, "number")}</div>`;
+      html += `<div class="info">Titlul e „TOP TIP”, mare și cu majuscule, pe un rând, iar sfatul are mărimea intertitlurilor: așa în toate revistele.</div>`;
     }
     if (b.kind === "contents") html += `<div class="row">${field("numbers", "Numere", b.numbers || "right", "text", ["right", "left", "only"])}${field("first", "De la rândul", b.first ?? 0, "number")}${field("count", "Câte", b.count ?? "", "number")}</div>`;
     if (b.kind === "art") html += `<div class="row one">${field("src", "Accesoriul", b.src, "text", d.art)}</div>`;
@@ -337,9 +338,9 @@ function edit(name, value) {
     const range = b.size_pt ? [...b.size_pt] : ["", ""];
     range[name === "size_min" ? 0 : 1] = value === "" ? "" : Number(value);
     b.size_pt = range[0] !== "" && range[1] !== "" ? range : undefined;
-  } else if (name === "title_upper") {
-    b.title_upper = value === "" ? undefined : value === "true";
-  } else if (["max_lines", "columns", "subheads", "capacity", "weight", "first", "count", "title_pt", "text_pt", "title_lines", "text_lines"].includes(name)) {
+  } else if (name === "subheads_upper") {
+    b.subheads_upper = value === "majuscule" || undefined;
+  } else if (["max_lines", "columns", "subheads", "capacity", "weight", "first", "count", "text_lines"].includes(name)) {
     b[name] = value === "" ? undefined : Number(value);
     // as many lines as asked: the box grows to hold them at the text's largest size (it never shrinks here)
     const [largest, leading] = (design().sizes || {})[b.style] || [];

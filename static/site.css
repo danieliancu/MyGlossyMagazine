@@ -666,3 +666,11 @@ body #toasts:has(.consent) { bottom: 0; z-index: 200; }
 #words .rich:focus-visible { outline: 2px solid #fff; outline-offset: 1px; } #words .rich:empty::before { content: attr(data-placeholder); color: var(--quiet); }
 #words .rich :is(p, div) { margin: 0 0 .6em; } #words .rich h4 { margin: .9em 0 .35em; font: 600 15px/1.3 Jost, sans-serif; letter-spacing: .06em; text-transform: uppercase; color: var(--heads, var(--accent)); } #words .rich > :first-child { margin-top: 0; }
 @media (max-width: 700px) { #words .rich { min-height: 6em; max-height: max(60px, calc(100dvh - 400px)); } }
+/* The photos left out: a small thumbnail of the first, the others a narrow strip each to its left; a click shows them all */
+.left-out { align-items: center; }
+.left-out .pile { position: relative; flex: none; width: calc(40px + (min(var(--n), 6) - 1) * 4px); height: 40px; padding: 0; border: 0; background: none; cursor: pointer; }
+.left-out .pile img { position: absolute; top: 0; right: calc(var(--i) * 4px); z-index: calc(10 - var(--i)); width: 40px; height: 40px; object-fit: cover; border-radius: 3px; box-shadow: 0 0 0 1px #000; }
+.left-out .left-row { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; max-height: 30dvh; overflow: auto; }
+.left-out .left-row[hidden] { display: none; }
+.left-out .left-row img { width: 48px; height: 48px; object-fit: cover; border-radius: 3px; }
+.left-out .left-row p { flex-basis: 100%; margin-top: 4px; font-size: 14px; opacity: .8; }

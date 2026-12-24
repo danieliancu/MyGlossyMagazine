@@ -1,0 +1,38 @@
+{% extends "admin/base.html" %}
+{% comment %}The Marketing page of the admin: a large card with its figure for each section, as on the admin home. Figures from apps/marketing/templatetags/marketing_cards.py, layout in static/css/admin/dashboard.css.{% endcomment %}
+{% load static marketing_cards %}
+
+{% block title %}Marketing | {{ site_title }}{% endblock %}
+
+{% block extrastyle %}
+    {{ block.super }}
+    <link rel="stylesheet" href="{% static 'css/admin/dashboard.css' %}">
+{% endblock %}
+
+{% block content %}
+{% marketing_cards as cards %}
+<div class="mgd">
+    <header class="mgd-head">
+        <div>
+            <h1 class="mgd-title">Marketing</h1>
+            <p class="mgd-muted">Campaigns, discount codes, the services that measure, and where visitors come from</p>
+        </div>
+    </header>
+    <section class="mgd-kpis mgd-kpis-four" aria-label="Marketing">
+        {% for card in cards %}
+            <div class="mgd-card mgd-kpi mgd-kpi-big{% if card.alert %} is-alert{% endif %}">
+                <a href="{{ card.href }}" class="mgd-kpi-cover" aria-label="{{ card.title }}"></a>
+                <div class="mgd-kpi-top">
+                    <span class="mgd-kpi-label">{{ card.title }}</span>
+                    <span class="mgd-kpi-side">
+                        {% if card.add %}<a href="{{ card.add }}" class="mgd-btn mgd-kpi-add"><span class="material-symbols-outlined">add</span>Add</a>{% endif %}
+                        <span class="material-symbols-outlined mgd-kpi-icon">{{ card.icon }}</span>
+                    </span>
+                </div>
+                <div class="mgd-kpi-value">{{ card.value }}{% if card.unit %}<small>{{ card.unit }}</small>{% endif %}</div>
+                <div class="mgd-kpi-note">{{ card.note }}</div>
+            </div>
+        {% endfor %}
+    </section>
+</div>
+{% endblock %}

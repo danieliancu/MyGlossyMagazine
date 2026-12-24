@@ -98,9 +98,10 @@ def scores(title, rows):
         {"label": label, "value": f"{value:g}", "pct": round(min(max(value, 0), 10) * 10)} for label, value in rows if value is not None]}
 
 
-def facts(title, *rows):
-    """rows: (label, value) or (label, value, address). What is empty is left out."""
-    return {"type": "facts", "title": title, "rows": [
+def facts(title, *rows, left=False):
+    """rows: (label, value) or (label, value, address). What is empty is left out. `left`: the values in a column of
+    their own, aligned left, for longer explanations."""
+    return {"type": "facts", "title": title, "left": left, "rows": [
         {"label": r[0], "value": r[1], "href": r[2] if len(r) > 2 else None} for r in rows if r and r[1] not in (None, "")]}
 
 
