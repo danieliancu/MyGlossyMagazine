@@ -429,18 +429,6 @@ def _editions(issue, count):
     return [row for row in rows if makeable(row["product"].id)]
 
 
-def own_cover(request, pk, photo_pk):
-    """The look's own cover with the photo tapped on "Make it yours", as it will be made."""
-    issue = get_issue(request, pk)
-    photo = get_object_or_404(services.issue_photos(issue), pk=photo_pk)
-    picture = services.own_cover_with(issue, photo)
-    if picture is None:
-        raise Http404
-    response = HttpResponse(picture, content_type="image/jpeg")
-    response["Cache-Control"] = "private, max-age=600"
-    return response
-
-
 def make(request, pk):
     """After the photos: the edition, who writes the words and the cover, on one screen. Then the magazine is made."""
     issue = get_issue(request, pk)
@@ -472,9 +460,8 @@ def make(request, pk):
     if rows and not fitting and count < min(row["fewest"] for row in rows):
         least = min(rows, key=lambda row: row["fewest"])
         fewer = {"name": least["product"].name, "fewest": least["fewest"], "missing": least["fewest"] - count}
-    own = looks.own_cover(issue.look) and reverse("own_cover", args=[issue.pk, uuid.UUID(int=0)])     # the photo's id goes in place of the zeros
     return render(request, "make.html", {
-        "own_cover": own, "issue": issue, "count": count, "editions": rows, "ai": ai, "questions": brief.questions(issue.look, issue.brief), "voices": brief.VOICES,
+        "issue": issue, "count": count, "editions": rows, "ai": ai, "questions": brief.questions(issue.look, issue.brief), "voices": brief.VOICES,
         "chosen": standard["product"].id if standard and standard["fits"] else "",              # above Standard the choice is theirs
         "over": standard and count > standard["product"].max_photos, "standard": standard and standard["product"], "fewer": fewer,
         "photos": [{"id": str(p.pk), "name": p.name, "thumb": reverse("photo_image", args=[issue.pk, p.pk])} for p in photos],

@@ -112,6 +112,8 @@ def test_a_draft_is_saved_beside_the_layouts_and_in_no_magazine(staff, library):
     assert "editorial_classic_passion_again" not in registry.templates()
     again = staff.get("/lab/draft/editorial_classic/passion_again.json", **ADMIN).json()
     assert again["note"] == "the badge above the photographs" and len(again["boxes"]) == len(spec["boxes"])
+    listed = next(d for d in drafting.drafts() if d["name"] == "passion_again")          # its example is ticked in the lab
+    assert (listed["collection"], listed["made"]) == ("wedding", True)
     assert staff.post("/lab/save/", json.dumps(spec | {"name": "../evil"}), content_type="application/json", **ADMIN).status_code == 400
 
 

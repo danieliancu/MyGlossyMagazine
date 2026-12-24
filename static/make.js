@@ -1,8 +1,6 @@
 // "Make it yours", after the photos: the edition, who writes the words and the cover. Nothing here can be refused later:
 // an edition the photos cannot make is not offered, and the details we ask for are all optional: they never hold it up.
 // The three parts are chosen, not guessed: the button waits until each of them is.
-import { draw } from "./cover.js";
-import { wait } from "./wait.js";
 
 const form = document.getElementById("make"), go = document.getElementById("go"), error = document.getElementById("error");
 const brief = document.getElementById("brief"), pick = document.getElementById("cover-pick");
@@ -40,44 +38,11 @@ form.addEventListener("submit", event => {
 
 // --- the cover: the photo tapped, or none and we choose
 const said = document.getElementById("cover-said");
-const preview = document.getElementById("front-preview"), wide = matchMedia("(min-width: 801px)");      // beside the photos, on a wide screen
-const ask = document.getElementById("front-more"), large = document.getElementById("front-large");     // on a phone: under them, on request
 form.querySelectorAll("[name=cover_way]").forEach(one => one.addEventListener("change", () => {
-  if (one.value === "us") { form.querySelectorAll("[name=cover]").forEach(c => { c.checked = false; }); preview.hidden = ask.hidden = true; }
+  if (one.value === "us") form.querySelectorAll("[name=cover]").forEach(c => { c.checked = false; });
 }));
-
-// The cover as the magazine will make it, drawn on `canvas`: false when another photo was tapped in the meantime.
-async function drawn(one, canvas) {
-  // a look with a cover of its own: drawn by us, in the colours this photo asks for
-  const own = form.dataset.own, photo = new Image();
-  photo.src = own ? own.replace("00000000-0000-0000-0000-000000000000", one.value) : one.dataset.large;
-  const shown = await wait(photo.decode().then(() => true, () => false));
-  if (form.querySelector("[name=cover]:checked") !== one) return false;
-  if (own && shown) {
-    canvas.width = photo.naturalWidth; canvas.height = photo.naturalHeight;
-    canvas.getContext("2d").drawImage(photo, 0, 0);
-  } else {
-    if (own) { photo.src = one.dataset.large; await wait(photo.decode().catch(() => {})); }        // not drawn just now: the title on the photo
-    await draw(canvas, photo, form.dataset.title, form.dataset.design, form.dataset.look);
-  }
-  return true;
-}
-async function cover(one) {
-  ask.hidden = !one?.value || wide.matches;
-  if (!one?.value || !wide.matches) { preview.hidden = true; return; }
-  if (await drawn(one, preview.querySelector("canvas"))) preview.hidden = false;
-}
-form.querySelectorAll("[name=cover]").forEach(one => one.addEventListener("change", () => {
-  said.textContent = "This one goes on the cover.";
-  cover(one);
-}));
-wide.addEventListener("change", () => { large.close(); cover(form.querySelector("[name=cover]:checked")); });
-ask.querySelector("button").addEventListener("click", async () => {
-  const one = form.querySelector("[name=cover]:checked");
-  if (one && await drawn(one, large.querySelector("canvas"))) large.showModal();
-});
-large.querySelector(".shut").addEventListener("click", () => large.close());
-large.addEventListener("click", e => { if (e.target === large || e.target.tagName === "CANVAS") large.close(); });   // a tap on it or around it closes it
+// No picture of the cover here: it is made with the magazine and shown in it whole, where its photo and colours can change.
+form.querySelectorAll("[name=cover]").forEach(one => one.addEventListener("change", () => { said.textContent = "This one goes on the cover."; }));
 
 ready();
 

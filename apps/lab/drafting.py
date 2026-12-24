@@ -480,9 +480,17 @@ def save(spec):
 
 
 def drafts():
+    """The drafts saved, with the collection and the example each was drawn over (from its notes), and whether its layout
+    (<name>.json) is there: the list of examples ticks those already made."""
     found = []
     for path in sorted(settings.TEMPLATE_LIBRARY.glob("*/drafts/*.lab.json")):
-        found.append({"design": path.parent.parent.name, "name": path.name.removesuffix(".lab.json")})
+        name = path.name.removesuffix(".lab.json")
+        try:
+            note = json.loads(path.read_text("utf-8"))
+        except (OSError, ValueError):
+            note = {}
+        found.append({"design": path.parent.parent.name, "name": name, "collection": note.get("collection", ""),
+                      "example": note.get("example", ""), "made": (path.parent / f"{name}.json").is_file()})
     return found
 
 

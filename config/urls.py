@@ -30,7 +30,6 @@ urlpatterns = [
     path("magazine/<uuid:pk>/story/", views.story, name="story"),
     path("magazine/<uuid:pk>/choose/", views.choose, name="choose"),
     path("magazine/<uuid:pk>/make/", views.make, name="make"),
-    path("magazine/<uuid:pk>/make/cover/<uuid:photo_pk>.jpg", views.own_cover, name="own_cover"),
     path("magazine/<uuid:pk>/photos/", views.photos, name="photos"),
     path("magazine/<uuid:pk>/photos/<uuid:photo_pk>.jpg", views.photo_image, name="photo_image"),
     path("magazine/<uuid:pk>/analysis.json", views.analysis, name="analysis"),

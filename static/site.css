@@ -557,13 +557,7 @@ label.captions { display: flex; gap: 12px; align-items: start; max-width: 720px;
 @media (max-width: 560px) { .go.making #go { width: 100%; } }
 @media (max-width: 560px) { .go.made button { width: 100%; } }
 .toggle-note { margin: 0 0 0 58px; max-width: none; }
-.cover-pick { display: grid; grid-template-columns: minmax(0, 1fr); gap: 24px; align-items: start; } .cover-pick:has(.front-preview:not([hidden])) { grid-template-columns: minmax(0, 1fr) auto; }
-.front-preview { margin: 0; } .front-preview canvas { display: block; height: 256px; width: auto; aspect-ratio: 720 / 1018; box-shadow: 0 2px 6px #1c222933, 0 18px 36px -16px #1c222980; }
-@media (max-width: 800px) { .front-preview { display: none; } .cover-pick { grid-template-columns: minmax(0, 1fr) !important; } }
-.front-more { margin: 12px 0 0; text-align: center; } @media (min-width: 801px) { .front-more { display: none; } }     /* on a phone: Preview cover under the photos */
-.front-large { width: auto; max-width: calc(100vw - 24px); padding: 0; background: none; box-shadow: none; overflow: visible; }
-.front-large canvas { display: block; width: min(calc(100vw - 24px), calc(85dvh * 720 / 1018)); height: auto; aspect-ratio: 720 / 1018; box-shadow: 0 2px 6px #1c222933, 0 18px 36px -16px #1c222980; }
-.front-large .shut { position: absolute; top: -44px; right: 0; width: 40px; height: 40px; color: #fff; }
+.cover-pick { display: grid; grid-template-columns: minmax(0, 1fr); gap: 24px; align-items: start; }
 .confirm-note { margin: 0 0 24px; } .confirm-note p { margin: 0; } button.link { padding: 0; border: 0; background: none; color: inherit; font: inherit; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
 form.code { display: grid; gap: 6px; justify-items: start; margin: 18px 0 0; max-width: 380px; } form.code label { font-size: 15px; } form.code span { display: flex; gap: 10px; width: 100%; } form.code input { flex: 1; min-width: 0; text-transform: uppercase; } form.code p { margin: 0; }
 .problem .kinds { grid-column: 1 / -1; display: grid; gap: 10px; margin: 0; padding: 0; border: 0; } .problem .kinds legend { font-size: 15px; margin-bottom: 8px; padding: 0; } .problem :is(.text, .photo) { grid-column: 1 / -1; } .problem textarea { width: 100%; box-sizing: border-box; }

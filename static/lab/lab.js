@@ -194,7 +194,8 @@ function warnings() {
       for (const [gap, edge] of [[b.x, "stânga"], [b.y, "sus"], [W - right, "dreapta"], [H - bottom, "jos"]])
         if (gap > 0.01 && gap < BLEED) found.push(["info", `${b.id}: la ${round(gap)} mm de margine (${edge}): se întinde până la margine și în bleed`]);
     }
-    if (b.x < -0.01 || b.y < -0.01 || right > W + 0.01 || bottom > H + 0.01) found.push(["err", `${b.id}: iese din pagină; marginile atinse intră singure în bleed`]);
+    // a photograph past the page is cut at the edge when saved and runs into the bleed there, unsaid; anything else is lost past it
+    if (b.kind !== "image" && (b.x < -0.01 || b.y < -0.01 || right > W + 0.01 || bottom > H + 0.01)) found.push(["err", `${b.id}: iese din pagină`]);
   }
   const texts = state.boxes.filter(b => b.kind === "text");
   texts.forEach((a, i) => texts.slice(i + 1).forEach(b => {
@@ -544,7 +545,9 @@ function choices() {
   const positions = design().positions.filter(p => p.kind === state.kind);
   options($("position"), [["", "—"], ...positions.map(p => [p.role, `${p.role} (${p.part})`])], state.position);
   const examples = data.examples[state.look] || [];
-  options($("example"), [["", examples.length ? "—" : "niciunul încă"], ...examples.map(n => [n, n])], state.example);
+  // an example with a layout already saved from it has a green tick after its name
+  const made = new Set(data.drafts.filter(d => d.made && d.collection === state.look).map(d => d.example));
+  options($("example"), [["", examples.length ? "—" : "niciunul încă"], ...examples.map(n => [n, made.has(n) ? `${n}  ✅` : n])], state.example);
   options($("open"), [["", "—"], ...data.drafts.filter(d => d.design === state.design).map(d => [`draft:${d.name}`, `ciornă: ${d.name}`]),
                       ...design().layouts.map(id => [`layout:${id}`, id.replace(state.design + "_", "")])], "");
   $("kind").value = state.kind;
@@ -571,7 +574,10 @@ $("mix").oninput = () => {
 $("half").onclick = () => { state.mix = 0.5; $("mix").value = 0.5; draw(); };
 $("guides").onchange = () => { state.guides = $("guides").checked; draw(); };
 $("snap").onchange = () => { state.snap = $("snap").checked; };
-$("name").oninput = () => { state.name = $("name").value.trim(); };
+// a name as typed: capitals made small, a dash, a dot or a space made _, other signs left out (02-Country is 02_country)
+const named = typed => typed.trim().toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[\s.-]+/g, "_").replace(/[^a-z0-9_]/g, "").replace(/^_+|_+$/g, "").slice(0, 41);
+$("name").oninput = () => { state.name = named($("name").value); };
+$("name").onchange = () => { $("name").value = state.name; };       // the name shown as it is saved
 $("new").onclick = () => { remember(); state.boxes = []; state.sel = null; state.name = ""; state.title = ""; state.note = ""; state.preview = null; state.findings = []; choices(); draw(); };
 
 $("upload").onchange = async () => {
@@ -643,10 +649,12 @@ $("preview").onclick = async () => {
 $("back").onclick = () => { state.preview = null; draw(); };
 
 $("save").onclick = async () => {
+  state.name = named($("name").value); $("name").value = state.name;
   if (!/^[a-z0-9][a-z0-9_]{0,40}$/.test(state.name)) { toast("Dă-i ciornei un nume: litere mici, cifre și _, de exemplu 01_aisle sau wedding_passion."); $("name").focus(); return; }
   try {
     const {saved} = await call(`${LAB.root}save/`, {method: "POST", body: JSON.stringify(spec())});
-    if (!state.data.drafts.some(d => d.design === state.design && d.name === state.name)) state.data.drafts.push({design: state.design, name: state.name});
+    state.data.drafts = state.data.drafts.filter(d => !(d.design === state.design && d.name === state.name));
+    state.data.drafts.push({design: state.design, name: state.name, collection: state.look, example: state.example, made: true});
     choices();
     toast(`Ciorna e salvată în ${saved}. Nu intră în reviste până nu e finalizată.`, true);
   } catch (e) { toast(e.message, true); }

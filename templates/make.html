@@ -1,7 +1,7 @@
 {% extends "base.html" %}{% load static %}
 {% block scripts %}<script type="module" src="{% static 'make.js' %}"></script>{% endblock %}
 {% block content %}
-<form class="new make-it" id="make" data-title="{{ issue.title }}" data-design="{{ issue.style_id }}" data-look="{{ issue.look }}"{% if own_cover %} data-own="{{ own_cover }}"{% endif %} method="post" action="{% url 'make' issue.pk %}">{% csrf_token %}
+<form class="new make-it" id="make" data-title="{{ issue.title }}" data-design="{{ issue.style_id }}" data-look="{{ issue.look }}" method="post" action="{% url 'make' issue.pk %}">{% csrf_token %}
   <header class="intro"><h1>Make it yours</h1>
     <p>{{ count }} photo{{ count|pluralize }} for “{{ issue.title }}”. Choose the edition, who writes the words and the cover. You can change the words and the photos afterwards.</p></header>
 
@@ -34,10 +34,7 @@
       <label><input type="radio" name="cover_way" value="us"><span class="box"><svg class="tick" viewBox="0 0 16 16" aria-hidden="true"><path d="M2 8.500l4 4 8-9"/></svg></span><span><b>Leave it to us</b> We choose the photo that suits the cover best.</span></label></div>
     <p id="cover-said" role="status" hidden>Tap a photo for the cover.</p>
     <div class="cover-pick" id="cover-pick" hidden><div class="fronts" role="group" aria-labelledby="cover-said">{% for p in photos %}
-      <label class="front-pick"><input type="radio" name="cover" value="{{ p.id }}" data-large="{{ p.thumb }}?size=large"><img src="{{ p.thumb }}" alt="{{ p.name }}" loading="lazy"></label>{% endfor %}</div>
-      <figure class="front-preview" id="front-preview" hidden><canvas role="img" aria-label="Your cover with this photo"></canvas></figure></div>
-    <p class="front-more" id="front-more" hidden><button type="button" class="link" aria-haspopup="dialog">Preview cover</button></p>
-    <dialog class="front-large" id="front-large" aria-label="Your cover with this photo"><button type="button" class="shut" title="Close" aria-label="Close">×</button><canvas role="img" aria-label="Your cover with this photo"></canvas></dialog>
+      <label class="front-pick"><input type="radio" name="cover" value="{{ p.id }}" data-large="{{ p.thumb }}?size=large"><img src="{{ p.thumb }}" alt="{{ p.name }}" loading="lazy"></label>{% endfor %}</div></div>
     {{ mastheads|json_script:"mastheads" }}
   </fieldset>
 

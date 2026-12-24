@@ -638,30 +638,6 @@ def previews(unit, draw=True):
     return key, paths
 
 
-def own_cover_with(issue, photo):
-    """The look's own cover with this photograph, as the magazine will make it: its words, in the colours the photograph
-    asks for, by the same renderer as the print file. JPEG bytes, for "Make it yours"; None when the look has no cover of
-    its own."""
-    own = looks.own_cover(issue.look)
-    if not own:
-        return None
-    template = registry.get_template(own)
-    texts = {"masthead": issue.title} | {k: v for k, v in looks.cover_words(issue.look).items() if k in template.text_slots}
-    content = Content(template_id=own, photos={e.slot: PhotoPlacement(asset_id=str(photo.pk)) for e in template.images},
-                      texts=texts, role="cover")
-    instance = resolve(content, setting_for(issue, [(1, content)]), 1)
-    assets = load_assets([str(photo.pk)])
-    # drawn once for the same page and photo: tapping back and forth, or another visitor of the same look, costs nothing
-    stamp = instance.model_dump_json() + "".join(a.sha256 for a in assets.values()) + RENDERER_VERSION
-    path = settings.WORKING_DIR / "previews" / "own" / f"{hashlib.sha256(stamp.encode()).hexdigest()[:24]}.jpg"
-    if path.exists():
-        return path.read_bytes()
-    buffer = io.BytesIO()
-    rasterise(render_bytes([instance], LibrarySource("proxy"), assets), 0, 72).save(buffer, "JPEG", quality=84)
-    write_atomic(path, buffer.getvalue())
-    return buffer.getvalue()
-
-
 def small(path):
     """The same page, small, for the list of spreads."""
     target = path.with_name(f"{path.stem}_small.jpg")
