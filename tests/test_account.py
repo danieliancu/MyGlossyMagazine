@@ -65,7 +65,7 @@ def test_the_first_page_says_nothing_of_the_magazines_an_account_has():
     issue = project(owner=user, title="Nora")
     page = read(client, "/")
     assert "You have 1 magazine" not in page and "Open My Magazines" not in page and 'id="magazines"' not in page and "Delete Nora" not in page
-    assert page.count('href="/account/"') >= 5 and "#magazines" not in page        # every My Magazines leads there
+    assert page.count('href="/account/"') >= 2 and "#magazines" not in page        # signed in, My Magazines is under the name: it leads there
     assert "Delete Nora" in read(client, "/account/")
     assert client.post(f"/magazine/{issue.pk}/delete/").url == "/account/"
     assert all(words in read(client, "/account/") for words in ("You have no magazines yet", "Start your magazine for free"))
@@ -110,7 +110,8 @@ def test_the_username_is_shown_instead_of_the_email_address():
     client, user = member("ana.popescu@example.com")
     bar = lambda: read(client, "/").split('class="who me unrolls"')[1].split("</form>")[0]
     assert "<span>ana.popescu</span>" in bar() and "@" not in bar()                          # until there is one
-    assert re.findall(">([A-Z][A-Za-z ]+)</(?:a|button)>", bar()) == ["My Magazines", "Orders", "Settings", "Sign out"] and "who me" not in read(Client(), "/")
+    assert re.findall(">([A-Z][A-Za-z ]+)</(?:a|button)>", bar()) == ["Orders", "Settings", "Sign out"] and "who me" not in read(Client(), "/")
+    assert re.search(r'class="mine" href="/account/">My Magazines <span class="count"', bar())          # with its number beside it
     assert "Your username is saved." in client.post("/account/settings/username/", {"username": "  Ana  Maria "}, follow=True).content.decode()
     assert "<span>Ana Maria</span>" in bar() and 'value="Ana Maria"' in read(client, "/account/settings/")
     for wrong in ("", "a", "x" * 31, "<b>Ana</b>", "ana@example.com", ". ."):
