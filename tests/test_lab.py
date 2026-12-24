@@ -207,3 +207,18 @@ def test_a_badge_never_covers_words():
     words = {"id": "body_3", "kind": "text", "style": "body", "x": 64.5, "y": 231.0, "w": 73.5, "h": 25.0}
     detect._regular([tip, words], 210, 297, "single_page", (4, 14, 12))
     assert min(detect._overlap(tip, words)) <= 0 and tip["seen_at"] == (212.0, 57.0)
+
+
+def test_a_caption_beside_a_photograph_is_its_caption():
+    """Read from the example, a small text by a photograph becomes that photograph's caption: the customer's words for
+    it or ours, in the place the design gave it, and the photograph gets no caption of its own over it."""
+    boxes = [{"id": "hero", "kind": "image", "slot": "hero", "x": 12, "y": 20, "w": 120, "h": 160},
+             {"id": "a", "kind": "image", "slot": "a", "x": 230, "y": 20, "w": 150, "h": 100},
+             {"id": "caption", "kind": "text", "slot": "caption", "style": "caption", "x": 12, "y": 184, "w": 80, "h": 8},
+             {"id": "caption_2", "kind": "text", "slot": "caption_2", "style": "caption", "x": 240, "y": 250, "w": 60, "h": 8}]
+    detect._captions(boxes, lambda slot: slot)
+    assert [b["slot"] for b in boxes[2:]] == ["caption_hero", "caption_2"]       # the far one stays a text of its own
+    built = drafting.parsed(drafting.template_from({"design": "editorial_classic", "kind": "spread", "name": "captions", "boxes": boxes}))
+    own = {e.slot: e.own_only for e in built.texts if e.slot.startswith("caption_")}
+    assert own["caption_hero"] is False and own.get("caption_a") is True        # hero has the designed one; a gets ours over it
+    assert not any(e.id == "shade_hero" for e in built.elements)

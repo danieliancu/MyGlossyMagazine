@@ -106,7 +106,108 @@ function editing() {
   if (asked) history.replaceState(history.state, "", location.pathname + location.search.replace(/[?&]page=\d+/, "").replace(/^&/, "?") + location.hash);
   const start = asked ? Math.min(asked - 1, flip.pages.length - 1) : here && !fresh ? Math.min(+sessionStorage.getItem(place_) || 0, flip.pages.length - 1) : 0;
   flip.show(flip.wide ? Math.floor((start + 1) / 2) : start);
+  // Opened, for the figures: once its cover is really on the screen, not when the page was prepared
+  if (pages.dataset.opened && start === 0) {
+    const cover = pages.querySelector(".sheet img");
+    const seen = () => { if (document.visibilityState === "visible") { post(pages.dataset.opened, {}, false); delete pages.dataset.opened; return true; } };
+    cover?.decode().catch(() => {}).then(() => { if (cover.complete && cover.naturalWidth && !seen()) document.addEventListener("visibilitychange", seen, { once: true }); });
+  }
   const there = (images, most = 2500) => wait(Promise.race([Promise.all(images.map(i => i.decode().catch(() => {}))), new Promise(done => setTimeout(done, most))]));
+  // --- to check before printing: one button beside Pages, a red octagon when something stops the print, else an orange circle,
+  // with how many. The list puts what stops the print first, and leads to the photo or the words, lit for a moment.
+  const issues = $("issues");
+  if (issues) {
+    const list = issues.querySelector("ul"), number = issues.querySelector(".n"), page = spot => +(spot.getAttribute("aria-label").match(/page (\d+)/)?.[1] || 1);
+    const coming = document.querySelector("[data-originals] [data-coming]");
+    const plural = (n, one, more) => `${n} ${n === 1 ? one : more}`;
+    // what there is to check, by kind: [{kind, words, spots}], what stops the print first
+    function found() {
+      const photos = { stop: [], soft: [], low: [] }, seen = new Set(), busy = coming && !coming.hidden;
+      for (const spot of pages.querySelectorAll(".spot.photo")) {
+        const key = `${spot.closest(".unit")?.id}:${spot.dataset.slot}`;
+        if (seen.has(key)) continue;                // once for a photo across the fold
+        seen.add(key);
+        if (spot.dataset.missing) { if (!busy) photos.stop.push(spot); }
+        else if (spot.classList.contains("serious")) photos.soft.push(spot);
+        else if (spot.classList.contains("warning")) photos.low.push(spot);
+      }
+      const words = [...pages.querySelectorAll(".spot.words.sample")], groups = [];
+      if (busy && pages.querySelector(".spot.photo[data-missing]")) groups.push({ kind: "busy", words: coming.textContent.trim(), spots: [] });
+      if (photos.stop.length) groups.push({ kind: "stop", words: `${plural(photos.stop.length, "original is", "originals are")} missing. We cannot print without them.`, spots: photos.stop });
+      if (photos.soft.length) groups.push({ kind: "heed", words: `${plural(photos.soft.length, "photo", "photos")} may look soft in print.`, spots: photos.soft });
+      if (photos.low.length) groups.push({ kind: "heed", words: `${plural(photos.low.length, "photo is", "photos are")} below the ${pages.dataset.ppi} PPI recommended.`, spots: photos.low });
+      if (words.length) groups.push({ kind: "heed", spots: words, story: !issues.dataset.story,
+        words: issues.dataset.story ? `${plural(words.length, "place has", "places have")} no words yet.` : `No story yet: ${plural(words.length, "place shows", "places show")} sample text.` });
+      return groups;
+    }
+    function go(spot) {
+      const at = sheets().indexOf(spot.closest(".sheet"));
+      if (at >= 0) flip.show(flip.wide ? Math.floor((at + 1) / 2) : at);
+      issues.classList.remove("unrolled");
+      spot.classList.add("flagged");
+      spot.scrollIntoView({ block: "center", behavior: "smooth" });
+      setTimeout(() => spot.classList.remove("flagged"), 2400);
+    }
+    const open = new Set();                         // the groups unrolled, kept while the list is made again
+    function show() {
+      const groups = found(), stops = groups.some(g => g.kind === "stop");
+      issues.hidden = !groups.length;
+      issues.classList.toggle("stopping", stops);
+      number.textContent = groups.length;
+      issues.querySelector(".unroll").setAttribute("aria-label", `To check before printing: ${groups.length}`);
+      list.replaceChildren(...groups.map(group => {
+        const item = document.createElement("li"), head = document.createElement("button"), pill = document.createElement("span"), words = document.createElement("span");
+        pill.className = "pill"; { const cut = group.words.lastIndexOf(" ") + 1, last = document.createElement("span"); last.className = "last"; last.textContent = group.words.slice(cut); words.append(group.words.slice(0, cut), last); }   // the last word holds its arrow, so the arrow never stands alone on a line
+        pill.textContent = group.kind === "busy" ? "Saving" : group.story ? "Story" : group.spots[0]?.classList.contains("photo") ? "Photos" : "Text";
+        head.type = "button"; head.className = group.kind; head.append(pill, words); item.append(head);
+        if (group.spots.length) {
+          const inner = document.createElement("ul"), key = group.words.replace(/^\d+ /, "");
+          inner.hidden = !open.has(key);
+          head.setAttribute("aria-expanded", String(!inner.hidden));
+          head.addEventListener("click", () => { inner.hidden = !inner.hidden; head.setAttribute("aria-expanded", String(!inner.hidden)); open[inner.hidden ? "delete" : "add"](key); });
+          inner.append(...group.spots.map(spot => {
+            const row = document.createElement("li"), button = document.createElement("button"), at = document.createElement("span"), what = document.createElement("span");
+            at.className = "pill"; at.textContent = `Page ${page(spot)}`;
+            what.textContent = spot.classList.contains("photo") ? `${spot.dataset.name}, ${spot.dataset.ppi} PPI` : spot.dataset.label;
+            button.type = "button"; button.className = group.kind; button.append(at, what);
+            button.dataset.key = `${spot.closest(".unit")?.id}:${spot.dataset.slot}`; button.dataset.group = key;
+            button.addEventListener("click", () => go(spot));
+            row.append(button);
+            return row;
+          }));
+          item.append(inner);
+        } else head.disabled = true;
+        return item;
+      }));
+    }
+    // the sign on a photo opens the list, not the photo
+    pages.addEventListener("click", e => {
+      if (!e.target.closest(".heed-mark")) return;
+      e.preventDefault(); e.stopPropagation();
+      const spot = e.target.closest(".spot.photo"), key = `${spot.closest(".unit")?.id}:${spot.dataset.slot}`;
+      const group = list.querySelector(`[data-key="${CSS.escape(key)}"]`)?.dataset.group;
+      if (group) open.add(group);
+      show();
+      if (!issues.classList.contains("unrolled")) issues.querySelector(".unroll").click();
+      const row = list.querySelector(`[data-key="${CSS.escape(key)}"]`);
+      if (row) { row.scrollIntoView({ block: "nearest" }); row.focus({ preventScroll: true }); row.classList.add("here"); setTimeout(() => row.classList.remove("here"), 2400); }
+    }, true);
+    // on a phone the list fills the screen beneath the bar; on a desktop it starts at its sign's left edge, moved left only as far as the window needs
+    const under = () => {
+      document.documentElement.style.setProperty("--under-bar", `${issues.closest(".bar").getBoundingClientRect().bottom}px`);
+      const from = issues.getBoundingClientRect().left, wide = Math.min(580, innerWidth * .9);
+      issues.style.setProperty("--issues-shift", `${Math.min(0, innerWidth - 16 - from - wide)}px`);
+    };
+    issues.querySelector(".unroll").addEventListener("click", under);
+    addEventListener("resize", under);
+    under();
+    let soon = 0;
+    const again = () => { clearTimeout(soon); soon = setTimeout(show, 150); };
+    new MutationObserver(again).observe(pages, { childList: true, subtree: true });
+    if (coming) new MutationObserver(again).observe(coming.closest("[data-originals]"), { attributes: true, childList: true, subtree: true, characterData: true });
+    show();
+  }
+
   async function leaf() {                    // after a change: the old picture stays until the new one is there
     const fresh = addresses(), now = flip.at;
     flip.pages = fresh;

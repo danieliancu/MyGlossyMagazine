@@ -8,9 +8,25 @@ from .models import Mail, Order, PrintRates
 from .workdays import move
 
 
+def window(order):
+    """(first, last) day the customer has now, or None. Before it is sent: the new estimate when one was given, else what was said at payment.
+    Once it is sent, the days Royal Mail needs from the day it left, when they end later: a promise is never made shorter."""
+    said = (order.new_estimate, order.new_estimate) if order.new_estimate else (order.arrives_from, order.arrives_by) if order.arrives_by else None
+    if order.ship_by and (not said or order.ship_by > said[1]):
+        return order.ship_from, order.ship_by
+    return said
+
+
 def promised(order):
-    """The date the customer has now: the new estimate when one was given, else the one said at payment."""
-    return order.new_estimate or order.arrives_by
+    """The last day the customer has now."""
+    return (window(order) or (None, None))[1]
+
+
+def after_shipping(sent):
+    """(first, last) day a copy sent on `sent` usually arrives: Royal Mail's working days only."""
+    row = PrintRates.objects.get_or_create(pk=1)[0]
+    day = timezone.localdate(sent) if hasattr(sent, "hour") else sent
+    return move(day, row.post_from), move(day, max(row.post_to, row.post_from))
 
 
 def why(order, today=None):

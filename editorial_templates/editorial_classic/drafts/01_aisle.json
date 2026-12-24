@@ -1,0 +1,231 @@
+{
+  "schema_version": 1,
+  "id": "editorial_classic_01_aisle",
+  "name": "01 aisle",
+  "kind": "spread",
+  "background": "paper",
+  "elements": [
+    {
+      "id": "hero",
+      "type": "image",
+      "slot": "hero",
+      "weight": 3,
+      "aspect_range": [
+        0.56,
+        1.84
+      ],
+      "frame_mm": {
+        "x": 14.0,
+        "y": 12.0,
+        "w": 196.0,
+        "h": 192.0
+      }
+    },
+    {
+      "id": "a",
+      "type": "image",
+      "slot": "a",
+      "weight": 1,
+      "aspect_range": [
+        0.44,
+        1.43
+      ],
+      "frame_mm": {
+        "x": 210.0,
+        "y": 12.0,
+        "w": 70.0,
+        "h": 88.19
+      }
+    },
+    {
+      "id": "b",
+      "type": "image",
+      "slot": "b",
+      "weight": 1,
+      "aspect_range": [
+        1.26,
+        4.13
+      ],
+      "frame_mm": {
+        "x": 210.0,
+        "y": 104.19,
+        "w": 101.0,
+        "h": 44.06
+      }
+    },
+    {
+      "id": "c",
+      "type": "image",
+      "slot": "c",
+      "weight": 1,
+      "aspect_range": [
+        1.07,
+        3.51
+      ],
+      "frame_mm": {
+        "x": 210.0,
+        "y": 152.25,
+        "w": 101.0,
+        "h": 51.75
+      }
+    },
+    {
+      "id": "d",
+      "type": "image",
+      "slot": "d",
+      "weight": 1,
+      "aspect_range": [
+        0.76,
+        2.49
+      ],
+      "frame_mm": {
+        "x": 284.0,
+        "y": 12.0,
+        "w": 122.0,
+        "h": 88.19
+      }
+    },
+    {
+      "id": "e",
+      "type": "image",
+      "slot": "e",
+      "weight": 1,
+      "aspect_range": [
+        0.58,
+        1.89
+      ],
+      "bleed_edges": [
+        "right"
+      ],
+      "frame_mm": {
+        "x": 315.0,
+        "y": 104.19,
+        "w": 105.0,
+        "h": 99.81
+      }
+    },
+    {
+      "id": "badge",
+      "type": "circle",
+      "color": "accent",
+      "shown_with": "tip",
+      "frame_mm": {
+        "x": 286.0,
+        "y": 119.1,
+        "w": 50.3,
+        "h": 50.3
+      },
+      "overlaps": [
+        "b",
+        "c",
+        "e"
+      ]
+    },
+    {
+      "type": "text",
+      "align": "center",
+      "color": "paper",
+      "shown_with": "tip",
+      "id": "badge_title",
+      "slot": "tip_title",
+      "style": "label",
+      "max_lines": 1,
+      "frame_mm": {
+        "x": 293.8,
+        "y": 126.9,
+        "w": 34.71,
+        "h": 8.94
+      },
+      "overlaps": [
+        "b",
+        "e",
+        "badge"
+      ]
+    },
+    {
+      "type": "text",
+      "align": "center",
+      "color": "paper",
+      "shown_with": "tip",
+      "id": "badge_text",
+      "slot": "tip",
+      "style": "caption",
+      "max_lines": 6,
+      "frame_mm": {
+        "x": 293.8,
+        "y": 136.84,
+        "w": 34.71,
+        "h": 24.77
+      },
+      "font": "Barlow-SemiBold",
+      "overlaps": [
+        "b",
+        "c",
+        "e",
+        "badge"
+      ]
+    },
+    {
+      "id": "headline",
+      "type": "text",
+      "slot": "headline",
+      "style": "feature_headline",
+      "max_lines": 3,
+      "align": "center",
+      "font": "PlayfairDisplay-Regular",
+      "size_pt": [
+        48.8,
+        55.4
+      ],
+      "frame_mm": {
+        "x": 12.0,
+        "y": 209.0,
+        "w": 186.0,
+        "h": 54.13
+      }
+    },
+    {
+      "column_gap_mm": 6.2,
+      "id": "body",
+      "type": "text",
+      "slot": "body",
+      "style": "body",
+      "max_lines": 200,
+      "color": "muted",
+      "columns": 3,
+      "subheads": 2,
+      "frame_mm": {
+        "x": 222.0,
+        "y": 209.0,
+        "w": 184.0,
+        "h": 76.0
+      }
+    },
+    {
+      "below": {
+        "id": "headline",
+        "gap_mm": 2
+      },
+      "id": "standfirst_3",
+      "type": "text",
+      "slot": "standfirst_3",
+      "style": "standfirst",
+      "max_lines": 2,
+      "align": "center",
+      "color": "accent",
+      "size_pt": [
+        16.4,
+        18.7
+      ],
+      "frame_mm": {
+        "x": 12.0,
+        "y": 262.8,
+        "w": 186.0,
+        "h": 22.2
+      },
+      "overlaps": [
+        "headline"
+      ]
+    }
+  ]
+}

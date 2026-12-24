@@ -56,7 +56,7 @@ async function update() {
   show(true);
 }
 // Before anything is typed: the visitor's own magazines and the first few of every kind, so the box is never empty.
-const FEW = 4, LEFT_OUT = new Set(["Help", "Pages"]);
+const FEW = 4, LEFT_OUT = new Set(["Help", "Edit"]);
 let suggestions = null;
 async function suggest() {
   asking?.abort();

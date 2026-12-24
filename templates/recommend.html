@@ -1,0 +1,12 @@
+{% extends "base.html" %}{% load static %}
+{% block title %}Recommend Chique | Chique Magazine{% endblock %}
+{% block scripts %}<script type="module" src="{% static 'recommend.js' %}"></script>{% endblock %}
+{% block content %}
+<section class="job recommend">
+  <h1>Recommend Chique</h1>
+  <p>Know someone with photos that deserve a magazine? Send them our address.</p>
+  <p class="row"><input type="text" id="address" value="{{ address }}" readonly aria-label="Our address"><button type="button" id="copy">Copy</button></p>
+  <p class="row"><button type="button" class="primary" id="hand" hidden>Share</button></p>
+  <p class="small" id="said" role="status"></p>
+</section>
+{% endblock %}

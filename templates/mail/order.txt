@@ -3,10 +3,20 @@
 “{{ title }}”, printed {{ edition }}
 Order {{ order.reference }}
 {% if order.carrier_said %}Sent with {{ order.carrier_said }}.
+{% endif %}{% if order|arrives %}{% if order|moved %}Now expected{% else %}Usually arrives{% endif %} {{ order|arrives }}.
 {% endif %}{% if order.tracking_url %}Follow it here: {{ order.tracking_url }}
 {% endif %}
 All your orders: {{ orders }}
-{% elif what == "delayed" %}Your magazine is taking longer than we said.
+{% elif what == "followup" %}{% if order.gift %}We hope “{{ title }}” was a joy to give.{% else %}We hope you are enjoying “{{ title }}”.{% endif %}
+
+Tell us how it went, in a minute: {{ feedback }}
+
+Know someone who would like a magazine of their own? {{ recommend }}
+
+Something wrong with it, or has it not come? Tell us and we put it right: {{ problem }}
+{% if no_more %}
+No more emails like this one: {{ no_more }}
+{% endif %}{% elif what == "delayed" %}Your magazine is taking longer than we said.
 
 “{{ title }}”, printed {{ edition }}
 Order {{ order.reference }}

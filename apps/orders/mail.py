@@ -16,10 +16,11 @@ from .models import Mail
 
 log = logging.getLogger(__name__)
 TRIES, FORGET_DAYS = 6, 3
+SAID = {"shipped": "on its way", "delayed": "taking longer", "followup": "how was it"}
 
 
 def announce(payment, what, order=None, key=""):
-    """`what`: paid, shipped or delayed. Nothing goes out for a purchase that was only simulated here."""
+    """`what`: paid, shipped, delayed or followup. Nothing goes out for a purchase that was only simulated here."""
     order = order or payment.orders.filter(reprint_of=None).first()
     key = key or (f"{what}-{order.reference}" if order else f"{what}-{payment.pk}")
     made = payment.simulated and not payment.session_id
@@ -46,8 +47,13 @@ def send(mail_id):
     site = settings.PUBLIC_SITE_URL
     about = {"what": what, "payment": payment, "order": order, "title": order.title if order else payment.about, "edition": get_product(payment.product).name,
              "orders": site + reverse("orders"), "help": site + reverse("contact"), "amount": f"£{payment.amount_pence / 100:.2f}"}
-    subject = {"shipped": f"Your magazine is on its way: {about['title']}", "delayed": f"Your magazine is taking longer: {about['title']}"}.get(
-        what, f"Thank you for your order: {about['title']}")
+    if what == "followup":
+        from .followups import no_more_link
+
+        about |= {"feedback": site + reverse("feedback", args=[order.reference]), "recommend": site + reverse("recommend"),
+                  "problem": site + reverse("problem", args=[order.reference]), "no_more": no_more_link(payment.user) if payment.user else ""}
+    subject = {"shipped": f"Your magazine is on its way: {about['title']}", "delayed": f"Your magazine is taking longer: {about['title']}",
+               "followup": f"How was it? {about['title']}"}.get(what, f"Thank you for your order: {about['title']}")
     message = EmailMultiAlternatives(subject, render_to_string("mail/order.txt", about).strip() + "\n", None, [to], headers={"Idempotency-Key": mail.key})
     message.attach_alternative(render_to_string("mail/order.html", about), "text/html")
     try:
@@ -59,7 +65,7 @@ def send(mail_id):
         return
     Mail.objects.filter(pk=mail.pk).update(state=Mail.SENT, sent_at=timezone.now(), error="")
     if order:
-        order.tell(f"Email sent: {'on its way' if what == 'shipped' else 'order received'}.")
+        order.tell(f"Email sent: {SAID.get(what, 'order received')}.")
 
 
 def look_after():

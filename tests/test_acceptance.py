@@ -2039,18 +2039,18 @@ def test_my_magazines_are_listed_in_the_menu_from_the_first_one(client, settings
 def test_a_magazine_is_changed_from_the_edit_list(client, issue):
     from apps.magazines.models import Issue
 
-    for story, words in ((False, "Write my story"), (True, "Rewrite my story")):
+    for story, words in ((False, "Write the inside pages"), (True, "Rewrite the inside pages")):
         Issue.objects.filter(pk=issue.pk).update(story=story)
         page = client.get(f"/magazine/{issue.pk}/").content.decode()
-        pages = page.split('id="pages-list"')[1].split("</ul>")[0]
-        assert words in pages and "Add photos" in pages and 'id="tell"' in pages and page.count(f'action="/magazine/{issue.pk}/story/"') == 1
-        assert page.count('id="add"') == page.count('id="adding"') == 1 and 'aria-controls="pages-list"' in page
-        cover = page.split('id="cover-list"')[1].split("</div></div>")[0]     # the cover beside it: its colours and its bar code
+        pages = page.split('id="edit-list"')[1].split('class="split"')[0]
+        assert words in pages and "Add more photos" in pages and 'id="tell"' in pages and page.count(f'action="/magazine/{issue.pk}/story/"') == 1
+        assert page.count('id="add"') == page.count('id="adding"') == 1 and 'aria-controls="edit-list"' in page
+        cover = page.split('class="split"')[1].split("</div></div>")[0]     # the cover in the same list, beneath: its colours and its bar code
         assert 'id="colours"' in cover and 'id="barcode-on"' in cover and "<select" not in cover
         assert re.search(r'data-colour="[^"]*" aria-pressed="true">.*?Automatic</button>', cover)        # all listed, the chosen one ticked
     issue.units.all().delete()                              # nothing to change yet: photos can still be added
     page = client.get(f"/magazine/{issue.pk}/").content.decode()
-    assert page.count('id="add"') == page.count('id="adding"') == 1 and "pages-list" not in page and "cover-list" not in page
+    assert page.count('id="add"') == page.count('id="adding"') == 1 and "edit-list" not in page
 
 
 @pytest.mark.django_db(transaction=True)

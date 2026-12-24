@@ -1,0 +1,13 @@
+{% extends "account/frame.html" %}
+{% block title %}How was it? | Chique Magazine{% endblock %}
+{% block content %}
+<section class="job wide buying">
+  <h1>How was it?</h1>
+  <p>“{{ order.title }}”, order {{ order.reference }}. Only we read what you write here.</p>
+  <form method="post" class="address problem">{% csrf_token %}
+    <fieldset class="kinds"><legend>{{ form.stars.label }}</legend>{% for choice in form.stars %}<label class="check">{{ choice.tag }}<span>{{ choice.choice_label }}</span></label>{% endfor %}{% for error in form.stars.errors %}<span class="wrong" role="alert">{{ error }}</span>{% endfor %}</fieldset>
+    <p class="text"><label for="{{ form.text.id_for_label }}">{{ form.text.label }}</label>{{ form.text }}{% for error in form.text.errors %}<span class="wrong" role="alert">{{ error }}</span>{% endfor %}</p>
+    <div class="row"><button class="primary">Send</button><a href="{% url 'orders' %}">Back</a></div></form>
+  <p class="small">Something wrong with it, or has it not come? <a href="{% url 'problem' order.reference %}">Report a problem</a> and we put it right.</p>
+</section>
+{% endblock %}

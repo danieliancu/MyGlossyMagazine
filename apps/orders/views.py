@@ -283,6 +283,52 @@ def problem(request, reference):
     return render(request, "report.html", {"order": order, "form": form, "open": order.reports.exclude(state=Report.CLOSED).first()})
 
 
+class Opinion(forms.Form):
+    stars = forms.TypedChoiceField(label="How was it?", choices=[(n, f"{n} of 5") for n in range(5, 0, -1)], coerce=int, widget=forms.RadioSelect)
+    text = forms.CharField(label="A few words (optional)", max_length=1000, required=False, widget=forms.Textarea(attrs={"rows": 4, "maxlength": 1000}))
+
+
+@private
+def feedback(request, reference):
+    """What the customer thought of it: asked in the email after it should have arrived, once for each order. Only we read it."""
+    order = _own(request, reference)
+    if not order.shipped_at:
+        return redirect("orders")
+    if order.has_feedback:
+        messages.success(request, "Thank you, you told us already.")
+        return redirect("orders")
+    form = Opinion(request.POST or None)
+    if request.method == "POST" and form.is_valid():
+        from .models import Feedback
+
+        _, made = Feedback.objects.get_or_create(order=order, defaults=form.cleaned_data)
+        if made:
+            order.tell(f"The customer gave {form.cleaned_data['stars']} of 5.", "ok")
+        messages.success(request, "Thank you. It helps us more than you think.")
+        return redirect("orders")
+    return render(request, "feedback.html", {"order": order, "form": form})
+
+
+def recommend(request):
+    """The link in the email after an order: the site's address, to copy or to hand to another app. No code and no reward."""
+    return render(request, "recommend.html", {"address": settings.PUBLIC_SITE_URL or request.build_absolute_uri("/")})
+
+
+def no_followups(request, token):
+    """The link at the end of the email after an order: no account needed, nothing else changes."""
+    from apps.access.models import Profile
+
+    from .followups import no_more_user
+
+    user = no_more_user(token)
+    if user:
+        Profile.objects.update_or_create(user=user, defaults={"followups": False})
+        messages.success(request, "We send you no more emails like that one.")
+    else:
+        messages.error(request, "This link does not work. Write to us and we stop them.")
+    return redirect("home")
+
+
 class Buyer(forms.Form):
     buyer = forms.CharField(label="Name of the company, or your name", max_length=120)
     buyer_address = forms.CharField(label="Its address", max_length=400, widget=forms.Textarea(attrs={"rows": 4, "maxlength": 400}))

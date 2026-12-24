@@ -378,3 +378,6 @@ input.mg-secret--set::placeholder { color: inherit; opacity: 1; letter-spacing: 
 
 /* Parts as wide as the window (100vw) count the scroll bar too, and made the page move sideways by as much. */
 html { overflow-x: clip; }
+
+/* A pill's words are never underlined: not by itself, nor by a link or button it sits in. */
+[class*="-pill"] { text-decoration: none !important; } :is(a, button, summary):has(> [class*="-pill"]) { text-decoration: none !important; }

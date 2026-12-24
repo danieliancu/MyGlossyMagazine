@@ -1,15 +1,19 @@
-<div class="edit unrolls"><button type="button" class="unroll" aria-expanded="false" aria-controls="pages-list">Pages<svg viewBox="0 0 12 8" aria-hidden="true"><path d="M1.500 1.500L6 6l4.500-4.500"/></svg></button>
-  <div class="my-list" id="pages-list"><ul>{% if not issue.problem %}
-    <li><button type="button" id="tell"{% if not ai %} title="Needs a key in .env." disabled{% endif %}>{% if issue.story %}Rewrite my story{% else %}Write my story{% endif %}</button></li>{% endif %}
-    <li><button type="button" id="add">Add photos</button></li>{% if issue.origin == "folder" and issue.selection is not None %}
-    <li><a href="{% url 'choose' issue.pk %}">Choose photos</a></li>{% endif %}</ul></div></div>
-{% if colours %}<div class="edit cover unrolls"><button type="button" class="unroll" aria-expanded="false" aria-controls="cover-list">Cover<svg viewBox="0 0 12 8" aria-hidden="true"><path d="M1.500 1.500L6 6l4.500-4.500"/></svg></button>
-  <div class="my-list" id="cover-list"><ul>
+{# what to look at before printing, made in magazine.js from the pages themselves: gone when there is nothing #}
+<div class="edit issues unrolls" id="issues"{% if issue.story %} data-story="1"{% endif %} hidden><button type="button" class="unroll" aria-expanded="false" aria-controls="issues-list">
+  <svg class="stop" viewBox="0 0 24 24" aria-hidden="true"><path d="M8.2 2h7.6L22 8.2v7.6L15.8 22H8.2L2 15.8V8.2z"/><path d="M12 7v6M12 16.5v.5"/></svg><svg class="heed" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5L22.5 21h-21z" stroke-linejoin="round"/><path d="M12 9v5.5M12 17.5v.5"/></svg><span class="n"></span></button>
+  <div class="my-list" id="issues-list" data-keep><ul></ul></div></div>
+{# one list for everything that changes the magazine: its inside, then its cover #}
+<div class="edit{% if colours %} cover{% endif %} unrolls"><button type="button" class="unroll" aria-expanded="false" aria-controls="edit-list">Edit<svg viewBox="0 0 12 8" aria-hidden="true"><path d="M1.500 1.500L6 6l4.500-4.500"/></svg></button>
+  <div class="my-list" id="edit-list"><ul>
+    <li><button type="button" id="add">Add more photos</button></li>{% if issue.origin == "folder" and issue.selection is not None %}
+    <li><a href="{% url 'choose' issue.pk %}">Choose photos</a></li>{% endif %}{% if not issue.problem %}
+    <li><button type="button" id="tell"{% if not ai %} title="Needs a key in .env." disabled{% endif %}>{% if issue.story %}Rewrite the inside pages{% else %}Write the inside pages{% endif %}</button></li>{% endif %}{% if colours %}
+    <li class="split" role="separator"></li>
     <li><button type="button" id="cover-lines" data-lines="{{ colours.lines }}"{% if not ai %} title="Needs a key in .env." disabled{% endif %}>{% if colours.written %}Rewrite my cover lines{% else %}Write my cover lines{% endif %}</button></li>
-    <li class="colours" data-keep><button type="button" class="shades" id="colours" aria-expanded="true" aria-controls="colour-list">Colours<svg viewBox="0 0 12 8" aria-hidden="true"><path d="M1.500 1.500L6 6l4.500-4.500"/></svg></button>
+    <li class="colours" data-keep><button type="button" class="shades" id="colours" aria-expanded="true" aria-controls="colour-list">Cover colours<svg viewBox="0 0 12 8" aria-hidden="true"><path d="M1.500 1.500L6 6l4.500-4.500"/></svg></button>
       <ul class="shade-list" id="colour-list" data-colours="{{ colours.url }}">{% for c in colours.choices %}
         <li><button type="button" data-colour="{{ c.value }}" aria-pressed="{% if c.on %}true{% else %}false{% endif %}"><svg class="tick" viewBox="0 0 16 16" aria-hidden="true"><path d="M2 8.500l4 4 8-9"/></svg>{{ c.name }}</button></li>{% endfor %}</ul></li>
-    <li class="barcode" data-keep><label><input type="checkbox" id="barcode-on" data-barcode="{{ colours.barcode }}"{% if colours.barcode_on %} checked{% endif %}><span>Barcode</span></label></li></ul></div>
-  <p class="cover-hint" id="cover-hint" data-key="cover-hint:{{ issue.pk }}" role="status" hidden>Change your cover's colours here<button type="button" aria-label="Close">×</button></p></div>{% endif %}
+    <li class="barcode" data-keep><label><input type="checkbox" id="barcode-on" data-barcode="{{ colours.barcode }}"{% if colours.barcode_on %} checked{% endif %}><span>Cover barcode</span></label></li>{% endif %}</ul></div>{% if colours %}
+  <p class="cover-hint" id="cover-hint" data-key="cover-hint:{{ issue.pk }}" role="status" hidden>Your cover's colours are here<button type="button" aria-label="Close">×</button></p>{% endif %}</div>
 {% include "adding.html" %}
 {% if ai and not issue.problem %}{% include "telling.html" %}{% endif %}

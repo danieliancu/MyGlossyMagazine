@@ -277,7 +277,7 @@ def test_write_my_cover_lines_changes_only_lines_that_take_their_room_and_undo_b
     issue = made(client, look="travel")
     unit, before = cover(issue)
     page = client.get(f"/magazine/{issue.pk}/").content.decode()
-    assert "Write my cover lines" in page.split('id="cover-list"')[1].split("</ul>")[0]
+    assert "Write my cover lines" in page.split('class="split"')[1].split("</ul>")[0]
     reply = client.post(f"/magazine/{issue.pk}/cover-lines/{unit.pk}/")
     assert reply.status_code == 200
     issue.refresh_from_db()

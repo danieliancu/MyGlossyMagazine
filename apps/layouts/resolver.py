@@ -142,6 +142,35 @@ def _tip(e, frame, style):
     return (style.text_styles["caption"].size_pt[0], head), {"font": label.font}
 
 
+TIP_GAP_MM = 1.5      # between a Top tip's title and its words
+
+
+def _tips_centred(drawn, template):
+    """A Top tip's title and its words stand together, one under the other, and the two of them in the middle of the badge:
+    however many lines the words take, no empty room between them and none left only at the bottom."""
+    planned = {e.id: e for e in template.elements}
+    by_slot = {d.slot: i for i, d in enumerate(drawn) if d.type == "text"}
+    for slot, t in list(by_slot.items()):
+        found = re.match(r"^tip_title(_\d+)?$", slot)
+        if not found:
+            continue
+        w = by_slot.get(f"tip{found.group(1) or ''}")
+        title, words = drawn[t], drawn[w] if w is not None else None
+        if title.overflow or words is not None and words.overflow:
+            continue
+        top = planned[title.id].frame_mm.y
+        bottom = max(planned[d.id].frame_mm.bottom for d in (title, words) if d is not None)
+        badge = next((e for e in template.elements if e.type == "circle" and e.shown_with == f"tip{found.group(1) or ''}"), None)
+        middle = badge.frame_mm.y + badge.frame_mm.h / 2 if badge else (top + bottom) / 2
+        height = title.frame_mm.h + (TIP_GAP_MM + words.frame_mm.h if words is not None else 0)
+        start = min(max(middle - height / 2, top), max(bottom - height, top))
+        drawn[t] = title.model_copy(update={"frame_mm": Frame(x=title.frame_mm.x, y=round(start, 2), w=title.frame_mm.w, h=title.frame_mm.h)})
+        if words is not None:
+            y = start + title.frame_mm.h + TIP_GAP_MM
+            drawn[w] = words.model_copy(update={"frame_mm": Frame(x=words.frame_mm.x, y=round(y, 2), w=words.frame_mm.w, h=words.frame_mm.h)})
+    return drawn
+
+
 def _plain_face(style):
     """The face without serifs of a design, for a page's second running text: its captions'."""
     return style.text_styles["caption"].font
@@ -671,6 +700,7 @@ def resolve(content: Content, setting: Setting, first_page: int, template=None) 
                 continue
             drawn.append(DrawnRule(type="rule", color=style.colour(e.color), frame_mm=frame, **base))
 
+    drawn = _tips_centred(drawn, template)
     if template.colours:
         accent = (setting.masthead or {}).get("color") or style.colour("accent")
         drawn = _coloured(drawn, template, setting, accent)

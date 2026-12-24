@@ -802,6 +802,28 @@ def _style(block, height_mm, first_title, under_title=None):
     return "caption", "caption"
 
 
+CAPTION_GAP_MM = 10     # a caption at most this far from a photograph is its caption
+
+
+def _captions(boxes, unique):
+    """A small text beside a photograph, as the example has it, is that photograph's caption: it gets the place that
+    carries the photograph's own caption (caption_<photo>), filled with the customer's words or with ours for that photo.
+    The closest pairs first, and one caption a photograph; a caption far from every photograph stays a text of its own."""
+    def gap(a, b):
+        dx = max(a["x"] - (b["x"] + b["w"]), b["x"] - (a["x"] + a["w"]), 0)
+        dy = max(a["y"] - (b["y"] + b["h"]), b["y"] - (a["y"] + a["h"]), 0)
+        return (dx * dx + dy * dy) ** 0.5
+    photos = [b for b in boxes if b["kind"] == "image"]
+    pairs = sorted((gap(c, p), n, m) for n, c in enumerate(boxes) if c["kind"] == "text" and c["style"] == "caption"
+                   for m, p in enumerate(photos) if gap(c, p) <= CAPTION_GAP_MM)
+    taken, linked = set(), set()
+    for _, n, m in pairs:
+        if n in linked or m in taken:
+            continue
+        linked.add(n), taken.add(m)
+        boxes[n]["id"] = boxes[n]["slot"] = unique(f"caption_{photos[m]['slot']}")
+
+
 SAFE, GUTTER, PAGE = 12, 12, 210
 LARGER = {"feature_headline": 5, "chapter_title": 4, "body": 3, "standfirst": 2, "caption": 1, "kicker": 1, "folio": 0}
 
@@ -1139,6 +1161,7 @@ def _boxes(photos, circles, blocks, width_mm, height_mm, kind, grid=(4, 14, 12))
             box["color"] = "muted"
         box["id"] = box["slot"] = box["id"]
         boxes.append(box)
+    _captions(boxes, unique)
 
     for n, (top, left, side) in enumerate(circles):
         boxes.append({"id": unique("badge"), "kind": "tip", "x": float(left), "y": float(top), "w": float(side), "h": float(side)})

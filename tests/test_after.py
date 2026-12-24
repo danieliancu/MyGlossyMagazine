@@ -206,20 +206,110 @@ def test_delivered_by_the_customer_or_the_admin(reader, issue):
 
 
 
-def test_after_sending_the_date_stays_and_past_it_the_customer_may_say_it_has_not_come(reader, issue):
+def test_after_sending_the_date_stays_and_nothing_asks_whether_it_has_come(reader, issue):
     order = pay(reader, order_it(reader, issue))
     Order.objects.filter(pk=order.pk).update(shipped_at=timezone.now())
     order.refresh_from_db()
     main = page(reader, "/account/orders/")
-    assert f"Sent on {timezone.localtime(order.shipped_at):%a} " in main and "Usually arrives " in main and "Not arrived yet?" not in main
+    assert f"Sent on {timezone.localtime(order.shipped_at):%a} " in main and "Usually arrives " in main
     Order.objects.filter(pk=order.pk).update(arrives_by=timezone.localdate() - timedelta(days=1))
     main = page(reader, "/account/orders/")
-    assert "Not arrived yet?" in main and f"/order/{order.reference}/problem/?kind=missing" in main
+    assert "Not arrived yet?" not in main and "?kind=missing" not in main            # only the general form, which can say it too
+    assert f"/order/{order.reference}/problem/" in main and "Tell us how it went" in main
     assert re.search(r'value="missing"[^>]*checked', page(reader, f"/order/{order.reference}/problem/?kind=missing"))
     order.refresh_from_db()
     assert not order.delivered_at                                   # nothing is marked delivered or lost by itself
-    reader.post(f"/order/{order.reference}/arrived/")
-    assert "Not arrived yet?" not in page(reader, "/account/orders/")
+
+
+def test_sent_late_the_customer_gets_royal_mails_days_from_that_day_and_never_fewer(reader, issue):
+    from apps.orders import delays
+    from apps.orders.templatetags.arrival import arrives, moved
+    from apps.orders.workdays import move
+
+    order = pay(reader, order_it(reader, issue))
+    said = (order.arrives_from, order.arrives_by)
+    sent_on_time = move(order.arrives_by, -10)
+    order.ship_from, order.ship_by = delays.after_shipping(sent_on_time)
+    assert delays.window(order) == said and not moved(order)                       # sent in time: what was said stays
+    rates = PrintRates.objects.get(pk=1)
+    late = timezone.make_aware(timezone.datetime.combine(order.arrives_by, timezone.datetime.min.time())) + timedelta(hours=12)
+    order.ship_from, order.ship_by = delays.after_shipping(late)
+    assert order.ship_by == move(order.arrives_by, rates.post_to) and delays.window(order) == (order.ship_from, order.ship_by)
+    assert moved(order) and delays.promised(order) == order.ship_by and arrives(order)
+    order.new_estimate = order.ship_by + timedelta(days=5)                         # a person said a later day: it stays
+    assert delays.promised(order) == order.new_estimate
+
+
+def test_the_printers_word_that_it_left_keeps_the_days_and_the_email_says_them(reader, issue, mailing):
+    from apps.orders import delays, production
+    from apps.orders.printer import Simulated
+
+    order = pay(reader, order_it(reader, issue))
+    placed = Simulated.put(order.reference, stage="Dispatched", shipped_at=timezone.now().isoformat(), carrier="Royal Mail Tracked 48", tracking_number="T1")
+    Order.objects.filter(pk=order.pk).update(production=Order.PRINTING, provider_id=placed.id, arrives_from=timezone.localdate() - timedelta(days=9),
+                                             arrives_by=timezone.localdate() - timedelta(days=6))
+    production.sync(order.pk)
+    order.refresh_from_db()
+    assert order.shipped_at and (order.ship_from, order.ship_by) == delays.after_shipping(order.shipped_at)
+    assert "Now expected" in page(reader, "/account/orders/")
+
+
+def shipped_long_enough(reader, issue, **change):
+    order = pay(reader, order_it(reader, issue))
+    Order.objects.filter(pk=order.pk).update(shipped_at=timezone.now() - timedelta(days=8), simulated=False,
+                                             arrives_from=timezone.localdate() - timedelta(days=6), arrives_by=timezone.localdate() - timedelta(days=4), **change)
+    return Order.objects.get(pk=order.pk)
+
+
+def at_ten():
+    return timezone.localtime().replace(hour=10)
+
+
+def test_one_email_three_days_after_the_last_day_with_its_three_ways(reader, issue, mailing):
+    from apps.orders import followups
+    from apps.orders.models import Mail
+
+    order = shipped_long_enough(reader, issue)
+    assert followups.due(timezone.localtime().replace(hour=7)) == []               # not at night
+    assert followups.due(at_ten()) == [order]
+    followups.look_after(at_ten())
+    followups.look_after(at_ten())
+    assert Mail.objects.filter(key=f"followup-{order.reference}").count() == 1 and followups.due(at_ten()) == []
+
+
+@pytest.mark.parametrize("change", ["refund", "report", "reprint", "too_soon", "no_more", "simulated"])
+def test_no_email_after_a_refund_a_report_a_reprint_too_soon_or_when_refused(reader, issue, change):
+    from apps.orders import followups
+
+    order = shipped_long_enough(reader, issue)
+    if change == "refund":
+        Payment.objects.filter(pk=order.payment_id).update(refunded_pence=100)
+    elif change == "report":
+        Report.objects.create(order=order, kind=Report.PRINTING, text="Smudged", state=Report.CLOSED)
+    elif change == "reprint":
+        order = Order.objects.create(**{f.name: getattr(order, f.name) for f in Order._meta.concrete_fields
+                                        if f.name not in ("id", "reference", "cover_token", "reprint_of")}, reprint_of=order)   # the reprint itself
+    elif change == "too_soon":
+        Order.objects.filter(pk=order.pk).update(arrives_by=timezone.localdate() - timedelta(days=2))
+    elif change == "no_more":
+        from urllib.parse import urlparse
+
+        Client().get(urlparse(followups.no_more_link(order.payment.user)).path)
+        assert Profile.objects.get(user=order.payment.user).followups is False
+    elif change == "simulated":
+        Order.objects.filter(pk=order.pk).update(simulated=True)
+    assert order.pk not in [o.pk for o in followups.due(at_ten())]
+
+
+def test_the_customer_says_how_it_went_once(reader, issue):
+    from apps.orders.models import Feedback
+
+    order = shipped_long_enough(reader, issue)
+    assert "How was it?" in page(reader, f"/order/{order.reference}/how-was-it/")
+    assert reader.post(f"/order/{order.reference}/how-was-it/", {"stars": "5", "text": "Lovely"}).status_code == 302
+    reader.post(f"/order/{order.reference}/how-was-it/", {"stars": "1"})
+    assert Feedback.objects.get().stars == 5 and "Tell us how it went" not in page(reader, "/account/orders/")
+    assert "Recommend Chique" in Client().get("/recommend/").content.decode()
 
 
 def test_a_preview_counts_as_opened_only_when_its_owner_sees_it_once(reader, issue):
@@ -229,10 +319,14 @@ def test_a_preview_counts_as_opened_only_when_its_owner_sees_it_once(reader, iss
     today = timezone.localdate()
     (row,) = report.funnel(today, today)
     assert (row["made"], row["built"], row["previews"]) == (1, 1, 0)           # made by the worker, not yet seen
-    page(reader, f"/magazine/{issue.pk}/")
-    page(reader, f"/magazine/{issue.pk}/")
+    assert f'data-opened="/magazine/{issue.pk}/opened/"' in page(reader, f"/magazine/{issue.pk}/")
+    (row,) = report.funnel(today, today)
+    assert row["previews"] == 0                                                   # the page was prepared, its cover not seen yet
+    reader.post(f"/magazine/{issue.pk}/opened/")                                  # the browser says the cover is on the screen
+    reader.post(f"/magazine/{issue.pk}/opened/")
     (row,) = report.funnel(today, today)
     assert row["previews"] == 1 and Issue.objects.get().opened_at
+    assert "data-opened" not in page(reader, f"/magazine/{issue.pk}/")
     assert list(Event.objects.values_list("name", flat=True)) == ["view_preview"]
 
 
@@ -301,3 +395,25 @@ def test_with_a_vat_number_the_invoice_shows_vat(reader, issue, monkeypatch, set
     order = pay(reader, order_it(reader, issue))
     made = invoices.make(order.payment, "Acme", "Leeds")
     assert (made.net_pence, made.vat_pence, made.total_pence) == (2492, 498, 2990)
+
+
+def test_signed_in_my_magazines_and_its_number_are_under_the_name(reader, issue):
+    main = page(reader, "/")
+    assert 'class="my-icon"' not in main and 'aria-controls="my-menu"' not in main
+    assert re.search(r'id="me-list"><ul><li><a class="mine" href="/account/">My Magazines <span class="count"', main)
+    assert re.search(r'aria-controls="me-list"><span>[^<]*</span><b class="count" aria-hidden="true">\d+</b>', main)
+    assert 'class="my-icon"' in Client().get("/").content.decode()                  # signed out it stays as it was
+
+
+def test_the_editor_has_what_to_check_before_printing(reader, issue):
+    from apps.magazines.services import empty_places
+
+    main = page(reader, f"/magazine/{issue.pk}/")
+    assert 'id="issues"' in main and "Leave it empty" in main and 'data-ppi="' in main
+    assert 'class="spot words' in main and " sample" in main                   # places with sample text are marked in the pages
+    before = empty_places(issue)["count"]
+    unit = issue.units.order_by("first_page").first()
+    slot = next(s for s in unit.content.get("placeholder", {}) if not unit.content.get("texts", {}).get(s))
+    owner = next(u for u in issue.units.order_by("first_page") if slot in u.content.get("placeholder", {}))
+    assert reader.post(f"/magazine/{issue.pk}/text/{owner.pk}/", {"slot": slot, "value": ""}).status_code == 200      # Leave it empty
+    assert (empty_places(issue) or {"count": 0})["count"] == before - 1          # neither counted in the pages nor before paying

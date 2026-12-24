@@ -145,7 +145,10 @@ def empty_places(issue):
     count, first = 0, None
     for unit in issue.units.order_by("first_page"):
         content = unit.content
-        dummy = [s for s in content.get("placeholder", {}) if not content.get("texts", {}).get(s) and s not in content.get("edited", [])]
+        # only what the page really shows as sample text, as the editor marks it: a caption written with the story is not empty,
+        # and a place the page had no room for is not there at all
+        shown = {e.get("slot") for e in unit.instance.get("elements", []) if e.get("type") == "text" and e.get("sample")}
+        dummy = [s for s in content.get("placeholder", {}) if not content.get("texts", {}).get(s) and s not in content.get("edited", []) and s in shown]
         count += len(dummy)
         first = first or (unit.first_page if dummy else None)
     return {"count": count, "href": f"{reverse('magazine', args=[issue.pk])}?page={first}"} if count else None

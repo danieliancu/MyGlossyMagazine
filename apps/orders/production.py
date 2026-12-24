@@ -30,7 +30,7 @@ from apps.rendering.images import LibrarySource, MissingSource, load_assets
 from apps.rendering.pdf import PdfRenderer, cover_sheets, inside_sheets
 from apps.rendering.preflight import inspect, summarise
 
-from . import delays, mail, payments
+from . import delays, followups, mail, payments
 from .models import Order, OrderFile, PrintSetup, setup_of
 from .offers import Blocked, offer
 from .printer import STAGES, Job, Made, NotSetUp, PrinterDown, PrinterError, as_row, printer
@@ -429,6 +429,7 @@ def sync(order_id):
         first = shipped and not order.shipped_at
         if first:
             order.shipped_at = _moment(known.shipped_at) or now
+            order.ship_from, order.ship_by = delays.after_shipping(order.shipped_at)
             news.append(f"Shipped{f' with {known.carrier}' if known.carrier else ''}, says the printer.")
         if shipped:
             order.carrier = known.carrier[:120] or order.carrier
@@ -480,6 +481,7 @@ def routine():
         enqueue("sync_order", order=pk)
     mail.look_after()
     delays.look_after()
+    followups.look_after()
     from apps.access.letters import remind
 
     remind()

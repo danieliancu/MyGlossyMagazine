@@ -102,7 +102,10 @@ function create(key, x, y, w, h) {
   const b = {...structuredClone(preset.base), x: round(x), y: round(y), w: round(Math.max(w, 4)), h: round(Math.max(h, 4))};
   if (b.kind === "image") { b.slot = nextPhotoSlot(); b.weight = b.slot === "hero" ? 3 : 1; b.id = b.slot; }
   else if (b.kind === "text") {
-    if (b.slot === "caption") b.slot = "caption_" + (state.boxes.find(o => o.kind === "image" && near(o, b))?.slot || "a");
+    if (b.slot === "caption") {     // drawn by a photograph without a caption of its own, it is that photograph's caption
+      const photo = state.boxes.find(o => o.kind === "image" && near(o, b) && !state.boxes.some(t => t.slot === "caption_" + o.slot));
+      if (photo) b.slot = "caption_" + photo.slot;
+    }
     b.slot = unique(b.slot, "slot");
     b.id = b.slot;
   } else {
@@ -287,6 +290,13 @@ function side() {
     }
     if (b.kind === "text") {
       html += `<div class="row two">${field("slot", "Locul", b.slot)}${field("style", "Stilul", b.style, "text", d.styles)}</div>`;
+      if (b.style === "caption" && !b.slot.startsWith("tip")) {
+        // a caption belongs to a photograph: it then shows the customer's words for that photo, or ours
+        const own = b.slot.startsWith("caption_") ? b.slot.slice(8) : "";
+        const free = state.boxes.filter(o => o.kind === "image" && (o.slot === own || !state.boxes.some(t => t !== b && t.slot === "caption_" + o.slot))).map(o => o.slot);
+        html += `<div class="row one">${field("of_photo", "Legenda pozei", free.includes(own) ? own : "", "text", ["", ...free])}</div>`;
+        html += `<div class="info">${free.includes(own) ? `Arată cuvintele clientului pentru poza ${own} sau subtitlul propus de noi pentru ea.` : "Nelegată de o poză: un text mic oarecare. Alege poza ca să fie subtitlul ei."}</div>`;
+      }
       html += `<div class="row two">${field("align", "Aliniere", b.align || "", "text", ALIGN)}${field("color", "Culoare", b.color || "", "text", colours)}</div>`;
       if (["feature_headline", "chapter_title", "quote"].includes(b.style))
         html += `<div class="row one">${field("font", `Fontul (al stilului: ${d.fonts[b.style]})`, b.font || "", "text", ["", ...d.faces])}</div>`;
@@ -348,6 +358,10 @@ function edit(name, value) {
       const size = b.size_pt?.[1] || largest;
       b.h = round(Math.max(b.h, b.max_lines * size * leading * 0.3528 + 1));
     }
+  } else if (name === "of_photo") {
+    b.slot = unique(value ? "caption_" + value : "caption", "slot", b);
+    b.id = unique(b.slot, "id", b);
+    state.sel = b.id;
   } else if (name === "slot") {
     b.slot = value.trim();
     b.id = unique(b.slot, "id", b);
@@ -629,7 +643,7 @@ $("preview").onclick = async () => {
 $("back").onclick = () => { state.preview = null; draw(); };
 
 $("save").onclick = async () => {
-  if (!/^[a-z][a-z0-9_]{0,40}$/.test(state.name)) { toast("Dă-i ciornei un nume: litere mici, cifre și _, de exemplu wedding_passion."); $("name").focus(); return; }
+  if (!/^[a-z0-9][a-z0-9_]{0,40}$/.test(state.name)) { toast("Dă-i ciornei un nume: litere mici, cifre și _, de exemplu 01_aisle sau wedding_passion."); $("name").focus(); return; }
   try {
     const {saved} = await call(`${LAB.root}save/`, {method: "POST", body: JSON.stringify(spec())});
     if (!state.data.drafts.some(d => d.design === state.design && d.name === state.name)) state.data.drafts.push({design: state.design, name: state.name});

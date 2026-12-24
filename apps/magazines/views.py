@@ -579,6 +579,18 @@ def _prepare(issue, units, draw=True):
     return units
 
 
+@require_POST
+def opened(request, pk):
+    """Its owner's browser showed the cover (magazine.js says so once the picture is there): counted once. Preparing the page
+    is not seeing it, and a look from the admin does not count."""
+    issue = get_issue(request, pk)
+    if not request.user.is_staff and type(issue).objects.filter(pk=issue.pk, opened_at=None).update(opened_at=timezone.now()):
+        from apps.marketing.conversions import step
+
+        step(issue, "view_preview")
+    return JsonResponse({"ok": True})
+
+
 def magazine(request, pk):
     issue = get_issue(request, pk)
     active = issue.jobs.filter(kind="build", status__in=[Job.QUEUED, Job.RUNNING]).first()
@@ -594,11 +606,6 @@ def magazine(request, pk):
             return redirect("make", pk=pk)
         return render(request, "problem.html", _controls(request, issue) | {"issue": issue})
     _prepare(issue, units)
-    if not issue.opened_at and not request.user.is_staff:     # seen by its owner, once; a look from the admin does not count
-        from apps.marketing.conversions import step
-
-        if type(issue).objects.filter(pk=issue.pk, opened_at=None).update(opened_at=timezone.now()):
-            step(issue, "view_preview")
     record = None
     if may_print(issue):
         try:
@@ -623,7 +630,7 @@ def magazine(request, pk):
             for v, name in services.COLOURS.items() if v != "accent" or own]}
     return render(request, "magazine.html", _controls(request, issue) | {"colours": colours,
         "issue": issue, "units": units, "asks": brief.questions(issue.look, issue.brief), "voices": brief.VOICES, "record": record, "can_undo": bool(latest and latest.undo_to),
-        "used": len(used), "left_out": left_out, "notes": notes, "accent": looks.accent(issue.look), "active": active, "originals": originals, "target": round(settings.PPI_TARGET), "soft": round(settings.PPI_SERIOUS)})
+        "used": len(used), "left_out": left_out, "notes": notes, "accent": looks.accent(issue.look), "active": active, "originals": originals, "missing_ids": {p["id"] for p in originals["missing"]}, "target": round(settings.PPI_TARGET), "soft": round(settings.PPI_SERIOUS)})
 
 
 def _cover_colour(issue, cover):
@@ -737,7 +744,8 @@ def _changed(request, issue, unit, changed, note=""):
     """Every page that looks different because of the change."""
     issue.refresh_from_db()
     ids = {u.pk for u in changed} | {unit.pk}
-    response = render(request, "units.html", {"issue": issue, "units": _prepare(issue, list(issue.units.filter(pk__in=ids)))})
+    response = render(request, "units.html", {"issue": issue, "units": _prepare(issue, list(issue.units.filter(pk__in=ids))),
+                                              "missing_ids": {p["id"] for p in services.originals_of(issue)["missing"]}})
     if note:
         response["X-Note"] = note
     return response

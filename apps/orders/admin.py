@@ -20,7 +20,7 @@ from apps.jobs.models import Job
 from apps.jobs.runner import enqueue
 
 from . import delays, offers, production, setup
-from .models import Hook, Invoice, Mail, Order, OrderFile, PrintRates, PrintSetup, Report, SampleCheck, setup_of
+from .models import Feedback, Hook, Invoice, Mail, Order, OrderFile, PrintRates, PrintSetup, Report, SampleCheck, setup_of
 from .printer import NotSetUp, Simulated, printer
 
 TONES = {Order.WAITING: show.PLAIN, Order.PREPARING: show.NEW, Order.READY: show.WARN, Order.SENDING: show.NEW, Order.SENT: show.OK,
@@ -164,7 +164,10 @@ class OrderAdmin(show.OnlyShown, ModelAdmin):
                        ("Given back", pounds(order.payment.refunded_pence)) if order.payment.refunded_pence else None,
                        ("Asked the printer", show.day(order.quoted_at))),
             show.facts("Arrival", ("Said at payment", f"{order.arrives_from:%a %d %b} – {order.arrives_by:%a %d %b %Y}" if order.arrives_by else "Not kept"),
-                       ("New estimate", f"{order.new_estimate:%a %d %b %Y}" if order.new_estimate else None), ("Said about the delay", order.delay_note),
+                       ("New estimate", f"{order.new_estimate:%a %d %b %Y}" if order.new_estimate else None),
+                       ("By the day it was sent", f"{order.ship_from:%a %d %b} – {order.ship_by:%a %d %b %Y}" if order.ship_by else None),
+                       ("The customer sees", offers.arrival_words(delays.window(order)) if order.arrives_by else None),
+                       ("Said about the delay", order.delay_note),
                        ("Delays told", order.delays or None)),
             show.facts("Delivery", ("To", ", ".join(order.address)), ("Phone", order.phone), ("Email", order.email), ("Service", order.service_name),
                        ("Tracking", {True: "Yes", False: "No"}.get(order.service_tracked)), ("Sent with", order.carrier), ("Tracking number", order.tracking_number),
@@ -440,6 +443,21 @@ class MailAdmin(show.OnlyShown, ModelAdmin):
     @admin.display(description="Says")
     def what(self, row):
         return "On its way" if row.key.startswith("shipped") else "Thank you for your order"
+
+
+@admin.register(Feedback)
+class FeedbackAdmin(ModelAdmin):
+    """What customers thought of their printed copy, from the email after it should have arrived."""
+    list_display = ("created_at", "order", "stars", "text")
+    list_filter = ("stars",)
+    list_select_related = ("order",)
+    readonly_fields = ("order", "stars", "text", "created_at")
+
+    def has_add_permission(self, request):
+        return False
+
+    def has_change_permission(self, request, obj=None):
+        return False
 
 
 @admin.register(Report)

@@ -1,0 +1,149 @@
+{
+  "collection": "wedding",
+  "example": "01_aisle.png",
+  "position": "",
+  "note": "",
+  "kind": "spread",
+  "boxes": [
+    {
+      "id": "hero",
+      "kind": "image",
+      "slot": "hero",
+      "weight": 3,
+      "x": 14,
+      "y": 12,
+      "w": 196,
+      "h": 192
+    },
+    {
+      "id": "a",
+      "kind": "image",
+      "slot": "a",
+      "weight": 1,
+      "x": 210,
+      "y": 12,
+      "w": 70,
+      "h": 88.19
+    },
+    {
+      "id": "b",
+      "kind": "image",
+      "slot": "b",
+      "weight": 1,
+      "x": 210,
+      "y": 104.19,
+      "w": 101,
+      "h": 44.06
+    },
+    {
+      "id": "c",
+      "kind": "image",
+      "slot": "c",
+      "weight": 1,
+      "x": 210,
+      "y": 152.25,
+      "w": 101,
+      "h": 51.75
+    },
+    {
+      "id": "d",
+      "kind": "image",
+      "slot": "d",
+      "weight": 1,
+      "x": 284,
+      "y": 12,
+      "w": 122,
+      "h": 88.19
+    },
+    {
+      "id": "e",
+      "kind": "image",
+      "slot": "e",
+      "weight": 1,
+      "x": 315,
+      "y": 104.19,
+      "w": 105,
+      "h": 99.81
+    },
+    {
+      "id": "badge",
+      "kind": "tip",
+      "x": 286,
+      "y": 119.1,
+      "w": 50.3,
+      "h": 50.3,
+      "title_upper": true,
+      "title_pt": 19.2,
+      "title_lines": 1,
+      "text_pt": 9,
+      "text_lines": 5,
+      "text_font": "Barlow-SemiBold"
+    },
+    {
+      "id": "headline",
+      "kind": "text",
+      "slot": "headline",
+      "style": "feature_headline",
+      "x": 12,
+      "y": 209,
+      "w": 186,
+      "h": 51.4,
+      "max_lines": 3,
+      "lines_seen": 3,
+      "line_mm": 21.5,
+      "type_mm": 20.75,
+      "size_pt": [
+        48.8,
+        55.4
+      ],
+      "align": "center",
+      "font": "PlayfairDisplay-Regular"
+    },
+    {
+      "id": "body",
+      "kind": "text",
+      "slot": "body",
+      "style": "body",
+      "x": 222,
+      "y": 209,
+      "w": 184,
+      "h": 76,
+      "max_lines": 200,
+      "lines_seen": 20,
+      "line_mm": 6.25,
+      "type_mm": 5,
+      "subheads": 2,
+      "columns": 3,
+      "extra": {
+        "column_gap_mm": 6.2
+      },
+      "color": "muted"
+    },
+    {
+      "id": "standfirst_3",
+      "kind": "text",
+      "slot": "standfirst_3",
+      "style": "standfirst",
+      "x": 12,
+      "y": 262.8,
+      "w": 186,
+      "h": 22.2,
+      "max_lines": 2,
+      "lines_seen": 2,
+      "line_mm": 7.25,
+      "type_mm": 6.75,
+      "size_pt": [
+        16.4,
+        18.7
+      ],
+      "align": "center",
+      "color": "accent",
+      "extra": {
+        "below": {
+          "id": "headline",
+          "gap_mm": 2
+        }
+      }
+    }
+  ]
+}

@@ -25,7 +25,7 @@ from apps.rendering.images import Asset
 from apps.rendering.text import block_height
 from apps.rendering.pdf import rasterise, render_bytes
 
-NAME = re.compile(r"^[a-z][a-z0-9_]{0,40}$")
+NAME = re.compile(r"^[a-z0-9][a-z0-9_]{0,40}$")        # the template's id is "<design>_<name>": it begins with a letter all the same
 EXAMPLES = settings.BASE_DIR / "docs" / "exemple"
 SAMPLE_PHOTOS = settings.BASE_DIR / "tools" / "examples"
 BLEED_SNAP_MM = 3          # a photograph this close to the trimmed edge goes into the bleed
@@ -87,7 +87,7 @@ def template_from(spec):
     if kind not in ("spread", "single_page", "cover") or design not in registry.designs():
         raise LabError("Choose a design and the kind of page.")
     if not NAME.match(name):
-        raise LabError("The name has small letters, digits and _ only, and begins with a letter.")
+        raise LabError("The name has small letters, digits and _ only, for example 01_aisle.")
     width, height = (420 if kind == "spread" else 210), 297
     style = registry.get_style(design)
     elements, tips = [], 0
@@ -372,7 +372,7 @@ def _words(e, filler):
     if e.capacity:
         return (LINE * 200)[:e.capacity].rsplit(" ", 1)[0]
     found = filler.words_for(slot, "", e.subheads)
-    if e.max_lines > 1 and slot != "tip":    # words to the last of its lines, as many as the lab says: cut by the preview
+    if e.max_lines > 1:    # words to the last of its lines, as many as the lab says (a Top tip's too): cut by the preview
         found = (found + " " + LINE * 200).strip()[:6000]
     return found or (LINE * 200)[:4000]
 
@@ -408,8 +408,14 @@ def preview(spec, look=""):
                       photos={slot: PhotoPlacement(asset_id=name) for slot, name in chosen.items()})
     first_page = 10
 
+    from apps.layouts.resolver import _tip
+    style = registry.get_style(spec["design"])
+    # a Top tip's words fill its lines at the size of the subheads: smaller would mean they were too many
+    largest = {e.slot: sizes[0][1] for e in template.texts if re.match(r"^tip(_\d+)?$", e.slot) and (sizes := _tip(e, e.frame_mm, style))}
+
     def over(instance):
-        return {e.slot for e in instance.elements if e.type == "text" and getattr(e, "overflow", False)}
+        return {e.slot for e in instance.elements if e.type == "text" and (getattr(e, "overflow", False)
+                                                                          or e.slot in largest and e.size_pt < largest[e.slot] - 0.05)}
 
     instance = resolve(content, setting, first_page, template)
     long = over(instance) - fixed

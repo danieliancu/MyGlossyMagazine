@@ -3,8 +3,14 @@
 <div style="max-width:520px;margin:0 auto;padding:32px;background:#fcfcfd">
 <p style="margin:0 0 24px;font:600 22px/1.2 'Cormorant Garamond',Georgia,serif;white-space:nowrap">CHIQUE<span style="margin-left:.08em;color:#808790">MAGAZINE</span></p>
 {% if what == "shipped" %}<h1 style="margin:0 0 16px;font-size:24px;line-height:1.25">Your magazine is on its way</h1>
-<p>“{{ title }}”, printed {{ edition }}<br>Order {{ order.reference }}{% if order.carrier_said %}<br>Sent with {{ order.carrier_said }}{% endif %}</p>
+<p>“{{ title }}”, printed {{ edition }}<br>Order {{ order.reference }}{% if order.carrier_said %}<br>Sent with {{ order.carrier_said }}{% endif %}{% if order|arrives %}<br>{% if order|moved %}Now expected{% else %}Usually arrives{% endif %} {{ order|arrives }}.{% endif %}</p>
 {% if order.tracking_url %}<p><a href="{{ order.tracking_url }}" style="color:#96672b">Follow your parcel</a></p>{% endif %}
+{% elif what == "followup" %}<h1 style="margin:0 0 16px;font-size:24px;line-height:1.25">{% if order.gift %}We hope it was a joy to give{% else %}We hope you are enjoying it{% endif %}</h1>
+<p>“{{ title }}”, printed {{ edition }}<br>Order {{ order.reference }}</p>
+<p>Tell us how it went. It takes a minute, and we read every word.</p>
+<p style="margin:24px 0"><a href="{{ feedback }}" style="display:inline-block;padding:12px 22px;background:#1c2730;color:#fff;text-decoration:none;border-radius:4px;font:600 16px/1.2 Arial,sans-serif">Tell us how it went</a></p>
+<p><a href="{{ recommend }}" style="color:#96672b">Recommend Chique</a> to someone who would like a magazine of their own.</p>
+<p style="font-size:14px;color:#6d6a63">Something wrong with it, or has it not come? <a href="{{ problem }}" style="color:#6d6a63">Report a problem</a> and we put it right.</p>
 {% elif what == "delayed" %}<h1 style="margin:0 0 16px;font-size:24px;line-height:1.25">Your magazine is taking longer</h1>
 <p>“{{ title }}”, printed {{ edition }}<br>Order {{ order.reference }}</p>
 <p>{% if order.new_estimate %}It is now expected {{ order|arrives }}.{% else %}It will not arrive by the date we said. We write to you again when it is on its way.{% endif %}{% if order.delay_note %}</p>
@@ -14,5 +20,5 @@
 <p>“{{ title }}”, {% if order %}printed {{ edition }}, {{ order.pages }} pages{% if order.copies > 1 %}, {{ order.copies }} copies{% endif %}<br>Order {{ order.reference }}<br>Standard delivery: FREE{% if order|arrives %}<br>Usually arrives {{ order|arrives }}.{% endif %}{% else %}the PDF{% endif %}<br>Total: {{ amount }}</p>
 <p>{% if order %}We make the print files now, and write to you again when the magazine is on its way.{% else %}You can download it under Orders.{% endif %}</p>{% endif %}
 <p><a href="{{ orders }}" style="color:#96672b">See your orders</a></p>
-<p style="font-size:14px;color:#6d6a63">Something is not right? <a href="{{ help }}" style="color:#6d6a63">Write to us</a>.</p>
+<p style="font-size:14px;color:#6d6a63">Something is not right? <a href="{{ help }}" style="color:#6d6a63">Write to us</a>.{% if no_more %}<br><a href="{{ no_more }}" style="color:#6d6a63">No more emails like this one</a>{% endif %}</p>
 </div></body></html>

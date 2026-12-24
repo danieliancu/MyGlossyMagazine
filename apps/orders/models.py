@@ -103,6 +103,9 @@ class Order(models.Model):
     arrives_from = models.DateField(null=True, blank=True)
     arrives_by = models.DateField(null=True, blank=True)
     new_estimate = models.DateField("new estimate of arrival", null=True, blank=True)
+    # worked out once, when the printer confirmed it was sent: that day and Royal Mail's days. Said to the customer only when it is later
+    ship_from = models.DateField("arrives from, by the day it was sent", null=True, blank=True, editable=False)
+    ship_by = models.DateField("arrives by, by the day it was sent", null=True, blank=True, editable=False)
     delay_note = models.CharField("what the customer reads about the delay", max_length=400, blank=True, default="")
     delays = models.PositiveSmallIntegerField(default=0, editable=False)          # delays told so far, each with one email
     delay_told_at = models.DateTimeField(null=True, blank=True, editable=False)
@@ -137,6 +140,10 @@ class Order(models.Model):
     @property
     def sent(self):
         return self.production in self.AT_PRINTER
+
+    @property
+    def has_feedback(self):
+        return hasattr(self, "feedback")
 
     def cost(self):
         """{what: pence or None}, and which of them are only estimated."""
@@ -374,6 +381,21 @@ class Report(models.Model):
 def _photo_gone(sender, instance, **kwargs):           # with its order too, or with the account
     if instance.photo_path:
         instance.photo_path.unlink(missing_ok=True)
+
+
+class Feedback(models.Model):
+    """What the customer thought of a printed copy, asked once in the email after it should have arrived. Only for us to read."""
+    order = models.OneToOneField(Order, on_delete=models.CASCADE, related_name="feedback")
+    stars = models.PositiveSmallIntegerField(validators=[MinValueValidator(1), MaxValueValidator(5)])
+    text = models.TextField(max_length=1000, blank=True, default="")
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["-created_at"]
+        verbose_name, verbose_name_plural = "opinion of a customer", "opinions of customers"
+
+    def __str__(self):
+        return f"{self.order}, {self.stars}/5"
 
 
 class Invoice(models.Model):
