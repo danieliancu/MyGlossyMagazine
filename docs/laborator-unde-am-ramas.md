@@ -65,7 +65,7 @@ Punct de plecare pentru data viitoare. Regulile complete, planul și etapele sun
 | „Country charm”: paragraful de sub titlu iese un singur „rând” de 56 mm, iar lista „Contributors” nu e găsită. Scanarea e atât de moale încât între rânduri nu rămâne niciun rând alb: trebuie altă citire a rândurilor, care atinge toate exemplele (problemă mai veche, era și în commit) | Mediu |
 | Pe cuprins, accesoriile decupate (sandaua, cerceii) ies ca o poză mică. La rezoluția exemplelor (~2 px/mm) nu se deosebesc sigur de poze adevărate (hârtie în dreptunghi: 17% față de 13–19% la poze reale): deocamdată se pun de mână, cu „Accesoriu” | Mediu |
 | Cifre mari pe pozele cuprinsului, cu poza luată din capitolul respectiv (amânat la cererea ta) | Câteva ore |
-| Commit: schimbările de pe 24 dec. nu sunt comise | Când spui |
+| Commit: totul e comis și urcat (24 dec. 2026) | — |
 
 ## Fișierele laboratorului
 
