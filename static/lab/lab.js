@@ -299,6 +299,9 @@ function side() {
         html += `<div class="info">${free.includes(own) ? `Arată cuvintele clientului pentru poza ${own} sau subtitlul propus de noi pentru ea.` : "Nelegată de o poză: un text mic oarecare. Alege poza ca să fie subtitlul ei."}</div>`;
       }
       html += `<div class="row two">${field("align", "Aliniere", b.align || "", "text", ALIGN)}${field("color", "Culoare", b.color || "", "text", colours)}</div>`;
+      html += `<div class="row one">${field("lines_up", "Aliniată la poză", {top: "sus", bottom: "jos", none: "nu"}[b.lines_up] || "", "text", ["", "sus", "jos", "nu"])}</div>`;
+      if (!["body", "caption"].includes(b.style))
+        html += `<div class="row one">${field("uppercase", "Litere", b.uppercase ? "majuscule" : "cum e scris", "text", ["cum e scris", "majuscule"])}</div>`;
       if (["feature_headline", "chapter_title", "quote"].includes(b.style))
         html += `<div class="row one">${field("font", `Fontul (al stilului: ${d.fonts[b.style]})`, b.font || "", "text", ["", ...d.faces])}</div>`;
       html += `<div class="row">${field("max_lines", "Rânduri", b.max_lines, "number")}${field("columns", "Coloane", b.columns || 1, "number")}${field("subheads", "Subtitluri", b.subheads || 0, "number")}${field("capacity", "Caractere", b.capacity || "", "number")}</div>`;
@@ -349,6 +352,12 @@ function edit(name, value) {
     const range = b.size_pt ? [...b.size_pt] : ["", ""];
     range[name === "size_min" ? 0 : 1] = value === "" ? "" : Number(value);
     b.size_pt = range[0] !== "" && range[1] !== "" ? range : undefined;
+  } else if (name === "lines_up") {
+    // sus: the capitals of its first line on the box's top edge; jos: its last line on the bottom edge; nu: neither, and
+    // the alignment leaves it so; empty: the alignment decides
+    b.lines_up = {sus: "top", jos: "bottom", nu: "none"}[value];
+  } else if (name === "uppercase") {
+    b.uppercase = value === "majuscule" || undefined;
   } else if (name === "subheads_upper") {
     b.subheads_upper = value === "majuscule" || undefined;
   } else if (["max_lines", "columns", "subheads", "capacity", "weight", "first", "count", "text_lines"].includes(name)) {
@@ -633,8 +642,20 @@ function spec() {
           example: state.example, position: state.position, boxes: state.boxes};
 }
 
+// Forced alignment: the rules of a proposal on the boxes as drawn. By the button, and before a preview or a save while
+// lipire is on; the boxes move on the page, so what is saved is what is seen (and Ctrl+Z takes it back).
+async function align(said) {
+  if (!state.boxes.length) return;
+  const {boxes} = await call(`${LAB.root}align/`, {method: "POST", body: JSON.stringify(spec())});
+  const moved = boxes.filter((b, i) => ["x", "y", "w", "h"].some(k => Math.abs(b[k] - state.boxes[i][k]) > 0.01)).length;
+  if (moved) { remember(); state.boxes = boxes; draw(); }
+  if (said) toast(moved ? `Am aliniat ${moved === 1 ? "o casetă" : `${moved} casete`}.` : "Totul era deja aliniat.", true);
+}
+$("align").onclick = () => align(true).catch(e => toast(e.message, true));
+
 $("preview").onclick = async () => {
   if (!state.boxes.length) { toast("Nu e nicio casetă de desenat."); return; }
+  if (state.snap) await align(false).catch(() => {});
   $("preview").disabled = true;
   toast("Desenăm pagina… prima dată durează mai mult.");
   try {
@@ -652,6 +673,7 @@ $("save").onclick = async () => {
   state.name = named($("name").value); $("name").value = state.name;
   if (!/^[a-z0-9][a-z0-9_]{0,40}$/.test(state.name)) { toast("Dă-i ciornei un nume: litere mici, cifre și _, de exemplu 01_aisle sau wedding_passion."); $("name").focus(); return; }
   try {
+    if (state.snap) await align(false);
     const {saved} = await call(`${LAB.root}save/`, {method: "POST", body: JSON.stringify(spec())});
     state.data.drafts = state.data.drafts.filter(d => !(d.design === state.design && d.name === state.name));
     state.data.drafts.push({design: state.design, name: state.name, collection: state.look, example: state.example, made: true});

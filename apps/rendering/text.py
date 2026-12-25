@@ -192,6 +192,14 @@ def break_lines(text, font, size, tracking, width, indent=0, even=False, beside=
     return lines, ok
 
 
+@lru_cache(maxsize=None)
+def cap_height(name):
+    """How tall a font's capitals stand, in em (from the font itself; 0.7 when it does not say)."""
+    load_font(name)
+    height = getattr(pdfmetrics.getFont(name).face, "capHeight", 0) or 0
+    return round(height / 1000, 3) if 0.4 < height / 1000 < 1 else 0.7
+
+
 def block_height(lines, size, leading, ascent=ASCENT, descent=DESCENT):
     """Height in mm of a number of lines."""
     return mm((ascent + descent) * size + max(lines - 1, 0) * leading) if lines else 0

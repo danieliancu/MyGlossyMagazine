@@ -170,6 +170,19 @@ def _upright(mask, also=None):
     return chosen, np.asarray(Image.fromarray(also.astype(np.uint8) * 255).rotate(angle, resample=Image.BILINEAR)) > 127
 
 
+def _capitals(piece, lines):
+    """Whether the lines are set in capitals, as on the badge: capitals fill their lines from top to bottom, small
+    letters leave the top to the few that rise. Most of the lines decide."""
+    votes = []
+    for t, b in lines:
+        profile = piece[t:b].mean(axis=1)
+        third = max(len(profile) // 3, 1)
+        middle = profile[third:2 * third].mean() if len(profile) > third else 0
+        if middle:
+            votes.append(bool(profile[:third].mean() > 0.6 * middle))
+    return bool(votes) and sum(votes) * 2 > len(votes)
+
+
 def _badge_words(pixels, top, left, side):
     """The words inside a round badge, measured as the example sets them: {title_pt, title_upper, text_pt} (sizes in points,
     from the height of the capitals or the distance between lines), or {} when nothing reads there."""
@@ -687,7 +700,8 @@ def propose(path, kind="spread", design=None):
                            "lines": len(lines), "height": float(np.median(heights)), "pitch": float(pitch),
                            "align": _align(piece, lines), "tone": float(np.percentile(tone, 30)) if len(tone) else 255,
                            "colour": saturation, "parts": 1, "mixed": mixed,
-                           "face": _weight(piece, lines) if not mixed and heights[0] >= 5 else None})
+                           "face": _weight(piece, lines) if not mixed and heights[0] >= 5 else None,
+                           "upper": _capitals(piece, lines) if not mixed and heights[0] >= 4 else False})
     # A lone large mark beside a title (its quotation marks) is no text of its own and takes no part in measuring it
     def mark(p):
         return p["lines"] == 1 and p["height"] >= 5 and p["right"] - p["left"] < 2.2 * p["height"] and any(
@@ -1044,8 +1058,10 @@ def _regular(boxes, width_mm, height_mm, kind, grid):
             # beneath it, or above it: also when the example's box runs a little into the photograph
             if -4 < te["top"] - e["bottom"] < 12 or te["top"] < e["bottom"] < te["bottom"] and te["top"] > e["top"]:
                 te["top"] = e["bottom"] + PHOTO_TEXT_MM
+                t.setdefault("lines_up", "top")            # its capitals the space beneath the photograph, not more
             elif -4 < e["top"] - te["bottom"] < 12 or te["top"] < e["top"] < te["bottom"] and te["bottom"] < e["bottom"]:
                 te["bottom"] = e["top"] - PHOTO_TEXT_MM
+                t.setdefault("lines_up", "bottom")         # its last line the space above it
             else:
                 continue
             for side in ("left", "right"):
@@ -1063,6 +1079,18 @@ def _regular(boxes, width_mm, height_mm, kind, grid):
                 te["left"] = e["right"] + PHOTO_TEXT_MM
             else:
                 te["right"] = e["left"] - PHOTO_TEXT_MM
+        # beside a photograph, its top or its bottom nearly in line with the photograph's: in line, by its letters
+        for e in found:
+            beside = min(abs(te["left"] - e["right"]), abs(e["left"] - te["right"])) < 12
+            tall = min(te["bottom"], e["bottom"]) - max(te["top"], e["top"])
+            if not beside or tall <= 0 or "lines_up" in t:
+                continue
+            if abs(te["top"] - e["top"]) < NEAR_LINE:
+                te["top"] = e["top"]
+                t["lines_up"] = "top"
+            elif abs(te["bottom"] - e["bottom"]) < NEAR_LINE:
+                te["bottom"] = e["bottom"]
+                t["lines_up"] = "bottom"
         for side in ("left", "right"):                 # and on the working lines, when nearly so
             line = nearest(te[side], across, NEAR_LINE)
             if line is not None:
@@ -1080,6 +1108,18 @@ def _regular(boxes, width_mm, height_mm, kind, grid):
             down = hit["y"] + hit["h"] + PHOTO_TEXT_MM - tip["y"]
             tip["y"] = round(tip["y"] - up if up <= down or tip["y"] + down + tip["h"] > height_mm - SAFE else tip["y"] + down, 2)
     return boxes
+
+
+def align(boxes, kind="spread", design=None):
+    """The boxes drawn or moved by hand, set by the same rules as a proposal (_regular): edges nearly in line in line, on the
+    working lines and the trim when near them, the design's gap between neighbouring photographs, words a fixed space from
+    the photograph above or beneath them. A new list; boxes the rules do not touch keep where they are."""
+    import copy
+    width_mm = 420 if kind == "spread" else 210
+    done = _regular(copy.deepcopy(boxes), width_mm, 297, kind, _gap(design))
+    for b in done:
+        b.pop("seen_at", None)
+    return done
 
 
 OPEN_MARGIN = SAFE + GUTTER     # a photograph's edge this near the trim, with nothing before the margin, stands on it
@@ -1144,10 +1184,14 @@ def _boxes(photos, circles, blocks, width_mm, height_mm, kind, grid=(4, 14, 12))
         if style == "body" and block.get("columns", 1) > 1:
             box["columns"] = min(block["columns"], 4)
             box["extra"] = {"column_gap_mm": round(float(np.mean(block["gaps"])), 1)}
+        if style in ("feature_headline", "chapter_title", "standfirst", "kicker") and block.get("upper"):
+            box["uppercase"] = True                    # in capitals, as the example sets it
         if style in ("feature_headline", "chapter_title", "standfirst", "kicker"):
             # the size of the example's type, from the distance between its lines (one line: from its height)
             pitch = block["pitch"] if block["lines"] > 1 else block["height"] * 1.3
             size = min(max(pitch / 0.3528 / 1.1, 6), 160)
+            if block["lines"] == 1 and block.get("upper"):
+                size = min(max(block["height"] / 0.7 / 0.3528, 6), 160)    # capitals stand about 0.7 of the size, as on the badge
             box["size_pt"] = [round(size * 0.88, 1), round(size, 1)]       # about the size of the example's
             if block["lines"] == 1 and style in ("feature_headline", "chapter_title"):
                 # a title on one line spans the example's width: guessed from its height alone, and set in our face, wider

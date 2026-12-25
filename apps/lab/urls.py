@@ -10,6 +10,7 @@ urlpatterns = [
     path("propose/<slug:look>/<str:name>", views.propose, name="lab_propose"),
     path("layout/<slug:template_id>.json", views.layout, name="lab_layout"),
     path("draft/<slug:design>/<slug:name>.json", views.draft, name="lab_draft"),
+    path("align/", views.align, name="lab_align"),
     path("preview/", views.preview, name="lab_preview"),
     path("save/", views.save, name="lab_save"),
 ]

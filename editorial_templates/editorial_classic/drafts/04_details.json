@@ -1,0 +1,193 @@
+{
+  "schema_version": 1,
+  "id": "editorial_classic_04_details",
+  "name": "04 details",
+  "kind": "single_page",
+  "background": "paper",
+  "elements": [
+    {
+      "id": "a",
+      "type": "image",
+      "slot": "a",
+      "weight": 1,
+      "aspect_range": [
+        0.39,
+        1.29
+      ],
+      "bleed_edges": [
+        "left",
+        "top"
+      ],
+      "frame_mm": {
+        "x": 0,
+        "y": 0,
+        "w": 87.5,
+        "h": 122.1
+      }
+    },
+    {
+      "id": "b",
+      "type": "image",
+      "slot": "b",
+      "weight": 1,
+      "aspect_range": [
+        1.23,
+        4.01
+      ],
+      "frame_mm": {
+        "x": 91.5,
+        "y": 15.6,
+        "w": 104.5,
+        "h": 46.9
+      }
+    },
+    {
+      "id": "hero",
+      "type": "image",
+      "slot": "hero",
+      "weight": 3,
+      "aspect_range": [
+        0.35,
+        1.14
+      ],
+      "frame_mm": {
+        "x": 76.0,
+        "y": 126.0,
+        "w": 60.3,
+        "h": 95.6
+      }
+    },
+    {
+      "id": "c",
+      "type": "image",
+      "slot": "c",
+      "weight": 1,
+      "aspect_range": [
+        1.01,
+        3.3
+      ],
+      "frame_mm": {
+        "x": 91.5,
+        "y": 65.0,
+        "w": 104.5,
+        "h": 57.0
+      }
+    },
+    {
+      "id": "badge",
+      "type": "circle",
+      "color": "accent",
+      "shown_with": "tip",
+      "frame_mm": {
+        "x": 20.3,
+        "y": 101.4,
+        "w": 44.9,
+        "h": 44.9
+      },
+      "overlaps": [
+        "a"
+      ]
+    },
+    {
+      "type": "text",
+      "align": "center",
+      "color": "paper",
+      "shown_with": "tip",
+      "id": "badge_title",
+      "slot": "tip_title",
+      "style": "label",
+      "max_lines": 1,
+      "frame_mm": {
+        "x": 27.26,
+        "y": 108.36,
+        "w": 30.98,
+        "h": 8.94
+      },
+      "overlaps": [
+        "a",
+        "badge"
+      ]
+    },
+    {
+      "type": "text",
+      "align": "center",
+      "color": "paper",
+      "shown_with": "tip",
+      "id": "badge_text",
+      "slot": "tip",
+      "style": "caption",
+      "max_lines": 6,
+      "frame_mm": {
+        "x": 27.26,
+        "y": 118.3,
+        "w": 30.98,
+        "h": 21.04
+      },
+      "font": "Barlow-SemiBold",
+      "overlaps": [
+        "a",
+        "badge"
+      ]
+    },
+    {
+      "id": "body",
+      "type": "text",
+      "slot": "body",
+      "style": "body",
+      "max_lines": 200,
+      "columns": 3,
+      "subheads": 2,
+      "optional": false,
+      "frame_mm": {
+        "x": 14.0,
+        "y": 229.0,
+        "w": 182.0,
+        "h": 53.7
+      }
+    },
+    {
+      "id": "d",
+      "type": "image",
+      "slot": "d",
+      "weight": 1,
+      "aspect_range": [
+        0.32,
+        1.04
+      ],
+      "frame_mm": {
+        "x": 140.7,
+        "y": 126.0,
+        "w": 55.3,
+        "h": 95.6
+      }
+    },
+    {
+      "id": "headline",
+      "type": "text",
+      "slot": "headline",
+      "style": "feature_headline",
+      "max_lines": 3,
+      "align": "left",
+      "frame_mm": {
+        "x": 15.0,
+        "y": 156.8,
+        "w": 52.7,
+        "h": 30.4
+      }
+    },
+    {
+      "id": "standfirst",
+      "type": "text",
+      "slot": "standfirst",
+      "style": "standfirst",
+      "max_lines": 5,
+      "align": "left",
+      "frame_mm": {
+        "x": 14.0,
+        "y": 190.7,
+        "w": 56.1,
+        "h": 30.9
+      }
+    }
+  ]
+}

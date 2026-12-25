@@ -1,0 +1,191 @@
+{
+  "schema_version": 1,
+  "id": "editorial_classic_08_peach_wedding",
+  "name": "08 peach wedding",
+  "kind": "spread",
+  "background": "paper",
+  "elements": [
+    {
+      "id": "hero",
+      "type": "image",
+      "slot": "hero",
+      "weight": 3,
+      "aspect_range": [
+        0.56,
+        1.82
+      ],
+      "bleed_edges": [
+        "left",
+        "bottom"
+      ],
+      "frame_mm": {
+        "x": 0,
+        "y": 89.6,
+        "w": 210.0,
+        "h": 207.4
+      }
+    },
+    {
+      "id": "b",
+      "type": "image",
+      "slot": "b",
+      "weight": 1,
+      "aspect_range": [
+        0.26,
+        0.86
+      ],
+      "frame_mm": {
+        "x": 210.0,
+        "y": 167.4,
+        "w": 56.5,
+        "h": 117.6
+      }
+    },
+    {
+      "id": "c",
+      "type": "image",
+      "slot": "c",
+      "weight": 1,
+      "aspect_range": [
+        1.41,
+        4.62
+      ],
+      "bleed_edges": [
+        "right"
+      ],
+      "frame_mm": {
+        "x": 210.0,
+        "y": 12.0,
+        "w": 210.0,
+        "h": 81.8
+      }
+    },
+    {
+      "id": "d",
+      "type": "image",
+      "slot": "d",
+      "weight": 1,
+      "aspect_range": [
+        0.44,
+        1.43
+      ],
+      "frame_mm": {
+        "x": 270.5,
+        "y": 167.4,
+        "w": 62.0,
+        "h": 78.3
+      }
+    },
+    {
+      "id": "title",
+      "type": "text",
+      "slot": "title",
+      "style": "chapter_title",
+      "max_lines": 2,
+      "align": "left",
+      "font": "PlayfairDisplay-Regular",
+      "uppercase": true,
+      "size_pt": [
+        50.0,
+        60.0
+      ],
+      "frame_mm": {
+        "x": 14.0,
+        "y": 21.0,
+        "w": 144.4,
+        "h": 40.6
+      }
+    },
+    {
+      "id": "standfirst_2",
+      "type": "text",
+      "slot": "standfirst_2",
+      "style": "standfirst",
+      "max_lines": 3,
+      "align": "left",
+      "color": "muted",
+      "size_pt": [
+        14.0,
+        16.0
+      ],
+      "frame_mm": {
+        "x": 14.0,
+        "y": 66.5,
+        "w": 142.3,
+        "h": 19.91
+      }
+    },
+    {
+      "id": "title_6",
+      "type": "text",
+      "slot": "title_6",
+      "style": "chapter_title",
+      "max_lines": 4,
+      "align": "center",
+      "color": "accent",
+      "font": "PlayfairDisplay-Italic",
+      "size_pt": [
+        23.2,
+        26.4
+      ],
+      "frame_mm": {
+        "x": 270.5,
+        "y": 250.5,
+        "w": 63.5,
+        "h": 34.5
+      }
+    },
+    {
+      "id": "a",
+      "type": "image",
+      "slot": "a",
+      "weight": 1,
+      "aspect_range": [
+        0.92,
+        3.02
+      ],
+      "frame_mm": {
+        "x": 224.0,
+        "y": 96.3,
+        "w": 108.5,
+        "h": 64.7
+      }
+    },
+    {
+      "id": "e",
+      "type": "image",
+      "slot": "e",
+      "weight": 1,
+      "aspect_range": [
+        0.72,
+        2.34
+      ],
+      "bleed_edges": [
+        "right"
+      ],
+      "frame_mm": {
+        "x": 338.0,
+        "y": 96.3,
+        "w": 82.0,
+        "h": 63.0
+      }
+    },
+    {
+      "id": "body",
+      "type": "text",
+      "slot": "body",
+      "style": "body",
+      "max_lines": 200,
+      "align": "left",
+      "subheads": 1,
+      "optional": false,
+      "frame_mm": {
+        "x": 338.0,
+        "y": 167.4,
+        "w": 70.0,
+        "h": 117.6
+      }
+    }
+  ],
+  "photo_captions": true
+}

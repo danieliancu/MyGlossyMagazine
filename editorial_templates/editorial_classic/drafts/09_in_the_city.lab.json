@@ -1,0 +1,145 @@
+{
+  "collection": "wedding",
+  "example": "09_in_the_city.png",
+  "position": "",
+  "note": "",
+  "kind": "spread",
+  "boxes": [
+    {
+      "id": "hero",
+      "kind": "image",
+      "slot": "hero",
+      "weight": 3,
+      "x": 14,
+      "y": 12,
+      "w": 196,
+      "h": 174.5
+    },
+    {
+      "id": "a",
+      "kind": "image",
+      "slot": "a",
+      "weight": 1,
+      "x": 138,
+      "y": 190,
+      "w": 60,
+      "h": 95
+    },
+    {
+      "id": "c",
+      "kind": "image",
+      "slot": "c",
+      "weight": 1,
+      "x": 222,
+      "y": 12,
+      "w": 66.4,
+      "h": 67.6
+    },
+    {
+      "id": "d",
+      "kind": "image",
+      "slot": "d",
+      "weight": 1,
+      "x": 293.3,
+      "y": 21,
+      "w": 112.7,
+      "h": 58.6
+    },
+    {
+      "id": "e",
+      "kind": "image",
+      "slot": "e",
+      "weight": 1,
+      "x": 324.5,
+      "y": 85.5,
+      "w": 81.5,
+      "h": 104.5
+    },
+    {
+      "id": "title_2",
+      "kind": "text",
+      "slot": "title_2",
+      "style": "chapter_title",
+      "x": 14,
+      "y": 195,
+      "w": 120,
+      "h": 54.6,
+      "max_lines": 3,
+      "lines_seen": 1,
+      "line_mm": 35,
+      "type_mm": 28,
+      "size_pt": [
+        50,
+        60
+      ],
+      "lines_up": "top",
+      "font": "VidaRo-Regular"
+    },
+    {
+      "id": "body_3",
+      "kind": "text",
+      "slot": "body_3",
+      "style": "body",
+      "x": 222,
+      "y": 195,
+      "w": 184,
+      "h": 90,
+      "max_lines": 200,
+      "lines_seen": 5,
+      "line_mm": 5.5,
+      "type_mm": 4.25,
+      "align": "left",
+      "color": "muted",
+      "columns": 3
+    },
+    {
+      "id": "standfirst_9",
+      "kind": "text",
+      "slot": "standfirst_9",
+      "style": "standfirst",
+      "x": 16.3,
+      "y": 252.2,
+      "w": 117.7,
+      "h": 32.8,
+      "max_lines": 2,
+      "lines_seen": 3,
+      "line_mm": 7.81,
+      "type_mm": 6.25,
+      "uppercase": true,
+      "size_pt": [
+        22.3,
+        25.3
+      ],
+      "color": "muted"
+    },
+    {
+      "kind": "image",
+      "x": 210,
+      "y": 85.5,
+      "w": 110.5,
+      "h": 56.5,
+      "slot": "f",
+      "weight": 1,
+      "id": "f"
+    },
+    {
+      "kind": "image",
+      "x": 222,
+      "y": 146.6,
+      "w": 98.5,
+      "h": 41.8,
+      "slot": "g",
+      "weight": 1,
+      "id": "g"
+    },
+    {
+      "kind": "tip",
+      "color": "accent",
+      "x": 293.3,
+      "y": 54.8,
+      "w": 65.9,
+      "h": 65.9,
+      "id": "badge"
+    }
+  ]
+}

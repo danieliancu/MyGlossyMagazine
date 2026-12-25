@@ -1,0 +1,125 @@
+{
+  "schema_version": 1,
+  "id": "editorial_classic_05_ceremony",
+  "name": "05 ceremony",
+  "kind": "spread",
+  "background": "paper",
+  "elements": [
+    {
+      "id": "a",
+      "type": "image",
+      "slot": "a",
+      "weight": 1,
+      "aspect_range": [
+        0.39,
+        1.28
+      ],
+      "bleed_edges": [
+        "left"
+      ],
+      "frame_mm": {
+        "x": 0,
+        "y": 119.0,
+        "w": 118.5,
+        "h": 166.0
+      }
+    },
+    {
+      "id": "hero",
+      "type": "image",
+      "slot": "hero",
+      "weight": 3,
+      "aspect_range": [
+        0.77,
+        2.52
+      ],
+      "bleed_edges": [
+        "top",
+        "right"
+      ],
+      "frame_mm": {
+        "x": 210.0,
+        "y": 0,
+        "w": 210.0,
+        "h": 150.0
+      }
+    },
+    {
+      "id": "headline",
+      "type": "text",
+      "slot": "headline",
+      "style": "feature_headline",
+      "max_lines": 2,
+      "align": "center",
+      "font": "PlayfairDisplay-Regular",
+      "size_pt": [
+        59.0,
+        67.0
+      ],
+      "frame_mm": {
+        "x": 12.0,
+        "y": 33.0,
+        "w": 186.0,
+        "h": 51.2
+      }
+    },
+    {
+      "below": {
+        "id": "headline",
+        "gap_mm": 3.2
+      },
+      "id": "standfirst",
+      "type": "text",
+      "slot": "standfirst",
+      "style": "standfirst",
+      "max_lines": 3,
+      "align": "center",
+      "color": "muted",
+      "size_pt": [
+        14.7,
+        16.7
+      ],
+      "frame_mm": {
+        "x": 12.0,
+        "y": 87.5,
+        "w": 186.0,
+        "h": 25.4
+      }
+    },
+    {
+      "id": "body",
+      "type": "text",
+      "slot": "body",
+      "style": "body",
+      "max_lines": 200,
+      "align": "left",
+      "color": "muted",
+      "subheads": 1,
+      "optional": false,
+      "frame_mm": {
+        "x": 127.8,
+        "y": 117.8,
+        "w": 63.7,
+        "h": 162.7
+      }
+    },
+    {
+      "column_gap_mm": 4.2,
+      "id": "body_2",
+      "type": "text",
+      "slot": "body_2",
+      "style": "body",
+      "max_lines": 200,
+      "align": "left",
+      "color": "muted",
+      "columns": 2,
+      "subheads": 3,
+      "frame_mm": {
+        "x": 251.0,
+        "y": 155.0,
+        "w": 131.4,
+        "h": 128.1
+      }
+    }
+  ]
+}

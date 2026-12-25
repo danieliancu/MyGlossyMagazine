@@ -222,5 +222,56 @@ def test_a_caption_beside_a_photograph_is_its_caption():
     assert [b["slot"] for b in boxes[2:]] == ["caption_hero", "caption_2"]       # the far one stays a text of its own
     built = drafting.parsed(drafting.template_from({"design": "editorial_classic", "kind": "spread", "name": "captions", "boxes": boxes}))
     own = {e.slot: e.own_only for e in built.texts if e.slot.startswith("caption_")}
-    assert own["caption_hero"] is False and own.get("caption_a") is True        # hero has the designed one; a gets ours over it
-    assert not any(e.id == "shade_hero" for e in built.elements)
+    assert (own["caption_hero"], own["caption_a"]) == (False, False)     # hero has the designed one, a the library's: both show words
+    assert not any(e.id == "shade_hero" for e in built.elements) and any(e.id == "shade_a" for e in built.elements)
+
+
+def test_boxes_drawn_by_hand_are_aligned_as_a_proposal_is():
+    """Two photographs nearly in line and a little too far apart, drawn by hand: in line, the design's gap apart, and
+    aligned again they stay where they are."""
+    boxes = [{"id": "hero", "kind": "image", "slot": "hero", "x": 230, "y": 30, "w": 80, "h": 100},
+             {"id": "a", "kind": "image", "slot": "a", "x": 317, "y": 31.5, "w": 70, "h": 97.2}]
+    gap = registry.designs()["editorial_classic"].grid.gap_mm
+    done = detect.align(boxes, "spread", "editorial_classic")
+    hero, a = done
+    assert (hero["y"], hero["y"] + hero["h"]) == (a["y"], a["y"] + a["h"])
+    assert round(a["x"] - (hero["x"] + hero["w"]), 2) == gap
+    assert detect.align(done, "spread", "editorial_classic") == done and boxes[1]["x"] == 317      # the boxes sent stay as they were
+
+
+def test_the_lab_aligns_what_it_is_sent(staff):
+    spec = {"design": "editorial_classic", "kind": "spread", "look": "wedding", "boxes": [
+        {"id": "hero", "kind": "image", "slot": "hero", "x": 230, "y": 30, "w": 80, "h": 100}]}
+    answer = staff.post("/lab/align/", json.dumps(spec), content_type="application/json", **ADMIN)
+    assert answer.status_code == 200 and len(answer.json()["boxes"]) == 1
+
+
+def test_words_by_a_photograph_line_up_with_it_by_their_letters():
+    """Words beneath a photograph get the space under it to the tops of their capitals; words beside it, their bottom nearly
+    on its bottom, stand on it with their last line; chosen not to in the lab, they are left so."""
+    boxes = [{"id": "hero", "kind": "image", "slot": "hero", "x": 230, "y": 30, "w": 100, "h": 120},
+             {"id": "standfirst", "kind": "text", "slot": "standfirst", "style": "standfirst", "x": 230, "y": 157, "w": 100, "h": 20},
+             {"id": "kicker", "kind": "text", "slot": "kicker", "style": "kicker", "x": 336, "y": 131, "w": 60, "h": 17.5},
+             {"id": "body", "kind": "text", "slot": "body", "style": "body", "x": 230, "y": 200, "w": 100, "h": 60, "lines_up": "none"}]
+    done = {b["id"]: b for b in detect.align(boxes, "spread", "editorial_classic")}
+    assert done["standfirst"]["lines_up"] == "top" and done["standfirst"]["y"] == 30 + 120 + detect.PHOTO_TEXT_MM
+    assert done["kicker"]["lines_up"] == "bottom" and done["kicker"]["y"] + done["kicker"]["h"] == 150
+    assert done["body"]["lines_up"] == "none"
+    built = drafting.parsed(drafting.template_from({"design": "editorial_classic", "kind": "spread", "name": "lined", "boxes": list(done.values())}))
+    lined = {e.id: e.lines_up for e in built.texts}
+    assert lined["standfirst"] == "top" and lined["kicker"] == "bottom" and lined["body"] is None
+
+
+def test_the_capitals_of_a_lined_up_text_rise_to_its_edge():
+    from apps.layouts.resolver import Setting, resolve
+    from apps.layouts.schema import Content
+    from apps.rendering.text import cap_height
+    raw = {"schema_version": 1, "id": "editorial_classic_lined", "name": "Lined", "kind": "single_page", "elements": [
+        {"id": "standfirst", "type": "text", "slot": "standfirst", "style": "standfirst", "frame_mm": {"x": 20, "y": 40, "w": 120, "h": 30}}]}
+    plain = drafting.parsed(raw)
+    lined = drafting.parsed(raw | {"elements": [raw["elements"][0] | {"lines_up": "top"}]})
+    setting = Setting("editorial_classic")
+    drawn = [next(d for d in resolve(Content(template_id=t.id, texts={"standfirst": "In line with the photograph"}), setting, 2,
+                                     template=t).elements if d.type == "text" and d.slot == "standfirst") for t in (plain, lined)]
+    font = drawn[1].font
+    assert drawn[1].ascent == cap_height(font) < drawn[0].ascent

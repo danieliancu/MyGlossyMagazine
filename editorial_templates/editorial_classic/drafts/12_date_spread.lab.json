@@ -1,0 +1,110 @@
+{
+  "collection": "wedding",
+  "example": "12_date_spread.png",
+  "position": "",
+  "note": "",
+  "kind": "spread",
+  "boxes": [
+    {
+      "id": "hero",
+      "kind": "image",
+      "slot": "hero",
+      "weight": 3,
+      "x": 0,
+      "y": -3.2,
+      "w": 101.3,
+      "h": 139.3
+    },
+    {
+      "id": "c",
+      "kind": "image",
+      "slot": "c",
+      "weight": 1,
+      "x": 108.8,
+      "y": 14.5,
+      "w": 87.2,
+      "h": 137
+    },
+    {
+      "id": "d",
+      "kind": "image",
+      "slot": "d",
+      "weight": 1,
+      "x": 107,
+      "y": 158.9,
+      "w": 89,
+      "h": 123.8
+    },
+    {
+      "id": "l",
+      "kind": "image",
+      "slot": "l",
+      "weight": 1,
+      "x": 222,
+      "y": 12,
+      "w": 184,
+      "h": 139.5
+    },
+    {
+      "id": "p",
+      "kind": "image",
+      "slot": "p",
+      "weight": 1,
+      "x": 317,
+      "y": 158.9,
+      "w": 89,
+      "h": 126.1
+    },
+    {
+      "id": "headline",
+      "kind": "text",
+      "slot": "headline",
+      "style": "feature_headline",
+      "x": 14,
+      "y": 141.6,
+      "w": 87.3,
+      "h": 65.5,
+      "max_lines": 3,
+      "lines_seen": 1,
+      "line_mm": 85.94,
+      "type_mm": 68.75,
+      "uppercase": true,
+      "size_pt": [
+        60,
+        70
+      ],
+      "color": "accent",
+      "lines_up": "top",
+      "subheads": 0
+    },
+    {
+      "id": "body",
+      "kind": "text",
+      "slot": "body",
+      "style": "body",
+      "x": 12,
+      "y": 212.7,
+      "w": 87.4,
+      "h": 70,
+      "max_lines": 200,
+      "lines_seen": 17,
+      "line_mm": 6.12,
+      "type_mm": 5,
+      "align": "left",
+      "color": "muted",
+      "lines_up": "top"
+    },
+    {
+      "kind": "text",
+      "slot": "body_2",
+      "style": "body",
+      "max_lines": 200,
+      "subheads": 2,
+      "x": 222,
+      "y": 158.9,
+      "w": 91,
+      "h": 123.8,
+      "id": "body_2"
+    }
+  ]
+}

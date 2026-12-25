@@ -1,0 +1,97 @@
+{
+  "collection": "wedding",
+  "example": "06_real_life.jpg",
+  "position": "",
+  "note": "",
+  "kind": "spread",
+  "boxes": [
+    {
+      "id": "hero",
+      "kind": "image",
+      "slot": "hero",
+      "weight": 3,
+      "x": 0,
+      "y": 0,
+      "w": 210,
+      "h": 297,
+      "max_lines": 3
+    },
+    {
+      "id": "c",
+      "kind": "image",
+      "slot": "c",
+      "weight": 1,
+      "x": 230,
+      "y": 12,
+      "w": 96.5,
+      "h": 85
+    },
+    {
+      "id": "d",
+      "kind": "image",
+      "slot": "d",
+      "weight": 1,
+      "x": 230,
+      "y": 101,
+      "w": 193.8,
+      "h": 100.3
+    },
+    {
+      "id": "f",
+      "kind": "image",
+      "slot": "f",
+      "weight": 1,
+      "x": 330.1,
+      "y": -1.9,
+      "w": 93.7,
+      "h": 98.9
+    },
+    {
+      "id": "body",
+      "kind": "text",
+      "slot": "body",
+      "style": "body",
+      "x": 230,
+      "y": 206.3,
+      "w": 178,
+      "h": 78,
+      "lines_seen": 39,
+      "line_mm": 5.35,
+      "type_mm": 4,
+      "subheads": 3,
+      "columns": 3,
+      "extra": {
+        "column_gap_mm": 5.9
+      },
+      "align": "left",
+      "max_lines": 12
+    },
+    {
+      "kind": "text",
+      "slot": "headline_2",
+      "style": "feature_headline",
+      "max_lines": 3,
+      "x": 60.5,
+      "y": 221.1,
+      "w": 98,
+      "h": 37.7,
+      "id": "headline_2",
+      "align": "right",
+      "color": "paper"
+    },
+    {
+      "kind": "text",
+      "slot": "standfirst",
+      "style": "standfirst",
+      "x": 60.5,
+      "y": 261.5,
+      "w": 98,
+      "h": 23.5,
+      "id": "standfirst",
+      "align": "center",
+      "capacity": 200,
+      "color": "paper",
+      "max_lines": 3
+    }
+  ]
+}

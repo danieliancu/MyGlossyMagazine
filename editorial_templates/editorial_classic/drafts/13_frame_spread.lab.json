@@ -1,0 +1,127 @@
+{
+  "collection": "wedding",
+  "example": "13_frame_spread.png",
+  "position": "",
+  "note": "",
+  "kind": "spread",
+  "boxes": [
+    {
+      "id": "a",
+      "kind": "image",
+      "slot": "a",
+      "weight": 1,
+      "x": 12,
+      "y": 65,
+      "w": 88,
+      "h": 87.9
+    },
+    {
+      "id": "b",
+      "kind": "image",
+      "slot": "b",
+      "weight": 1,
+      "x": 12,
+      "y": 215.5,
+      "w": 110.5,
+      "h": 69.5
+    },
+    {
+      "id": "c",
+      "kind": "image",
+      "slot": "c",
+      "weight": 1,
+      "x": 60.5,
+      "y": 159.5,
+      "w": 39.5,
+      "h": 52
+    },
+    {
+      "id": "d",
+      "kind": "image",
+      "slot": "d",
+      "weight": 1,
+      "x": 126.5,
+      "y": 218.5,
+      "w": 83.5,
+      "h": 66.5
+    },
+    {
+      "id": "hero",
+      "kind": "image",
+      "slot": "hero",
+      "weight": 3,
+      "x": 210,
+      "y": 12,
+      "w": 198,
+      "h": 273
+    },
+    {
+      "id": "badge",
+      "kind": "tip",
+      "x": 348,
+      "y": 226,
+      "w": 51.8,
+      "h": 51.8,
+      "title_upper": false,
+      "title_pt": 13.4,
+      "title_lines": 5,
+      "title_font": "IBMPlexSerif-Italic"
+    },
+    {
+      "id": "standfirst",
+      "kind": "text",
+      "slot": "standfirst",
+      "style": "standfirst",
+      "x": 12,
+      "y": 49.3,
+      "w": 186,
+      "h": 11.5,
+      "max_lines": 2,
+      "lines_seen": 1,
+      "line_mm": 43.12,
+      "type_mm": 34.5,
+      "uppercase": true,
+      "color": "accent",
+      "lines_up": "bottom"
+    },
+    {
+      "id": "body",
+      "kind": "text",
+      "slot": "body",
+      "style": "body",
+      "x": 107,
+      "y": 65,
+      "w": 91,
+      "h": 146.5,
+      "max_lines": 200,
+      "lines_seen": 17,
+      "line_mm": 6.16,
+      "type_mm": 5.25,
+      "align": "left",
+      "color": "muted",
+      "lines_up": "top"
+    },
+    {
+      "kind": "image",
+      "x": 12,
+      "y": 159.5,
+      "w": 41.9,
+      "h": 52,
+      "slot": "f",
+      "weight": 1,
+      "id": "f"
+    },
+    {
+      "kind": "text",
+      "slot": "headline",
+      "style": "feature_headline",
+      "max_lines": 2,
+      "x": 12,
+      "y": 12,
+      "w": 184,
+      "h": 34,
+      "id": "headline",
+      "align": "left"
+    }
+  ]
+}

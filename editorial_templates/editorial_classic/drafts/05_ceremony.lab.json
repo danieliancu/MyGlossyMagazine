@@ -1,0 +1,113 @@
+{
+  "collection": "wedding",
+  "example": "05_ceremony.png",
+  "position": "",
+  "note": "",
+  "kind": "spread",
+  "boxes": [
+    {
+      "id": "a",
+      "kind": "image",
+      "slot": "a",
+      "weight": 1,
+      "x": 0,
+      "y": 119,
+      "w": 118.5,
+      "h": 166
+    },
+    {
+      "id": "hero",
+      "kind": "image",
+      "slot": "hero",
+      "weight": 3,
+      "x": 210,
+      "y": 0,
+      "w": 210,
+      "h": 150
+    },
+    {
+      "id": "headline",
+      "kind": "text",
+      "slot": "headline",
+      "style": "feature_headline",
+      "x": 12,
+      "y": 33,
+      "w": 186,
+      "h": 51.2,
+      "max_lines": 2,
+      "lines_seen": 2,
+      "line_mm": 26,
+      "type_mm": 23.88,
+      "size_pt": [
+        59,
+        67
+      ],
+      "align": "center",
+      "font": "PlayfairDisplay-Regular"
+    },
+    {
+      "id": "standfirst",
+      "kind": "text",
+      "slot": "standfirst",
+      "style": "standfirst",
+      "x": 12,
+      "y": 87.5,
+      "w": 186,
+      "h": 25.4,
+      "max_lines": 3,
+      "lines_seen": 2,
+      "line_mm": 6.25,
+      "type_mm": 5,
+      "size_pt": [
+        14.7,
+        16.7
+      ],
+      "color": "muted",
+      "extra": {
+        "below": {
+          "id": "headline",
+          "gap_mm": 3.2
+        }
+      },
+      "align": "center"
+    },
+    {
+      "id": "body",
+      "kind": "text",
+      "slot": "body",
+      "style": "body",
+      "x": 127.8,
+      "y": 117.8,
+      "w": 63.7,
+      "h": 162.7,
+      "max_lines": 200,
+      "lines_seen": 42,
+      "line_mm": 3.75,
+      "type_mm": 2.75,
+      "subheads": 1,
+      "align": "left",
+      "color": "muted"
+    },
+    {
+      "id": "body_2",
+      "kind": "text",
+      "slot": "body_2",
+      "style": "body",
+      "x": 251,
+      "y": 155,
+      "w": 131.4,
+      "h": 128.1,
+      "max_lines": 200,
+      "lines_seen": 26,
+      "line_mm": 3.88,
+      "type_mm": 3,
+      "subheads": 3,
+      "columns": 2,
+      "extra": {
+        "column_gap_mm": 4.2
+      },
+      "align": "left",
+      "color": "muted"
+    }
+  ]
+}

@@ -1,0 +1,149 @@
+{
+  "collection": "wedding",
+  "example": "02_country_charm.jpg",
+  "position": "",
+  "note": "",
+  "kind": "spread",
+  "boxes": [
+    {
+      "id": "b",
+      "kind": "image",
+      "slot": "b",
+      "weight": 1,
+      "x": 0,
+      "y": 155.8,
+      "w": 103,
+      "h": 144.7
+    },
+    {
+      "id": "c",
+      "kind": "image",
+      "slot": "c",
+      "weight": 1,
+      "x": 107,
+      "y": 0,
+      "w": 127.19,
+      "h": 151.75
+    },
+    {
+      "id": "hero",
+      "kind": "image",
+      "slot": "hero",
+      "weight": 3,
+      "x": 107,
+      "y": 155.8,
+      "w": 223.5,
+      "h": 144.7
+    },
+    {
+      "id": "e",
+      "kind": "image",
+      "slot": "e",
+      "weight": 1,
+      "x": 238.12,
+      "y": 0,
+      "w": 92.38,
+      "h": 71.88
+    },
+    {
+      "id": "f",
+      "kind": "image",
+      "slot": "f",
+      "weight": 1,
+      "x": 238.19,
+      "y": 75.88,
+      "w": 92.31,
+      "h": 75.88
+    },
+    {
+      "id": "g",
+      "kind": "image",
+      "slot": "g",
+      "weight": 1,
+      "x": 334.5,
+      "y": 13.7,
+      "w": 89.7,
+      "h": 135.9
+    },
+    {
+      "id": "badge",
+      "kind": "tip",
+      "x": 282,
+      "y": 134,
+      "w": 46,
+      "h": 46,
+      "title_upper": false,
+      "title_pt": 17.2,
+      "title_lines": 4
+    },
+    {
+      "id": "headline",
+      "kind": "text",
+      "slot": "headline",
+      "style": "feature_headline",
+      "x": 12,
+      "y": 21.5,
+      "w": 89.1,
+      "h": 22.2,
+      "max_lines": 2,
+      "lines_seen": 3,
+      "line_mm": 14.67,
+      "type_mm": 11,
+      "size_pt": [
+        33.3,
+        37.8
+      ],
+      "align": "left"
+    },
+    {
+      "id": "standfirst_2",
+      "kind": "text",
+      "slot": "standfirst_2",
+      "style": "standfirst",
+      "x": 12,
+      "y": 45.9,
+      "w": 89.1,
+      "h": 34.9,
+      "max_lines": 3,
+      "lines_seen": 2,
+      "line_mm": 9,
+      "type_mm": 9,
+      "size_pt": [
+        20.4,
+        23.2
+      ],
+      "align": "left",
+      "color": "muted",
+      "extra": {
+        "below": {
+          "id": "headline",
+          "gap_mm": 2.5
+        }
+      }
+    },
+    {
+      "kind": "text",
+      "slot": "body_3",
+      "style": "body",
+      "max_lines": 200,
+      "subheads": 2,
+      "x": 337,
+      "y": 155.8,
+      "w": 71,
+      "h": 127.5,
+      "id": "body_3"
+    },
+    {
+      "kind": "text",
+      "slot": "body",
+      "style": "body",
+      "max_lines": 200,
+      "subheads": 2,
+      "x": 12,
+      "y": 81.8,
+      "w": 89.1,
+      "h": 69.9,
+      "id": "body"
+    }
+  ]
+}

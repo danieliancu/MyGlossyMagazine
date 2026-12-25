@@ -136,6 +136,18 @@ def propose(request, look, name):
 
 @staff_member_required
 @require_POST
+def align(request):
+    """The boxes as drawn, aligned: by the lab's button, and before a preview or a save while lipire is on."""
+    try:
+        spec = _spec(request)
+        design = (looks.looks().get(spec.get("look", "")) or {}).get("design") or spec.get("design")
+        return JsonResponse({"boxes": detect.align(spec["boxes"], "spread" if spec.get("kind") == "spread" else "single_page", design)})
+    except LabError as exc:
+        return _refused(exc)
+
+
+@staff_member_required
+@require_POST
 def preview(request):
     try:
         spec = _spec(request)

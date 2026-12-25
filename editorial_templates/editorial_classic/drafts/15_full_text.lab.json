@@ -1,0 +1,134 @@
+{
+  "collection": "wedding",
+  "example": "15_full_text_small_photo.png",
+  "position": "",
+  "note": "",
+  "kind": "spread",
+  "boxes": [
+    {
+      "id": "hero",
+      "kind": "image",
+      "slot": "hero",
+      "weight": 3,
+      "x": -3,
+      "y": 0,
+      "w": 213,
+      "h": 301.6
+    },
+    {
+      "id": "g",
+      "kind": "image",
+      "slot": "g",
+      "weight": 1,
+      "x": 317,
+      "y": 216,
+      "w": 91,
+      "h": 69
+    },
+    {
+      "id": "headline",
+      "kind": "text",
+      "slot": "headline",
+      "style": "feature_headline",
+      "x": 224,
+      "y": 12,
+      "w": 155,
+      "h": 31.2,
+      "max_lines": 2,
+      "lines_seen": 2,
+      "line_mm": 17.25,
+      "type_mm": 14.75,
+      "size_pt": [
+        60,
+        70
+      ],
+      "align": "left"
+    },
+    {
+      "id": "title",
+      "kind": "text",
+      "slot": "title",
+      "style": "chapter_title",
+      "x": 224,
+      "y": 43.8,
+      "w": 155,
+      "h": 24.5,
+      "max_lines": 3,
+      "lines_seen": 3,
+      "line_mm": 7.75,
+      "type_mm": 7,
+      "size_pt": [
+        17.6,
+        70
+      ],
+      "align": "left",
+      "extra": {
+        "below": {
+          "id": "headline",
+          "gap_mm": 2
+        }
+      },
+      "font": "PlayfairDisplay-Regular"
+    },
+    {
+      "id": "body",
+      "kind": "text",
+      "slot": "body",
+      "style": "body",
+      "x": 224,
+      "y": 71.1,
+      "w": 86.7,
+      "h": 126.1,
+      "max_lines": 200,
+      "lines_seen": 6,
+      "line_mm": 4.8,
+      "type_mm": 3.75,
+      "align": "left",
+      "color": "muted"
+    },
+    {
+      "id": "body_2",
+      "kind": "text",
+      "slot": "body_2",
+      "style": "body",
+      "x": 317,
+      "y": 135.7,
+      "w": 89,
+      "h": 75,
+      "max_lines": 200,
+      "lines_seen": 6,
+      "line_mm": 4.5,
+      "type_mm": 3.88,
+      "subheads": 2,
+      "align": "left",
+      "color": "muted"
+    },
+    {
+      "id": "body_4",
+      "kind": "text",
+      "slot": "body_4",
+      "style": "body",
+      "x": 226,
+      "y": 202.4,
+      "w": 84.7,
+      "h": 74.6,
+      "max_lines": 200,
+      "lines_seen": 14,
+      "line_mm": 4.42,
+      "type_mm": 3.88,
+      "subheads": 2,
+      "align": "left",
+      "color": "muted"
+    },
+    {
+      "kind": "image",
+      "x": 317,
+      "y": 71.1,
+      "w": 89,
+      "h": 58.3,
+      "slot": "a",
+      "weight": 1,
+      "id": "a"
+    }
+  ]
+}

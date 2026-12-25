@@ -1,0 +1,145 @@
+{
+  "collection": "wedding",
+  "example": "08_peach_wedding.jpg",
+  "position": "",
+  "note": "",
+  "kind": "spread",
+  "boxes": [
+    {
+      "id": "hero",
+      "kind": "image",
+      "slot": "hero",
+      "weight": 3,
+      "x": -2.7,
+      "y": 89.6,
+      "w": 212.7,
+      "h": 212.4
+    },
+    {
+      "id": "b",
+      "kind": "image",
+      "slot": "b",
+      "weight": 1,
+      "x": 210,
+      "y": 167.4,
+      "w": 56.5,
+      "h": 117.6
+    },
+    {
+      "id": "c",
+      "kind": "image",
+      "slot": "c",
+      "weight": 1,
+      "x": 210,
+      "y": 12,
+      "w": 211.7,
+      "h": 81.8
+    },
+    {
+      "id": "d",
+      "kind": "image",
+      "slot": "d",
+      "weight": 1,
+      "x": 270.5,
+      "y": 167.4,
+      "w": 62,
+      "h": 78.3,
+      "max_lines": 5
+    },
+    {
+      "id": "title",
+      "kind": "text",
+      "slot": "title",
+      "style": "chapter_title",
+      "x": 14,
+      "y": 21,
+      "w": 144.4,
+      "h": 40.6,
+      "max_lines": 2,
+      "lines_seen": 2,
+      "line_mm": 15.5,
+      "type_mm": 13.75,
+      "uppercase": true,
+      "size_pt": [
+        50,
+        60
+      ],
+      "align": "left",
+      "font": "PlayfairDisplay-Regular"
+    },
+    {
+      "id": "standfirst_2",
+      "kind": "text",
+      "slot": "standfirst_2",
+      "style": "standfirst",
+      "x": 14,
+      "y": 66.5,
+      "w": 142.3,
+      "h": 15.5,
+      "max_lines": 3,
+      "lines_seen": 3,
+      "line_mm": 4.38,
+      "type_mm": 3.5,
+      "size_pt": [
+        14,
+        16
+      ],
+      "align": "left",
+      "color": "muted"
+    },
+    {
+      "id": "title_6",
+      "kind": "text",
+      "slot": "title_6",
+      "style": "chapter_title",
+      "x": 270.5,
+      "y": 250.5,
+      "w": 63.5,
+      "h": 34.5,
+      "max_lines": 4,
+      "lines_seen": 4,
+      "line_mm": 10.25,
+      "type_mm": 8.5,
+      "size_pt": [
+        23.2,
+        26.4
+      ],
+      "align": "center",
+      "color": "accent",
+      "font": "PlayfairDisplay-Italic"
+    },
+    {
+      "kind": "image",
+      "x": 224,
+      "y": 96.3,
+      "w": 108.5,
+      "h": 64.7,
+      "slot": "a",
+      "weight": 1,
+      "id": "a"
+    },
+    {
+      "kind": "image",
+      "x": 338,
+      "y": 96.3,
+      "w": 83.7,
+      "h": 63,
+      "slot": "e",
+      "weight": 1,
+      "id": "e"
+    },
+    {
+      "kind": "text",
+      "slot": "body",
+      "style": "body",
+      "max_lines": 200,
+      "subheads": 1,
+      "x": 338,
+      "y": 167.4,
+      "w": 70,
+      "h": 117.6,
+      "id": "body",
+      "align": "left"
+    }
+  ]
+}

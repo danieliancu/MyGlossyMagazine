@@ -1,0 +1,114 @@
+{
+  "collection": "wedding",
+  "example": "04_details.png",
+  "position": "",
+  "note": "",
+  "kind": "single_page",
+  "boxes": [
+    {
+      "id": "a",
+      "kind": "image",
+      "slot": "a",
+      "weight": 1,
+      "x": -2.1,
+      "y": -2.8,
+      "w": 89.6,
+      "h": 124.9
+    },
+    {
+      "id": "b",
+      "kind": "image",
+      "slot": "b",
+      "weight": 1,
+      "x": 91.5,
+      "y": 15.6,
+      "w": 104.5,
+      "h": 46.9
+    },
+    {
+      "id": "hero",
+      "kind": "image",
+      "slot": "hero",
+      "weight": 3,
+      "x": 76,
+      "y": 126,
+      "w": 60.3,
+      "h": 95.6,
+      "columns": 3
+    },
+    {
+      "id": "c",
+      "kind": "image",
+      "slot": "c",
+      "weight": 1,
+      "x": 91.5,
+      "y": 65,
+      "w": 104.5,
+      "h": 57
+    },
+    {
+      "id": "badge",
+      "kind": "tip",
+      "x": 20.3,
+      "y": 101.4,
+      "w": 44.9,
+      "h": 44.9,
+      "title_upper": false,
+      "title_pt": 12.7,
+      "title_lines": 1,
+      "text_pt": 7.4,
+      "text_lines": 6,
+      "text_font": "Barlow-SemiBold"
+    },
+    {
+      "id": "body",
+      "kind": "text",
+      "slot": "body",
+      "style": "body",
+      "x": 14,
+      "y": 229,
+      "w": 182,
+      "h": 53.7,
+      "max_lines": 200,
+      "lines_seen": 11,
+      "line_mm": 5.2,
+      "type_mm": 3.9,
+      "columns": 3,
+      "subheads": 2
+    },
+    {
+      "kind": "image",
+      "x": 140.7,
+      "y": 126,
+      "w": 55.3,
+      "h": 95.6,
+      "slot": "d",
+      "weight": 1,
+      "id": "d"
+    },
+    {
+      "kind": "text",
+      "slot": "headline",
+      "style": "feature_headline",
+      "max_lines": 3,
+      "x": 15,
+      "y": 156.8,
+      "w": 52.7,
+      "h": 30.4,
+      "id": "headline",
+      "align": "left"
+    },
+    {
+      "kind": "text",
+      "slot": "standfirst",
+      "style": "standfirst",
+      "x": 14,
+      "y": 190.7,
+      "w": 56.1,
+      "h": 30.9,
+      "id": "standfirst",
+      "align": "left",
+      "max_lines": 5
+    }
+  ]
+}

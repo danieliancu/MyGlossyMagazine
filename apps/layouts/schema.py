@@ -112,6 +112,9 @@ class TextElement(Element):
     # the page was drawn from): the size, colour and spacing stay the style's
     font: Annotated[str, Field(pattern=r"^[A-Za-z0-9]+-[A-Za-z0-9]+$|^[A-Za-z0-9]+$", max_length=60)] | None = None
     uppercase: bool | None = None    # in capitals or not, whatever its style says (a badge's title, as in the example)
+    # in line with a photograph: "top", the capitals of its first line rise to the box's top edge; "bottom", its last line
+    # stands on the box's bottom edge (and the words keep to the bottom). Without it there is room for accents and descenders
+    lines_up: Literal["top", "bottom"] | None = None
 
     @model_validator(mode="after")
     def check(self):
@@ -204,6 +207,9 @@ class Template(Strict):
     background: Colour = "paper"
     # its words stand on the photograph and take colours that read there: by themselves, or the look's colour, light or dark
     colours: bool = False
+    # every photograph carries its caption on it (the layouts drawn in the lab): the customer's words for it, else ours;
+    # without it the caption the library adds shows only what the customer writes there
+    photo_captions: bool = False
     elements: Annotated[list[AnyElement], Field(min_length=1, max_length=60)]
 
     @property

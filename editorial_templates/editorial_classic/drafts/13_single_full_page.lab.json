@@ -1,0 +1,54 @@
+{
+  "collection": "wedding",
+  "example": "13_single_full_pge.png",
+  "position": "",
+  "note": "",
+  "kind": "spread",
+  "boxes": [
+    {
+      "id": "hero",
+      "kind": "image",
+      "slot": "hero",
+      "weight": 3,
+      "x": 210,
+      "y": -2.3,
+      "w": 212.3,
+      "h": 302.6
+    },
+    {
+      "kind": "image",
+      "x": -2.2,
+      "y": 0,
+      "w": 212.2,
+      "h": 300.3,
+      "slot": "a",
+      "weight": 1,
+      "id": "a"
+    },
+    {
+      "kind": "text",
+      "slot": "headline",
+      "style": "feature_headline",
+      "max_lines": 3,
+      "x": 18.1,
+      "y": 37.6,
+      "w": 131.4,
+      "h": 42.3,
+      "id": "headline",
+      "color": "dark",
+      "font": "DMSerifDisplay-Italic"
+    },
+    {
+      "kind": "text",
+      "slot": "standfirst",
+      "style": "standfirst",
+      "x": 18.1,
+      "y": 85.6,
+      "w": 63.2,
+      "h": 38.8,
+      "id": "standfirst",
+      "color": "dark",
+      "max_lines": 5
+    }
+  ]
+}

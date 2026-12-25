@@ -1,0 +1,233 @@
+{
+  "schema_version": 1,
+  "id": "editorial_classic_07_clean_layout",
+  "name": "07 clean layout",
+  "kind": "spread",
+  "background": "paper",
+  "elements": [
+    {
+      "id": "hero",
+      "type": "image",
+      "slot": "hero",
+      "weight": 3,
+      "aspect_range": [
+        0.57,
+        1.85
+      ],
+      "frame_mm": {
+        "x": 14.0,
+        "y": 104.0,
+        "w": 184.0,
+        "h": 179.1
+      }
+    },
+    {
+      "id": "b",
+      "type": "image",
+      "slot": "b",
+      "weight": 1,
+      "aspect_range": [
+        0.73,
+        2.39
+      ],
+      "frame_mm": {
+        "x": 210.0,
+        "y": 12.0,
+        "w": 100.8,
+        "h": 76.0
+      }
+    },
+    {
+      "id": "c",
+      "type": "image",
+      "slot": "c",
+      "weight": 1,
+      "aspect_range": [
+        0.53,
+        1.74
+      ],
+      "frame_mm": {
+        "x": 210.0,
+        "y": 92.0,
+        "w": 100.8,
+        "h": 104.0
+      }
+    },
+    {
+      "id": "e",
+      "type": "image",
+      "slot": "e",
+      "weight": 1,
+      "aspect_range": [
+        0.58,
+        1.88
+      ],
+      "frame_mm": {
+        "x": 222.0,
+        "y": 200.2,
+        "w": 88.8,
+        "h": 84.8
+      }
+    },
+    {
+      "id": "g",
+      "type": "image",
+      "slot": "g",
+      "weight": 1,
+      "aspect_range": [
+        0.34,
+        1.12
+      ],
+      "frame_mm": {
+        "x": 317.0,
+        "y": 12.0,
+        "w": 89.0,
+        "h": 143.5
+      }
+    },
+    {
+      "id": "h",
+      "type": "image",
+      "slot": "h",
+      "weight": 1,
+      "aspect_range": [
+        0.39,
+        1.28
+      ],
+      "frame_mm": {
+        "x": 317.0,
+        "y": 159.5,
+        "w": 89.0,
+        "h": 125.5
+      }
+    },
+    {
+      "id": "badge",
+      "type": "circle",
+      "color": "accent",
+      "shown_with": "tip",
+      "frame_mm": {
+        "x": 335.6,
+        "y": 115.3,
+        "w": 52.7,
+        "h": 52.7
+      },
+      "overlaps": [
+        "g",
+        "h"
+      ]
+    },
+    {
+      "type": "text",
+      "align": "center",
+      "color": "paper",
+      "shown_with": "tip",
+      "id": "badge_title",
+      "slot": "tip_title",
+      "style": "label",
+      "max_lines": 1,
+      "frame_mm": {
+        "x": 343.77,
+        "y": 123.47,
+        "w": 36.36,
+        "h": 8.94
+      },
+      "overlaps": [
+        "g",
+        "badge"
+      ]
+    },
+    {
+      "type": "text",
+      "align": "center",
+      "color": "paper",
+      "shown_with": "tip",
+      "id": "badge_text",
+      "slot": "tip",
+      "style": "caption",
+      "max_lines": 4,
+      "frame_mm": {
+        "x": 343.77,
+        "y": 133.41,
+        "w": 36.36,
+        "h": 26.42
+      },
+      "font": "Barlow-SemiBold",
+      "overlaps": [
+        "g",
+        "h",
+        "badge"
+      ]
+    },
+    {
+      "column_gap_mm": 6.8,
+      "id": "body",
+      "type": "text",
+      "slot": "body",
+      "style": "body",
+      "max_lines": 200,
+      "align": "left",
+      "color": "muted",
+      "columns": 2,
+      "frame_mm": {
+        "x": 87.5,
+        "y": 24.8,
+        "w": 110.5,
+        "h": 74.2
+      }
+    },
+    {
+      "id": "title",
+      "type": "text",
+      "slot": "title",
+      "style": "chapter_title",
+      "max_lines": 3,
+      "align": "left",
+      "font": "PlayfairDisplay-Regular",
+      "size_pt": [
+        36.8,
+        38.0
+      ],
+      "frame_mm": {
+        "x": 14.0,
+        "y": 25.8,
+        "w": 66.8,
+        "h": 41.2
+      }
+    },
+    {
+      "id": "caption",
+      "type": "text",
+      "slot": "caption",
+      "style": "caption",
+      "max_lines": 1,
+      "color": "accent",
+      "frame_mm": {
+        "x": 14.0,
+        "y": 67.0,
+        "w": 27.0,
+        "h": 3.0
+      }
+    },
+    {
+      "id": "standfirst_3",
+      "type": "text",
+      "slot": "standfirst_3",
+      "style": "standfirst",
+      "max_lines": 3,
+      "align": "left",
+      "color": "muted",
+      "size_pt": [
+        14.7,
+        16.7
+      ],
+      "frame_mm": {
+        "x": 14.0,
+        "y": 74.5,
+        "w": 68.5,
+        "h": 24.5
+      }
+    }
+  ],
+  "photo_captions": true
+}

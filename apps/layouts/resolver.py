@@ -4,7 +4,7 @@ import unicodedata
 from dataclasses import dataclass, field
 
 from apps.rendering.images import best_anchor, crop_box, oriented, turned_box, turned_point
-from apps.rendering.text import HEAD, Head, block_height, clean, fit, may_drop, width_pt
+from apps.rendering.text import HEAD, Head, block_height, cap_height, clean, fit, may_drop, width_pt
 from apps.rendering.units import mm
 
 from .constraints import intersect
@@ -592,7 +592,12 @@ def resolve(content: Content, setting: Setting, first_page: int, template=None) 
             sizes = tip_sizes[0] if tip_sizes else e.size_pt or spec.size_pt
             # Display type sits tight to its cap height, unless a capital carries an accent.
             ascent = 0.95 if _accented(value) else spec.ascent
-            options = dict(ascent=ascent, descent=spec.descent, columns=e.columns, gap_mm=e.column_gap_mm, max_lines=e.max_lines, even=even)
+            descent, valign = spec.descent, e.valign
+            if e.lines_up == "top":         # in line with the photograph beside or above it: the tops of the capitals
+                ascent = cap_height(spec.font)
+            elif e.lines_up == "bottom":    # the last line on the edge, in line with the photograph's
+                descent, valign = 0, "bottom"
+            options = dict(ascent=ascent, descent=descent, columns=e.columns, gap_mm=e.column_gap_mm, max_lines=e.max_lines, even=even)
             head = _subhead(e, value, style)
             if head:
                 options["head"] = Head(head.font, head.scale, head.uppercase, head.color)
@@ -617,7 +622,7 @@ def resolve(content: Content, setting: Setting, first_page: int, template=None) 
                 continue
             if layout.fits:  # shrink to the real text, so checks and neighbours see true geometry
                 height = min(layout.height_mm + 0.02, frame.h)
-                y = frame.bottom - height if e.valign == "bottom" else frame.y
+                y = frame.bottom - height if valign == "bottom" else frame.y
                 frame = Frame(x=frame.x, y=y, w=frame.w, h=height)
             if ghost:
                 boxes[e.id] = frame
@@ -643,10 +648,10 @@ def resolve(content: Content, setting: Setting, first_page: int, template=None) 
                     shaded = e.id           # too busy for any colour: it gets a soft shade once all words are in place
             drawn.append(DrawnText(
                 type="text", slot=e.slot, text=value, font=spec.font, size_pt=size, leading_pt=size * spec.leading,
-                tracking=spec.tracking, color=colour, align=align, valign=e.valign,
+                tracking=spec.tracking, color=colour, align=align, valign=valign,
                 overflow=not layout.fits, sample=sample, drop=drop, frame_mm=frame, room_mm=room,
                 columns=e.columns, column_gap_mm=e.column_gap_mm, max_lines=e.max_lines, ascent=ascent,
-                descent=spec.descent, even=even, head=head, **base))
+                descent=descent, even=even, head=head, **base))
             boxes[e.id] = frame
         elif e.type == "contents":
             spec = style.text_styles[e.style]

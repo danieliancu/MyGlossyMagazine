@@ -1,0 +1,152 @@
+{
+  "collection": "wedding",
+  "example": "11_right_column.png",
+  "position": "",
+  "note": "",
+  "kind": "spread",
+  "boxes": [
+    {
+      "id": "hero",
+      "kind": "image",
+      "slot": "hero",
+      "weight": 3,
+      "x": 93.5,
+      "y": 55.8,
+      "w": 116.5,
+      "h": 150.2
+    },
+    {
+      "id": "a",
+      "kind": "image",
+      "slot": "a",
+      "weight": 1,
+      "x": 91.5,
+      "y": 212,
+      "w": 48.5,
+      "h": 73
+    },
+    {
+      "id": "b",
+      "kind": "image",
+      "slot": "b",
+      "weight": 1,
+      "x": 145.2,
+      "y": 212,
+      "w": 64.8,
+      "h": 71.5
+    },
+    {
+      "id": "e",
+      "kind": "image",
+      "slot": "e",
+      "weight": 1,
+      "x": 224,
+      "y": 12,
+      "w": 116.1,
+      "h": 65
+    },
+    {
+      "id": "g",
+      "kind": "image",
+      "slot": "g",
+      "weight": 1,
+      "x": 224,
+      "y": 83,
+      "w": 99.9,
+      "h": 94.2
+    },
+    {
+      "id": "h",
+      "kind": "image",
+      "slot": "h",
+      "weight": 1,
+      "x": 224,
+      "y": 181.3,
+      "w": 99.9,
+      "h": 102.2
+    },
+    {
+      "id": "title_2",
+      "kind": "text",
+      "slot": "title_2",
+      "style": "chapter_title",
+      "x": 14,
+      "y": 24,
+      "w": 184,
+      "h": 26.5,
+      "max_lines": 2,
+      "lines_seen": 2,
+      "line_mm": 12,
+      "type_mm": 9.38,
+      "uppercase": true,
+      "size_pt": [
+        40,
+        50
+      ],
+      "align": "left",
+      "font": "VidaRo-Regular"
+    },
+    {
+      "id": "standfirst_2",
+      "kind": "text",
+      "slot": "standfirst_2",
+      "style": "standfirst",
+      "x": 14,
+      "y": 55.8,
+      "w": 73.5,
+      "h": 49,
+      "max_lines": 5,
+      "lines_seen": 5,
+      "line_mm": 8,
+      "type_mm": 5.75,
+      "size_pt": [
+        18.1,
+        20.6
+      ],
+      "align": "left",
+      "color": "muted"
+    },
+    {
+      "id": "body",
+      "kind": "text",
+      "slot": "body",
+      "style": "body",
+      "x": 14,
+      "y": 106.9,
+      "w": 73.5,
+      "h": 174.5,
+      "lines_seen": 19,
+      "line_mm": 0.62,
+      "type_mm": 0.5,
+      "subheads": 3,
+      "color": "muted",
+      "lines_up": "bottom"
+    },
+    {
+      "id": "body_2",
+      "kind": "text",
+      "slot": "body_2",
+      "style": "body",
+      "x": 330,
+      "y": 83,
+      "w": 76,
+      "h": 200.5,
+      "max_lines": 200,
+      "lines_seen": 28,
+      "line_mm": 4.33,
+      "type_mm": 3.25,
+      "subheads": 1,
+      "color": "muted"
+    },
+    {
+      "kind": "image",
+      "x": 344,
+      "y": 0,
+      "w": 78.5,
+      "h": 78.5,
+      "slot": "c",
+      "weight": 1,
+      "id": "c"
+    }
+  ]
+}

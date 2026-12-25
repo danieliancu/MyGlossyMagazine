@@ -1,0 +1,251 @@
+{
+  "schema_version": 1,
+  "id": "editorial_classic_02_country",
+  "name": "02 country",
+  "kind": "spread",
+  "background": "paper",
+  "elements": [
+    {
+      "id": "b",
+      "type": "image",
+      "slot": "b",
+      "weight": 1,
+      "aspect_range": [
+        0.4,
+        1.31
+      ],
+      "bleed_edges": [
+        "left",
+        "bottom"
+      ],
+      "frame_mm": {
+        "x": 0,
+        "y": 155.8,
+        "w": 103.0,
+        "h": 141.2
+      }
+    },
+    {
+      "id": "c",
+      "type": "image",
+      "slot": "c",
+      "weight": 1,
+      "aspect_range": [
+        0.46,
+        1.51
+      ],
+      "bleed_edges": [
+        "top"
+      ],
+      "frame_mm": {
+        "x": 107.0,
+        "y": 0,
+        "w": 127.19,
+        "h": 151.75
+      }
+    },
+    {
+      "id": "hero",
+      "type": "image",
+      "slot": "hero",
+      "weight": 3,
+      "aspect_range": [
+        0.87,
+        2.85
+      ],
+      "bleed_edges": [
+        "bottom"
+      ],
+      "frame_mm": {
+        "x": 107.0,
+        "y": 155.8,
+        "w": 223.5,
+        "h": 141.2
+      }
+    },
+    {
+      "id": "e",
+      "type": "image",
+      "slot": "e",
+      "weight": 1,
+      "aspect_range": [
+        0.71,
+        2.31
+      ],
+      "bleed_edges": [
+        "top"
+      ],
+      "frame_mm": {
+        "x": 238.12,
+        "y": 0,
+        "w": 92.38,
+        "h": 71.88
+      }
+    },
+    {
+      "id": "f",
+      "type": "image",
+      "slot": "f",
+      "weight": 1,
+      "aspect_range": [
+        0.67,
+        2.19
+      ],
+      "frame_mm": {
+        "x": 238.19,
+        "y": 75.88,
+        "w": 92.31,
+        "h": 75.88
+      }
+    },
+    {
+      "id": "g",
+      "type": "image",
+      "slot": "g",
+      "weight": 1,
+      "aspect_range": [
+        0.35,
+        1.13
+      ],
+      "bleed_edges": [
+        "right"
+      ],
+      "frame_mm": {
+        "x": 334.5,
+        "y": 13.7,
+        "w": 85.5,
+        "h": 135.9
+      }
+    },
+    {
+      "id": "badge",
+      "type": "circle",
+      "color": "accent",
+      "shown_with": "tip",
+      "frame_mm": {
+        "x": 282.0,
+        "y": 134.0,
+        "w": 46.0,
+        "h": 46.0
+      },
+      "overlaps": [
+        "hero",
+        "f"
+      ]
+    },
+    {
+      "type": "text",
+      "align": "center",
+      "color": "paper",
+      "shown_with": "tip",
+      "id": "badge_title",
+      "slot": "tip_title",
+      "style": "label",
+      "max_lines": 1,
+      "frame_mm": {
+        "x": 289.13,
+        "y": 141.13,
+        "w": 31.74,
+        "h": 8.94
+      },
+      "overlaps": [
+        "f",
+        "badge"
+      ]
+    },
+    {
+      "type": "text",
+      "align": "center",
+      "color": "paper",
+      "shown_with": "tip",
+      "id": "badge_text",
+      "slot": "tip",
+      "style": "caption",
+      "max_lines": 6,
+      "frame_mm": {
+        "x": 289.13,
+        "y": 151.07,
+        "w": 31.74,
+        "h": 21.8
+      },
+      "overlaps": [
+        "hero",
+        "f",
+        "badge"
+      ]
+    },
+    {
+      "id": "headline",
+      "type": "text",
+      "slot": "headline",
+      "style": "feature_headline",
+      "max_lines": 2,
+      "align": "left",
+      "size_pt": [
+        33.3,
+        37.8
+      ],
+      "frame_mm": {
+        "x": 12.0,
+        "y": 21.5,
+        "w": 89.1,
+        "h": 24.68
+      }
+    },
+    {
+      "below": {
+        "id": "headline",
+        "gap_mm": 2.5
+      },
+      "id": "standfirst_2",
+      "type": "text",
+      "slot": "standfirst_2",
+      "style": "standfirst",
+      "max_lines": 3,
+      "align": "left",
+      "color": "muted",
+      "size_pt": [
+        20.4,
+        23.2
+      ],
+      "frame_mm": {
+        "x": 12.0,
+        "y": 45.9,
+        "w": 89.1,
+        "h": 34.9
+      },
+      "overlaps": [
+        "headline"
+      ]
+    },
+    {
+      "id": "body_3",
+      "type": "text",
+      "slot": "body_3",
+      "style": "body",
+      "max_lines": 200,
+      "subheads": 2,
+      "frame_mm": {
+        "x": 337.0,
+        "y": 155.8,
+        "w": 71.0,
+        "h": 127.5
+      }
+    },
+    {
+      "id": "body",
+      "type": "text",
+      "slot": "body",
+      "style": "body",
+      "max_lines": 200,
+      "subheads": 2,
+      "optional": false,
+      "frame_mm": {
+        "x": 12.0,
+        "y": 81.8,
+        "w": 89.1,
+        "h": 69.9
+      }
+    }
+  ]
+}

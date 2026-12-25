@@ -34,7 +34,7 @@ TIP_SQUARE = 0.69          # the words of a badge stand in the square inside its
 # What the lab manages itself; everything else of an element is kept in "extra".
 MANAGED = {"id", "type", "frame_mm", "parts", "drawn_w", "slot", "style", "align", "color", "max_lines", "columns", "subheads",
            "size_pt", "capacity", "weight", "bleed_edges", "aspect_range", "overlaps", "src", "numbers", "first", "count", "valign",
-           "default_text", "font", "uppercase", "subheads_upper"}
+           "default_text", "font", "uppercase", "subheads_upper", "lines_up"}
 
 
 class LabError(ValueError):
@@ -117,6 +117,8 @@ def template_from(spec):
                     e[field] = b[field]
             if b.get("uppercase") is not None:
                 e["uppercase"] = bool(b["uppercase"])
+            if b.get("lines_up") in ("top", "bottom"):
+                e["lines_up"] = b["lines_up"]          # "none": chosen in the lab not to, and left so by the alignment
             if b.get("subheads_upper"):
                 e["subheads_upper"] = True             # otherwise its subheads stay as they were written
             for field in ("columns", "subheads", "capacity"):
@@ -202,7 +204,8 @@ def template_from(spec):
         else:
             e.pop("overlaps", None)
     return {"schema_version": 1, "id": f"{design}_{name}", "name": spec.get("title") or name.replace("_", " ").capitalize(),
-            "kind": kind, "background": spec.get("background") or "paper", "elements": elements}
+            "kind": kind, "background": spec.get("background") or "paper", "elements": elements,
+            **({"photo_captions": True} if kind != "cover" else {})}      # a caption on every photograph, put there by the library
 
 
 def contents_page(spec):
@@ -270,7 +273,7 @@ def boxes_from(raw):
         b = {"id": e["id"], "kind": "tip" if e["id"] in tipped else e["type"], "x": f["x"], "y": f["y"], "w": f["w"], "h": f["h"]}
         for field in ("slot", "style", "align", "color", "max_lines", "columns", "subheads", "size_pt", "capacity", "weight", "src",
                       "numbers", "first", "count", "valign", "default_text", "bleed_edges", "aspect_range", "font", "uppercase",
-                      "subheads_upper"):
+                      "subheads_upper", "lines_up"):
             if field in e:
                 b[field] = e[field]
         if e["type"] == "image":

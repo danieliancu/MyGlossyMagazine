@@ -51,7 +51,8 @@ CORNER_MM, CAPTION_MM, LINES = 6, 17, 4
 
 def captioned(template):
     """A photograph without a place for its caption gets one: inside the picture, in a free corner, over a soft shade.
-    It shows only what the user writes there. On the cover the photograph speaks for itself."""
+    It shows only what the user writes there, or, in a layout with photo_captions, also our caption for that photo when
+    the user wrote none. On the cover the photograph speaks for itself."""
     if template.kind == "cover":
         return template
     elements, fold = list(template.elements), template.trim_mm.width
@@ -81,7 +82,7 @@ def captioned(template):
                                 bleed_edges=[e for e in image.bleed_edges if e != ("top" if low else "bottom")])
         elements.insert(elements.index(image) + 1, shade)
         elements.append(TextElement(id=slot, type="text", slot=slot, style="caption", frame_mm=place, max_lines=LINES, align=side,
-                                    valign="bottom" if low else "top", color="on_dark", size_pt=(7.5, 10), own_only=True, capacity=120,
+                                    valign="bottom" if low else "top", color="on_dark", size_pt=(7.5, 10), own_only=not template.photo_captions, capacity=120,
                                     overlaps=[image.id], outer=image.outer))
     return Template.model_validate(template.model_dump() | {"elements": [e.model_dump() for e in elements]})
 
