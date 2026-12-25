@@ -28,7 +28,7 @@ from apps.library.uploads import UploadError, receive, receive_original
 from apps.library.watcher import loose_photos
 from apps.marketing.sources import of as came_from
 from apps.rendering.images import load_assets, oriented
-from apps.rendering.text import clean, font_files, missing_glyphs, placed
+from apps.rendering.text import clean, font_files, missing_glyphs, placed, plain
 
 from . import brief, services, sharing
 from .collections import collections, everyone, find, someone
@@ -199,7 +199,8 @@ def _inside(design, names, look):
     own = registry.examples(design.id, look["slug"]) if look["design"] == design.id else []
     if not own or own[0].parent.name != look["slug"]:
         return [reverse("example", args=[design.id, name]) for name in names[1:]]
-    return [reverse("example", args=[design.id, p.name]) + f"?look={look['slug']}" for p in own[1:]]
+    # the day the page was drawn in its address: a page drawn again is fetched again, not taken from the browser's copy
+    return [reverse("example", args=[design.id, p.name]) + f"?look={look['slug']}&v={p.stat().st_mtime_ns // 10**9}" for p in own[1:]]
 
 
 def new(request):
@@ -222,7 +223,7 @@ def collection(request, slug):
         raise Http404
     group, page = found
     design = registry.get_design(page["design"])
-    inside = [p.name for p in registry.examples(design.id, page["slug"])][1:-1]           # without the cover and the back
+    inside = [(p.name, p.stat().st_mtime_ns // 10**9) for p in registry.examples(design.id, page["slug"])][1:-1]   # without the cover and the back
     spreads = [(inside[i:i + 2], *words) for i, words in zip(range(0, len(inside), 2), page["inside"])]
     kin = someone(page.get("kin"))                 # Mother's Day and For Mum: two pages for the same gift lead to each other
     products = catalogue().products
@@ -511,8 +512,10 @@ def _spots(unit, assets, hints):
     drawn = {e.slot: e for e in instance.elements if e.type == "text"}
     w, h = instance.trim_mm.width, instance.trim_mm.height
     pages = [{"half": i, "number": unit.first_page + i, "spots": [], "photos": []} for i in range(instance.span)]
+    # the titles a place takes one of (a badge's), in the magazine's language: offered beside the words
+    choices, label = registry.get_design(unit.issue.style_id).choices, get_language(unit.issue.language).label
     for e in instance.elements:
-        if e.type != "image" or e.asset_id not in assets:
+        if e.type != "image" or e.asset_id not in assets or e.slot not in content.photos:     # a photo of another page repeated here
             continue
         asset, f = assets[e.asset_id], e.frame_mm
         ppi, level = services.sharpness_of(e, asset)
@@ -536,10 +539,13 @@ def _spots(unit, assets, hints):
         dummy = bool(shown) and not value and (shown.sample or shown.text.lower() == clean(content.placeholder.get(e.slot, "")).strip().lower())
         if not value:
             value = shown.text if shown and not dummy else ""
+        elif getattr(e, "second_italic", False) and shown and plain(shown.text).replace("\n", " ") == value:
+            value = shown.text          # as the page shows it, in two lines and italic: B, I and U change it from there
         for p in (p for page in pages for p in page["photos"] if e.slot == f"caption_{p['slot']}"):
             p["caption"], p["dummy"] = value, dummy
         pages[half]["spots"].append({
-            "slot": e.slot, "label": LABELS.get(e.slot, "Photo caption"), "value": value, "empty": shown is None, "dummy": dummy, "hint": hints.get(re.sub(r"^(caption|teaser)_.*", r"\1", e.slot), "") if dummy else "",
+            "slot": e.slot, "label": LABELS.get(e.slot) or LABELS.get(re.sub(r"_\d+$", "", e.slot), "Photo caption"), "value": value, "empty": shown is None, "dummy": dummy, "hint": hints.get(re.sub(r"^(caption|teaser)_.*", r"\1", e.slot), "") if dummy else "",
+            "choices": [label(c) for c in choices.get(re.sub(r"_\d+$", "", e.slot), [])],
             "bad": bool(shown and shown.overflow), "long": e.max_lines > 2, "heads": e.style == "body", "room": TITLE_LENGTH if e.slot == "masthead" else _capacity(e, shown) or "",
             "at": _percent(f, w, h, half, 5)})
     for page in pages:                  # places without words on this page: say so, outside the image that is printed
@@ -644,7 +650,6 @@ def _controls(request, issue):
             and services.issue_photos(issue).order_by().values("sha256").distinct().count() > photo_limit(issue)}
 
 
-PILE = 6    # thumbnails in the pile of the photos left out: the first whole, the others a narrow strip beside it
 
 
 def _left_out(issue, used):
@@ -659,7 +664,7 @@ def _left_out(issue, used):
     photos = [{"name": found[i].name, "thumb": reverse("photo_image", args=[issue.pk, i])} for i in waiting if i in found]
     if not photos:
         return None, notes
-    return {"words": left_out_words(len(photos)), "photos": photos, "pile": photos[:PILE]}, notes
+    return {"words": left_out_words(len(photos)), "photos": photos}, notes
 
 
 def photos(request, pk):

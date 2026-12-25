@@ -2,12 +2,12 @@
    On a wide screen static/care.js turns the steps into a menu and sets them in motion; on a phone they are pictures to push sideways.{% endcomment %}
 <section class="onwhite" aria-labelledby="care"><div class="home band">{% heading "h2" "You’re in good hands" id="care" %}
   <p class="under">We lay out the pages{% if ai %} and, if you like, write the story{% endif %}. You have the last word on all of it.</p>
-  <div class="tour" id="how">
+  <div class="tour">
     <div>{% heading "h3" "Choose where it starts" %}
       <p>Pick an occasion, a theme or a style. There are {{ choices }} magazines, from Wedding to Vintage, each in {% if designs|length == 2 %}two{% else %}{{ designs|length }}{% endif %} templates.</p>
       <p>Look through an example first, then give yours its own title and language.</p></div>
     <div class="trio"><img src="{% static 'covers/modern_visual/travel.webp' %}" alt="" width="720" height="1018" loading="lazy"><img src="{% static 'covers/editorial_classic/anniversary.webp' %}" alt="" width="720" height="1018" loading="lazy"><img src="{% static 'covers/editorial_classic/pets.webp' %}" alt="" width="720" height="1018" loading="lazy"></div></div>
-  <div class="last-word">{% heading "h3" "See how it comes together" %}
+  <div class="last-word" id="how">{% heading "h3" "See how it comes together" %}
     <p>We lay out the pages{% if ai %} and write, if you want us to{% endif %}. Then you change anything you like.<span class="wide-only"> Choose a step to watch it.</span></p>
     <ul class="alter">
       <li class="group wide-only">What we do</li>

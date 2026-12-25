@@ -785,7 +785,7 @@ def _faces(boxes, design, scan_px_mm):
             for face, field, own in (("title_face", "title_font", "label"), ("text_face", "text_font", "caption")):
                 seen = b.pop(face, None)
                 if seen and seen[2] >= 1:
-                    words = ("TOP TIP" if b.get("title_upper") else "Top tip") if face == "title_face" else "a dress to try on"
+                    words = ("GOOD TO KNOW" if b.get("title_upper") else "Good to know") if face == "title_face" else "a dress to try on"
                     font = closest_font(design, seen[0], seen[1], seen[2], scan_px_mm, style.text_styles[own].font, WORDS, words,
                                         seen[3])
                     if font:

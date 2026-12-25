@@ -1,0 +1,214 @@
+{
+  "schema_version": 1,
+  "id": "editorial_classic_wedding_frame",
+  "name": "Wedding: in the frame",
+  "kind": "spread",
+  "background": "paper",
+  "elements": [
+    {
+      "id": "a",
+      "type": "image",
+      "slot": "a",
+      "weight": 1,
+      "aspect_range": [
+        0.56,
+        1.84
+      ],
+      "frame_mm": {
+        "x": 12.0,
+        "y": 65.0,
+        "w": 91.0,
+        "h": 89.2
+      }
+    },
+    {
+      "id": "b",
+      "type": "image",
+      "slot": "b",
+      "weight": 1,
+      "aspect_range": [
+        0.87,
+        2.86
+      ],
+      "frame_mm": {
+        "x": 12.0,
+        "y": 215.5,
+        "w": 110.5,
+        "h": 69.5
+      }
+    },
+    {
+      "id": "c",
+      "type": "image",
+      "slot": "c",
+      "weight": 1,
+      "aspect_range": [
+        0.44,
+        1.44
+      ],
+      "frame_mm": {
+        "x": 60.5,
+        "y": 158.2,
+        "w": 42.5,
+        "h": 53.3
+      }
+    },
+    {
+      "id": "d",
+      "type": "image",
+      "slot": "d",
+      "weight": 1,
+      "aspect_range": [
+        0.69,
+        2.26
+      ],
+      "frame_mm": {
+        "x": 126.5,
+        "y": 218.5,
+        "w": 83.5,
+        "h": 66.5
+      }
+    },
+    {
+      "id": "hero",
+      "type": "image",
+      "slot": "hero",
+      "weight": 3,
+      "aspect_range": [
+        0.4,
+        1.31
+      ],
+      "frame_mm": {
+        "x": 210.0,
+        "y": 12.0,
+        "w": 198.0,
+        "h": 273.0
+      }
+    },
+    {
+      "id": "badge",
+      "type": "circle",
+      "color": "accent",
+      "shown_with": "tip",
+      "frame_mm": {
+        "x": 348.0,
+        "y": 226.0,
+        "w": 51.8,
+        "h": 51.8
+      },
+      "overlaps": [
+        "hero"
+      ]
+    },
+    {
+      "type": "text",
+      "align": "center",
+      "color": "paper",
+      "shown_with": "tip",
+      "id": "badge_title",
+      "slot": "tip_title",
+      "style": "label",
+      "max_lines": 1,
+      "frame_mm": {
+        "x": 356.03,
+        "y": 234.03,
+        "w": 35.74,
+        "h": 8.94
+      },
+      "font": "IBMPlexSerif-Italic",
+      "overlaps": [
+        "hero",
+        "badge"
+      ],
+      "capacity": 17
+    },
+    {
+      "type": "text",
+      "align": "center",
+      "color": "paper",
+      "shown_with": "tip",
+      "id": "badge_text",
+      "slot": "tip",
+      "style": "caption",
+      "max_lines": 6,
+      "frame_mm": {
+        "x": 356.03,
+        "y": 243.97,
+        "w": 35.74,
+        "h": 25.8
+      },
+      "overlaps": [
+        "hero",
+        "badge"
+      ],
+      "capacity": 149
+    },
+    {
+      "id": "standfirst",
+      "type": "text",
+      "slot": "standfirst",
+      "style": "standfirst",
+      "max_lines": 2,
+      "color": "accent",
+      "uppercase": true,
+      "lines_up": "bottom",
+      "frame_mm": {
+        "x": 12.0,
+        "y": 49.3,
+        "w": 186.0,
+        "h": 10.7
+      },
+      "capacity": 164
+    },
+    {
+      "id": "body",
+      "type": "text",
+      "slot": "body",
+      "style": "body",
+      "max_lines": 200,
+      "align": "left",
+      "color": "muted",
+      "lines_up": "top",
+      "optional": false,
+      "frame_mm": {
+        "x": 107.0,
+        "y": 65.0,
+        "w": 91.0,
+        "h": 148.5
+      },
+      "capacity": 1588
+    },
+    {
+      "id": "f",
+      "type": "image",
+      "slot": "f",
+      "weight": 1,
+      "aspect_range": [
+        0.46,
+        1.5
+      ],
+      "frame_mm": {
+        "x": 12.0,
+        "y": 158.2,
+        "w": 44.5,
+        "h": 53.3
+      }
+    },
+    {
+      "id": "headline",
+      "type": "text",
+      "slot": "headline",
+      "style": "feature_headline",
+      "max_lines": 2,
+      "align": "left",
+      "frame_mm": {
+        "x": 12.0,
+        "y": 12.0,
+        "w": 184.0,
+        "h": 34.0
+      },
+      "capacity": 101
+    }
+  ],
+  "photo_captions": true
+}

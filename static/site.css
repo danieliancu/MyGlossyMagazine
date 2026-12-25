@@ -89,7 +89,7 @@ dialog { border: 0; border-radius: 8px; padding: 28px; width: min(760px, calc(10
 .shelf li { position: relative; } .shelf li { padding-right: 34px; } .bin { position: absolute; right: 0; top: 0; width: 28px; height: 28px; padding: 6px; border: 0; background: none; color: #c62f1d; } .bin:hover, .bin:focus-visible { color: #7d1a0d; } .bin svg { display: block; width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; } .danger { background: #c62f1d; border-color: #c62f1d; color: #fff; } .danger:hover { background: #9c2011; }
 .bar .controls { padding: 0; gap: 10px; } .bar select { font-size: 15px; padding: 8px 10px; }
 
-#details, #edition { scroll-margin-top: 84px; } .pair { display: grid; grid-template-columns: 1fr 260px; gap: 6px 16px; } .pair #title, .pair select { width: 100%; height: 48px; font-size: 18px; }
+#details, #edition, #how { scroll-margin-top: 84px; } .pair { display: grid; grid-template-columns: 1fr 260px; gap: 6px 16px; } .pair #title, .pair select { width: 100%; height: 48px; font-size: 18px; }
 label.product { background: none; border: 0; padding: 0; grid-template-columns: minmax(0, 320px) 1fr; column-gap: 24px; align-items: start; } label.product { grid-template-rows: auto 1fr; row-gap: 0; } label.product img { grid-row: 1 / 3; } label.product .more { grid-column: 2; margin-top: 7px; } label.product div { padding-top: 10px; } label.product img { display: block; width: 100%; height: auto; } label.product div { display: grid; gap: 6px; } label.product b { font-size: 22px; } label.product .from b { font-size: inherit; color: var(--ink); } label.product div .specs { font-weight: 600; color: var(--ink); } .pick { display: flex; align-items: center; gap: 12px; } .box { flex: none; width: 32px; height: 32px; position: relative; border: 2px solid var(--ink); border-radius: 5px; background: var(--panel); } .box .tick { position: absolute; left: 1px; bottom: 3px; width: 34px; height: 34px; visibility: hidden; } label.product:has(input:checked) .tick { visibility: visible; } label.product:has(input:disabled) { cursor: default; } label.product:has(input:disabled) .box { opacity: .35; border-color: var(--ink); } label.product:not(:has(input:checked)) img { opacity: .72; } label.product:hover img { opacity: 1; }
 .caret { width: 8px; height: 12px; margin-left: 4px; fill: none; stroke: var(--quiet); stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; } .caret + .facts { margin-left: 4px; }
 #undo { display: inline-flex; align-items: center; gap: 7px; } #undo svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
@@ -242,7 +242,7 @@ main:has(.rack) { overflow-x: clip; }
 @media (min-width: 701px) and (max-width: 1180px) { .menu summary svg { width: 8px; height: 6px; margin-left: 4px; } }
 @media (min-width: 701px) {
   .menu details { position: static; } .menu .panel { left: 0; right: 0; top: 100%; grid-auto-flow: row; grid-template-columns: repeat(2, minmax(0, 190px)) clamp(290px, 34vw, 380px); grid-template-rows: 1fr auto; justify-content: center; gap: 0 clamp(16px, 5vw, 72px); padding: 26px 24px; border-width: 0 0 1px; border-radius: 0; max-height: calc(100dvh - 60px); overflow: auto; }
-  .menu .panel::before { content: none; } .menu summary { position: relative; } .menu [open] > summary::after { content: ""; position: absolute; inset: 100% -12px auto; height: 14px; }      /* the way from the word down to the panel */
+  .menu .panel::before { content: none; } .menu summary { position: relative; } .menu [open] > summary::after { content: ""; position: absolute; inset: 100% -12px auto; height: 14px; }
   .menu .panel .all { grid-row: 2; grid-column: 1 / 3; } .menu .panel li a.on { text-decoration: underline; text-underline-offset: 3px; }
   .beside { display: grid; grid-area: 1 / 3 / 3 / 4; place-items: center; align-content: center; height: 372px; } .menu .beside a { padding: 0; white-space: normal; text-align: center; font-size: 14px; line-height: 1.25; }
   .beside img { display: block; width: 100%; height: auto; box-shadow: 0 1px 3px #1c222933, 0 14px 30px -14px #1c2229aa; } .beside .front { width: 258px; } .beside.several { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px clamp(8px, 1.4vw, 18px); align-items: start; } .beside.several img { width: min(100px, 100%); margin: 0 auto 6px; }
@@ -250,7 +250,7 @@ main:has(.rack) { overflow-x: clip; }
 .shelf-page { max-width: 1160px; margin: 0 auto; padding: 72px 24px 96px; } .shelf-page header { max-width: 720px; margin-bottom: 40px; } .shelf-page h1 { margin: 0 0 12px; } .shelf-page h2 { margin: 48px 0 20px; }
 .covers.grid { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 32px 24px; }
 .grid .see { gap: 12px; text-align: center; } .see span { font-size: 16px; text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 4px; }
-/* One line under "See what's inside": "Make your Wedding magazine" where it fits. Where it does not, it falls onto a second line, which is cut off, and "Make this magazine" behind it is seen. */
+/* "Make your Wedding magazine" on one line where it fits; else it is cut and "Make this magazine" shows. */
 .covers .make { position: relative; display: flex; flex-wrap: wrap; gap: 0; height: 36px; overflow: hidden; text-align: center; font-size: 14px; line-height: 36px; color: var(--quiet); } .make i { width: 1px; height: 36px; margin-right: -1px; } .make span { flex: 1 0 auto; position: relative; z-index: 1; white-space: nowrap; background: var(--desk); } .make [aria-hidden] { position: absolute; inset: 0; z-index: 0; } .make:is(:hover, :focus-visible) { color: var(--ink); } .make:is(:hover, :focus-visible) span { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 4px; }
 .shelf-page .also ul { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 10px 24px; }
 @media (max-width: 700px) { .menu .panel { position: static; display: grid; grid-auto-flow: row; gap: 4px; padding: 0 4px 14px; border: 0; box-shadow: none; } .menu .panel::before { display: none; } .menu .panel h3 { margin-top: 10px; } .menu .panel .all { grid-row: auto; } .menu > .door { display: block; padding: 15px 4px; font-size: 18px; border-top: 1px solid var(--line); } .covers.grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px 16px; } .shelf-page { padding: 40px 16px 64px; } }
@@ -271,7 +271,7 @@ main:has(.rack) { overflow-x: clip; }
   .home:has(> .lead), .lead, .lead > div:not(.rack) { display: contents; } .lead > .rack, .lead .groups, .lead .begin.this { display: none; }
   .lead > div > .motto { order: 1; margin: 28px 24px 10px; font-size: 11px; letter-spacing: .16em; } .lead > div > .motto span:first-child { display: none; } .lead h1 { order: 2; margin-inline: 24px; }
   .first main > .every { order: 3; padding: 0; background: none; } .first .every > h2 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
-  .lead .starts { order: 4; display: flex; flex-wrap: nowrap; gap: 8px; box-sizing: border-box; width: auto; margin: 8px 24px 0; }     /* Start for free | How it works, on one line under the cover, from edge to edge */
+  .lead .starts { order: 4; display: flex; flex-wrap: nowrap; gap: 8px; box-sizing: border-box; width: auto; margin: 8px 24px 0; }
   .lead .starts .begin { flex: 1 1 0; min-width: 0; padding-inline: 6px; font-size: 15px; white-space: nowrap; } .lead .starts .long { display: none; } .lead > div > p:not(.motto) { order: 5; margin: 18px 24px 0; } .first .rates { order: 6; margin-top: 40px; padding-block: 48px 56px; background: var(--panel); } #magazines { order: 7; margin: 24px 24px 72px; border-top: 0; }
   .first .tabs { margin-block: 8px 6px; } .first .covers a { position: relative; justify-items: center; gap: 0; } .first .covers b { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
   /* the cover is as tall as the screen leaves room for, so that the button is seen without scrolling */
@@ -324,7 +324,7 @@ main:has(.rack) { overflow-x: clip; }
   .search label { padding: 0 13px; border: 1px solid var(--line); border-radius: 12px; background: #fff; }
   .search label:focus-within { border-color: var(--quiet); box-shadow: none; }
 }
-@media (min-width: 1240px) { body:not(.reading) .menu { flex: 1 1 auto; } .search { flex: 1 1 210px; width: 210px; max-width: 560px; } .found { left: 0; width: 100%; min-width: 400px; } }     /* it takes the room that is left in the bar */
+@media (min-width: 1240px) { body:not(.reading) .menu { flex: 1 1 auto; } .search { flex: 1 1 210px; width: 210px; max-width: 560px; } .found { left: 0; width: 100%; min-width: 400px; } }
 @media (max-width: 350px) { body:not(.reading) .brand { font-size: 16px; } }
 /* The icons of the bar on a phone stand at equal distances: each box is its drawing (the empty edges of the drawing are taken off)
    with the same room on both sides. The number on My Magazines lies over its corner and takes no room: the gaps are those of the drawings. */
@@ -572,7 +572,7 @@ form.code { display: grid; gap: 6px; justify-items: start; margin: 18px 0 0; max
 body:has(.go:is(.making, .made)) .foot { padding-bottom: 120px; } body:has(.go:is(.making, .made)) .toasts { bottom: 112px; } html:has(.go:is(.making, .made)) { scroll-padding-bottom: 120px; }
 @media (max-width: 560px) { .go:is(.making, .made) { inset-inline: 8px; bottom: 8px; } body:has(.go:is(.making, .made)) .foot { padding-bottom: 150px; } body:has(.go:is(.making, .made)) .toasts { bottom: 140px; } }
 body #toasts:has(.consent) { bottom: 0; z-index: 200; }
-.waiting-ring { border-color: #8087902e; border-top-color: #808790; border-right-color: #808790a6; filter: none; } .waiting-words { color: #808790; text-shadow: none; }     /* the colour of EDITION in the logo, no shadows */
+.waiting-ring { border-color: #8087902e; border-top-color: #808790; border-right-color: #808790a6; filter: none; } .waiting-words { color: #808790; text-shadow: none; }
 /* "Add Your Photos": a little tighter, and on a phone it stays on one line beside the language */
 .naming #continue { letter-spacing: -.015em; white-space: nowrap; }
 @media (max-width: 800px) { .naming #continue { padding-inline: 12px; font-size: 16px; letter-spacing: -.02em; } }
@@ -651,21 +651,18 @@ body #toasts:has(.consent) { bottom: 0; z-index: 200; }
 .spot.photo.lit { outline: 2px solid var(--accent); outline-offset: -3px; }
 .collection .free { margin-top: 12px; font-size: 14.5px; color: var(--quiet); } .again.free { margin-top: 12px; }
 @media (max-width: 800px) { .collection header .free { order: 5; } }
-@media (max-width: 700px) { #words { z-index: 11; width: calc(100vw - 16px); max-width: none; } #words textarea { resize: none; } }     /* on a phone the text box spans the screen at its top: static/magazine.js */
-@media (max-width: 800px) { .collection :is(.acts, .again) .button { display: block; white-space: normal; padding-inline: 16px; text-wrap: balance; } }     /* on a phone the long "Make your … magazine" stays within the screen */
+@media (max-width: 700px) { #words { z-index: 11; width: calc(100vw - 16px); max-width: none; } #words textarea { resize: none; } }
+@media (max-width: 800px) { .collection :is(.acts, .again) .button { display: block; white-space: normal; padding-inline: 16px; text-wrap: balance; } }
 
 /* running text in the text box: paragraphs and subheadings (static/magazine.js) */
 #words .kinds { display: flex; gap: 6px; } #words .kinds button { padding: 6px 12px; font-size: 14px; background: transparent; color: #fff; border-color: #ffffff59; } #words .kinds button[aria-pressed="true"] { background: #fff; color: var(--ink); border-color: #fff; }
 #words .rich { background: #fff; color: var(--ink); border: 1px solid #ffffff59; border-radius: 4px; padding: 10px; min-height: 12em; max-height: max(60px, calc(100dvh - 300px)); overflow: auto; font: 400 16px/1.5 Jost, sans-serif; white-space: pre-wrap; overflow-wrap: anywhere; cursor: text; }
-#words .rich:focus-visible { outline: 2px solid #fff; outline-offset: 1px; } #words .rich:empty::before { content: attr(data-placeholder); color: var(--quiet); }
+#words .rich:focus-visible { outline: 2px solid #fff; outline-offset: 1px; } #words .rich.short { min-height: 3em; } #words .rich:empty::before { content: attr(data-placeholder); color: var(--quiet); }
 #words .rich :is(p, div) { margin: 0 0 .6em; } #words .rich h4 { margin: .9em 0 .35em; font: 600 15px/1.3 Jost, sans-serif; letter-spacing: .06em; text-transform: uppercase; color: var(--heads, var(--accent)); } #words .rich > :first-child { margin-top: 0; }
 @media (max-width: 700px) { #words .rich { min-height: 6em; max-height: max(60px, calc(100dvh - 400px)); } }
 /* The photos left out: a small thumbnail of the first, the others a narrow strip each to its left; a click shows them all */
-.left-out { align-items: center; }
-.left-out .pile { position: relative; flex: none; width: calc(40px + (min(var(--n), 6) - 1) * 4px); height: 40px; padding: 0; border: 0; background: none; cursor: pointer; }
-.left-out .pile img { position: absolute; top: 0; right: calc(var(--i) * 4px); z-index: calc(10 - var(--i)); width: 40px; height: 40px; object-fit: cover; border-radius: 3px; box-shadow: 0 0 0 1px #000; }
+.left-out { align-items: start; padding-left: 10px; } .left-out .shut { margin: -6px 0 0; }   /* the cross at the top left, however tall */
 .left-out .left-row { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; max-height: 30dvh; overflow: auto; }
-.left-out .left-row[hidden] { display: none; }
 .left-out .left-row img { width: 48px; height: 48px; object-fit: cover; border-radius: 3px; }
 .left-out .left-row p { flex-basis: 100%; margin-top: 4px; font-size: 14px; opacity: .8; }
 .me > .unroll { position: relative; } .me > .unroll .count { display: inline-block; min-width: 16px; height: 16px; padding: 0 4px; border-radius: 999px; background: #d62828; color: #fff; font: 600 10px/16px Jost, sans-serif; text-align: center; }

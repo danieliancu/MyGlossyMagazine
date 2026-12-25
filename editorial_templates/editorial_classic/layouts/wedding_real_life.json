@@ -1,0 +1,140 @@
+{
+  "schema_version": 1,
+  "id": "editorial_classic_wedding_real_life",
+  "name": "Wedding: real life",
+  "kind": "spread",
+  "background": "paper",
+  "elements": [
+    {
+      "id": "hero",
+      "type": "image",
+      "slot": "hero",
+      "weight": 3,
+      "aspect_range": [
+        0.39,
+        1.27
+      ],
+      "bleed_edges": [
+        "left",
+        "top",
+        "bottom"
+      ],
+      "frame_mm": {
+        "x": 0,
+        "y": 0,
+        "w": 210.0,
+        "h": 297
+      }
+    },
+    {
+      "id": "c",
+      "type": "image",
+      "slot": "c",
+      "weight": 1,
+      "aspect_range": [
+        0.62,
+        2.04
+      ],
+      "frame_mm": {
+        "x": 230.0,
+        "y": 12.0,
+        "w": 96.5,
+        "h": 85.0
+      }
+    },
+    {
+      "id": "d",
+      "type": "image",
+      "slot": "d",
+      "weight": 1,
+      "aspect_range": [
+        0.98,
+        3.19
+      ],
+      "frame_mm": {
+        "x": 230.0,
+        "y": 101.0,
+        "w": 178.0,
+        "h": 100.3
+      }
+    },
+    {
+      "id": "f",
+      "type": "image",
+      "slot": "f",
+      "weight": 1,
+      "aspect_range": [
+        0.44,
+        1.44
+      ],
+      "bleed_edges": [
+        "top"
+      ],
+      "frame_mm": {
+        "x": 330.5,
+        "y": 0,
+        "w": 77.5,
+        "h": 97.0
+      }
+    },
+    {
+      "column_gap_mm": 5.9,
+      "id": "body",
+      "type": "text",
+      "slot": "body",
+      "style": "body",
+      "max_lines": 12,
+      "align": "left",
+      "lines_up": "top",
+      "columns": 3,
+      "subheads": 3,
+      "frame_mm": {
+        "x": 230.0,
+        "y": 206.3,
+        "w": 178.0,
+        "h": 78.0
+      },
+      "capacity": 382,
+      "optional": false
+    },
+    {
+      "id": "headline",
+      "type": "text",
+      "slot": "headline",
+      "style": "feature_headline",
+      "max_lines": 3,
+      "align": "right",
+      "color": "paper",
+      "frame_mm": {
+        "x": 60.5,
+        "y": 221.1,
+        "w": 98.0,
+        "h": 37.7
+      },
+      "overlaps": [
+        "hero"
+      ],
+      "capacity": 73
+    },
+    {
+      "id": "standfirst",
+      "type": "text",
+      "slot": "standfirst",
+      "style": "standfirst",
+      "max_lines": 3,
+      "align": "center",
+      "color": "paper",
+      "capacity": 149,
+      "frame_mm": {
+        "x": 60.5,
+        "y": 261.5,
+        "w": 98.0,
+        "h": 23.5
+      },
+      "overlaps": [
+        "hero"
+      ]
+    }
+  ],
+  "photo_captions": true
+}

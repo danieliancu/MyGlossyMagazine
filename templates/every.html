@@ -1,9 +1,9 @@
-{% load static %}<section class="every" aria-labelledby="every">
+{% load examples static %}<section class="every" aria-labelledby="every">
   <h2 id="every">Choose one of our templates</h2>
   <div class="tabs" role="tablist" aria-labelledby="every">{% for group, covers in covers %}<button type="button" role="tab" id="tab-{{ group.id }}" aria-controls="by-{{ group.id }}" {% if group.id == open or not open and forloop.first %}aria-selected="true"{% else %}aria-selected="false" tabindex="-1"{% endif %}>{{ group.name }}</button>{% endfor %}<button type="button" role="tab" id="tab-someone" aria-controls="by-someone" aria-selected="false" tabindex="-1">By Person</button></div>
   {# The links lead to the pages of their own; on the first page a click looks inside the magazine. #}
   {% for group, covers in covers %}<div class="slider" role="tabpanel" id="by-{{ group.id }}" aria-labelledby="tab-{{ group.id }}"{% if group.id == open or not open and forloop.first %}{% else %} hidden{% endif %}>{% include "arrow.html" with way="-1" %}
-    <ul class="covers track">{% for page, design in covers %}<li><a href="{% url 'collection' page.slug %}" data-look="{{ design.id }}" data-intro="{{ page.intro }}" data-template="{{ design.name }}" data-name="{{ page.name }}" data-make="{% url 'new' %}?design={{ design.id }}&amp;look={{ page.slug }}"><img src="{% static 'covers/' %}{{ design.id }}/{{ page.slug }}.webp" alt="" width="720" height="1018" loading="lazy"><b>{{ page.name }}</b></a></li>{% endfor %}</ul>
+    <ul class="covers track">{% for page, design in covers %}{% own_pages design.id page.slug as own %}<li><a href="{% url 'collection' page.slug %}" data-look="{{ design.id }}"{% if own %} data-pages="{{ own }}"{% endif %} data-intro="{{ page.intro }}" data-name="{{ page.name }}" data-make="{% url 'new' %}?design={{ design.id }}&amp;look={{ page.slug }}"><img src="{% static 'covers/' %}{{ design.id }}/{{ page.slug }}.webp" alt="" width="720" height="1018" loading="lazy"><b>{{ page.name }}</b></a></li>{% endfor %}</ul>
     {% include "arrow.html" with way="1" %}</div>{% endfor %}
   {# A person leads to the shelf of magazines for them. #}
   <div class="slider" role="tabpanel" id="by-someone" aria-labelledby="tab-someone" hidden>{% include "arrow.html" with way="-1" %}

@@ -28,6 +28,11 @@ def note(pic, spoken, text):
     return {k: v for k, v in (("owner_says", spoken.get(pic.id, "")), ("seen", text), ("details", list(pic.details))) if v}
 
 
+def base(slot):
+    """A second place of a kind is written as the first: body_2 as running text, tip_2 as a tip."""
+    return re.sub(r"_\d+$", "", slot)
+
+
 def stamp(issue):
     """What every text of this magazine depends on besides its place: the prompts, the voice and what was told."""
     told = json.dumps(writer.told.pillars(issue.brief), sort_keys=True, ensure_ascii=False)
@@ -49,7 +54,7 @@ def places(pages, design, pics, spoken, language, tone="drama"):
             key = hashlib.sha256("|".join([design, content.role, e.slot, str(size), tone, language, *(
                 f"{p.sha}{spoken.get(p.id, '')}" for p in shown)]).encode()).hexdigest()[:24]
             common = {"pictures": [n for p in shown if (n := note(p, spoken, p.description))]}
-            if e.slot == "body":
+            if base(e.slot) == "body":
                 heads = [line for line in filler.split("\n") if line.startswith(HEAD)]
                 size -= sum(len(line) + 1 for line in heads)
                 parts = max(round(size / PARAGRAPH), 1)
@@ -127,13 +132,13 @@ def tell(issue, pages, design, pics, setting, captions, again=False):
     def put(page, e, requests):
         """Whether the place is filled well."""
         page.content.texts.pop(e.slot, None)
-        whole = "\n".join(f"{HEAD}{known[r['key']]}" if r.get("head") else glanced(known[r["key"]]) if e.slot == "glance" else known[r["key"]]
+        whole = "\n".join(f"{HEAD}{known[r['key']]}" if r.get("head") else glanced(known[r["key"]]) if base(e.slot) == "glance" else known[r["key"]]
                           for r in requests if known.get(r["key"]))
         place = page.content, setting, page.first_page, e.slot
         text = no_more_than_blind(*place, trimmed(registry.get_template(page.content.template_id), page.content, setting, page.first_page, e, whole))
         if text:
             page.content.texts[e.slot] = text
-        if e.slot == "body":
+        if base(e.slot) == "body":
             return len(whole) >= ENOUGH * len(page.content.placeholder[e.slot])
         return bool(text) and fits(page, e, text)
 
@@ -141,7 +146,7 @@ def tell(issue, pages, design, pics, setting, captions, again=False):
         """Short words fill their place when they take its room, or when they are as long as the sample text and only
         break into fewer lines: where a line breaks is not in the writer's hands."""
         room = against_blind(page.content, setting, page.first_page, e.slot, text)
-        return room == 0 or (room < 0 and e.slot != "body" and len(text) >= NEARLY * len(page.content.placeholder.get(e.slot, "")))
+        return room == 0 or (room < 0 and base(e.slot) != "body" and len(text) >= NEARLY * len(page.content.placeholder.get(e.slot, "")))
 
     for attempt in range(ATTEMPTS):
         missing = [r for r in asked if r["key"] not in known]
@@ -157,7 +162,7 @@ def tell(issue, pages, design, pics, setting, captions, again=False):
                 known[key] = text
         spare = {}
         for _, e, requests in wanted:
-            if e.slot == "body":
+            if base(e.slot) == "body":
                 without_echoes(known, requests)
             elif known.get(requests[0]["key"], "").strip(" .").lower() == issue.title.strip().lower():
                 del known[requests[0]["key"]]       # the title stands there already
@@ -166,7 +171,7 @@ def tell(issue, pages, design, pics, setting, captions, again=False):
             break
         for e, requests in poor:
             for r in requests:
-                if e.slot != "body" or len(known.get(r["key"], "")) < r["shortest"]:
+                if base(e.slot) != "body" or len(known.get(r["key"], "")) < r["shortest"]:
                     spare[r["key"]] = known.pop(r["key"], ""), (r["shortest"] + r["longest"]) / 2
     for page, e, requests in wanted:                # a headline that failed three times: the caption of the first picture
         if e.slot == "headline" and not page.content.texts.get(e.slot):
@@ -181,7 +186,7 @@ def tell(issue, pages, design, pics, setting, captions, again=False):
         "pages": str(page.first_page) if page.span == 1 else f"{page.first_page}–{page.first_page + page.span - 1}", "slot": e.slot,
         "reason": "Kept the whole sentences that fit" if page.content.texts.get(e.slot) else "Nothing fitted: empty in print"}
         for page, e, _ in wanted if id(e) in missed and not (page.content.texts.get(e.slot) and (
-            fits(page, e, page.content.texts[e.slot]) if e.slot != "body" else against_blind(
+            fits(page, e, page.content.texts[e.slot]) if base(e.slot) != "body" else against_blind(
                 page.content, setting, page.first_page, e.slot, page.content.texts[e.slot]) == 0)))]
     type(issue).objects.filter(pk=issue.pk).update(copy=issue.copy, writing_failures=issue.writing_failures)
     if problem and not any(page.content.texts.get(e.slot) for page, e, _ in wanted):

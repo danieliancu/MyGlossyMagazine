@@ -1,0 +1,224 @@
+{
+  "schema_version": 1,
+  "id": "editorial_classic_wedding_city_v",
+  "name": "Wedding: in the city, pictures",
+  "kind": "spread",
+  "background": "paper",
+  "elements": [
+    {
+      "id": "hero",
+      "type": "image",
+      "slot": "hero",
+      "weight": 3,
+      "aspect_range": [
+        0.62,
+        2.01
+      ],
+      "frame_mm": {
+        "x": 14.0,
+        "y": 12.0,
+        "w": 196.0,
+        "h": 175.2
+      }
+    },
+    {
+      "id": "a",
+      "type": "image",
+      "slot": "a",
+      "weight": 1,
+      "aspect_range": [
+        0.42,
+        1.38
+      ],
+      "frame_mm": {
+        "x": 138.0,
+        "y": 191.2,
+        "w": 72.0,
+        "h": 93.8
+      }
+    },
+    {
+      "id": "c",
+      "type": "image",
+      "slot": "c",
+      "weight": 1,
+      "aspect_range": [
+        0.61,
+        2.0
+      ],
+      "frame_mm": {
+        "x": 210.0,
+        "y": 12.0,
+        "w": 76.0,
+        "h": 68.55
+      }
+    },
+    {
+      "id": "d",
+      "type": "image",
+      "slot": "d",
+      "weight": 1,
+      "aspect_range": [
+        0.93,
+        3.05
+      ],
+      "frame_mm": {
+        "x": 290.0,
+        "y": 12.0,
+        "w": 116.0,
+        "h": 68.55
+      }
+    },
+    {
+      "id": "e",
+      "type": "image",
+      "slot": "e",
+      "weight": 1,
+      "aspect_range": [
+        0.46,
+        1.49
+      ],
+      "frame_mm": {
+        "x": 321.0,
+        "y": 84.55,
+        "w": 85.0,
+        "h": 102.65
+      }
+    },
+    {
+      "id": "title",
+      "type": "text",
+      "slot": "title",
+      "style": "chapter_title",
+      "max_lines": 3,
+      "font": "VidaRo-Regular",
+      "lines_up": "top",
+      "size_pt": [
+        50.0,
+        60.0
+      ],
+      "frame_mm": {
+        "x": 14.0,
+        "y": 192.2,
+        "w": 120.0,
+        "h": 57.4
+      },
+      "capacity": 38
+    },
+    {
+      "id": "standfirst",
+      "type": "text",
+      "slot": "standfirst",
+      "style": "standfirst",
+      "max_lines": 2,
+      "color": "muted",
+      "uppercase": true,
+      "lines_up": "bottom",
+      "size_pt": [
+        22.3,
+        25.3
+      ],
+      "frame_mm": {
+        "x": 14.0,
+        "y": 252.2,
+        "w": 120.0,
+        "h": 32.8
+      },
+      "capacity": 49
+    },
+    {
+      "id": "f",
+      "type": "image",
+      "slot": "f",
+      "weight": 1,
+      "aspect_range": [
+        1.02,
+        3.34
+      ],
+      "frame_mm": {
+        "x": 210.0,
+        "y": 84.55,
+        "w": 107.0,
+        "h": 57.75
+      }
+    },
+    {
+      "id": "g",
+      "type": "image",
+      "slot": "g",
+      "weight": 1,
+      "aspect_range": [
+        1.44,
+        4.71
+      ],
+      "frame_mm": {
+        "x": 210.0,
+        "y": 146.3,
+        "w": 107.0,
+        "h": 40.9
+      }
+    },
+    {
+      "id": "badge",
+      "type": "circle",
+      "color": "accent",
+      "shown_with": "tip",
+      "frame_mm": {
+        "x": 293.3,
+        "y": 54.8,
+        "w": 65.9,
+        "h": 65.9
+      },
+      "overlaps": [
+        "d",
+        "e",
+        "f"
+      ]
+    },
+    {
+      "type": "text",
+      "align": "center",
+      "color": "paper",
+      "shown_with": "tip",
+      "id": "badge_title",
+      "slot": "tip_title",
+      "style": "label",
+      "max_lines": 1,
+      "frame_mm": {
+        "x": 303.51,
+        "y": 65.01,
+        "w": 45.47,
+        "h": 8.94
+      },
+      "overlaps": [
+        "d",
+        "badge"
+      ],
+      "capacity": 24
+    },
+    {
+      "type": "text",
+      "align": "center",
+      "color": "paper",
+      "shown_with": "tip",
+      "id": "badge_text",
+      "slot": "tip",
+      "style": "caption",
+      "max_lines": 6,
+      "frame_mm": {
+        "x": 303.51,
+        "y": 74.95,
+        "w": 45.47,
+        "h": 35.53
+      },
+      "overlaps": [
+        "d",
+        "e",
+        "f",
+        "badge"
+      ],
+      "capacity": 209
+    }
+  ],
+  "photo_captions": true
+}

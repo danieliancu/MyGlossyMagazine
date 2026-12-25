@@ -353,6 +353,17 @@ def test_subheads_stay_as_written_unless_the_layout_asks_for_capitals():
     assert e.head.uppercase is True
 
 
+def test_a_subhead_never_ends_a_column_without_its_words():
+    """Where the columns share the lines, a subhead at the foot of one goes over with its words, and the empty line
+    before it takes no room at the top of the next."""
+    lines = [("a", 0, False)] * 5 + [("", 0, False), ("Music", 0, True)] + [("b", 0, False)] * 7
+    placed = type_._columns(lines, 2)
+    assert placed[6] == (1, 0) and placed[7] == (1, 1)          # the subhead heads the second column, its words beneath
+    assert placed[5][0] == 0 and all(c == 0 for c, _ in placed[:5])
+    two = [("a", 0, False)] * 4 + [("b", 0, False)] * 4
+    assert type_._columns(two, 2) == [(0, r) for r in range(4)] + [(1, r) for r in range(4)]
+
+
 def test_the_accent_is_the_looks_whatever_the_design_had():
     """A look with a colour of its own (Wedding: its pink) sets in it all that the design sets in its accent: the large letter
     and the subheadings of the main text; other looks keep the design's."""
@@ -372,10 +383,14 @@ def test_one_large_letter_a_page_and_the_other_running_text_without_serifs():
     """A page has one running text in the design's running face, with its large letter: the main one. Any other running
     text of that page is set in the face of the captions, without one."""
     style, long = registry.get_style("editorial_classic"), PROSE[:900].strip()
-    content = Content(template_id="editorial_classic_wedding_sources", texts={"body": long, "glance": long})
-    drawn = {e.slot: e for e in resolve(content, Setting("editorial_classic", title="x"), 3).elements if e.type == "text"}
+    from apps.lab import drafting
+    page = drafting.parsed({"schema_version": 1, "id": "editorial_classic_two_texts", "name": "Two texts", "kind": "single_page", "elements": [
+        {"id": "body", "type": "text", "slot": "body", "style": "body", "max_lines": 200, "frame_mm": {"x": 14, "y": 20, "w": 85, "h": 120}},
+        {"id": "body_2", "type": "text", "slot": "body_2", "style": "body", "max_lines": 200, "frame_mm": {"x": 111, "y": 20, "w": 85, "h": 120}}]})
+    content = Content(template_id=page.id, texts={"body": long, "body_2": long})
+    drawn = {e.slot: e for e in resolve(content, Setting("editorial_classic", title="x"), 3, template=page).elements if e.type == "text"}
     assert drawn["body"].drop and drawn["body"].font == style.text_styles["body"].font
-    assert drawn["glance"].drop is None and drawn["glance"].font == style.text_styles["caption"].font
+    assert drawn["body_2"].drop is None and drawn["body_2"].font == style.text_styles["caption"].font
 
 
 def test_one_large_letter_a_spread_even_with_running_text_on_both_pages():
@@ -383,18 +398,18 @@ def test_one_large_letter_a_spread_even_with_running_text_on_both_pages():
     nor the serif face."""
     style, long = registry.get_style("editorial_classic"), PROSE[:900].strip()
     for template_id in ("editorial_classic_wedding_ceremony", "editorial_classic_wedding_charm"):
-        content = Content(template_id=template_id, texts={"body": long, "glance": long})
+        content = Content(template_id=template_id, texts={"body": long, "body_2": long})
         drawn = {e.slot: e for e in resolve(content, Setting("editorial_classic", title="x"), 3).elements if e.type == "text"}
         assert drawn["body"].drop and drawn["body"].font == style.text_styles["body"].font
-        assert drawn["glance"].drop is None and drawn["glance"].font == style.text_styles["caption"].font
+        assert drawn["body_2"].drop is None and drawn["body_2"].font == style.text_styles["caption"].font
 
 
 def test_a_top_tip_has_a_large_title_in_capitals_and_words_as_heavy_as_the_subheads():
     style = registry.get_style("editorial_classic")
-    content = Content(template_id="editorial_classic_wedding_aisle", texts={"tip_title": "Top tip", "tip": "Book early."})
+    content = Content(template_id="editorial_classic_wedding_aisle", texts={"tip_title": "Good to know", "tip": "Book early."})
     drawn = {e.slot: e for e in resolve(content, Setting("editorial_classic", title="x"), 3).elements if e.type == "text"}
     title, words = drawn["tip_title"], drawn["tip"]
-    assert title.text == "TOP TIP" and title.size_pt > style.text_styles["label"].size_pt[1]
+    assert title.text == "GOOD TO KNOW" and title.size_pt > style.text_styles["label"].size_pt[1]
     assert words.font == style.text_styles["label"].font
     assert words.size_pt == pytest.approx(style.text_styles["body"].size_pt[1] * 1.15, abs=0.1)
 
@@ -460,3 +475,81 @@ def test_letters_set_tight_never_too_far_to_measure():
     from apps.rendering import optical
     assert len(optical.spacing("Rock Star", name="VidaRo-Regular", tracking=-0.06)) == 9
     assert len(optical.spacing("Star", name="VidaRo-Regular", tracking=-0.06)) == 4
+
+
+def test_words_set_bold_italic_or_underlined_keep_only_those_marks():
+    """The editor's B, I and U: only <b>, <i> and <u> are kept, each closed; the words are measured and broken in their
+    face, every line standing by itself, and a family without an italic or a bold has its own face made so."""
+    assert type_.tidy('a <strong>b</strong> <I>c <span onclick="x">d</span> e') == "a <b>b</b> <i>c d e</i>"
+    assert type_.tidy("<b></b>x<u>y") == "x<u>y</u>" and type_.plain("<b>x</b> <i>y</i>") == "x y"
+    lines, ok = type_.break_lines("The little <i>things we kept</i> all year", "PlayfairDisplay-Regular", 40, 0, 200)
+    assert ok and [line for line, _, _ in lines][1:3] == ["<i>things we</i>", "<i>kept</i> all"]
+    assert type_.width_pt("<i>things</i>", "PlayfairDisplay-Regular", 40) == type_.width_pt("things", "PlayfairDisplay-Italic", 40)
+    assert type_.variant("PlayfairDisplay-Regular", False, True) == ("PlayfairDisplay-Italic", False, False)
+    assert type_.variant("Barlow-Regular", False, True) == ("Barlow-Regular", False, True)          # no italic: it leans
+    assert type_.variant("VidaRo-Regular", True, False) == ("VidaRo-Regular", True, False)          # no bold: drawn bolder
+    instance = resolve(Content(template_id="editorial_classic_letter_0", texts={"headline": "Hello <u>dear</u> <b>you</b>"}),
+                       Setting("editorial_classic", title="x"), 3)
+    pdf = render_bytes([instance], Source(), ASSET)
+    assert "Hello dear you" in " ".join(PdfReader(io.BytesIO(pdf)).pages[0].extract_text().split())
+
+
+def test_a_title_on_two_lines_has_its_second_in_italic():
+    """The little things: the title on two lines as even as can be, the second italic, unless the owner styled it."""
+    content = Content(template_id="editorial_classic_wedding_ceremony", texts={"headline": "The little things"})
+    found = next(e for e in resolve(content, Setting("editorial_classic"), 10).elements if e.type == "text" and e.slot == "headline")
+    assert found.text == "The little\n<i>things</i>" and not found.overflow
+    own = content.model_copy(update={"texts": {"headline": "<b>The</b> little things"}})
+    assert next(e for e in resolve(own, Setting("editorial_classic"), 10).elements if e.type == "text" and e.slot == "headline").text \
+        == "<b>The</b> little things"
+
+
+def test_the_contents_repeats_photos_of_the_magazine_with_their_page():
+    """On the Wedding contents a photograph of each column comes from a page inside, with that page's number on it: the
+    chapters the page does not number yet first, never one already on the page, and left out where the list leaves no room."""
+    from apps.layouts.resolver import inside_photos
+
+    pages = [(4, Content(template_id="editorial_classic_wedding_aisle", photos={"hero": PhotoPlacement(asset_id="p4")}, role="aisle")),
+             (6, Content(template_id="editorial_classic_wedding_charm", photos={"hero": PhotoPlacement(asset_id="p6")}, role="charm")),
+             (8, Content(template_id="editorial_classic_wedding_passion", photos={"hero": PhotoPlacement(asset_id="p8")}, role="passion")),
+             (10, Content(template_id="editorial_classic_wedding_ceremony", photos={"a": PhotoPlacement(asset_id="p10")}, role="ceremony"))]
+    inside = inside_photos(pages)
+    assert {page for page, *_ in inside} >= {4, 10}
+    rows = [("Aisle", 4, ""), ("Table", 6, ""), ("Golden", 8, ""), ("Little", 10, "")]
+    setting = Setting("editorial_classic", contents=rows, inside=inside)
+    here = {s: PhotoPlacement(asset_id=f"own_{s}") for s in "abc"}
+    drawn = resolve(Content(template_id="editorial_classic_wedding_contents", photos=here, role="letter"), setting, 3).elements
+    repeated = [e for e in drawn if e.type == "image" and e.slot.startswith("repeat_")]
+    numbers = [e for e in drawn if e.type == "contents" and e.id.startswith("repeat_")]
+    assert [e.slot for e in repeated] == ["repeat_one", "repeat_two"] and len(numbers) == 2
+    assert numbers[0].rows[0].page == 10                            # the chapter not numbered on the page yet
+    assert len({e.asset_id for e in repeated}) == 2 and not {e.asset_id for e in repeated} & {p.asset_id for p in here.values()}
+    left = next(e for e in drawn if e.id == "repeat_one")
+    assert left.frame_mm.y >= 108 + 4 * 26                          # beneath the four rows of the list
+    long = Setting("editorial_classic", contents=rows * 3, inside=inside)
+    full = resolve(Content(template_id="editorial_classic_wedding_contents", photos=here, role="letter"), long, 3).elements
+    assert not any(e.id == "repeat_two" for e in full)               # its four rows leave no room
+
+
+def test_a_standfirst_ends_on_the_line_of_the_story_beside_it():
+    """Down the aisle: the title and its standfirst stand low, the standfirst's last line on the story's last line."""
+    content = Content(template_id="editorial_classic_wedding_aisle", texts={
+        "headline": "Down the aisle", "standfirst": "No organ and no quartet.", "body": PROSE[:900]},
+        photos={e.slot: PhotoPlacement(asset_id="x") for e in registry.get_template("editorial_classic_wedding_aisle").images})
+    drawn = {e.slot: e for e in resolve(content, Setting("editorial_classic"), 4).elements if e.type == "text"}
+    body, stand, head = drawn["body"], drawn["standfirst"], drawn["headline"]
+    sink = body.descent * body.size_pt * 25.4 / 72
+    assert abs(stand.frame_mm.bottom - (body.frame_mm.bottom - sink)) < 0.1 and head.frame_mm.bottom < stand.frame_mm.y
+
+
+def test_a_text_with_date_in_it_carries_the_magazines_month():
+    """{date} in a design's or a look's words is the month and year the magazine was made, as its language writes them:
+    the Wedding contents says "December 2026" where it said "Issue 01"."""
+    import datetime
+
+    from apps.magazines.languages import dated, get_language
+
+    when = get_language("en").month(datetime.date(2026, 12, 25))
+    assert when == "December 2026" and dated("{date}", when) == "December 2026" and dated("Issue {date}", "") == "Issue {date}"
+    letter = next(p for p in registry.get_design("editorial_classic").front if "editorial_classic_wedding_contents" in p.layouts)
+    assert letter.texts["issue_line"] == "{date}"

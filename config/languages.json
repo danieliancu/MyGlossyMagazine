@@ -44,7 +44,9 @@
       "Decembrie"
     ],
     "labels": {
-      "Top tip": "Sfatul nostru",
+      "Good to know": "Bine de știut",
+      "Our advice": "Sfatul nostru",
+      "Note to self": "De ținut minte",
       "The day at a glance": "Ziua pe scurt",
       "Our wedding": "Nunta noastră",
       "Further in": "Mai departe",
@@ -82,7 +84,9 @@
       "Décembre"
     ],
     "labels": {
-      "Top tip": "Notre conseil",
+      "Good to know": "Bon à savoir",
+      "Our advice": "Notre conseil",
+      "Note to self": "Pense-bête",
       "The day at a glance": "La journée en bref",
       "Our wedding": "Notre mariage",
       "Further in": "À suivre",
@@ -120,7 +124,9 @@
       "Dezember"
     ],
     "labels": {
-      "Top tip": "Unser Tipp",
+      "Good to know": "Gut zu wissen",
+      "Our advice": "Unser Rat",
+      "Note to self": "Merkzettel",
       "The day at a glance": "Der Tag auf einen Blick",
       "Our wedding": "Unsere Hochzeit",
       "Further in": "Weiter im Heft",
@@ -158,7 +164,9 @@
       "Diciembre"
     ],
     "labels": {
-      "Top tip": "Nuestro consejo",
+      "Good to know": "Dato útil",
+      "Our advice": "Un consejo",
+      "Note to self": "Recuerda",
       "The day at a glance": "El día de un vistazo",
       "Our wedding": "Nuestra boda",
       "Further in": "Más adelante",
@@ -196,7 +204,9 @@
       "Dicembre"
     ],
     "labels": {
-      "Top tip": "Il nostro consiglio",
+      "Good to know": "Da sapere",
+      "Our advice": "Il consiglio",
+      "Note to self": "Da ricordare",
       "The day at a glance": "La giornata in breve",
       "Our wedding": "Il nostro matrimonio",
       "Further in": "Più avanti",
@@ -234,7 +244,9 @@
       "Dezembro"
     ],
     "labels": {
-      "Top tip": "A nossa dica",
+      "Good to know": "Bom saber",
+      "Our advice": "Um conselho",
+      "Note to self": "Para lembrar",
       "The day at a glance": "O dia num relance",
       "Our wedding": "O nosso casamento",
       "Further in": "Mais adiante",
@@ -272,7 +284,9 @@
       "December"
     ],
     "labels": {
-      "Top tip": "Onze tip",
+      "Good to know": "Goed te weten",
+      "Our advice": "Ons advies",
+      "Note to self": "Onthouden",
       "The day at a glance": "De dag in het kort",
       "Our wedding": "Onze bruiloft",
       "Further in": "Verderop",
@@ -310,7 +324,9 @@
       "Grudzień"
     ],
     "labels": {
-      "Top tip": "Nasza rada",
+      "Good to know": "Przydatne",
+      "Our advice": "Nasza rada",
+      "Note to self": "Pamiętaj",
       "The day at a glance": "Dzień w skrócie",
       "Our wedding": "Nasz ślub",
       "Further in": "Dalej w numerze",
@@ -348,7 +364,9 @@
       "december"
     ],
     "labels": {
-      "Top tip": "Tippünk",
+      "Good to know": "Jó tudni",
+      "Our advice": "Tanácsunk",
+      "Note to self": "Ne felejtsd",
       "The day at a glance": "A nap röviden",
       "Our wedding": "Az esküvőnk",
       "Further in": "A folytatásban",

@@ -8,8 +8,6 @@ toasts.querySelectorAll("[data-shut-once]").forEach(note => {
   const key = `shut ${note.dataset.shutOnce} ${note.querySelector("p").textContent}`;
   if (sessionStorage.getItem(key)) return note.remove();
   note.querySelector(".shut").addEventListener("click", () => sessionStorage.setItem(key, "1"));
-  const pile = note.querySelector(".pile"), row = note.querySelector(".left-row");
-  pile?.addEventListener("click", () => { row.hidden = !row.hidden; pile.setAttribute("aria-expanded", String(!row.hidden)); });
 });
 toasts.querySelectorAll("[data-once]").forEach(note => {       // the same note is not told again on every visit to the magazine
   const key = `told ${note.dataset.once} ${note.textContent}`;

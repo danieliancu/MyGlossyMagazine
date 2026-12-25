@@ -14,7 +14,8 @@ from pydantic import ValidationError
 from apps.analysis.photos import ai_reports
 from apps.layouts import registry
 from apps.layouts.constraints import check, check_sequence
-from apps.layouts.resolver import resolve
+from apps.layouts.resolver import inside_photos, resolve
+from apps.rendering.text import plain, tidy
 from apps.layouts.schema import Anchor, Content, DrawnRect, Frame, Instance, PhotoPlacement
 from apps.library.models import Photo
 from apps.library.uploads import admit, limit_message, waiting
@@ -125,9 +126,10 @@ def setting_for(issue, contents):
     setting = setting_from(
         issue.style_id, issue.bleed_mm, issue.title, pics_from(photos, ai_reports(issue)),
         {str(p.pk): p.caption for p in photos if p.caption}, issue.edits,
-        [(" ".join(title.split()), page, " ".join(_standfirst(c).split())) for page, c in contents if c.chapter and (title := _headline(c))],
+        [(" ".join(plain(title).split()), page, " ".join(plain(_standfirst(c)).split())) for page, c in contents if c.chapter and (title := _headline(c))],
         issue.copy if issue.story else None, issue.language, issue.look)
-    return replace(setting, unwritten=frozenset(page for page, c in contents if c.chapter and not c.texts.get("headline")))
+    return replace(setting, unwritten=frozenset(page for page, c in contents if c.chapter and not c.texts.get("headline")),
+                   inside=inside_photos(contents))
 
 
 def _headline(content):
@@ -351,11 +353,13 @@ def set_text(issue, unit, slot, value):
     content = Content.model_validate(unit.content)
     if slot not in registry.get_template(content.template_id).text_slots - AUTOMATIC:
         raise EditError("This text cannot be changed.")
-    value = value.replace("\r\n", "\n").strip()
+    value = tidy(value.replace("\r\n", "\n")).strip()     # bold, italic and underlined words keep their marks, nothing else
+    if not plain(value).strip():
+        value = ""
     if len(value) > 20000:
         raise EditError("This text is too long.")
     if slot == "masthead":
-        value = " ".join(value.split())
+        value = " ".join(plain(value).split())
         if not value or len(value) > TITLE_LENGTH:
             raise EditError(f"The name of the magazine must have between 1 and {TITLE_LENGTH} characters.")
         _rename(issue, value)

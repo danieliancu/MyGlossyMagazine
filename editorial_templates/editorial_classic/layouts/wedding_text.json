@@ -1,0 +1,85 @@
+{
+  "schema_version": 1,
+  "id": "editorial_classic_wedding_text",
+  "name": "Wedding: words and a picture",
+  "kind": "spread",
+  "background": "paper",
+  "elements": [
+    {
+      "id": "hero",
+      "type": "image",
+      "slot": "hero",
+      "weight": 3,
+      "aspect_range": [
+        0.38,
+        1.25
+      ],
+      "bleed_edges": [
+        "top"
+      ],
+      "frame_mm": {
+        "x": 210.0,
+        "y": 0,
+        "w": 198.0,
+        "h": 285.0
+      }
+    },
+    {
+      "id": "headline",
+      "type": "text",
+      "slot": "headline",
+      "style": "feature_headline",
+      "max_lines": 2,
+      "align": "left",
+      "font": "PlayfairDisplay-Italic",
+      "uppercase": true,
+      "size_pt": [
+        50.0,
+        51.0
+      ],
+      "frame_mm": {
+        "x": 14.0,
+        "y": 33.6,
+        "w": 155.0,
+        "h": 36.94
+      },
+      "capacity": 23
+    },
+    {
+      "id": "body",
+      "type": "text",
+      "slot": "body",
+      "style": "body",
+      "max_lines": 200,
+      "align": "left",
+      "subheads_upper": true,
+      "subheads": 2,
+      "optional": false,
+      "frame_mm": {
+        "x": 14.0,
+        "y": 74.5,
+        "w": 84.7,
+        "h": 150.7
+      },
+      "capacity": 2297
+    },
+    {
+      "id": "body_2",
+      "type": "text",
+      "slot": "body_2",
+      "style": "body",
+      "max_lines": 200,
+      "align": "left",
+      "subheads_upper": true,
+      "subheads": 3,
+      "frame_mm": {
+        "x": 107.0,
+        "y": 74.5,
+        "w": 89.0,
+        "h": 183.8
+      },
+      "capacity": 2405
+    }
+  ],
+  "photo_captions": true
+}

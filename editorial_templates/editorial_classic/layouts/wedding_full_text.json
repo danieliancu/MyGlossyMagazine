@@ -1,0 +1,124 @@
+{
+  "schema_version": 1,
+  "id": "editorial_classic_wedding_full_text",
+  "name": "Wedding: the long read",
+  "kind": "spread",
+  "background": "paper",
+  "elements": [
+    {
+      "id": "hero",
+      "type": "image",
+      "slot": "hero",
+      "weight": 3,
+      "aspect_range": [
+        0.38,
+        1.25
+      ],
+      "bleed_edges": [
+        "left",
+        "top",
+        "bottom"
+      ],
+      "frame_mm": {
+        "x": 0,
+        "y": 0,
+        "w": 210.0,
+        "h": 297.0
+      }
+    },
+    {
+      "id": "a",
+      "type": "image",
+      "slot": "a",
+      "weight": 1,
+      "aspect_range": [
+        0.71,
+        2.32
+      ],
+      "frame_mm": {
+        "x": 317.0,
+        "y": 216.0,
+        "w": 89.0,
+        "h": 69.0
+      }
+    },
+    {
+      "id": "headline",
+      "type": "text",
+      "slot": "headline",
+      "style": "feature_headline",
+      "max_lines": 2,
+      "align": "left",
+      "size_pt": [
+        38.0,
+        46.0
+      ],
+      "frame_mm": {
+        "x": 224.0,
+        "y": 12.0,
+        "w": 182.0,
+        "h": 36.0
+      },
+      "capacity": 55
+    },
+    {
+      "id": "standfirst",
+      "type": "text",
+      "slot": "standfirst",
+      "style": "standfirst",
+      "max_lines": 3,
+      "color": "ink",
+      "size_pt": [
+        15.0,
+        17.0
+      ],
+      "below": {
+        "id": "headline",
+        "gap_mm": 3
+      },
+      "frame_mm": {
+        "x": 224.0,
+        "y": 51.0,
+        "w": 160.0,
+        "h": 22.0
+      },
+      "capacity": 195
+    },
+    {
+      "id": "body",
+      "type": "text",
+      "slot": "body",
+      "style": "body",
+      "max_lines": 200,
+      "subheads": 3,
+      "subheads_upper": true,
+      "optional": false,
+      "lines_up": "top",
+      "frame_mm": {
+        "x": 224.0,
+        "y": 78.0,
+        "w": 87.0,
+        "h": 207.0
+      },
+      "capacity": 2241
+    },
+    {
+      "id": "body_2",
+      "type": "text",
+      "slot": "body_2",
+      "style": "body",
+      "max_lines": 200,
+      "subheads": 2,
+      "subheads_upper": true,
+      "lines_up": "top",
+      "frame_mm": {
+        "x": 317.0,
+        "y": 78.0,
+        "w": 89.0,
+        "h": 133.0
+      },
+      "capacity": 1472
+    }
+  ],
+  "photo_captions": true
+}

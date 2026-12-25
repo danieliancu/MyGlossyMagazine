@@ -313,7 +313,7 @@ function side() {
     if (["tip", "circle", "rule", "rect"].includes(b.kind)) html += `<div class="row two">${field("color", "Culoare", b.color || "", "text", colours)}</div>`;
     if (b.kind === "tip" && !b.parts) {
       html += `<div class="row two">${field("text_lines", "Rânduri sfat", b.text_lines ?? 6, "number")}</div>`;
-      html += `<div class="info">Titlul e „TOP TIP”, mare și cu majuscule, pe un rând, iar sfatul are mărimea intertitlurilor: așa în toate revistele.</div>`;
+      html += `<div class="info">Titlul e „GOOD TO KNOW”, mare și cu majuscule, pe un rând, iar sfatul are mărimea intertitlurilor: așa în toate revistele.</div>`;
     }
     if (b.kind === "contents") html += `<div class="row">${field("numbers", "Numere", b.numbers || "right", "text", ["right", "left", "only"])}${field("first", "De la rândul", b.first ?? 0, "number")}${field("count", "Câte", b.count ?? "", "number")}</div>`;
     if (b.kind === "art") html += `<div class="row one">${field("src", "Accesoriul", b.src, "text", d.art)}</div>`;

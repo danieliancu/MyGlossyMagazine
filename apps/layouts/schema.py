@@ -106,6 +106,8 @@ class TextElement(Element):
     default_text: Annotated[str, Field(max_length=60)] = ""
     below: Link | None = None
     above: Link | None = None
+    second_italic: bool = False      # a title on two lines of even length, the second in italic (unless the owner styled it)
+    ends_with: Id | None = None      # its last line on the line of that earlier text's last line (a standfirst beside the story)
     subheads: Annotated[int, Field(ge=0, le=6)] = 0     # running text with this many subheads between its paragraphs
     subheads_upper: bool = False     # its subheads in capitals; otherwise as they were written (the layout lab sets it)
     # another face of a family the design already uses, in place of the style's own (a title set thin, as in the example
@@ -169,6 +171,16 @@ class ArtElement(Element):
     src: Annotated[str, Field(pattern=r"^[a-z0-9_]{1,60}\.png$")]
 
 
+class RepeatElement(Element):
+    """A photograph of another page of the magazine with that page's number large on it, as a contents page shows what is
+    inside: the resolver takes it from the setting (a chapter not numbered on this page first). Its top follows `below` (the
+    rows of a contents list), and it is left out where less than min_h_mm stays."""
+    type: Literal["repeat"]
+    below: Link | None = None
+    min_h_mm: Annotated[float, Field(ge=10, le=300)] = 30
+    number_color: Colour = "paper"
+
+
 class GradientElement(Element):
     """A vertical scrim that keeps type readable over a photograph."""
     type: Literal["gradient"]
@@ -190,7 +202,7 @@ class BarcodeElement(Element):
 
 
 AnyElement = Annotated[
-    Union[ImageElement, TextElement, ContentsElement, RectElement, CircleElement, ArtElement, GradientElement, RuleElement, BarcodeElement],
+    Union[ImageElement, TextElement, ContentsElement, RectElement, CircleElement, ArtElement, RepeatElement, GradientElement, RuleElement, BarcodeElement],
     Field(discriminator="type")]
 
 class Template(Strict):
@@ -210,6 +222,8 @@ class Template(Strict):
     # every photograph carries its caption on it (the layouts drawn in the lab): the customer's words for it, else ours;
     # without it the caption the library adds shows only what the customer writes there
     photo_captions: bool = False
+    # the title of the magazine and the page numbers in the corners; off where the page is one photograph with words on it
+    running: bool = True
     elements: Annotated[list[AnyElement], Field(min_length=1, max_length=60)]
 
     @property
@@ -263,6 +277,9 @@ class Template(Strict):
                     raise ValueError(f"{e.id}: overlaps unknown element {other}")
             if e.shown_with and e.shown_with not in slots + [c.id for c in self.elements if c.type == "contents"]:
                 raise ValueError(f"{e.id}: shown_with names unknown slot {e.shown_with}")
+            ends = getattr(e, "ends_with", None)
+            if ends and order.get(ends, len(ids)) >= order[e.id]:
+                raise ValueError(f"{e.id}: ends_with must name an earlier element")
             for link in (getattr(e, "below", None), getattr(e, "above", None)):
                 if link and order.get(link.id, len(ids)) >= order[e.id]:
                     raise ValueError(f"{e.id}: below/above must name an earlier element")
@@ -535,6 +552,9 @@ class Design(Strict):
     name: Annotated[str, Field(min_length=1, max_length=60)]
     order: int = 100                               # place in the list of designs
     description: Annotated[str, Field(max_length=300)] = ""
+    # titles a place takes one of: tip_title (and tip_title_2...) -> ["Our advice", "Good to know", "Note to self"]; one at
+    # random while nobody chose, and offered in the editor, where the owner decides (or writes another)
+    choices: dict[Id, Annotated[list[Annotated[str, Field(min_length=1, max_length=40)]], Field(min_length=1, max_length=8)]] = {}
     grid: Grid
     front: Annotated[list[Position], Field(min_length=1)]
     modules: Annotated[list[list[Position]], Field(min_length=1)]

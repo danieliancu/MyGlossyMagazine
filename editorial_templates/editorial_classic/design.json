@@ -4,6 +4,9 @@
   "name": "Editorial Classic",
   "order": 1,
   "description": "Elegant and balanced: strong serif headlines, articles and photographs in many sizes.",
+  "choices": {
+    "tip_title": ["Our advice", "Good to know", "Note to self"]
+  },
   "grid": {
     "columns": 12,
     "margin_mm": 14,
@@ -40,10 +43,10 @@
       "texts": {
         "kicker": "Editorial",
         "contents_title": "Contents",
-        "tip_title": "Top tip",
+        "tip_title": "Good to know",
         "section_one": "Our wedding",
         "section_two": "Further in",
-        "issue_line": "Issue 01"
+        "issue_line": "{date}"
       }
     },
     {
@@ -74,13 +77,27 @@
         "editorial_classic_wedding_passion",
         "editorial_classic_wedding_ceremony",
         "editorial_classic_wedding_aisle_v",
-        "editorial_classic_wedding_passion_v"
+        "editorial_classic_wedding_passion_v",
+        "editorial_classic_wedding_real_life",
+        "editorial_classic_wedding_real_life_v",
+        "editorial_classic_wedding_clean",
+        "editorial_classic_wedding_peach",
+        "editorial_classic_wedding_peach_v",
+        "editorial_classic_wedding_city",
+        "editorial_classic_wedding_city_v",
+        "editorial_classic_wedding_full",
+        "editorial_classic_wedding_column",
+        "editorial_classic_wedding_frame",
+        "editorial_classic_wedding_single",
+        "editorial_classic_wedding_text",
+        "editorial_classic_wedding_full_text",
+        "editorial_classic_wedding_proposal"
       ],
       "photos": 2,
       "chapter": true,
       "texts": {
         "kicker": "Feature",
-        "tip_title": "Top tip",
+        "tip_title": "Good to know",
         "glance_title": "The day at a glance"
       }
     },
@@ -93,12 +110,12 @@
         "editorial_classic_gallery_5",
         "editorial_classic_gallery_6",
         "editorial_classic_wedding_charm",
-        "editorial_classic_wedding_sources"
+        "editorial_classic_wedding_date"
       ],
       "photos": 4,
       "chapter": true,
       "texts": {
-        "tip_title": "Top tip",
+        "tip_title": "Good to know",
         "glance_title": "The day at a glance"
       }
     }
@@ -284,7 +301,9 @@
         "editorial_classic_closing_0_v",
         "editorial_classic_closing_1_v",
         "editorial_classic_closing_2_v",
-        "editorial_classic_closing_3_v"
+        "editorial_classic_closing_3_v",
+        "editorial_classic_wedding_details",
+        "editorial_classic_wedding_details_v"
       ],
       "photos": 2,
       "chapter": true,

@@ -35,7 +35,7 @@ def status(request, pk):
         target = f"{magazine}?pdf={job.result['export']}" if job.kind == "export" else f"{magazine}?cover=1" if job.kind == "build" else magazine
         if request.headers.get("HX-Request"):
             response = render(request, "job_panel.html", {"job": job, "issue": issue, "magazine": magazine})
-            response["HX-Redirect"] = target
+            response["X-Ready"] = target      # static/job.js: in place of this page, not after it
             return response
         return redirect(target)
     if request.headers.get("HX-Request"):

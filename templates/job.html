@@ -1,5 +1,5 @@
 {% extends "base.html" %}{% load static %}
 {% block title %}{{ issue.title }}{% endblock %}
 {% block page %}reading{% endblock %}{% block foot %}{% endblock %}
-{% block scripts %}<script type="module" src="{% static 'scene.js' %}"></script>{% endblock %}
+{% block scripts %}<script type="module" src="{% static 'scene.js' %}"></script><script type="module" src="{% static 'job.js' %}"></script>{% endblock %}
 {% block content %}<div class="scene" id="scene" aria-hidden="true"></div>{{ scene|json_script:"scene-data" }}{% include "job_panel.html" %}{% endblock %}

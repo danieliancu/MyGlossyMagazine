@@ -1,0 +1,145 @@
+{
+  "schema_version": 1,
+  "id": "editorial_classic_wedding_proposal",
+  "name": "Wedding: the proposal",
+  "kind": "spread",
+  "background": "paper",
+  "photo_captions": true,
+  "running": false,
+  "elements": [
+    {
+      "id": "hero",
+      "type": "image",
+      "slot": "hero",
+      "weight": 3,
+      "aspect_range": [
+        1.2,
+        1.75
+      ],
+      "bleed_edges": [
+        "left",
+        "top",
+        "right",
+        "bottom"
+      ],
+      "frame_mm": {
+        "x": 0,
+        "y": 0,
+        "w": 420.0,
+        "h": 297.0
+      }
+    },
+    {
+      "id": "kicker",
+      "type": "text",
+      "slot": "kicker",
+      "style": "kicker",
+      "max_lines": 1,
+      "color": "ink",
+      "uppercase": true,
+      "frame_mm": {
+        "x": 22.0,
+        "y": 15.0,
+        "w": 100.0,
+        "h": 6.0
+      },
+      "overlaps": [
+        "hero"
+      ],
+      "capacity": 49
+    },
+    {
+      "id": "headline",
+      "type": "text",
+      "slot": "headline",
+      "style": "feature_headline",
+      "max_lines": 1,
+      "color": "ink",
+      "uppercase": true,
+      "font": "PlayfairDisplay-Regular",
+      "size_pt": [
+        36.0,
+        50.0
+      ],
+      "below": {
+        "id": "kicker",
+        "gap_mm": 1
+      },
+      "frame_mm": {
+        "x": 22.0,
+        "y": 21.0,
+        "w": 172.0,
+        "h": 17.0
+      },
+      "overlaps": [
+        "hero"
+      ],
+      "capacity": 13
+    },
+    {
+      "id": "body",
+      "type": "text",
+      "slot": "body",
+      "style": "body",
+      "max_lines": 27,
+      "color": "ink",
+      "optional": false,
+      "lines_up": "top",
+      "frame_mm": {
+        "x": 22.0,
+        "y": 44.0,
+        "w": 84.0,
+        "h": 114.0
+      },
+      "overlaps": [
+        "hero"
+      ],
+      "capacity": 1314
+    },
+    {
+      "id": "quote",
+      "type": "text",
+      "slot": "quote",
+      "style": "quote",
+      "max_lines": 6,
+      "color": "ink",
+      "size_pt": [
+        19.0,
+        22.0
+      ],
+      "lines_up": "top",
+      "frame_mm": {
+        "x": 116.0,
+        "y": 44.0,
+        "w": 80.0,
+        "h": 44.82
+      },
+      "overlaps": [
+        "hero"
+      ],
+      "capacity": 149
+    },
+    {
+      "id": "body_2",
+      "type": "text",
+      "slot": "body_2",
+      "style": "body",
+      "max_lines": 16,
+      "color": "ink",
+      "below": {
+        "id": "quote",
+        "gap_mm": 4
+      },
+      "frame_mm": {
+        "x": 116.0,
+        "y": 90.0,
+        "w": 80.0,
+        "h": 68.0
+      },
+      "overlaps": [
+        "hero"
+      ],
+      "capacity": 788
+    }
+  ]
+}

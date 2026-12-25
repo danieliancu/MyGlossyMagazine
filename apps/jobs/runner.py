@@ -110,5 +110,8 @@ def run(job, heartbeat=True):
         stop.set()
         if fields:
             Job.objects.filter(pk=job.pk).update(finished_at=timezone.now(), **fields)
-    job.refresh_from_db()
+    try:
+        job.refresh_from_db()
+    except Job.DoesNotExist:            # its magazine was deleted meanwhile: the worker goes on with the next one
+        job.status = fields.get("status", Job.CANCELLED)
     return job

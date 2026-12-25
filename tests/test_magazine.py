@@ -242,6 +242,16 @@ def test_interrupted_work_is_taken_up_again(issue):
     assert recover_stale() == 1 and claim().pk == job.pk
 
 
+def test_the_worker_goes_on_when_a_magazine_is_deleted_while_it_is_made(issue, monkeypatch):
+    from apps.jobs import handlers
+    from apps.jobs.runner import run
+
+    monkeypatch.setitem(handlers.HANDLERS, "export", lambda ctx: Issue.objects.filter(pk=issue.pk).delete())
+    job = enqueue("export", issue)
+    claim()
+    assert run(job, heartbeat=False).status == "done" and not Job.objects.filter(pk=job.pk).exists()
+
+
 def test_requests_without_a_token_are_refused(issue):
     from django.test import Client
 
@@ -318,3 +328,19 @@ def test_a_removed_bar_code_stays_away_after_other_changes(client, issue):
 
     assert state.set_photo({"barcode": False, "order": {"roles": ["a"]}}, "x", caption="c") == {
         "barcode": False, "order": {"roles": ["a"]}, "texts": [], "pins": [], "photos": {"x": {"caption": "c"}}}
+
+
+def test_a_badge_takes_one_of_the_designs_titles_and_the_editor_offers_them():
+    """Our advice, Good to know, Note to self: one at random while nobody chose (the same each time the magazine is made,
+    two badges of a page never alike), and all of them offered where its words are changed."""
+    from apps.layouts import registry
+    from apps.layouts.schema import Content
+    from apps.magazines.composer import chosen
+
+    options = registry.get_design("editorial_classic").choices["tip_title"]
+    assert options == ["Our advice", "Good to know", "Note to self"]
+    template = registry.get_template("editorial_classic_wedding_passion")
+    content = Content(template_id=template.id, role="passion")
+    picked = chosen(template, content, "editorial_classic", "Clara & Tom")
+    assert set(picked) == {"tip_title", "tip_title_2"} and set(picked.values()) <= set(options)
+    assert picked["tip_title"] != picked["tip_title_2"] and picked == chosen(template, content, "editorial_classic", "Clara & Tom")

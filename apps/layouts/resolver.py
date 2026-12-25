@@ -4,13 +4,13 @@ import unicodedata
 from dataclasses import dataclass, field
 
 from apps.rendering.images import best_anchor, crop_box, oriented, turned_box, turned_point
-from apps.rendering.text import HEAD, Head, block_height, cap_height, clean, fit, may_drop, width_pt
+from apps.rendering.text import HEAD, Head, block_height, cap_height, clean, fit, may_drop, plain, width_pt
 from apps.rendering.units import mm
 
 from .constraints import intersect
 from .registry import get_style, get_template
 from .schema import RUNNING
-from .schema import (Anchor, Content, ContentsRow, DrawnArt, DrawnCircle, DrawnContents, DrawnGradient, DrawnImage, DrawnRect, DrawnBarcode, DrawnRule,
+from .schema import (Anchor, Content, PhotoPlacement, ContentsRow, DrawnArt, DrawnCircle, DrawnContents, DrawnGradient, DrawnImage, DrawnRect, DrawnBarcode, DrawnRule,
                      DrawnText, Frame, Instance, Subhead)
 
 
@@ -31,6 +31,7 @@ class Setting:
     title: str = ""
     contents: list = field(default_factory=list)   # [(title, page)]
     unwritten: frozenset = frozenset()             # first pages of the chapters whose title is still blind text
+    inside: list = field(default_factory=list)     # [(page, asset id, turn, mirror)]: the main photograph of every page inside
     facts: dict = field(default_factory=dict)      # asset id -> Facts
     captions: dict = field(default_factory=dict)   # asset id -> words of the user
     suggested: dict = field(default_factory=dict)  # asset id -> caption proposed by the AI, left out when it does not fit
@@ -492,6 +493,69 @@ def _group(template, rule):
     return group
 
 
+def inside_photos(pages):
+    """`pages`: (first page, Content) of the whole magazine. The main photograph of every page inside, with its page number,
+    for the photographs a contents page repeats; not the cover, the contents nor the back."""
+    found = []
+    for page, content in pages:
+        if content.role in ("cover", "letter", "back") or not content.photos:
+            continue
+        try:
+            template = get_template(content.template_id)
+        except Exception:
+            continue
+        width = template.trim_mm.width
+        for half in range(template.span):           # every page of a spread by itself, with the photograph mostly on it
+            images = [e for e in template.images if e.slot in content.photos and int(e.frame_mm.x + e.frame_mm.w / 2 >= width) == half]
+            if images:
+                main = max(images, key=lambda e: (e.weight, e.frame_mm.w * e.frame_mm.h))
+                shown = content.photos[main.slot]
+                found.append((page + half, shown.asset_id, shown.turn, shown.mirror))
+    return found
+
+
+def _second_italic(value, font, tracking):
+    """A title on two lines as even as can be, the second in italic: "The little\n<i>things</i>"."""
+    words = value.split()
+    if len(words) < 2:
+        return value
+    best = min(range(1, len(words)), key=lambda k: max(width_pt(" ".join(words[:k]), font, 10, tracking),
+                                                        width_pt(f"<i>{' '.join(words[k:])}</i>", font, 10, tracking)))
+    return f"{' '.join(words[:best])}\n<i>{' '.join(words[best:])}</i>"
+
+
+def _repeats(template, content, setting):
+    """element id -> (page, asset id, turn, mirror) of the photographs repeated on this page: the chapters the page does not number yet
+    first, in their order, then the other pages; none that stands on this page already, and none twice."""
+    places = [e for e in template.elements if e.type == "repeat"]
+    if not places:
+        return {}
+    numbered = {setting.contents[e.first][1] for e in template.elements
+                if e.type == "contents" and e.numbers == "only" and e.first < len(setting.contents)}
+    chapters = [row[1] for row in setting.contents]
+    here = {p.asset_id for p in content.photos.values()}
+    order = sorted(setting.inside, key=lambda row: (0, chapters.index(row[0])) if row[0] in chapters else (1, row[0]))
+    picked, seen = [], set()
+    for page, asset, *turned in order:
+        if page not in numbered and asset not in here and asset not in seen and page not in {p for p, *_ in picked}:
+            picked.append((page, asset, *turned))
+            seen.add(asset)
+    return {e.id: row for e, row in zip(places, picked)}
+
+
+def _anchor(placement, frame, edges, setting, flip, protect=True):
+    """Where a photograph is cut for its frame: by its focus point and the parts that are kept."""
+    facts = setting.facts.get(placement.asset_id)
+    if not facts:
+        return Anchor()
+    turn, mirror = placement.turn, placement.mirror
+    place = bled(frame, edges, setting.bleed_mm, flip)
+    keep = tuple((k[0], *turned_box(*k[1:], turn, mirror)) for k in facts.keep) if protect else ()
+    x, y = best_anchor(*oriented(facts.width, facts.height, turn), place.w / place.h,
+                       turned_point(*facts.focus, turn, mirror), keep, placement.zoom)
+    return Anchor(x=min(max(x, 0), 1), y=min(max(y, 0), 1))
+
+
 def resolve(content: Content, setting: Setting, first_page: int, template=None) -> Instance:
     """`template`: a layout not in the library yet, such as a draft of the layout lab; otherwise content.template_id."""
     template = template or get_template(content.template_id)
@@ -501,6 +565,7 @@ def resolve(content: Content, setting: Setting, first_page: int, template=None) 
     width = template.canvas_width
     mirrored = template.span == 1 and first_page % 2 == 0
     boxes, drawn, missing, shaded = {}, [], [], None
+    sinks = {}                      # text id -> how far its last baseline stands above the bottom of its box, mm
 
     texts = {e.slot: clean(text_for(e, content, setting, first_page)).strip() for e in template.texts}
     filled = {slot for slot, value in texts.items() if value} | set(content.photos) | {
@@ -511,6 +576,7 @@ def resolve(content: Content, setting: Setting, first_page: int, template=None) 
     # On a cover the places are the design: a removed line keeps its room, and a rule goes with the group beneath it
     leads = _leads(template, texts)
     unruled = {r.id for r in template.elements if r.type == "rule" and cover and not any(texts.get(t) for t in _group(template, r.id))}
+    repeats = _repeats(template, content, setting)
 
     for e in template.elements:
         if e.shown_with and e.shown_with not in filled:
@@ -526,6 +592,10 @@ def resolve(content: Content, setting: Setting, first_page: int, template=None) 
             # Keep the designed bottom edge and let the top follow the neighbour.
             top, bottom = boxes[link.id].bottom + link.gap_mm, frame.bottom
             frame = Frame(x=frame.x, y=top, w=frame.w, h=frame.h if e.type == "rule" else max(bottom - top, 1))
+        ends = getattr(e, "ends_with", None)
+        if ends and ends in boxes and boxes[ends].h > 1:      # the last line on the baseline of that text's last line
+            bottom = boxes[ends].bottom - sinks.get(ends, 0)
+            frame = Frame(x=frame.x, y=min(frame.y, bottom - 1), w=frame.w, h=max(bottom - frame.y, 1))
         link = getattr(e, "above", None)
         if link and link.id in boxes:
             bottom = boxes[link.id].y - link.gap_mm
@@ -583,6 +653,8 @@ def resolve(content: Content, setting: Setting, first_page: int, template=None) 
                 if previous and previous.id in boxes:
                     boxes[e.id] = boxes[previous.id]
                 continue
+            if e.second_italic and "\n" not in value and "<" not in value:
+                value = _second_italic(value, spec.font, spec.tracking)
             sample = _sample(e.slot, value, content)
             if spec.uppercase:
                 value = value.upper()
@@ -652,12 +724,12 @@ def resolve(content: Content, setting: Setting, first_page: int, template=None) 
                 overflow=not layout.fits, sample=sample, drop=drop, frame_mm=frame, room_mm=room,
                 columns=e.columns, column_gap_mm=e.column_gap_mm, max_lines=e.max_lines, ascent=ascent,
                 descent=descent, even=even, head=head, **base))
-            boxes[e.id] = frame
+            boxes[e.id], sinks[e.id] = frame, descent * size * 25.4 / 72
         elif e.type == "contents":
             spec = style.text_styles[e.style]
             chosen = setting.contents[e.first:e.first + e.count if e.count else None]
-            rows = [ContentsRow(title=clean(t).strip(), page=p, sample=p in setting.unwritten) for t, p, *_ in chosen]
-            notes = [clean(n[0]).strip() if n else "" for _, _, *n in chosen]
+            rows = [ContentsRow(title=plain(clean(t)).strip(), page=p, sample=p in setting.unwritten) for t, p, *_ in chosen]
+            notes = [plain(clean(n[0])).strip() if n else "" for _, _, *n in chosen]
             row = min(e.row_mm, frame.h / max(len(rows), 1))
             size = min(spec.size_pt[1], row * 2.1)
             number = mm(width_pt("000", spec.font, size)) + 6
@@ -673,6 +745,8 @@ def resolve(content: Content, setting: Setting, first_page: int, template=None) 
                 rule_color=style.colour(e.rule_color), numbers=e.numbers, number_color=style.colour(e.number_color),
                 number_pt=e.number_pt or (frame.h / 0.75 * 72 / 25.4 if e.numbers == "only" else 0),
                 number_mm=number if e.numbers == "left" else 0, overflow=overflow, frame_mm=frame, **base))
+            if rows:                                        # what follows the list stands beneath its rows
+                boxes[e.id] = Frame(x=frame.x, y=frame.y, w=frame.w, h=row * len(rows))
             if e.numbers == "only":
                 drawn[-1] = drawn[-1].model_copy(update={"overflow": False})
             if e.numbers == "left" and e.title_style:
@@ -680,6 +754,22 @@ def resolve(content: Content, setting: Setting, first_page: int, template=None) 
         elif e.type == "rect":
             drawn.append(DrawnRect(type="rect", color=style.colour(e.color), opacity=e.opacity,
                                    frame_mm=bled(frame, e.bleed_edges, setting.bleed_mm, flip), **base))
+        elif e.type == "repeat":
+            if e.id not in repeats or frame.h < e.min_h_mm:
+                continue
+            page, asset, turn, mirror = repeats[e.id]
+            placement = PhotoPlacement(asset_id=asset, turn=turn, mirror=mirror)      # turned as on its own page
+            drawn.append(DrawnImage(
+                type="image", slot=e.id, asset_id=asset, fit="cover", crop=_anchor(placement, frame, [], setting, flip),
+                turn=placement.turn, mirror=placement.mirror, frame_mm=frame, **base))
+            spec, number = style.text_styles["contents"], Frame(x=frame.x + 4, y=frame.y + 4, w=min(30, frame.w - 8), h=16)
+            from apps.magazines.looks import readable
+            colour = readable(style.colour(e.number_color), _beneath(number, drawn, setting))   # white, or ink on a light photo
+            drawn.append(DrawnContents(
+                type="contents", id=f"{e.id}_number", rows=[ContentsRow(title="", page=page)], font=spec.font,
+                size_pt=spec.size_pt[0], row_mm=6, color=colour, rule_color=colour,
+                numbers="only", number_color=colour, number_pt=number.h / 0.75 * 72 / 25.4,
+                frame_mm=number, overlaps=[e.id]))
         elif e.type == "art":
             drawn.append(DrawnArt(type="art", src=f"{setting.style_id}/art/{e.src}", frame_mm=frame, **base))
         elif e.type == "circle":

@@ -369,25 +369,42 @@ function editing() {
   [words, picture, stage].forEach(node => watch.observe(node));
   for (const name of ["resize", "scroll"]) window.visualViewport?.addEventListener(name, arrange);
 
-  // --- words. Running text is written paragraph by paragraph, each a paragraph or a subheading, and saved as before: one
-  // paragraph a line, a subheading's line beginning with "## " (apps/rendering/text.py HEAD).
-  const rich = $("rich"), kinds = $("kinds"), HEAD = "## ";
-  const writing = () => (open?.heads ? rich : field);
+  // --- words. Every text but the magazine's name is written here, its words bold, italic or underlined at will (B, I, U on
+  // what is selected), and saved as before with <b>, <i> and <u> around them (apps/rendering/text.py TAG). Running text is
+  // written paragraph by paragraph, each a paragraph or a subheading: one paragraph a line, a subheading's beginning "## ".
+  const rich = $("rich"), kinds = $("kinds"), HEAD = "## ", MARKS = { B: "b", STRONG: "b", I: "i", EM: "i", U: "u" };
+  const writing = () => (open?.rich ? rich : field);
   document.execCommand("defaultParagraphSeparator", false, "p");
+  document.execCommand("styleWithCSS", false, false);
+  function marked(into, line) {             // the words of one line, with their styles: only b, i and u, never other markup
+    const stack = [into];
+    for (const part of line.split(/(<\/?[biu]>)/i)) {
+      const tag = /^<(\/?)([biu])>$/i.exec(part);
+      if (!tag) { if (part) stack.at(-1).append(part); continue; }
+      if (!tag[1]) { const node = document.createElement(tag[2].toLowerCase()); stack.at(-1).append(node); stack.push(node); }
+      else if (stack.length > 1) stack.pop();
+    }
+    return into;
+  }
   function render(value) {
-    rich.replaceChildren(...value.split("\n").filter(line => line.trim()).map(line => {
-      const head = line.startsWith(HEAD), block = document.createElement(head ? "h4" : "p");
-      block.textContent = head ? line.slice(HEAD.length).trim() : line;
+    const lines = open?.heads ? value.split("\n").filter(line => line.trim()) : [value];
+    rich.replaceChildren(...lines.map(line => {
+      const head = open?.heads && line.startsWith(HEAD), block = document.createElement(head ? "h4" : "p");
+      line.replace(head ? HEAD : "", "").split("\n").forEach((part, n) => { if (n) block.append(document.createElement("br")); marked(block, part); });
       return block;
     }));
   }
-  function plain(node) {                    // the words as typed: a line break kept, never as the style shows them (capitals)
+  function plain(node) {                    // the words as typed, with their styles: a line break kept, never the style's capitals
     if (node.nodeType === Node.TEXT_NODE) return node.textContent;
     if (node.nodeName === "BR") return "\n";
-    const inner = [...node.childNodes].map(plain).join("");
+    let inner = [...node.childNodes].map(plain).join("");
+    const look = node.style ?? {}, wraps = [MARKS[node.nodeName], +look.fontWeight >= 600 || look.fontWeight === "bold" ? "b" : "",
+      look.fontStyle === "italic" ? "i" : "", /underline/.test(look.textDecoration ?? "") ? "u" : ""];
+    for (const tag of new Set(wraps.filter(Boolean))) if (inner.trim()) inner = `<${tag}>${inner}</${tag}>`;
     return /^(P|DIV|H4)$/.test(node.nodeName) && node.parentNode !== rich ? inner + "\n" : inner;
   }
   function written() {                      // the paragraphs as the magazine reads them
+    if (!open?.heads) return [...rich.childNodes].map(plain).join("\n").split("\n").map(line => line.replace(/[ \t\u00a0]+/g, " ").trim()).filter(Boolean).join("\n");
     const lines = [];
     for (const node of rich.childNodes) {
       const head = node.nodeName === "H4";
@@ -408,13 +425,24 @@ function editing() {
   };
   const shown = () => {
     const head = blockAt()?.nodeName === "H4";
-    kinds.querySelectorAll("button").forEach(b => b.setAttribute("aria-pressed", String((b.dataset.kind === "h") === head)));
+    kinds.querySelectorAll("button[data-kind]").forEach(b => b.setAttribute("aria-pressed", String((b.dataset.kind === "h") === head)));
+    kinds.querySelectorAll("button[data-mark]").forEach(b => b.setAttribute("aria-pressed", String(document.queryCommandState(b.dataset.mark))));
   };
   const typed = () => { field.value = written(); measure(); if (!flip.wide) arrange(); shown(); };
   rich.addEventListener("input", typed);
-  document.addEventListener("selectionchange", () => { if (open?.heads && rich.contains(getSelection().anchorNode)) shown(); });
+  document.addEventListener("selectionchange", () => { if (open?.rich && rich.contains(getSelection().anchorNode)) shown(); });
+  rich.addEventListener("keydown", e => {   // a title or a caption is one paragraph: Enter only breaks the line
+    if (e.key === "Enter" && !open?.heads) { e.preventDefault(); document.execCommand("insertLineBreak"); }
+  });
   kinds.addEventListener("mousedown", e => e.preventDefault());          // the caret stays in the words
   kinds.addEventListener("click", e => {
+    const mark = e.target.closest("button[data-mark]");
+    if (mark) {                             // bold, italic or underlined: the words selected, or those typed next
+      if (!rich.contains(getSelection().anchorNode)) rich.focus();
+      document.execCommand(mark.dataset.mark);
+      typed();
+      return;
+    }
     const button = e.target.closest("button[data-kind]");
     if (!button) return;
     let block = blockAt();
@@ -440,17 +468,25 @@ function editing() {
     rich.focus();
     typed();
   });
+  $("choices").addEventListener("click", e => {
+    const button = e.target.closest("button");
+    if (!button) return;
+    render(button.textContent);
+    $("choices").querySelectorAll("button").forEach(b => b.setAttribute("aria-pressed", String(b === button)));
+    typed();
+  });
   rich.addEventListener("paste", e => {    // only the words: each line of them a paragraph
     e.preventDefault();
     const lines = (e.clipboardData?.getData("text/plain") ?? "").replace(/\r\n?/g, "\n").split("\n");
     lines.forEach((line, n) => {
-      if (n) document.execCommand("insertParagraph");
+      if (n) document.execCommand(open?.heads ? "insertParagraph" : "insertLineBreak");
       if (line) document.execCommand("insertText", false, line);
     });
   });
   const measure = () => {
     const limit = +open.room;
-    room.textContent = limit ? open.slot === "masthead" ? `${field.value.length} of at most ${limit} characters` : `${field.value.length} characters. About ${limit} fit here.` : "";
+    const count = field.value.replace(/<\/?[biu]>/gi, "").length;      // the words, not the marks of their styles
+    room.textContent = limit ? open.slot === "masthead" ? `${count} of at most ${limit} characters` : `${count} characters. About ${limit} fit here.` : "";
   };
   async function saveWords(empty) {         // `empty`: nothing shall stand there, so that nothing is missing either
     if (!open || open.kind !== "words" || field.value === open.before && empty !== true) return true;
@@ -478,20 +514,32 @@ function editing() {
     if (!reply.ok) { error.textContent = reply.error; return; }
     if (!reply.data.text) { error.textContent = said; return; }       // nothing usable came back: all stays as it was
     field.value = reply.data.text;
-    if (target.heads) render(field.value);
+    if (target.rich) render(field.value);
     measure();
     error.textContent = "";
     room.textContent += " Save to keep this version.";
   }
   function openWords(spot) {
     open = { kind: "words", unit: spot.closest(".unit").id, slot: spot.dataset.slot, before: spot.dataset.value, dummy: !!spot.dataset.dummy, room: spot.dataset.room, heads: !!spot.dataset.heads };
+    open.rich = open.slot !== "masthead";   // the name of the magazine keeps its own lettering
     $("label").textContent = spot.dataset.label;
     if (open.slot === "masthead") field.maxLength = open.room; else field.removeAttribute("maxlength");
     field.value = open.before;
     field.placeholder = spot.dataset.hint ?? "";
-    field.hidden = open.heads;
-    rich.hidden = kinds.hidden = !open.heads;
-    if (open.heads) { render(open.before); rich.dataset.placeholder = spot.dataset.hint ?? ""; shown(); }
+    field.hidden = open.rich;
+    rich.hidden = kinds.hidden = !open.rich;
+    kinds.querySelectorAll("button[data-kind]").forEach(b => { b.hidden = !open.heads; });
+    rich.classList.toggle("short", !open.heads);
+    if (open.rich) { render(open.before); rich.dataset.placeholder = spot.dataset.hint ?? ""; shown(); }
+    const options = spot.dataset.choices ? spot.dataset.choices.split("|") : [];     // a badge's title: one of these, or another
+    $("choices").replaceChildren(...options.map(text => {
+      const b = document.createElement("button");
+      b.type = "button";
+      b.textContent = text;
+      b.setAttribute("aria-pressed", String(text === open.before));
+      return b;
+    }));
+    $("choices").hidden = !options.length;
     $("leave").hidden = !open.dummy;
     if ($("rewrite")) $("rewrite").textContent = open.dummy ? "Let us write it" : "Let us rewrite it";
     field.rows = open.slot === "body" ? 12 : spot.dataset.long ? 4 : 2;

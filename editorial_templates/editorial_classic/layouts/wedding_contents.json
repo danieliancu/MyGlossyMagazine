@@ -236,25 +236,44 @@
       "upper": true
     },
     {
-      "id": "shoes",
-      "type": "art",
-      "src": "wedding_shoes.png",
+      "id": "repeat_one",
+      "type": "repeat",
       "frame_mm": {
-        "x": 78,
-        "y": 250,
-        "w": 60,
-        "h": 44
-      }
+        "x": 14,
+        "y": 108,
+        "w": 58,
+        "h": 172
+      },
+      "below": {
+        "id": "list_one",
+        "gap_mm": 8
+      },
+      "min_h_mm": 30
     },
     {
-      "id": "earrings",
-      "type": "art",
-      "src": "wedding_earrings.png",
+      "id": "repeat_two",
+      "type": "repeat",
       "frame_mm": {
-        "x": 146,
-        "y": 254,
-        "w": 34,
-        "h": 30
+        "x": 148,
+        "y": 152,
+        "w": 48,
+        "h": 128
+      },
+      "below": {
+        "id": "list_two",
+        "gap_mm": 8
+      },
+      "min_h_mm": 30
+    },
+    {
+      "id": "ring",
+      "type": "art",
+      "src": "wedding_ring.png",
+      "frame_mm": {
+        "x": 82,
+        "y": 247,
+        "w": 48,
+        "h": 40
       }
     },
     {

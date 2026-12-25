@@ -1219,8 +1219,8 @@ def test_what_is_told_about_a_magazine_stands_in_the_messages_at_the_bottom(clie
 
 
 def test_the_photos_left_out_are_shown_small_in_their_message_until_it_is_closed(client):
-    """The arranging's note of the photos it left out shows those still out of the magazine: a pile of thumbnails, the first
-    whole and the others a strip beside it, all of them at a click, and it stays until it is closed. Placed, they are not told."""
+    """The arranging's note of the photos it left out shows those still out of the magazine, small, beneath its words without a
+    click, the cross before them at the top left, and it stays until it is closed. Placed, they are not told."""
     from apps.magazines.composer import left_out_words
     from apps.magazines.services import issue_photos
 
@@ -1242,7 +1242,8 @@ def test_the_photos_left_out_are_shown_small_in_their_message_until_it_is_closed
     told = page[page.index('id="toasts"'):]
     box = told[told.index('class="toast stay left-out"'):told.index("</div></div>", told.index("left-out"))]
     assert f"<p>{left_out_words(len(out))}</p>" in box and 'data-shut-once="' in box and 'class="shut"' in told
-    assert box.count('style="--i: ') == min(len(out), 6) and box.count('loading="lazy"') == len(out)
+    assert box.count('loading="lazy"') == len(out) and '<div class="left-row">' in box and "hidden" not in box
+    assert box.index('class="shut"') < box.index(left_out_words(len(out)))
     assert all(i in box for i in out) and not any(i in box for i in placed)
     assert told.count(left_out_words(len(out) + 2)) == 0 and "<p>Another note.</p>" in told     # the saved words are not told twice
     Issue.objects.filter(pk=pk).update(left_out=placed, notes=[left_out_words(2)])
@@ -2014,11 +2015,11 @@ def test_each_magazine_says_something_of_its_own_beside_its_pages(client):
 
     pages = [p for g in collections() for p in g["pages"]]
     texts = [text for p in pages for _, text in p["inside"]]
-    assert len(texts) == len(set(texts)) == 7 * len(pages)
+    assert len(texts) == len(set(texts)) and all(5 <= len(p["inside"]) <= 7 for p in pages)    # Wedding: its 12 pages of its own
     for page in pages:
         shown = client.get(f"/magazines/{page['slug']}/").content.decode()
         assert "Look inside" not in shown and '<dialog class="look"' not in shown and shown.count(f'look={page["slug"]}">Make your {page["name"]} magazine'.replace("'", "&#x27;")) == 2 and "Free to start." in shown and "12 to 64 pages, up to 100 photos" in shown
-        assert shown.count('class="inside"') == 7 and "Lorem" not in shown and "Maecenas" not in shown
+        assert shown.count('class="inside"') == len(page["inside"]) and "Lorem" not in shown and "Maecenas" not in shown
 
 
 def test_my_magazines_are_listed_in_the_menu_from_the_first_one(client, settings):
@@ -2246,7 +2247,7 @@ def test_the_first_page_shows_what_one_can_do_with_a_magazine(client, settings):
     for picks in re.findall(r'\["(\w+)", \["([^"]+)"\]', script):                                                 # the scene answers with choices that exist
         assert picks[1] in next(q["choices"] for q in QUESTIONS if q["id"] == picks[0]), picks
     steps = page[page.index('id="steps"'):]
-    assert page.count('href="#how">How it works</a>') == 1 and page.index('id="how"') < page.index("Choose where it starts")    # beside the red button
+    assert page.count('href="#how">How it works</a>') == 1 and page.index("Choose where it starts") < page.index('id="how"') < page.index("See how it comes together")    # beside the red button, to the steps it shows
     assert steps.index('class="steps"') < steps.index("the print shop you choose") < steps.index("Start your magazine for free")
     settings.AI = settings.AI | {"provider": "off"}
     page = client.get("/").content.decode()

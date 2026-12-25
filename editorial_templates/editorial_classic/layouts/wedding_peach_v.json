@@ -1,0 +1,179 @@
+{
+  "schema_version": 1,
+  "id": "editorial_classic_wedding_peach_v",
+  "name": "Wedding: in peach, pictures",
+  "kind": "spread",
+  "background": "paper",
+  "elements": [
+    {
+      "id": "hero",
+      "type": "image",
+      "slot": "hero",
+      "weight": 3,
+      "aspect_range": [
+        0.59,
+        1.93
+      ],
+      "bleed_edges": [
+        "left"
+      ],
+      "frame_mm": {
+        "x": 0,
+        "y": 89.6,
+        "w": 210.0,
+        "h": 195.4
+      }
+    },
+    {
+      "id": "b",
+      "type": "image",
+      "slot": "b",
+      "weight": 1,
+      "aspect_range": [
+        0.26,
+        0.85
+      ],
+      "frame_mm": {
+        "x": 210.0,
+        "y": 165.78,
+        "w": 56.5,
+        "h": 119.22
+      }
+    },
+    {
+      "id": "c",
+      "type": "image",
+      "slot": "c",
+      "weight": 1,
+      "aspect_range": [
+        1.43,
+        4.66
+      ],
+      "bleed_edges": [
+        "right"
+      ],
+      "frame_mm": {
+        "x": 210.0,
+        "y": 12.0,
+        "w": 210.0,
+        "h": 81.05
+      }
+    },
+    {
+      "id": "d",
+      "type": "image",
+      "slot": "d",
+      "weight": 1,
+      "aspect_range": [
+        0.43,
+        1.4
+      ],
+      "frame_mm": {
+        "x": 270.5,
+        "y": 165.78,
+        "w": 62.0,
+        "h": 79.92
+      }
+    },
+    {
+      "id": "title",
+      "type": "text",
+      "slot": "title",
+      "style": "chapter_title",
+      "max_lines": 2,
+      "align": "left",
+      "font": "PlayfairDisplay-Regular",
+      "uppercase": true,
+      "size_pt": [
+        50.0,
+        60.0
+      ],
+      "frame_mm": {
+        "x": 14.0,
+        "y": 21.0,
+        "w": 144.4,
+        "h": 40.6
+      },
+      "capacity": 23
+    },
+    {
+      "id": "standfirst",
+      "type": "text",
+      "slot": "standfirst",
+      "style": "standfirst",
+      "max_lines": 3,
+      "align": "left",
+      "color": "muted",
+      "lines_up": "bottom",
+      "size_pt": [
+        14.0,
+        16.0
+      ],
+      "frame_mm": {
+        "x": 14.0,
+        "y": 66.5,
+        "w": 139.5,
+        "h": 19.91
+      },
+      "capacity": 182
+    },
+    {
+      "id": "title_2",
+      "type": "text",
+      "slot": "title_2",
+      "style": "chapter_title",
+      "max_lines": 4,
+      "align": "center",
+      "color": "accent",
+      "font": "PlayfairDisplay-Italic",
+      "lines_up": "top",
+      "size_pt": [
+        23.2,
+        26.4
+      ],
+      "frame_mm": {
+        "x": 270.5,
+        "y": 250.7,
+        "w": 62.0,
+        "h": 34.3
+      },
+      "capacity": 49
+    },
+    {
+      "id": "a",
+      "type": "image",
+      "slot": "a",
+      "weight": 1,
+      "aspect_range": [
+        0.92,
+        3.02
+      ],
+      "frame_mm": {
+        "x": 224.0,
+        "y": 97.05,
+        "w": 108.5,
+        "h": 64.73
+      }
+    },
+    {
+      "id": "e",
+      "type": "image",
+      "slot": "e",
+      "weight": 1,
+      "aspect_range": [
+        0.71,
+        2.32
+      ],
+      "bleed_edges": [
+        "right"
+      ],
+      "frame_mm": {
+        "x": 336.5,
+        "y": 97.05,
+        "w": 83.5,
+        "h": 64.73
+      }
+    }
+  ],
+  "photo_captions": true
+}

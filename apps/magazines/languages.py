@@ -25,6 +25,12 @@ class Language(BaseModel):
         return self.labels.get(text, text)
 
 
+def dated(text, date):
+    """A text of a design or a look with {date} in it: the month and year of the magazine there ("December 2026", as its
+    language writes them, Language.month), so that any page can carry the date it was made, as an issue line does."""
+    return text.replace("{date}", date) if date else text
+
+
 @lru_cache(maxsize=1)
 def languages():
     return {row["id"]: Language.model_validate(row) for row in json.loads(settings.LANGUAGES_FILE.read_text("utf-8"))}

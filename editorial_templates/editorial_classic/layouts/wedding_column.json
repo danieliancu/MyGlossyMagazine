@@ -1,0 +1,204 @@
+{
+  "schema_version": 1,
+  "id": "editorial_classic_wedding_column",
+  "name": "Wedding: the right column",
+  "kind": "spread",
+  "background": "paper",
+  "elements": [
+    {
+      "id": "hero",
+      "type": "image",
+      "slot": "hero",
+      "weight": 3,
+      "aspect_range": [
+        0.43,
+        1.41
+      ],
+      "frame_mm": {
+        "x": 91.5,
+        "y": 55.8,
+        "w": 118.5,
+        "h": 151.2
+      }
+    },
+    {
+      "id": "a",
+      "type": "image",
+      "slot": "a",
+      "weight": 1,
+      "aspect_range": [
+        0.35,
+        1.13
+      ],
+      "frame_mm": {
+        "x": 91.5,
+        "y": 211.0,
+        "w": 46.5,
+        "h": 74.0
+      }
+    },
+    {
+      "id": "b",
+      "type": "image",
+      "slot": "b",
+      "weight": 1,
+      "aspect_range": [
+        0.51,
+        1.65
+      ],
+      "frame_mm": {
+        "x": 142.0,
+        "y": 211.0,
+        "w": 68.0,
+        "h": 74.0
+      }
+    },
+    {
+      "id": "e",
+      "type": "image",
+      "slot": "e",
+      "weight": 1,
+      "aspect_range": [
+        0.98,
+        3.2
+      ],
+      "frame_mm": {
+        "x": 224.0,
+        "y": 12.0,
+        "w": 118.0,
+        "h": 66.38
+      }
+    },
+    {
+      "id": "g",
+      "type": "image",
+      "slot": "g",
+      "weight": 1,
+      "aspect_range": [
+        0.58,
+        1.9
+      ],
+      "frame_mm": {
+        "x": 224.0,
+        "y": 82.38,
+        "w": 99.9,
+        "h": 94.88
+      }
+    },
+    {
+      "id": "h",
+      "type": "image",
+      "slot": "h",
+      "weight": 1,
+      "aspect_range": [
+        0.53,
+        1.73
+      ],
+      "frame_mm": {
+        "x": 224.0,
+        "y": 181.25,
+        "w": 99.9,
+        "h": 103.75
+      }
+    },
+    {
+      "id": "title",
+      "type": "text",
+      "slot": "title",
+      "style": "chapter_title",
+      "max_lines": 2,
+      "align": "left",
+      "font": "VidaRo-Regular",
+      "uppercase": true,
+      "lines_up": "bottom",
+      "size_pt": [
+        40.0,
+        50.0
+      ],
+      "frame_mm": {
+        "x": 14.0,
+        "y": 24.0,
+        "w": 184.0,
+        "h": 28.9
+      },
+      "capacity": 38
+    },
+    {
+      "id": "standfirst",
+      "type": "text",
+      "slot": "standfirst",
+      "style": "standfirst",
+      "max_lines": 5,
+      "align": "left",
+      "color": "muted",
+      "lines_up": "top",
+      "size_pt": [
+        18.1,
+        20.6
+      ],
+      "frame_mm": {
+        "x": 14.0,
+        "y": 55.8,
+        "w": 73.5,
+        "h": 49.0
+      },
+      "capacity": 122
+    },
+    {
+      "id": "body",
+      "type": "text",
+      "slot": "body",
+      "style": "body",
+      "max_lines": 38,
+      "color": "muted",
+      "lines_up": "bottom",
+      "subheads": 3,
+      "optional": false,
+      "frame_mm": {
+        "x": 14.0,
+        "y": 106.9,
+        "w": 73.5,
+        "h": 174.5
+      },
+      "capacity": 1649
+    },
+    {
+      "id": "body_2",
+      "type": "text",
+      "slot": "body_2",
+      "style": "body",
+      "max_lines": 200,
+      "color": "muted",
+      "lines_up": "top",
+      "subheads": 1,
+      "frame_mm": {
+        "x": 328.5,
+        "y": 83.38,
+        "w": 77.5,
+        "h": 200.12
+      },
+      "capacity": 2026
+    },
+    {
+      "id": "c",
+      "type": "image",
+      "slot": "c",
+      "weight": 1,
+      "aspect_range": [
+        0.52,
+        1.7
+      ],
+      "bleed_edges": [
+        "top",
+        "right"
+      ],
+      "frame_mm": {
+        "x": 346.0,
+        "y": 0,
+        "w": 74.0,
+        "h": 78.38
+      }
+    }
+  ],
+  "photo_captions": true
+}

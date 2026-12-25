@@ -4,6 +4,7 @@ The design offers pages, the product offers page counts, the photographs decide 
 facts are read here: composing again, or in another design, never asks the AI for anything.
 """
 import hashlib
+import random
 import re
 from dataclasses import dataclass
 from functools import lru_cache
@@ -23,7 +24,7 @@ from apps.rendering.preflight import contrast_findings
 from apps.rendering.text import split_to_fit
 
 from . import grouping, state
-from .languages import get_language
+from .languages import dated, get_language
 from . import looks
 from .placeholder import QUOTES, Filler
 
@@ -97,27 +98,98 @@ def pics_from(photos, reports=None):
 
 # --- how many pages, and how many photographs on each ----------------------------
 
-def for_look(design, look, seed=""):
+FIXED = ("cover", "plate", "letter", "back")       # where a look's magazine keeps the design's places: its big photograph, its contents
+
+
+def for_look(design, look, seed="", strict=False, limit=None, target=None):
     """The design as this look's magazine sees it: the layouts another look keeps for itself are gone, and where the look has
     layouts of its own they come first and one of them sets the number of photographs preferred there. Which one, the
-    `seed` (the magazine) decides, so that not every such magazine has the same pages."""
+    `seed` (the magazine) decides, so that not every such magazine has the same pages. `strict`: past the cover, the big
+    photograph and the contents, every place is one of the look's own layouts of its size, dealt out so that they follow one
+    another before any comes again, never the design's; two single pages facing each other are one of its spreads. `limit`: only
+    so many places, the first ones, get the look's layouts; the others are the design's, as in any magazine. `target`: the
+    photographs a place of the look takes on average in this magazine; each is dealt the page nearest to what keeps the
+    magazine at that average, so that a magazine of many photographs is not dealt pages of one and then the same larger page
+    many times over."""
     mine, kept = looks.own_layouts(look), looks.kept_layouts()
     if not kept:
         return design
+    get = registry.get_template
+    pick_of = lambda texted, role: texted[int(hashlib.sha256(f"{seed}|{role}".encode()).hexdigest(), 16) % len(texted)]
 
     def adapted(position):
         own = [i for i in mine if i in position.layouts]
         others = [i for i in position.layouts if i not in kept]
         if not own:
             return position.model_copy(update={"layouts": others or position.layouts})
-        texted = [i for i in own if registry.get_template(i).needs] or own        # the version without text only stands in
-        pick = texted[int(hashlib.sha256(f"{seed}|{position.role}".encode()).hexdigest(), 16) % len(texted)]
-        most = registry.get_template(pick).photo_slots      # more photographs: one of its own larger pages, or elsewhere
-        others = [i for i in others if registry.get_template(i).photo_slots <= most]
-        return position.model_copy(update={"layouts": own + others, "photos": registry.get_template(pick).photo_slots})
+        texted = [i for i in own if get(i).needs] or own        # the version without text only stands in
+        pick = pick_of(texted, position.role)
+        most = get(pick).photo_slots      # more photographs: one of its own larger pages, or elsewhere
+        others = [i for i in others if get(i).photo_slots <= most]
+        return position.model_copy(update={"layouts": own + others, "photos": get(pick).photo_slots})
 
-    return design.model_copy(update={"front": [adapted(p) for p in design.front], "back": [adapted(p) for p in design.back],
-                                     "modules": [[adapted(p) for p in module] for module in design.modules]})
+    if not strict or not mine:
+        return design.model_copy(update={"front": [adapted(p) for p in design.front], "back": [adapted(p) for p in design.back],
+                                         "modules": [[adapted(p) for p in module] for module in design.modules]})
+
+    placed = {i for p in design.front + design.back + sum(design.modules, []) for i in p.layouts}
+    held = {i for p in design.front + design.back if p.role in FIXED for i in p.layouts}    # the contents stays on its page
+    free = [i for i in mine if i in placed and i not in held]
+    dealt = {}                                              # span -> the look's layouts with text, in this magazine's order
+    given = [0]                                             # places given one of the look's layouts so far
+    spent = [0]                                             # the photographs of the pages dealt to them
+
+    def deal(span):
+        if span not in dealt:
+            texted = [i for i in free if get(i).span == span and not i.endswith("_v")]     # a page without words stands in
+            texted.sort(key=lambda i: hashlib.sha256(f"{seed}|{i}".encode()).hexdigest())
+            dealt[span] = [texted, set()]          # the order, and those already dealt in this round
+        return dealt[span]
+
+    def strict_(position):
+        if position.role == "letter" and (own := [i for i in mine if i in position.layouts]):
+            numbers = {get(i).photo_slots for i in own}         # the look's contents, always
+            bare = [i for i in position.layouts if i not in kept and get(i).photo_slots in numbers and not get(i).needs]
+            return position.model_copy(update={"layouts": own + bare, "photos": get(own[0]).photo_slots})
+        if position.role in FIXED:
+            return adapted(position)
+        span = get(position.layouts[0]).span
+        queue = deal(span)
+        if not queue[0]:
+            return adapted(position)
+        if limit is not None and given[0] >= limit:
+            return position.model_copy(update={"layouts": [i for i in position.layouts if i not in kept] or position.layouts})
+        given[0] += 1
+        fresh = [i for i in queue[0] if i not in queue[1]]
+        if not fresh:                                       # all dealt: they come round again
+            queue[1].clear()
+            fresh = list(queue[0])
+        want = target * given[0] - spent[0] if target else None      # what keeps the places so far at the average
+        pick = min(fresh, key=lambda i: (abs(get(i).photo_slots - want), fresh.index(i))) if target else fresh[0]
+        queue[1].add(pick)
+        spent[0] += get(pick).photo_slots
+        own = [pick] + [i for i in free if get(i).span == span and i != pick and i not in queue[0]] \
+            + [i for i in queue[0] if i != pick]           # its version without words, then the others of its size
+        # only the look's own: once all have been used they come round again, never the design's older pages
+        return position.model_copy(update={"layouts": own, "photos": get(pick).photo_slots})
+
+    def paired(positions, first_page):
+        """Two single pages facing each other that are not the fixed ones (the quotation and the last pages) are one of the
+        look's spreads: the design's single pages are older ones, not the look's."""
+        out, page = [], first_page
+        for p in positions:
+            single = lambda q: q.role not in FIXED and get(q.layouts[0]).span == 1
+            if out and single(p) and single(out[-1]) and (page - 1) % 2 == 0 and deal(2)[0]:
+                out[-1] = p.model_copy(update={"layouts": [i for i in free if get(i).span == 2]})
+            else:
+                out.append(p)
+            page += get(p.layouts[0]).span
+        return out
+
+    front_pages = sum(get(p.layouts[0]).span for p in design.front)
+    return design.model_copy(update={"front": [strict_(p) for p in design.front],
+                                     "back": [strict_(p) for p in paired(design.back, 1 + front_pages)],
+                                     "modules": [[strict_(p) for p in module] for module in design.modules]})
 
 
 def firmness(position):
@@ -520,9 +592,13 @@ def wants_text(position):
     return any("body" in registry.get_template(i).needs for i in position.layouts)
 
 
-def variants(position, photos, available):
-    """Layouts for this number of photographs, whose required texts exist; those that use the most text."""
+def variants(position, photos, available, skip=()):
+    """Layouts for this number of photographs, whose required texts exist; those that use the most text. `skip`: pages
+    already in the magazine, left for another layout if there is one."""
     usable = [t for t in map(registry.get_template, position.layouts) if t.photo_slots == photos and t.needs <= available]
+    usable = [t for t in usable if re.sub(r"_v$", "", t.id) not in skip] or usable      # its version without words is the same page
+    if usable and usable[0].id == position.layouts[0] and usable[0].id in looks.kept_layouts():
+        return usable          # the look's page dealt to this place, whatever words the others take
     most = max(len(t.needs) for t in usable)
     usable = [t for t in usable if len(t.needs) == most]
     mine = looks.kept_layouts()         # a look's own layouts are only here for that look: first, when they fit
@@ -568,13 +644,27 @@ def left_out_words(count):
             "clearer ones are already in. You can still place them by hand.")
 
 
+def look_design(design, order, photos):
+    """The look's own pages are why the magazine was chosen: every place past the cover, the big photograph and the contents
+    is one of them, whatever the number of photographs (they go from one photograph a spread to eight)."""
+    first = for_look(design, order.look, order.title, strict=True)
+    try:
+        rows, shares = plan_size(first, photos, order.pages)
+    except ComposeError:
+        return first
+    theirs = [n for (_, p), n in zip(rows, shares) if p.layouts and p.layouts[0] in looks.kept_layouts() and p.role not in FIXED]
+    if not theirs:
+        return first
+    return for_look(design, order.look, order.title, strict=True, target=sum(theirs) / len(theirs))
+
+
 def compose(design, pics, order, progress=lambda fraction: None):
     """Returns ([Page], notes)."""
-    design = for_look(design, order.look, order.title)
     edits = order.edits or {}
     by_id = {p.id: p for p in pics}
     pinned = {p["asset"] for p in edits.get("pins", []) if p["asset"] in by_id} | {order.cover} & set(by_id)
     good, spare = grouping.set_aside(pics, pinned | {p.id for p in pics if p.name.lower().startswith(COVER_NAMES)})
+    design = look_design(design, order, len(pics))
     fewest = fewest_photos(design, order.pages)
     if len(good) < fewest:                          # weak pictures are better than no magazine
         good, spare = good + spare[:fewest - len(good)], spare[fewest - len(good):]
@@ -600,20 +690,21 @@ def compose(design, pics, order, progress=lambda fraction: None):
             role_texts.setdefault(e["role"], {})[e["slot"]] = e["value"]
     def layouts(shares):
         """The layouts to choose from for each position."""
-        options, quote = [], True                   # one quotation for the whole magazine
+        options, quote, used = [], True, set()      # one quotation for the whole magazine
         for (role, position), n in zip(rows, shares):
             own, available = role_texts.get(role, {}), set()
             if own.get("body") or own.get("body") != "" and wants_text(position):
                 available.add("body")
             if own.get("quote") or ("quote" not in own and quote):
                 available.add("quote")
-            group = variants(position, n, available)
+            group = variants(position, n, available, used)
             if role == "cover":                 # a look may keep a cover of its own, first; the others never get it
                 mine, kept = looks.own_cover(order.look), looks.kept_covers()
                 # a look's own cover is the one shown on "Make it yours": the magazine keeps that promise, whatever the photo
                 group = [t for t in group if t.id == mine] or [t for t in group if t.id not in kept] or group
             if "quote" in group[0].needs and not own.get("quote"):
                 quote = False
+            used.update(re.sub(r"_v$", "", t.id) for t in group[:1] if role not in FIXED)  # no page twice, while another fits
             options.append(group)
         return options
 
@@ -769,20 +860,34 @@ def framed(asset_id, row):
                           turn=row.get("turn", 0), mirror=row.get("mirror", False))
 
 
+def chosen(template, content, design_id, seed):
+    """A title for every place that takes one of the design's choices (a badge: Our advice, Good to know, Note to self), at
+    random but the same each time the magazine is made, and two badges of a page never alike while there are others."""
+    choices, taken, out = registry.get_design(design_id).choices, set(), {}
+    for e in template.texts:
+        options = choices.get(re.sub(r"_\d+$", "", e.slot))
+        if options:
+            free = [o for o in options if o not in taken] or options
+            out[e.slot] = random.Random(f"{seed}|{content.role}|{e.slot}").choice(free)
+            taken.add(out[e.slot])
+    return out
+
+
 def write(template, content, setting, page, order, position):
     """What stands on every magazine."""
     look = getattr(order, "look", "")
     # every cover comes with its look's lines, true of any such magazine, printed as they are; each can be changed like any
     # text, and Cover > Write my cover lines writes the large ones from the photos
-    own = {slot: words.replace("{date}", order.date) for slot, words in looks.cover_words(look).items()} if content.role == "cover" else {}
+    own = dict(looks.cover_words(look)) if content.role == "cover" else {}
     if "subtitle_more" in own and "subtitle_more" not in template.text_slots:      # one line where the cover has no second
         own["subtitle"] = f"{own.get('subtitle', '')} {own.pop('subtitle_more')}".strip()
     proposed = {"masthead": order.title, "date_label": order.date, "issue_label": "Personal edition"} | own | position.texts
+    proposed |= chosen(template, content, setting.style_id, order.title)
     label = get_language(order.language).label
     for e in template.texts:
         if e.slot in content.texts or e.slot in AUTOMATIC or e.slot.startswith("caption_"):
             continue
-        value = proposed.get(e.slot, "") if e.slot == "masthead" else label(proposed.get(e.slot, ""))
+        value = proposed.get(e.slot, "") if e.slot == "masthead" else dated(label(proposed.get(e.slot, "")), order.date)
         if value:
             content.texts[e.slot] = value if e.slot == "masthead" else trimmed(template, content, setting, page, e, value)
 
@@ -813,4 +918,5 @@ def clearest(group, content, setting, page, assets, pics):
                    < settings.PPI_SERIOUS for e in instance.elements if e.type == "image" and e.asset_id)
         return soft, busy, len(contrast_findings(instance, assets, page))
 
-    return min(group, key=problems).id
+    alike = [t for t in group if all(e.slot in content.photos for e in t.images)]  # only those with these photographs' places
+    return min(alike or group[:1], key=problems).id

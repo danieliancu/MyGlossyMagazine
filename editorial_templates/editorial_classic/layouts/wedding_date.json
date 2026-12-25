@@ -1,0 +1,148 @@
+{
+  "schema_version": 1,
+  "id": "editorial_classic_wedding_date",
+  "name": "Wedding: the date",
+  "kind": "spread",
+  "background": "paper",
+  "elements": [
+    {
+      "id": "hero",
+      "type": "image",
+      "slot": "hero",
+      "weight": 3,
+      "aspect_range": [
+        0.46,
+        1.49
+      ],
+      "bleed_edges": [
+        "left"
+      ],
+      "frame_mm": {
+        "x": 0,
+        "y": 12.0,
+        "w": 103.0,
+        "h": 124.1
+      }
+    },
+    {
+      "id": "c",
+      "type": "image",
+      "slot": "c",
+      "weight": 1,
+      "aspect_range": [
+        0.35,
+        1.13
+      ],
+      "frame_mm": {
+        "x": 107.0,
+        "y": 12.0,
+        "w": 89.0,
+        "h": 141.2
+      }
+    },
+    {
+      "id": "d",
+      "type": "image",
+      "slot": "d",
+      "weight": 1,
+      "aspect_range": [
+        0.38,
+        1.25
+      ],
+      "frame_mm": {
+        "x": 107.0,
+        "y": 157.2,
+        "w": 89.0,
+        "h": 127.8
+      }
+    },
+    {
+      "id": "l",
+      "type": "image",
+      "slot": "l",
+      "weight": 1,
+      "aspect_range": [
+        0.76,
+        2.5
+      ],
+      "frame_mm": {
+        "x": 210.0,
+        "y": 12.0,
+        "w": 196.0,
+        "h": 141.2
+      }
+    },
+    {
+      "id": "p",
+      "type": "image",
+      "slot": "p",
+      "weight": 1,
+      "aspect_range": [
+        0.38,
+        1.25
+      ],
+      "frame_mm": {
+        "x": 317.0,
+        "y": 157.2,
+        "w": 89.0,
+        "h": 127.8
+      }
+    },
+    {
+      "id": "headline",
+      "type": "text",
+      "slot": "headline",
+      "style": "feature_headline",
+      "max_lines": 3,
+      "color": "accent",
+      "uppercase": true,
+      "lines_up": "top",
+      "size_pt": [
+        60.0,
+        70.0
+      ],
+      "frame_mm": {
+        "x": 14.0,
+        "y": 141.1,
+        "w": 89.0,
+        "h": 66.5
+      },
+      "capacity": 10
+    },
+    {
+      "id": "body",
+      "type": "text",
+      "slot": "body",
+      "style": "body",
+      "max_lines": 200,
+      "align": "left",
+      "color": "muted",
+      "lines_up": "top",
+      "optional": false,
+      "frame_mm": {
+        "x": 12.0,
+        "y": 212.7,
+        "w": 91.0,
+        "h": 70.0
+      },
+      "capacity": 815
+    },
+    {
+      "id": "body_2",
+      "type": "text",
+      "slot": "body_2",
+      "style": "body",
+      "max_lines": 200,
+      "lines_up": "top",
+      "subheads": 2,
+      "frame_mm": {
+        "x": 222.0,
+        "y": 158.2,
+        "w": 91.0,
+        "h": 124.5
+      },
+      "capacity": 1415
+    }
+  ],
+  "photo_captions": true
+}

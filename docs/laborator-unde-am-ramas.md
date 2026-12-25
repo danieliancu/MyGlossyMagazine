@@ -35,7 +35,7 @@ Punct de plecare pentru data viitoare. Regulile complete, planul și etapele sun
 | Centrare | Pe spațiul dintre liniile de lucru ale paginii, nu pe caseta din exemplu |
 | Spații | Ale noastre: poza se oprește la cotor, între poze e distanța designului, iar textul stă la 5 mm de poză |
 | Marginea | O poză până la tăietură doar dacă exemplul o ducea la mai puțin de 3 mm de ea, altfel la margine. Dacă are doar hârtie goală până la margine, stă pe linia de lucru |
-| Top tip | Titlul „TOP TIP” mare, cu majuscule, pe un rând. Textul la mărimea intertitlurilor și mai gros, și primește cel puțin jumătate din loc. Textul nu iese niciodată din cerc |
+| Good to know | Titlul „GOOD TO KNOW” (fost „Top tip”) mare, cu majuscule, pe un rând. Textul la mărimea intertitlurilor și mai gros, și primește cel puțin jumătate din loc. Textul nu iese niciodată din cerc |
 | Bulina | Nu acoperă text: urcă (sau coboară) până se desparte de cuvinte |
 | Textul curent | Niciodată colorat. Paragrafele și subtitlurile le alege clientul în editor |
 | Subtitluri | Ca în sursă, adică așa cum le scrie clientul. Cu majuscule doar dacă așa e setat în laborator, la Text · body („Subtitluri: majuscule”) |

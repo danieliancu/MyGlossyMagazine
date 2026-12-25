@@ -9,250 +9,235 @@
       "id": "hero",
       "type": "image",
       "slot": "hero",
-      "frame_mm": {
-        "x": 0,
-        "y": 0,
-        "w": 208,
-        "h": 176
-      },
       "weight": 3,
       "aspect_range": [
-        0.65,
-        2.13
+        0.56,
+        1.84
+      ],
+      "frame_mm": {
+        "x": 14.0,
+        "y": 12.0,
+        "w": 196.0,
+        "h": 192.0
+      }
+    },
+    {
+      "id": "a",
+      "type": "image",
+      "slot": "a",
+      "weight": 1,
+      "aspect_range": [
+        0.44,
+        1.43
+      ],
+      "frame_mm": {
+        "x": 210.0,
+        "y": 12.0,
+        "w": 70.0,
+        "h": 88.19
+      }
+    },
+    {
+      "id": "b",
+      "type": "image",
+      "slot": "b",
+      "weight": 1,
+      "aspect_range": [
+        1.26,
+        4.13
+      ],
+      "frame_mm": {
+        "x": 210.0,
+        "y": 104.19,
+        "w": 101.0,
+        "h": 44.06
+      }
+    },
+    {
+      "id": "c",
+      "type": "image",
+      "slot": "c",
+      "weight": 1,
+      "aspect_range": [
+        1.07,
+        3.51
+      ],
+      "frame_mm": {
+        "x": 210.0,
+        "y": 152.25,
+        "w": 101.0,
+        "h": 51.75
+      }
+    },
+    {
+      "id": "d",
+      "type": "image",
+      "slot": "d",
+      "weight": 1,
+      "aspect_range": [
+        0.76,
+        2.49
+      ],
+      "frame_mm": {
+        "x": 284.0,
+        "y": 12.0,
+        "w": 122.0,
+        "h": 88.19
+      }
+    },
+    {
+      "id": "e",
+      "type": "image",
+      "slot": "e",
+      "weight": 1,
+      "aspect_range": [
+        0.58,
+        1.89
       ],
       "bleed_edges": [
-        "top",
-        "left"
+        "right"
+      ],
+      "frame_mm": {
+        "x": 315.0,
+        "y": 104.19,
+        "w": 105.0,
+        "h": 99.81
+      }
+    },
+    {
+      "id": "badge",
+      "type": "circle",
+      "color": "accent",
+      "shown_with": "tip",
+      "frame_mm": {
+        "x": 286.0,
+        "y": 119.1,
+        "w": 50.3,
+        "h": 50.3
+      },
+      "overlaps": [
+        "b",
+        "c",
+        "e"
       ]
     },
     {
-      "id": "kicker",
       "type": "text",
-      "slot": "kicker",
-      "style": "kicker",
-      "frame_mm": {
-        "x": 14,
-        "y": 184,
-        "w": 182,
-        "h": 6
-      },
+      "align": "center",
+      "color": "paper",
+      "shown_with": "tip",
+      "id": "badge_title",
+      "slot": "tip_title",
+      "style": "label",
       "max_lines": 1,
-      "capacity": 127
+      "frame_mm": {
+        "x": 293.8,
+        "y": 126.9,
+        "w": 34.71,
+        "h": 8.94
+      },
+      "overlaps": [
+        "b",
+        "e",
+        "badge"
+      ],
+      "capacity": 19
     },
     {
-      "id": "mark",
       "type": "text",
-      "slot": "mark",
-      "style": "quote",
+      "align": "center",
+      "color": "paper",
+      "shown_with": "tip",
+      "id": "badge_text",
+      "slot": "tip",
+      "style": "caption",
+      "max_lines": 6,
       "frame_mm": {
-        "x": 14,
-        "y": 192,
-        "w": 24,
-        "h": 32
+        "x": 293.8,
+        "y": 136.84,
+        "w": 34.71,
+        "h": 24.77
       },
-      "max_lines": 1,
-      "color": "accent",
-      "size_pt": [
-        72,
-        72
+      "font": "Barlow-SemiBold",
+      "overlaps": [
+        "b",
+        "c",
+        "e",
+        "badge"
       ],
-      "default_text": "“",
-      "capacity": 1
+      "capacity": 149
     },
     {
-      "id": "headline",
+      "column_gap_mm": 6.2,
+      "id": "body",
       "type": "text",
-      "slot": "headline",
-      "style": "feature_headline",
+      "slot": "body",
+      "style": "body",
+      "max_lines": 200,
+      "color": "muted",
+      "lines_up": "top",
+      "columns": 3,
+      "subheads": 1,
       "frame_mm": {
-        "x": 40,
-        "y": 194,
-        "w": 156,
-        "h": 46
+        "x": 222.0,
+        "y": 209.0,
+        "w": 184.0,
+        "h": 76.0
       },
-      "max_lines": 2,
-      "size_pt": [
-        26,
-        44
-      ],
-      "capacity": 75
+      "capacity": 1673,
+      "optional": false
     },
     {
       "id": "standfirst",
       "type": "text",
       "slot": "standfirst",
       "style": "standfirst",
-      "frame_mm": {
-        "x": 40,
-        "y": 244,
-        "w": 156,
-        "h": 20
-      },
-      "max_lines": 3,
-      "below": {
-        "id": "headline",
-        "gap_mm": 4
-      },
-      "capacity": 271
-    },
-    {
-      "id": "b",
-      "type": "image",
-      "slot": "b",
-      "frame_mm": {
-        "x": 212,
-        "y": 0,
-        "w": 104,
-        "h": 110
-      },
-      "weight": 1,
-      "aspect_range": [
-        0.52,
-        1.7
-      ],
-      "bleed_edges": [
-        "top"
-      ]
-    },
-    {
-      "id": "c",
-      "type": "image",
-      "slot": "c",
-      "frame_mm": {
-        "x": 320,
-        "y": 0,
-        "w": 100,
-        "h": 110
-      },
-      "weight": 1,
-      "aspect_range": [
-        0.5,
-        1.64
-      ],
-      "bleed_edges": [
-        "top",
-        "right"
-      ]
-    },
-    {
-      "id": "d",
-      "type": "image",
-      "slot": "d",
-      "frame_mm": {
-        "x": 212,
-        "y": 114,
-        "w": 66,
-        "h": 56
-      },
-      "weight": 1,
-      "aspect_range": [
-        0.65,
-        2.12
-      ]
-    },
-    {
-      "id": "e",
-      "type": "image",
-      "slot": "e",
-      "frame_mm": {
-        "x": 282,
-        "y": 114,
-        "w": 66,
-        "h": 56
-      },
-      "weight": 1,
-      "aspect_range": [
-        0.65,
-        2.12
-      ]
-    },
-    {
-      "id": "f",
-      "type": "image",
-      "slot": "f",
-      "frame_mm": {
-        "x": 352,
-        "y": 114,
-        "w": 68,
-        "h": 56
-      },
-      "weight": 1,
-      "aspect_range": [
-        0.67,
-        2.19
-      ],
-      "bleed_edges": [
-        "right"
-      ]
-    },
-    {
-      "id": "badge",
-      "type": "circle",
-      "frame_mm": {
-        "x": 358,
-        "y": 134,
-        "w": 48,
-        "h": 48
-      },
+      "max_lines": 2,
+      "align": "center",
       "color": "accent",
-      "shown_with": "tip"
-    },
-    {
-      "id": "tip_title",
-      "type": "text",
-      "slot": "tip_title",
-      "style": "label",
-      "frame_mm": {
-        "x": 365.4,
-        "y": 141.4,
-        "w": 33.1,
-        "h": 6
-      },
-      "max_lines": 1,
-      "align": "center",
-      "color": "paper",
-      "shown_with": "tip",
-      "overlaps": [
-        "f"
+      "size_pt": [
+        16.4,
+        18.7
       ],
-      "capacity": 19
-    },
-    {
-      "id": "tip",
-      "type": "text",
-      "slot": "tip",
-      "style": "caption",
       "frame_mm": {
-        "x": 365.4,
-        "y": 148.4,
-        "w": 33.1,
-        "h": 25.1
+        "x": 12.0,
+        "y": 209.0,
+        "w": 186.0,
+        "h": 76.0
       },
-      "max_lines": 6,
-      "align": "center",
-      "color": "paper",
       "overlaps": [
-        "f"
+        "headline"
       ],
-      "capacity": 161
+      "capacity": 142,
+      "ends_with": "body",
+      "valign": "bottom",
+      "lines_up": "bottom"
     },
     {
-      "id": "body",
+      "id": "headline",
       "type": "text",
-      "slot": "body",
-      "style": "body",
+      "slot": "headline",
+      "style": "feature_headline",
+      "max_lines": 3,
+      "align": "center",
+      "font": "PlayfairDisplay-Regular",
+      "size_pt": [
+        48.8,
+        55.4
+      ],
       "frame_mm": {
-        "x": 224,
-        "y": 192,
-        "w": 182,
-        "h": 88
+        "x": 14.0,
+        "y": 209.0,
+        "w": 184.0,
+        "h": 76.0
       },
-      "max_lines": 200,
-      "columns": 3,
-      "column_gap_mm": 5,
-      "optional": false,
-      "subheads": 2,
-      "capacity": 2273
+      "capacity": 55,
+      "valign": "bottom",
+      "above": {
+        "id": "standfirst",
+        "gap_mm": 2
+      }
     }
-  ]
+  ],
+  "photo_captions": true
 }

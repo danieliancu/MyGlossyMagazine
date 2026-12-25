@@ -6,6 +6,7 @@ every place and the words, all written by hand. Nothing is composed, analysed or
 
 The plan is tools/examples/<look>.json; its photos are in tools/examples/<look>/ (only photos one may show in public).
 """
+import datetime
 import json
 import os
 import shutil
@@ -24,9 +25,10 @@ django.setup()
 from PIL import Image, ImageOps  # noqa: E402
 
 from apps.layouts import registry  # noqa: E402
-from apps.layouts.resolver import Facts, Setting, resolve  # noqa: E402
+from apps.layouts.resolver import Facts, Setting, inside_photos, resolve  # noqa: E402
 from apps.layouts.schema import Content, PhotoPlacement  # noqa: E402
 from apps.magazines import looks  # noqa: E402
+from apps.magazines.languages import dated, get_language  # noqa: E402
 from apps.rendering.images import Asset  # noqa: E402
 from apps.rendering.pdf import rasterise, render_bytes  # noqa: E402
 
@@ -56,13 +58,23 @@ def main(look, publish):
                       accent=looks.accent(look),             # the look's own colour (Wedding pink), as in its magazines
                       facts={n: Facts(a.width, a.height, tuple(plan.get("focus", {}).get(n, (0.5, 0.45)))) for n, a in assets.items()},
                       barcode=False)
+    today = get_language("en").month(datetime.date.today())
+    contents, number = [], 1
+    for page in plan["pages"]:              # the photographs the contents page repeats, from the pages they stand on
+        template = registry.get_template(page["template"])
+        contents.append((number, Content(template_id=template.id, role=page.get("role", ""),
+                                         photos={slot: PhotoPlacement(asset_id=name) for slot, name in page.get("photos", {}).items()})))
+        number += template.span
+    setting.inside = inside_photos(contents)
+    setting.tone = lambda asset, box: looks.patches(looks.thumb(str(photos.folder / asset)), box)    # numbers that read on the photo
     out = ROOT / "data" / "working" / "examples" / look
     shutil.rmtree(out, ignore_errors=True)
     out.mkdir(parents=True)
     number, problems = 1, []
     for page in plan["pages"]:
         template = registry.get_template(page["template"])
-        content = Content(template_id=template.id, texts=page.get("texts", {}), role=page.get("role", ""),
+        texts = {slot: dated(words, today) for slot, words in page.get("texts", {}).items()}     # {date}: this month
+        content = Content(template_id=template.id, texts=texts, role=page.get("role", ""),
                           photos={slot: PhotoPlacement(asset_id=name) for slot, name in page.get("photos", {}).items()})
         instance = resolve(content, setting, number)
         problems += [f"page {number}: {e.id} does not fit" for e in instance.elements if getattr(e, "overflow", False)]

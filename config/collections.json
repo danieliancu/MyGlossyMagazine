@@ -29,7 +29,23 @@
           "editorial_classic_wedding_aisle_v",
           "editorial_classic_wedding_passion_v",
           "editorial_classic_wedding_charm",
-          "editorial_classic_wedding_sources",
+          "editorial_classic_wedding_details",
+          "editorial_classic_wedding_details_v",
+          "editorial_classic_wedding_real_life",
+          "editorial_classic_wedding_real_life_v",
+          "editorial_classic_wedding_clean",
+          "editorial_classic_wedding_peach",
+          "editorial_classic_wedding_peach_v",
+          "editorial_classic_wedding_city",
+          "editorial_classic_wedding_city_v",
+          "editorial_classic_wedding_full",
+          "editorial_classic_wedding_column",
+          "editorial_classic_wedding_date",
+          "editorial_classic_wedding_frame",
+          "editorial_classic_wedding_single",
+          "editorial_classic_wedding_text",
+          "editorial_classic_wedding_full_text",
+          "editorial_classic_wedding_proposal",
           "editorial_classic_wedding_contents"
         ],
         "cover_words": {
@@ -52,31 +68,71 @@
         "inside": [
           [
             "Opening page",
-            "The place where it all happened, and the contents beside it: the chapters of your day with their page numbers, under three of your photos."
+            "The place where it all happened, over a whole page, and the contents beside it: the chapters of your day with their page numbers, among your photos, two of them taken from the pages they lead to, and a ring on the white page."
           ],
           [
-            "The day you said yes",
-            "The main story opens on one large photo, with the title and a few lines on white beside it."
+            "The proposal",
+            "One landscape across both pages, with the story told on its sky: a small line over a large title, two columns of words and a quote in italics."
           ],
           [
             "Down the aisle",
-            "One large picture and a big title in quotation marks; five more photos, a tip in a round badge and your story in three columns."
+            "One large picture across the page with the title beneath, five more photos, a tip in a round badge and your story in three columns."
           ],
           [
-            "Cake, candles and the long table",
-            "The cake beside its title, the tables and the toasts in a grid, and the day at a glance: the date, the place, the guests, the first song."
+            "Real life",
+            "A tall portrait with the title set on it, and three more photos of the day as it really was, with a few short lines under small headings."
+          ],
+          [
+            "The long table",
+            "The title and the day at a glance: the date, the place, the guests, the food. The flowers, the cake, the toasts and a tip in a round badge."
+          ],
+          [
+            "The ceremony",
+            "A title on two lines, the second in italics, a short text in two columns, one large picture and five more, with a tip in a round badge."
           ],
           [
             "Golden hour",
-            "A tall portrait and two smaller pictures, four more on the right and a narrow column for how the evening went."
+            "A tall portrait under a big title, seven more pictures, two tips in round badges and how the evening went in narrow columns."
+          ],
+          [
+            "The full page",
+            "A large title, a few lines and your story on one page, and one photo across the other, running over the fold."
+          ],
+          [
+            "Getting ready",
+            "A big title in capitals, a large picture and five more in a mosaic, a line in italics and the story of the morning in a narrow column."
           ],
           [
             "The little things",
-            "One photo over the whole page, and beside it the details: the invitation, the flowers, the cake and what you chose."
+            "A large title and one photo of a detail, one wide picture across the other page, and beneath it all you chose, under small headings."
           ],
           [
-            "The last page",
-            "A line from a speech, the last dance, and the two of you leaving."
+            "The party",
+            "Seven photos of the evening, a title in three lines, a short line in capitals, a tip in a round badge and the story in three columns."
+          ],
+          [
+            "The details",
+            "A title in capitals, a tall picture and six smaller ones, and two columns of text under small headings, one beside the photos."
+          ],
+          [
+            "Two pictures",
+            "Two photos, one on each page, with a title in italics and a few words set on the first of them."
+          ],
+          [
+            "The date",
+            "The date in large pink capitals, five photos and two texts, the second with small headings."
+          ],
+          [
+            "Sweet things",
+            "A tall picture across one page, five smaller ones on the other, a title, a line in capitals, the story and a tip in a round badge."
+          ],
+          [
+            "The music",
+            "A long text on one page under a title in italics, in two columns with small headings, and one tall photo on the other."
+          ],
+          [
+            "The speeches",
+            "A tall picture over the whole first page; on the other a title, a few lines and the speeches in two columns, with one small photo."
           ]
         ]
       },

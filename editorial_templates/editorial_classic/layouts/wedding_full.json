@@ -1,0 +1,90 @@
+{
+  "schema_version": 1,
+  "id": "editorial_classic_wedding_full",
+  "name": "Wedding: the full page",
+  "kind": "spread",
+  "background": "paper",
+  "elements": [
+    {
+      "id": "hero",
+      "type": "image",
+      "slot": "hero",
+      "weight": 3,
+      "aspect_range": [
+        0.44,
+        1.45
+      ],
+      "bleed_edges": [
+        "right",
+        "bottom"
+      ],
+      "frame_mm": {
+        "x": 190.0,
+        "y": 12.0,
+        "w": 230.0,
+        "h": 285.0
+      }
+    },
+    {
+      "id": "headline",
+      "type": "text",
+      "slot": "headline",
+      "style": "feature_headline",
+      "max_lines": 3,
+      "align": "center",
+      "font": "PlayfairDisplay-Regular",
+      "size_pt": [
+        70.0,
+        80.0
+      ],
+      "frame_mm": {
+        "x": 12.0,
+        "y": 23.3,
+        "w": 172.5,
+        "h": 77.54
+      },
+      "capacity": 38
+    },
+    {
+      "id": "standfirst",
+      "type": "text",
+      "slot": "standfirst",
+      "style": "standfirst",
+      "max_lines": 3,
+      "align": "center",
+      "color": "muted",
+      "size_pt": [
+        15.9,
+        18.0
+      ],
+      "frame_mm": {
+        "x": 12.0,
+        "y": 100.2,
+        "w": 172.5,
+        "h": 22.57
+      },
+      "overlaps": [
+        "headline"
+      ],
+      "capacity": 205
+    },
+    {
+      "id": "body",
+      "type": "text",
+      "slot": "body",
+      "style": "body",
+      "max_lines": 200,
+      "subheads_upper": true,
+      "subheads": 1,
+      "optional": false,
+      "frame_mm": {
+        "x": 45.0,
+        "y": 134.8,
+        "w": 108.5,
+        "h": 140.0
+      },
+      "capacity": 2123
+    }
+  ],
+  "photo_captions": true
+}

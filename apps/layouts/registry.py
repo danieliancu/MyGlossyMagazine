@@ -47,6 +47,11 @@ def readable(error: ValidationError):
 
 
 CORNER_MM, CAPTION_MM, LINES = 6, 17, 4
+CAPTIONED_MM = 50       # a photograph lower or narrower than this gets no caption of ours: it would cover most of it
+
+
+def _meet(a, b):
+    return a.x < b.right and b.x < a.right and a.y < b.bottom and b.y < a.bottom
 
 
 def captioned(template):
@@ -61,7 +66,9 @@ def captioned(template):
         slot = f"caption_{image.slot}"
         if slot in template.text_slots:
             continue
-        f, taken = image.frame_mm, [e.frame_mm for e in elements if e.type in ("text", "contents")]
+        small = min(image.frame_mm.w, image.frame_mm.h) < CAPTIONED_MM     # the customer's words only: ours would cover it
+        texts = [e for e in elements if e.type in ("text", "contents")]
+        f, taken = image.frame_mm, [e.frame_mm for e in texts]
         halves = [(safe, template.canvas_width - safe)] if template.span == 1 else [
             (safe, fold - template.gutter_mm), (fold + template.gutter_mm, template.canvas_width - safe)]
         halves = [(max(low, f.x + CORNER_MM), min(high, f.right - CORNER_MM)) for low, high in halves]
@@ -70,8 +77,11 @@ def captioned(template):
         options = [(low, Frame(x=x, y=y, w=w, h=CAPTION_MM), side)
                    for low, y in ((True, bottom - CAPTION_MM), (False, top)) for width in (110, 58) for left, right in halves
                    for w in [min(width, right - left)] for x, side in ((left, "left"), (right - w, "right"))]
-        found = next((o for o in options if not any(
-            o[1].x < t.right and t.x < o[1].right and o[1].y < t.bottom and t.y < o[1].bottom for t in taken)), None)
+        crossed = lambda o: sum(max(0, min(o[1].right, t.right) - max(o[1].x, t.x)) * max(0, min(o[1].bottom, t.bottom) - max(o[1].y, t.y))
+                                for t in taken)
+        found, crowded = next((o for o in options if not crossed(o)), None), False
+        if not found and options:                   # crowded: its place where it covers least, for the customer's words only
+            found, small, crowded = min(options, key=crossed), True, True
         if not found:
             continue
         low, place, side = found
@@ -82,8 +92,10 @@ def captioned(template):
                                 bleed_edges=[e for e in image.bleed_edges if e != ("top" if low else "bottom")])
         elements.insert(elements.index(image) + 1, shade)
         elements.append(TextElement(id=slot, type="text", slot=slot, style="caption", frame_mm=place, max_lines=LINES, align=side,
-                                    valign="bottom" if low else "top", color="on_dark", size_pt=(7.5, 10), own_only=not template.photo_captions, capacity=120,
-                                    overlaps=[image.id], outer=image.outer))
+                                    valign="bottom" if low else "top", color="on_dark", size_pt=(7.5, 10), own_only=small or not template.photo_captions,
+                                    capacity=120 if place.w >= 58 else int(120 * place.w / 58 * 0.9),     # a narrower place holds less
+                                    overlaps=[image.id] + ([e.id for e in texts if _meet(e.frame_mm, f)] if crowded else []),   # what it may touch, there
+                                    outer=image.outer))
     return Template.model_validate(template.model_dump() | {"elements": [e.model_dump() for e in elements]})
 
 
@@ -93,8 +105,9 @@ HEAD_MM, FOLIO_MM, HEAD_W, FOLIO_W = 6, 6, 80, 20   # from the trim to the title
 def running(template):
     """Every inner page gets the title of the magazine in its top outer corner and its number in the bottom one, the same on
     every page and never from the example a page was drawn from: in the margin, outside the frame of the texts, at its
-    edge. Over a photograph they are white where it is dark (the resolver decides). A layout's own are left out."""
-    if template.kind == "cover":
+    edge. Over a photograph they are white where it is dark (the resolver decides). A layout's own are left out; a layout with
+    running false has none (a spread that is one photograph with words on its sky)."""
+    if template.kind == "cover" or not template.running:
         return template
     W, H, safe = template.canvas_width, template.trim_mm.height, template.safe_margin_mm
     elements = [e for e in template.elements if not (e.type == "text" and e.slot in RUNNING)]

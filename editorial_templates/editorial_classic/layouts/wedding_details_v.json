@@ -1,0 +1,183 @@
+{
+  "schema_version": 1,
+  "id": "editorial_classic_wedding_details_v",
+  "name": "Wedding: the details, pictures",
+  "kind": "single_page",
+  "background": "paper",
+  "elements": [
+    {
+      "id": "a",
+      "type": "image",
+      "slot": "a",
+      "weight": 1,
+      "aspect_range": [
+        0.39,
+        1.29
+      ],
+      "bleed_edges": [
+        "left",
+        "top"
+      ],
+      "frame_mm": {
+        "x": 0,
+        "y": 0,
+        "w": 87.5,
+        "h": 122.03
+      }
+    },
+    {
+      "id": "b",
+      "type": "image",
+      "slot": "b",
+      "weight": 1,
+      "aspect_range": [
+        1.16,
+        3.78
+      ],
+      "frame_mm": {
+        "x": 91.5,
+        "y": 12.0,
+        "w": 104.5,
+        "h": 49.75
+      }
+    },
+    {
+      "id": "hero",
+      "type": "image",
+      "slot": "hero",
+      "weight": 3,
+      "aspect_range": [
+        0.35,
+        1.13
+      ],
+      "frame_mm": {
+        "x": 76.0,
+        "y": 126.03,
+        "w": 60.0,
+        "h": 95.57
+      }
+    },
+    {
+      "id": "c",
+      "type": "image",
+      "slot": "c",
+      "weight": 1,
+      "aspect_range": [
+        1.02,
+        3.34
+      ],
+      "frame_mm": {
+        "x": 91.5,
+        "y": 65.75,
+        "w": 104.5,
+        "h": 56.28
+      }
+    },
+    {
+      "id": "badge",
+      "type": "circle",
+      "color": "accent",
+      "shown_with": "tip",
+      "frame_mm": {
+        "x": 20.3,
+        "y": 101.4,
+        "w": 44.9,
+        "h": 44.9
+      },
+      "overlaps": [
+        "a"
+      ]
+    },
+    {
+      "type": "text",
+      "align": "center",
+      "color": "paper",
+      "shown_with": "tip",
+      "id": "badge_title",
+      "slot": "tip_title",
+      "style": "label",
+      "max_lines": 1,
+      "frame_mm": {
+        "x": 27.26,
+        "y": 108.36,
+        "w": 30.98,
+        "h": 8.94
+      },
+      "overlaps": [
+        "a",
+        "badge"
+      ],
+      "capacity": 18
+    },
+    {
+      "type": "text",
+      "align": "center",
+      "color": "paper",
+      "shown_with": "tip",
+      "id": "badge_text",
+      "slot": "tip",
+      "style": "caption",
+      "max_lines": 6,
+      "frame_mm": {
+        "x": 27.26,
+        "y": 118.3,
+        "w": 30.98,
+        "h": 21.04
+      },
+      "font": "Barlow-SemiBold",
+      "overlaps": [
+        "a",
+        "badge"
+      ],
+      "capacity": 101
+    },
+    {
+      "id": "d",
+      "type": "image",
+      "slot": "d",
+      "weight": 1,
+      "aspect_range": [
+        0.32,
+        1.05
+      ],
+      "frame_mm": {
+        "x": 140.0,
+        "y": 126.03,
+        "w": 56.0,
+        "h": 95.57
+      }
+    },
+    {
+      "id": "headline",
+      "type": "text",
+      "slot": "headline",
+      "style": "feature_headline",
+      "max_lines": 3,
+      "align": "left",
+      "frame_mm": {
+        "x": 14.0,
+        "y": 156.8,
+        "w": 53.7,
+        "h": 30.4
+      },
+      "capacity": 38
+    },
+    {
+      "id": "standfirst",
+      "type": "text",
+      "slot": "standfirst",
+      "style": "standfirst",
+      "max_lines": 5,
+      "align": "left",
+      "lines_up": "bottom",
+      "frame_mm": {
+        "x": 14.0,
+        "y": 190.7,
+        "w": 58.0,
+        "h": 30.9
+      },
+      "capacity": 149
+    }
+  ],
+  "photo_captions": true
+}

@@ -155,7 +155,7 @@ def template_from(spec):
             e.update(type="rule", color=b.get("color") or "ink")
         elif k == "rect":
             e.update(type="rect", color=b.get("color") or "tint")
-        elif k in ("gradient", "barcode"):
+        elif k in ("gradient", "barcode", "repeat"):
             e["type"] = k                         # drawn by the design itself: kept as it was
         else:
             raise LabError(f"{b['id']}: unknown kind {k}")
@@ -279,7 +279,7 @@ def boxes_from(raw):
         if e["type"] == "image":
             b["aspect_of"] = round(f["w"] / f["h"], 4)
         b["extra"] = {k: v for k, v in e.items() if k not in MANAGED}       # also when empty: it says the box comes from a layout
-        if e["type"] in ("gradient", "barcode"):        # the lab only moves these: everything else of theirs stays
+        if e["type"] in ("gradient", "barcode", "repeat"):        # the lab only moves these: everything else of theirs stays
             b["extra"] = {k: v for k, v in e.items() if k not in ("id", "type", "frame_mm")}
         boxes.append(b)
     for b in boxes:                    # a badge keeps its own words where they stood, relative to its circle
@@ -349,7 +349,7 @@ def _photos_for(template, photos):
 
 LINE = ("The morning light comes slowly over the roofs and settles on the water, where every small wave takes a little of "
         "its colour. Nothing hurries here. The path follows the edge of the field and then turns towards the hills. ")   # as in the tests
-SHORT = {"contents_title": "Contents", "kicker": "Your day", "headline": "True passion", "tip_title": "Top tip", "glance_title": "The day at a glance",
+SHORT = {"contents_title": "Contents", "kicker": "Your day", "headline": "True passion", "tip_title": "Good to know", "glance_title": "The day at a glance",
          "mark": "\u201c", "folio": "", "folio_left": "", "folio_right": ""}
 
 
