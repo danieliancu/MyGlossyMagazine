@@ -23,7 +23,7 @@ class NewsroomAdmin(show.OnlyShown, ModelAdmin):
         return [path("magazine/<uuid:pk>/", self.admin_site.admin_view(self.magazine_view), name="newsroom_magazine"), *super().get_urls()]
 
     def _context(self, request, title):
-        return self.admin_site.each_context(request) | {"title": title, "opts": self.model._meta, "roles": [dashboard.HEADS[r] for r in dashboard.ROLES]}
+        return self.admin_site.each_context(request) | {"title": title, "opts": self.model._meta, "team": dashboard.team()}
 
     def changelist_view(self, request, extra_context=None):
         if not self.has_view_permission(request):

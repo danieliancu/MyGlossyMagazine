@@ -6,6 +6,7 @@
     "pages": [
       {
         "slug": "wedding",
+        "reading": "day",
         "name": "Wedding",
         "design": "editorial_classic",
         "title": "Personalised Wedding Magazine from Your Photos",
@@ -84,6 +85,13 @@
           "editorial_classic_wedding_text": ["band", "musician", "musicians", "guitar", "violin", "piano", "singer", "dj", "saxophone", "quartet"],
           "editorial_classic_wedding_full_text": ["speech", "speeches", "toast", "microphone", "raised glass", "best man", "maid of honour", "father of the bride"]
         },
+        "moments": [
+          ["getting ready", "make-up", "makeup", "hairdresser", "hair", "mirror", "veil", "dress on a hanger", "buttons", "cufflinks", "invitation", "shoes", "bouquet", "ring box", "boutonniere", "buttonhole"],
+          ["aisle", "procession", "processional", "walking down", "vows", "rings", "ring exchange", "altar", "officiant", "first kiss", "ceremony", "church", "chapel", "registrar"],
+          ["couple portrait", "portrait", "golden hour", "sunset", "dusk", "group photo", "family photo"],
+          ["long table", "dinner", "menu", "place setting", "banquet", "reception", "speech", "speeches", "toast", "microphone", "cake", "wedding cake", "dessert"],
+          ["first dance", "dance floor", "dancing", "party", "sparklers", "night", "band", "dj", "disco", "musicians"]
+        ],
         "inside": [
           [
             "Opening page",
@@ -157,6 +165,8 @@
       },
       {
         "slug": "birthday",
+        "reading": "day",
+        "moments": [["decorations", "balloons", "banner", "getting ready", "invitation"], ["guests", "arrival", "welcome", "hug"], ["cake", "candles", "blowing out", "singing"], ["presents", "gifts", "unwrapping", "card"], ["games", "party", "dancing", "music", "night"]],
         "name": "Birthday",
         "design": "modern_visual",
         "intro": "A birthday magazine with the candles, the cake and everyone who came, ready to give or to keep.",
@@ -208,6 +218,7 @@
       },
       {
         "slug": "new-baby",
+        "reading": "time",
         "name": "New Baby",
         "design": "modern_visual",
         "intro": "A magazine for the first weeks, from the hospital bag to the first walk outside.",
@@ -259,6 +270,7 @@
       },
       {
         "slug": "anniversary",
+        "reading": "time",
         "name": "Anniversary",
         "design": "editorial_classic",
         "intro": "An anniversary magazine that tells the years together, from the first photo of the two of you to this one.",
@@ -310,6 +322,8 @@
       },
       {
         "slug": "christmas",
+        "reading": "day",
+        "moments": [["decorating", "tree", "ornaments", "lights", "wreath", "advent"], ["christmas eve", "carols", "church", "midnight", "stockings"], ["presents", "gifts", "unwrapping", "christmas morning", "pyjamas", "pajamas"], ["dinner", "turkey", "roast", "pudding", "toast"], ["games", "walk", "snow", "sledge", "evening", "fireplace"]],
         "name": "Christmas",
         "design": "editorial_classic",
         "intro": "A Christmas magazine with the tree, the table and the people around it, one issue for every year.",
@@ -361,6 +375,8 @@
       },
       {
         "slug": "graduation",
+        "reading": "day",
+        "moments": [["getting ready", "gown", "cap", "mortarboard", "hood"], ["ceremony", "procession", "hall", "stage", "speech"], ["diploma", "certificate", "handshake", "degree"], ["group photo", "portrait", "throwing caps", "cap toss"], ["celebration", "dinner", "party", "toast", "champagne"]],
         "name": "Graduation",
         "design": "modern_visual",
         "intro": "A graduation magazine for the gown, the cap in the air and the proud faces in the crowd.",
@@ -412,6 +428,7 @@
       },
       {
         "slug": "mothers-day",
+        "reading": "subject",
         "kin": "mum",
         "name": "Mother's Day",
         "design": "editorial_classic",
@@ -464,6 +481,7 @@
       },
       {
         "slug": "fathers-day",
+        "reading": "subject",
         "kin": "dad",
         "name": "Father's Day",
         "design": "modern_visual",
@@ -518,6 +536,7 @@
       },
       {
         "slug": "valentines",
+        "reading": "time",
         "name": "Valentine's Day",
         "design": "editorial_classic",
         "intro": "A magazine about the two of you, from the first date to the last photo on your phone.",
@@ -569,6 +588,7 @@
       },
       {
         "slug": "first-year",
+        "reading": "time",
         "name": "Baby's First Year",
         "design": "editorial_classic",
         "intro": "Twelve months in one magazine: the first smile, the first food, the first steps.",
@@ -620,6 +640,8 @@
       },
       {
         "slug": "easter",
+        "reading": "day",
+        "moments": [["dyeing eggs", "painting eggs", "decorating", "basket", "baking"], ["church", "service", "mass", "blessing"], ["egg hunt", "hunt", "bunny"], ["lunch", "dinner", "lamb", "feast"]],
         "name": "Easter",
         "design": "modern_visual",
         "intro": "An Easter magazine from your own spring: the table, the egg hunt and the family around it.",
@@ -671,6 +693,7 @@
       },
       {
         "slug": "retirement",
+        "reading": "time",
         "name": "Retirement",
         "design": "editorial_classic",
         "intro": "A magazine for a working life well lived, and for everything that comes after it.",
@@ -732,6 +755,7 @@
     "pages": [
       {
         "slug": "family",
+        "reading": "time",
         "name": "Family",
         "design": "editorial_classic",
         "intro": "A family magazine for everyday moments, the ones that are easy to take and hard to find again.",
@@ -783,6 +807,7 @@
       },
       {
         "slug": "travel",
+        "reading": "time",
         "name": "Travel",
         "design": "editorial_classic",
         "intro": "A travel magazine from your own journey, with the places, the roads and the people you met.",
@@ -836,6 +861,7 @@
       },
       {
         "slug": "pets",
+        "reading": "subject",
         "name": "Pets",
         "design": "modern_visual",
         "intro": "A magazine about the one who runs to the door first: your dog, your cat, your best friend.",
@@ -889,6 +915,7 @@
       },
       {
         "slug": "sports",
+        "reading": "subject",
         "name": "Sports",
         "design": "modern_visual",
         "intro": "A sports magazine for your team, your season or the race you trained for all year.",
@@ -942,6 +969,7 @@
       },
       {
         "slug": "food-and-friends",
+        "reading": "subject",
         "name": "Food and Friends",
         "design": "editorial_classic",
         "intro": "A magazine for the dinners that went on too long and the people who stayed for them.",
@@ -993,6 +1021,7 @@
       },
       {
         "slug": "fashion",
+        "reading": "subject",
         "name": "Fashion",
         "design": "modern_visual",
         "intro": "A fashion magazine with your own looks on the cover, laid out like an editorial.",
@@ -1046,6 +1075,7 @@
       },
       {
         "slug": "lifestyle",
+        "reading": "subject",
         "name": "Lifestyle",
         "design": "modern_visual",
         "intro": "A lifestyle magazine about the way you live: your home, your table, your weekends.",
@@ -1108,6 +1138,7 @@
     "pages": [
       {
         "slug": "luxury",
+        "reading": "subject",
         "name": "Luxury",
         "design": "editorial_classic",
         "intro": "A luxury magazine look: generous margins, fine serif titles and one strong picture at a time.",
@@ -1161,6 +1192,7 @@
       },
       {
         "slug": "minimalist",
+        "reading": "subject",
         "name": "Minimalist",
         "design": "modern_visual",
         "intro": "A minimalist magazine with large photos, plenty of white space and very few words.",
@@ -1213,6 +1245,7 @@
       },
       {
         "slug": "glamour",
+        "reading": "subject",
         "name": "Glamour",
         "design": "editorial_classic",
         "intro": "A glamour magazine with a cover-star portrait, bold titles and a little drama.",
@@ -1264,6 +1297,7 @@
       },
       {
         "slug": "modern",
+        "reading": "subject",
         "name": "Modern",
         "design": "modern_visual",
         "intro": "A modern magazine with clean type, large pictures and a clear rhythm from page to page.",
@@ -1317,6 +1351,7 @@
       },
       {
         "slug": "classic",
+        "reading": "subject",
         "name": "Classic",
         "design": "editorial_classic",
         "intro": "A classic magazine with serif headlines, articles and photographs in many sizes.",
@@ -1370,6 +1405,7 @@
       },
       {
         "slug": "vintage",
+        "reading": "subject",
         "name": "Vintage",
         "design": "editorial_classic",
         "intro": "A vintage magazine for old prints, faded colours and stories worth telling again.",
@@ -1421,6 +1457,7 @@
       },
       {
         "slug": "bold",
+        "reading": "subject",
         "name": "Bold",
         "design": "editorial_classic",
         "intro": "A bold magazine with oversized titles, strong contrast and pictures that fill the page.",
@@ -1474,6 +1511,7 @@
       },
       {
         "slug": "playful",
+        "reading": "subject",
         "name": "Playful",
         "design": "modern_visual",
         "intro": "A playful magazine for children, pets, parties and everyone who refuses to pose.",

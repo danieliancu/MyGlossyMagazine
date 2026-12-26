@@ -42,3 +42,15 @@ def standing(look, pics, spoken=None):
     others keep their turn (1). A page whose subject none shows is not put last: descriptions do not always use our words,
     and the magazine would be left with a few pages without a subject, many times over."""
     return {layout: 0 for layout, words in themes(look).items() if any(shows(p, words, spoken) for p in pics)}
+
+
+def moments(look):
+    """The look's day in order, as words (Wedding: getting ready, the ceremony, the portraits, dinner, the party)."""
+    return [tuple(words) for words in (looks.looks().get(look or "", {}).get("moments") or [])]
+
+
+def moment(pic, look, spoken=None):
+    """Which moment of the day the photograph shows, by how many of its words are said of it; None when none is."""
+    found = described(pic, spoken)
+    counts = [len(_pattern(words).findall(found)) for words in moments(look)]
+    return counts.index(max(counts)) if counts and max(counts) else None

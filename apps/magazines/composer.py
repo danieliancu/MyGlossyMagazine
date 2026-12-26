@@ -723,7 +723,7 @@ def setting_from(design_id, bleed, title, pics, captions, edits, contents=(), co
                    everywhere=(edits or {}).get("captions") is True,
                    masthead=looks.masthead(look), accent=looks.accent(look), tone=looks.photo_tone, barcode=(edits or {}).get("barcode", True) is not False,
                    accents=looks.accents(look), horizon=looks.horizon,
-                   colours=(edits or {}).get("colours", ""), day=photo_day(pics, language))
+                   colours=(edits or {}).get("colours", ""), day=photo_day(pics, language) if not look or looks.reading(look) == "day" else "")
 
 
 def photo_day(pics, language="en", fewest=3):
@@ -779,7 +779,10 @@ def compose(design, pics, order, progress=lambda fraction: None):
     if len(good) > sum(shares):
         ranked = sorted(good, key=lambda p: (p.id not in pinned, -grouping.quality(p)))
         good, spare = ranked[:sum(shares)], ranked[sum(shares):] + spare
-    pics = grouping.reading_order([p for p in pics if p in set(good)])
+    spoken_ = own_words(order.captions, edits)          # the day's order where no camera gave the time (the Photo Editor's)
+    reading = looks.reading(order.look)                 # a day, a time, or no chronology at all
+    pics = grouping.reading_order([p for p in pics if p in set(good)], reading=reading,
+                                  moment=(lambda p: photo_editor.moment(p, order.look, spoken_)) if reading == "day" else None)
     notes = []
     if spare:
         note = LeftOut(left_out_words(len(spare)))

@@ -16,6 +16,16 @@ def looks():
     return {page["slug"]: page for group in collections() for page in group["pages"]}
 
 
+READINGS = ("day", "time", "subject")
+
+
+def reading(slug):
+    """How the look's magazine is read: "day" (one day in its order: Wedding, Birthday), "time" (days, months or years in
+    their order: Travel, Baby's First Year) or "subject" (no chronology: Pets, Fashion, the styles). Without one, "time"."""
+    found = looks().get(slug or "", {}).get("reading", "time")
+    return found if found in READINGS else "time"
+
+
 @lru_cache(maxsize=64)
 def metrics(font, uppercase):
     """(ascent, descent) in em of what this name will need: capitals only, or letters with ascenders and descenders."""

@@ -76,8 +76,8 @@ a subhead: two to four words that name what the next part of its article is abou
 a tip: the words of a side story (a round badge or a small box): one or two sentences on one small, true detail of this story, seen in its pictures or told
 in the notes (where something came from, who made it, how many there were, what nearly went wrong), never advice;
 a tip title: two to four words that name the detail its tip tells ("The rings", "Who baked the cake"), never "Our advice";
-a glance: a short list of what is known about the day, as "Name: value | Name: value", for example "Date: 14 June |
-Place: the old mill"; only facts from the details and the notes, so fewer lines rather than one that is guessed.
+a glance: a short list of what is known about the day, the trip or the one the magazine is about, as "Name: value |
+Name: value", for example "Date: 14 June | Place: the old mill" or "Breed: beagle | Favourite: the sofa"; only facts from the details and the notes, so fewer lines rather than one that is guessed.
 Headlines, captions, subheads and cover lines have no full stop."""
 
 
@@ -108,7 +108,9 @@ language given as "language".
 {TONES.get(voice, TONES["editorial"])}
 Choose one red thread for the whole magazine: one sentence, an idea that its pictures and the owner's notes support,
 never a fact that is not in them. Then give every page in "pages" one angle: one short sentence on what that page's texts
-will say, so that the pages read in order like one story, from an opening to an ending, and no two pages say the same.
+will say, so that the pages read in order from an opening to an ending, and no two pages say the same. "reading" says how
+the magazine is read: "day" follows one day in its order, "time" days, months or years in their order, and "subject" has
+no chronology at all, so its pages are themes (a character, a place, a habit), never an order of events.
 An angle follows the page's own pictures. Answer with an angle for every page, under its number."""
 
 
@@ -279,7 +281,8 @@ def plan_story(issue, pages):
     """One small call before the writing: the magazine's red thread and an angle for every page.
     `pages`: [{"page", "texts": [kinds], "pictures": [notes]}]. Returns {"thread": str, "angles": {page: angle}}, only
     with words whose facts are supported; {} when nothing could be planned."""
-    data = {"language": get_language(issue.language).write_in, "title": issue.title, **_context(issue),
+    from apps.magazines.looks import reading
+    data = {"language": get_language(issue.language).write_in, "title": issue.title, **_context(issue), "reading": reading(issue.look),
             "pages": [p | {"pictures": [{k: short(str(v), 160) for k, v in n.items() if k != "details"} for n in p["pictures"][:PLANNED]]}
                       for p in pages]}
     answer = _ask(issue, plan_prompt(issue.voice), data, Plan, 400 + 60 * len(pages))

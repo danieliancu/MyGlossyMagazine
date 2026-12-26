@@ -12,6 +12,54 @@ ROLES = ["Photo Editor", "Layout Designer", "Editor-in-Chief", "Writer", "Copy E
 HEADS = {"Photo Editor": ("Photo", "Editor"), "Layout Designer": ("Layout", "Designer"), "Editor-in-Chief": ("Editor-in-", "Chief"),
          "Writer": ("Staff", "Writer"), "Copy Editor": ("Copy", "Editor"), "Art Director": ("Art", "Director"),
          "Proofreader": ("Senior", "Proofreader"), "Budget Manager": ("Budget", "Manager")}
+# what each of them does, shown when a role is pressed: every one of these is done by the code named, in this order
+DUTIES = {
+    "Photo Editor": [
+        "Reads every photograph: what is in it, the faces, how sharp it is and how many pixels it has for print.",
+        "Leaves out near copies; of a burst, gives the better photograph the larger place.",
+        "Sends photographs to the pages of their subject (the cake to Sweet things) and, for a look read by the day, to their moment of it.",
+        "Orders the magazine as its look is read: by the day, by time, or by subject with the best first.",
+        "Uses AI only to read the photographs."],
+    "Layout Designer": [
+        "Decides with the Photo Editor how many photographs each page takes.",
+        "Chooses the look's own layouts, so the same page never comes twice side by side while another fits.",
+        "Gives a page that comes again another face: its title in the other colour, shorter and larger.",
+        "Asks the Art Director while the layouts are chosen. No AI."],
+    "Editor-in-Chief": [
+        "Gives the magazine its red thread and every page its angle, in one AI call.",
+        "Keeps that plan in the magazine, so every later rewrite, ours or asked for, writes from it.",
+        "Owns the contents page and the captions written from the descriptions."],
+    "Writer": [
+        "Writes every word of the magazine from the plan, the photographs and the owner's facts.",
+        "Writes the cover lines (Write the cover) and the inside pages (Write the inside pages).",
+        "Rewrites a text when asked: by the owner, by a note on the desk, or when a photograph left its page.",
+        "The only role that writes with AI; answers every note once."],
+    "Copy Editor": [
+        "Fits the words into their places.",
+        "Finds texts that begin alike or repeat a headline or a phrase, and sends them back with the reason.",
+        "Counts the texts that do not fit, for the list of things to check. No AI."],
+    "Art Director": [
+        "Balances titles and keeps a last word from standing alone; lets quotation marks hang.",
+        "Keeps words out of the fold and off faces; sets captions on one line.",
+        "Tones titles to the look, keeps the horizon, picks the calmest cover photograph.",
+        "Asks for a text a quarter shorter when it stands too close to another or over a face. No AI."],
+    "Proofreader": [
+        "Knows which photograph each paragraph was written from and which facts it uses.",
+        "Spells the owner's names their way.",
+        "Marks the words a photograph change may no longer match, with Keep it and Let us rewrite it.",
+        "Owns the checks before print: originals, sharpness, resolution, texts never written. No AI."],
+    "Budget Manager": [
+        "Weighs every note to the Writer against the newsroom's target for a magazine.",
+        "Past the target, lets through only the Art Director's three most needed notes.",
+        "Never stops a magazine: one over the target is shown in red here. No AI."],
+}
+
+
+def team():
+    """[{"role", "head", "duties"}]: the newsroom in the order it works, for the heads of the dashboard."""
+    return [{"role": r, "head": HEADS[r], "duties": DUTIES[r]} for r in ROLES]
+
+
 from apps.access.money import exact as money       # in pounds, as everywhere in admin: the AI is billed in dollars
 STATUS = {"queued": "Waiting", "running": "Making", "done": "Ready", "failed": "Stopped", "cancelled": "Cancelled"}
 

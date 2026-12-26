@@ -124,7 +124,8 @@ def slug(text):
 
 
 def export(ctx):
-    """Make the print PDF from the original files, then read it back to check it."""
+    """Make the print PDF from the original files, then read it back to check it: the Proofreader's checks (margins,
+    originals, empty places) and the Art Director's (words readable on their photographs)."""
     issue = ctx.job.issue
     if not may_print(issue):
         raise UserFacingError("The print file is available after unlocking this magazine.")
