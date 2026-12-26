@@ -651,6 +651,7 @@ function editing() {
     rich.hidden = kinds.hidden = !open.rich;
     kinds.querySelectorAll("button[data-kind]").forEach(b => { b.hidden = !open.heads; });
     rich.classList.toggle("short", !open.heads);
+    rich.classList.toggle("as-written", spot.dataset.heads !== "upper");    // its subheadings as the page sets them: in capitals only where it does
     if (open.rich) { render(open.before); rich.dataset.placeholder = spot.dataset.hint ?? ""; shown(); }
     const options = spot.dataset.choices ? spot.dataset.choices.split("|") : [];     // a badge's title: one of these, or another
     $("choices").replaceChildren(...options.map(text => {

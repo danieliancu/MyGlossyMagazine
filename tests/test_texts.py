@@ -486,3 +486,21 @@ def test_every_place_of_the_layout_a_page_ends_with_has_words_once_it_is_made(cl
         content = Content.model_validate(unit.content)
         setting = services.setting_for(issue, [(unit.first_page, content)])
         assert not composer.bare_places(registry.get_template(content.template_id), content, setting, filler), content.template_id
+
+def test_a_caption_on_the_contents_belongs_to_the_photo_shown_under_its_number(client, db):
+    """Under the big numbers of the contents stand the chapters' own photographs, not those kept in its content: leaving a
+    caption empty there empties the caption of the photograph that is shown, and the page shows none."""
+    issue = made(client, 30, look="wedding")
+    client.post(f"/magazine/{issue.pk}/captions/", {"captions": "1"})
+    issue.refresh_from_db()
+    unit = issue.units.get(content__role="letter")
+    shown = {e["slot"]: e["asset_id"] for e in unit.instance["elements"] if e["type"] == "image"}
+    kept = {s: p["asset_id"] for s, p in unit.content["photos"].items()}
+    slot = next((s for s in kept if shown.get(s) != kept[s]), None)
+    assert slot, "a photograph under a number is a chapter's own"
+    assert client.post(f"/magazine/{issue.pk}/text/{unit.pk}/", {"slot": f"caption_{slot}", "value": ""}).status_code == 200
+    issue.refresh_from_db()
+    unit.refresh_from_db()
+    assert issue.edits["photos"][shown[slot]]["caption"] == "" and kept[slot] not in issue.edits["photos"]
+    assert not any(e["type"] == "text" and e["slot"] == f"caption_{slot}" and e["text"] for e in unit.instance["elements"])
+

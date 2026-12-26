@@ -34,6 +34,9 @@ BODY = [
     "pulvinar ullamcorper. Nulla facilisi, integer lacinia sollicitudin massa.",
     "Cras metus. Sed aliquet risus a tortor, integer id quam. Morbi mi, quisque nisl felis, venenatis tristique, dignissim "
     "in, ultrices sit amet, augue. Proin sodales libero eget ante."]
+# a place whose slot names no kind of ours takes the kind of its text style
+BY_STYLE = {"chapter_title": "headline", "feature_headline": "headline", "standfirst": "standfirst", "pull_quote": "quote"}
+
 COVER = {"headline": "Lorem ipsum dolor sit amet", "subtitle": "Consectetur adipiscing elit, sed do eiusmod tempor",
          "subtitle_more": "Sed do eiusmod", "teaser_one": "Vestibulum ante ipsum", "teaser_two": "Curabitur blandit tempus", "number": "12",
          "teaser_three": "Aenean lacinia bibendum", "teaser_four": "Donec ullamcorper", "teaser_five": "Nullam quis risus",
@@ -58,8 +61,9 @@ class Filler:
         n = self.used[name] = self.used.get(name, -1) + 1
         return pool[n % len(pool)]
 
-    def words_for(self, slot, role, heads=0):
-        """`heads`: running text with this many subheads, spread evenly between its paragraphs."""
+    def words_for(self, slot, role, heads=0, style=""):
+        """`heads`: running text with this many subheads, spread evenly between its paragraphs. `style`: the text style of
+        the place, which names its kind where its slot does not (a "title" set as a chapter title is a headline)."""
         if role == "cover":
             return self.cover.get(slot, "")
         if not slot.startswith("caption_"):
@@ -75,4 +79,5 @@ class Filler:
         if slot.startswith("caption_"):
             return self.next("caption", CAPTIONS)
         pools = {"headline": HEADLINES, "standfirst": STANDFIRSTS, "quote": QUOTES, "line": [LINE], "tip": TIPS}
+        slot = slot if slot in pools else BY_STYLE.get(style, slot)
         return self.next(slot, pools[slot]) if slot in pools else ""

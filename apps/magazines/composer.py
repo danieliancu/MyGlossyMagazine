@@ -63,7 +63,7 @@ class Pic:
     tags: tuple = ()
     caption: str = ""
     description: str = ""
-    details: tuple = ()             # one or two visual details from the analysis, when it gave them
+    details: tuple = ()             # up to four concrete details from the analysis (colour, texture, light, gesture, object)
     facing: str = "none"            # where the main person looks, as seen in the picture: left, right or none
 
     @property
@@ -1060,7 +1060,7 @@ def wordy(e, content, setting, filler):
     """Whether a text place takes words we write: not the page's automatic lines, not the name of the magazine, not a caption
     (captions have their own way), and only where blind words exist for it (who said a quote has none)."""
     return ours(e, setting) and not (e.slot in AUTOMATIC or e.slot == "masthead" or e.slot.startswith("caption_")) and bool(
-        filler.words_for(e.slot, content.role))
+        filler.words_for(e.slot, content.role, style=e.style))
 
 
 def bare_places(template, content, setting, filler):
@@ -1077,7 +1077,7 @@ def fill(template, content, setting, page, filler):
         if not ours(e, setting) or e.slot in AUTOMATIC or e.slot == "masthead" or e.slot in content.edited or content.texts.get(e.slot) \
                 or content.placeholder.get(e.slot):
             continue                # a badge's title stands already: one of the design's, chosen in write()
-        value = filler.words_for(e.slot, content.role, e.subheads)
+        value = filler.words_for(e.slot, content.role, e.subheads, e.style)
         if not value:
             continue
 

@@ -21,6 +21,7 @@ class Reply:
     text: str
     input_tokens: int = 0
     output_tokens: int = 0
+    cached_tokens: int = 0          # of the input: kept by the service from an earlier request that began the same way
 
 
 class OpenAIProvider:
@@ -43,6 +44,8 @@ class OpenAIProvider:
             content.append({"type": "input_image", "image_url": url, "detail": "high"})
         effort = settings.AI["reasoning" if image else "reasoning_text"]
         extra = {"reasoning": {"effort": effort}} if effort else {}
+        # the instructions come first and are the same for every magazine: the service keeps them, and bills them for less
+        extra["prompt_cache_key"] = f"{schema.__name__}-{'photo' if image else 'text'}"
         try:
             response = self.client.responses.create(
                 model=model or settings.AI["model"], store=False, max_output_tokens=max_output_tokens,
@@ -55,7 +58,8 @@ class OpenAIProvider:
         except openai.OpenAIError as exc:
             raise ProviderError(f"The outside service did not answer ({type(exc).__name__}).") from exc
         usage = response.usage
-        return Reply(response.output_text or "", usage.input_tokens if usage else 0, usage.output_tokens if usage else 0)
+        cached = getattr(getattr(usage, "input_tokens_details", None), "cached_tokens", 0) or 0 if usage else 0
+        return Reply(response.output_text or "", usage.input_tokens if usage else 0, usage.output_tokens if usage else 0, cached)
 
 
 class QwenProvider:

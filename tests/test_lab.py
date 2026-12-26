@@ -286,3 +286,52 @@ def test_the_capitals_of_a_lined_up_text_rise_to_its_edge():
                                      template=t).elements if d.type == "text" and d.slot == "standfirst") for t in (plain, lined)]
     font = drawn[1].font
     assert drawn[1].ascent == cap_height(font) < drawn[0].ascent
+
+
+def test_a_page_without_words_leaves_no_white_hole_where_its_running_text_was():
+    """A layout "_v" (a page without its running text, for magazines with few words) made by taking the text out fills its
+    room: the photographs beside it grow into it. Never a white rectangle where words stood, with everything else where it
+    was (a page arranged again on purpose, its air kept, moved its other boxes)."""
+    from django.conf import settings
+    holes = []
+    for path in sorted(settings.TEMPLATE_LIBRARY.glob("*/layouts/*_v.json")):
+        base = path.with_name(path.name.removesuffix("_v.json") + ".json")
+        if not base.exists():
+            continue
+        plain = json.loads(path.read_text("utf-8"))["elements"]
+        ids = {e["id"] for e in plain}
+        full = json.loads(base.read_text("utf-8"))["elements"]
+        was = {e["id"]: e["frame_mm"] for e in full}
+        if any(e["frame_mm"] != was[e["id"]] for e in plain if e["id"] in was and e["type"] == "text"):
+            continue                    # arranged again: its words moved where the page wants them
+        for e in full:
+            if e["id"] in ids or e["type"] != "text":
+                continue
+            f, free, n = e["frame_mm"], 0, 20
+            for i in range(n):
+                for j in range(n):
+                    x, y = f["x"] + f["w"] * (i + .5) / n, f["y"] + f["h"] * (j + .5) / n
+                    free += not any(o["frame_mm"]["x"] <= x <= o["frame_mm"]["x"] + o["frame_mm"]["w"]
+                                    and o["frame_mm"]["y"] <= y <= o["frame_mm"]["y"] + o["frame_mm"]["h"] for o in plain)
+            if free / n / n > 0.25 and f["w"] * f["h"] > 1500:
+                holes.append((path.stem, e["id"], round(100 * free / n / n)))
+    assert not holes, holes
+
+
+def test_the_photographs_beside_a_room_grow_into_it_never_over_another():
+    """grow_into: those above take the room; with photographs on both sides each takes half, the gutter kept between them;
+    a way that would cover another photograph is left for the next (here: the photograph beside it)."""
+    def image(i, x, y, w, h):
+        return {"id": i, "type": "image", "slot": i, "frame_mm": {"x": x, "y": y, "w": w, "h": h}}
+
+    page = [image("a", 10, 10, 100, 50), image("b", 10, 140, 100, 50)]
+    assert drafting.grow_into(page, {"x": 10, "y": 64, "w": 100, "h": 72})
+    assert page[0]["frame_mm"]["y"] + page[0]["frame_mm"]["h"] == pytest.approx(98)
+    assert page[1]["frame_mm"]["y"] == pytest.approx(102)
+
+    page = [image("wide", 10, 10, 120, 50), image("small", 10, 64, 56, 30)]
+    assert drafting.grow_into(page, {"x": 70, "y": 64, "w": 60, "h": 30})        # below "wide" sits "small": it grows sideways
+    assert page[0]["frame_mm"]["h"] == 50 and page[1]["frame_mm"]["w"] == pytest.approx(120)
+    assert page[1]["aspect_range"] == [2.2, 5]       # 4:1, never past 5
+
+    assert not drafting.grow_into([image("far", 10, 10, 50, 50)], {"x": 100, "y": 100, "w": 50, "h": 50})

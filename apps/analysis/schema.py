@@ -64,7 +64,7 @@ class PhotoReport(BaseModel):
     @field_validator("details")
     @classmethod
     def _details(cls, v):
-        return [short(d, 60) for d in v[:2] if str(d).strip()]
+        return [short(d, 60) for d in v[:4] if str(d).strip()]
 
     @field_validator("subject", "setting")
     @classmethod

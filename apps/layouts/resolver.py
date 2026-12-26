@@ -841,8 +841,10 @@ def resolve(content: Content, setting: Setting, first_page: int, template=None) 
     drawn = _tips_centred(drawn, template)
     own = {slot for slot, placed in content.photos.items() if placed.crop is not None}     # the owner's crops stay
     drawn = art.clear_fold(drawn, template, setting, own)         # the Art Director: no face in the fold,
+    ours = {e.slot for e in template.texts if e.slot.startswith("caption_") and e.slot not in content.texts and e.slot not in content.edited
+            and (p := content.photos.get(e.slot.removeprefix("caption_"))) and p.asset_id not in setting.captions}
     drawn, over_face = art.clear_faces(drawn, setting, RUNNING, template.kind == "cover",     # no words over a face,
-                                       (template.trim_mm.height, template.safe_margin_mm))
+                                       (template.trim_mm.height, template.safe_margin_mm), ours)
     drawn = art.baselines(drawn, (template.trim_mm.height, template.safe_margin_mm))     # captions side by side on one line,
     drawn = art.toned_titles(drawn, setting)                      # the title in the photograph's accent,
     drawn = art.horizons(drawn, template, setting, own)           # facing horizons at one height,

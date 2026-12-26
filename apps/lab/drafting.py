@@ -251,6 +251,84 @@ def free_room(elements, width, height, kind, gap=4):
     return {"x": float(x), "y": float(y), "w": float(w), "h": float(h)}
 
 
+def _overlap(a, b, by=0.5):
+    return a["x"] < b["x"] + b["w"] - by and b["x"] < a["x"] + a["w"] - by and a["y"] < b["y"] + b["h"] - by \
+        and b["y"] < a["y"] + a["h"] - by
+
+
+def _covers(frames, start, end, along, size, reach=8):
+    """Whether the frames together span start..end along x or y (by `reach` at its ends), without a hole wider than reach."""
+    spans = sorted((f[along], f[along] + f[size]) for f in frames)
+    if not spans or spans[0][0] > start + reach:
+        return False
+    edge = spans[0][1]
+    for a, b in spans[1:]:
+        if a > edge + reach:
+            return False
+        edge = max(edge, b)
+    return edge >= end - reach
+
+
+def declare_overlaps(elements):
+    """What sits on a photograph says so (a badge's circle and its words on a photograph that grew under them)."""
+    for o in elements:
+        if o["type"] == "image":
+            continue
+        for e in elements:
+            if e["type"] == "image" and _overlap(o["frame_mm"], e["frame_mm"]) and e["id"] not in o.get("overlaps", []):
+                o["overlaps"] = [*o.get("overlaps", []), e["id"]]
+
+
+def grow_into(elements, room, reach=8):
+    """The photographs next to a room left empty (where the running text was, on a page without words) grow into it: those
+    above or below it, or else those beside it, when together they span it; with photographs on both sides each takes half,
+    keeping the gutter between them. A photograph never grows over another or over words (a badge's circle may sit on it).
+    Returns whether the room is filled; the aspect ranges follow the new frames."""
+    images = [e for e in elements if e["type"] == "image"]
+    solid = [e for e in elements if e["type"] in ("image", "text") and not e["id"].startswith("badge")]
+    r = room
+    sides = (("y", "h", "x", "w"), ("x", "w", "y", "h"))      # above/below first, then left/right
+    for pos, size, along, width in sides:
+        before = [e for e in images if r[pos] - reach <= e["frame_mm"][pos] + e["frame_mm"][size] <= r[pos] + 0.5
+                  and _overlap({**e["frame_mm"], pos: r[pos], size: r[size]}, r)]
+        after = [e for e in images if r[pos] + r[size] - 0.5 <= e["frame_mm"][pos] <= r[pos] + r[size] + reach
+                 and _overlap({**e["frame_mm"], pos: r[pos], size: r[size]}, r)]
+        ok_before = _covers([e["frame_mm"] for e in before], r[along], r[along] + r[width], along, width, reach)
+        ok_after = _covers([e["frame_mm"] for e in after], r[along], r[along] + r[width], along, width, reach)
+        if not (ok_before or ok_after):
+            continue
+        ways = [w for w, ok in (("both", ok_before and ok_after), ("before", ok_before), ("after", ok_after)) if ok]
+        for way in ways:
+            new = {}
+            if way == "both":
+                low = max(e["frame_mm"][pos] + e["frame_mm"][size] for e in before)
+                high = min(e["frame_mm"][pos] for e in after)
+                gutter = min(r[pos] - low, high - r[pos] - r[size])
+                middle = (low + high) / 2
+                for e in before:
+                    new[e["id"]] = {**e["frame_mm"], size: round(middle - gutter / 2 - e["frame_mm"][pos], 2)}
+                for e in after:
+                    end = e["frame_mm"][pos] + e["frame_mm"][size]
+                    new[e["id"]] = {**e["frame_mm"], pos: round(middle + gutter / 2, 2), size: round(end - middle - gutter / 2, 2)}
+            elif way == "before":
+                for e in before:
+                    new[e["id"]] = {**e["frame_mm"], size: round(r[pos] + r[size] - e["frame_mm"][pos], 2)}
+            else:
+                for e in after:
+                    end = e["frame_mm"][pos] + e["frame_mm"][size]
+                    new[e["id"]] = {**e["frame_mm"], pos: r[pos], size: round(end - r[pos], 2)}
+            if any(_overlap(f, o["frame_mm"]) for f in new.values() for o in solid if o["id"] not in new):
+                continue                # it would cover another photograph or words: another way, if any
+            for e in images:
+                if e["id"] in new:
+                    e["frame_mm"] = new[e["id"]]
+                    aspect = new[e["id"]]["w"] / new[e["id"]]["h"]
+                    e["aspect_range"] = [round(max(0.2, aspect * 0.55), 2), round(min(5, aspect * 1.8), 2)]
+            declare_overlaps(elements)
+            return True
+    return False
+
+
 def parsed(raw):
     """The template as the library would load it, or LabError with the reasons."""
     try:
@@ -374,7 +452,7 @@ def _words(e, filler):
         return SHORT[slot] or e.default_text
     if e.capacity:
         return (LINE * 200)[:e.capacity].rsplit(" ", 1)[0]
-    found = filler.words_for(slot, "", e.subheads)
+    found = filler.words_for(slot, "", e.subheads, getattr(e, "style", ""))
     if e.max_lines > 1:    # words to the last of its lines, as many as the lab says (a Top tip's too): cut by the preview
         found = (found + " " + LINE * 200).strip()[:6000]
     return found or (LINE * 200)[:4000]

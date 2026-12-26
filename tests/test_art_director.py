@@ -185,3 +185,14 @@ def test_of_a_burst_the_better_photo_takes_the_larger_place():
     found = np.array([0, 1, 2])
     assert list(best_of_burst(found, pics, [300.0, 100.0, 50.0])) == [1, 0, 2]        # the better of the two, larger
     assert list(best_of_burst(found, pics, [300.0, 100.0, 50.0], fixed={0})) == [0, 1, 2]
+
+
+def test_a_caption_of_ours_that_cannot_leave_a_face_leaves_the_page_with_its_shade_but_the_owners_words_are_named(monkeypatch):
+    photo = SimpleNamespace(type="image", id="a", slot="a", frame_mm=Frame(x=0, y=0, w=76, h=84))
+    shade = SimpleNamespace(type="gradient", id="shade_a", slot="", frame_mm=Frame(x=0, y=0, w=76, h=40))
+    caption = lambda: SimpleNamespace(type="text", id="caption_a", slot="caption_a", text="Words of ours", frame_mm=Frame(x=12, y=12, w=58, h=9))
+    monkeypatch.setattr(art, "faces", lambda drawn, setting: [(0, Frame(x=10, y=5, w=60, h=30))])     # a face no small step clears
+    drawn, over = art.clear_faces([photo, shade, caption()], None, (), False, (297, 10), ours={"caption_a"})
+    assert [d.id for d in drawn] == ["a"] and over == []
+    drawn, over = art.clear_faces([photo, shade, caption()], None, (), False, (297, 10))           # the owner's words: named
+    assert [d.id for d in drawn] == ["a", "shade_a", "caption_a"] and over == ["caption_a"]

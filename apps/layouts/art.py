@@ -89,14 +89,15 @@ def clear_fold(drawn, template, setting, own=()):
     return drawn
 
 
-def clear_faces(drawn, setting, running=(), cover=False, page=None):
+def clear_faces(drawn, setting, running=(), cover=False, page=None, ours=()):
     """Words over a face move off it, up or down, by the least step that clears it and keeps them on their photograph and
     within the page; the name of the magazine and the page numbers stay. A cover is left as it is: its words are meant to
     stand on its photograph, and the cover is chosen for a photograph calm where they stand. Returns (drawn, slots still
-    over a face). `page`: (height, safe margin) of the page, which the words stay within."""
+    over a face). `page`: (height, safe margin) of the page, which the words stay within. `ours`: captions of ours (none
+    of the owner's words), which leave the page, with their shade, where no step clears the face."""
     if cover:
         return drawn, []
-    spots, over = faces(drawn, setting), []
+    spots, over, gone = faces(drawn, setting), [], set()
     for k, t in enumerate(drawn):
         if t.type != "text" or not t.text or t.slot == "masthead" or t.slot in running:
             continue
@@ -110,10 +111,15 @@ def clear_faces(drawn, setting, running=(), cover=False, page=None):
             fits = lambda dy: abs(dy) <= FACE_STEP_MM and top - 0.1 <= f.y + dy and f.bottom + dy <= bottom + 0.1
             step = next((dy for dy in sorted((up, down), key=abs) if fits(dy)), None)
             if step is None:
-                over.append(t.slot)
+                if t.slot in ours:
+                    gone.add(k)
+                else:
+                    over.append(t.slot)
                 break
             t = t.model_copy(update={"frame_mm": Frame(x=f.x, y=round(f.y + step, 2), w=f.w, h=f.h)})
             drawn[k] = t
+    shades = {f"shade_{drawn[k].slot.removeprefix('caption_')}" for k in gone}
+    drawn = [d for k, d in enumerate(drawn) if k not in gone and d.id not in shades]
     return drawn, list(dict.fromkeys(over))
 
 

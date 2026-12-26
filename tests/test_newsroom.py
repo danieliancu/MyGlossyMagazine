@@ -75,14 +75,10 @@ def test_a_story_stopped_halfway_is_taken_up_again_without_paying_twice(client, 
     assert Checkpoint.objects.filter(thread=f"write:{job.pk}").count() == 1      # the finished run keeps its last step only
 
 
-def test_the_box_names_who_is_at_work_and_who_comes_next():
-    from types import SimpleNamespace
+def test_the_box_says_what_is_done_in_one_line_without_naming_who():
     from apps.newsroom import team
-    working = team.at_work(SimpleNamespace(stage=team.WRITING))
-    assert [m["role"] for m in working] == [r for r, _, _ in team.TEAM]
-    assert [m["state"] for m in working] == ["done", "done", "done", "now", "next", "next"]
-    own = team.at_work(SimpleNamespace(stage=team.DRAWING), story=False)     # the customer writes: no writers at work
-    assert [m["role"] for m in own] == ["Photo Editor", "Layout Designer", "Art Director"] and own[-1]["state"] == "now"
+    assert not any(s.split()[0] in ('Photo', 'Layout', 'Editor-in-Chief', 'Writer', 'Copy', 'Art') for s in (team.READING, team.LOOKING, team.LAYING_OUT,
+               team.THREADING, team.PLANNING, team.WRITING, team.FITTING, team.CHECKING, team.DRAWING))
     assert all(len(s) <= 80 for s in (team.READING, team.LOOKING, team.LAYING_OUT, team.THREADING, team.PLANNING, team.WRITING, team.FITTING,
                                       team.CHECKING, team.DRAWING))      # as long as a job's stage may be
 
@@ -170,3 +166,32 @@ def test_the_plan_is_kept_in_the_magazine_and_every_rewrite_writes_from_it(clien
     reply = client.post(f"/magazine/{issue.pk}/rewrite/{unit.pk}/", {"slot": "headline", "value": unit.content["texts"]["headline"]})
     assert reply.status_code == 200 and asked
     assert asked[0]["thread"] == plan["thread"] and asked[0]["angle"] == plan["by_role"][unit.content["role"]]
+
+
+def test_the_writer_writes_three_portions_at_a_time(client, monkeypatch, settings):
+    """With more than one worker the story is written WRITERS portions side by side, and every place is written all the same."""
+    import threading
+    import time
+
+    from apps.jobs import handlers
+
+    real, active, most, calls = writer.write_story, [0], [0], []
+    lock = threading.Lock()
+
+    def slow(issue, places, *a, **k):
+        with lock:
+            active[0] += 1
+            most[0] = max(most[0], active[0])
+            calls.append(len(places))
+        time.sleep(0.3)
+        with lock:
+            active[0] -= 1
+        return {p["key"]: ("Words for this place, written with care and long enough. " * 12)[:p["longest"]] for p in places}
+
+    monkeypatch.setattr(handlers, "analyse", lambda *a, **k: {"done": 0, "failed": 0, "skipped": 0, "budget": 0, "refused": 0})
+    monkeypatch.setattr(writer, "write_story", slow)
+    monkeypatch.setattr(writer, "plan_story", lambda issue, pages: {})
+    settings.AI = settings.AI | {"workers": 3}
+    issue = made(client, 40, story="1")
+    assert len(calls) > story.WRITERS and 2 <= most[0] <= story.WRITERS          # side by side, never more than WRITERS
+    assert any(t for u in issue.units.all() for t in u.content["texts"].values())

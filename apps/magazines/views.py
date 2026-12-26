@@ -563,7 +563,7 @@ def _spots(unit, assets, hints):
             "slot": e.slot, "label": LABELS.get(e.slot) or LABELS.get(re.sub(r"_\d+$", "", e.slot), "Photo caption"), "value": value, "empty": shown is None, "dummy": dummy,
             "hint": hints.get(re.sub(r"^(caption|teaser)_.*", r"\1", e.slot), "") if dummy else "",
             "choices": [label(c) for c in choices.get(re.sub(r"_\d+$", "", e.slot), [])],
-            "bad": bool(shown and shown.overflow), "crowded": e.slot in instance.crowded, "covering": e.slot in instance.over_face, "review": review.get(e.slot), "long": e.max_lines > 2, "heads": e.style == "body", "room": TITLE_LENGTH if e.slot == "masthead" else _capacity(e, shown) or "",
+            "bad": bool(shown and shown.overflow), "crowded": e.slot in instance.crowded, "covering": e.slot in instance.over_face, "review": review.get(e.slot), "long": e.max_lines > 2, "heads": e.style == "body", "heads_upper": e.style == "body" and getattr(e, "subheads_upper", False), "room": TITLE_LENGTH if e.slot == "masthead" else _capacity(e, shown) or "",
             "at": _percent(f, w, h, half, 5)})
     for page in pages:                  # places without words on this page: say so, outside the image that is printed
         page["sample"] = any(s["dummy"] for s in page["spots"]) or any(p.get("dummy") for p in page["photos"]) or any(

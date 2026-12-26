@@ -192,8 +192,9 @@ def test_4_running_text_is_written_in_paragraphs_and_subheadings(client, issue):
 
     page = client.get(f"/magazine/{issue.pk}/").content.decode()
     spots = re.findall(r'<button type="button" class="spot words[^>]*>', page)
-    heads = {re.search(r'data-slot="([^"]+)"', s).group(1) for s in spots if 'data-heads="1"' in s}
+    heads = {re.search(r'data-slot="([^"]+)"', s).group(1): re.search(r'data-heads="([^"]+)"', s).group(1) for s in spots if 'data-heads=' in s}
     assert "body" in heads and "headline" not in heads
+    assert set(heads.values()) <= {"1", "upper"}             # "upper": the page sets its subheadings in capitals, and so does the editor
     assert 'id="rich"' in page and 'data-kind="h"' in page
     unit = unit_of(issue, "story")
     value = "We met in May.\n## The day\nIt rained, and we did not mind."

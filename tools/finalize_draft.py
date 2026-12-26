@@ -96,7 +96,11 @@ def finalise(design, draft, name, title, write=False, plain=False):
     if plain:
         bare = json.loads(json.dumps(raw))
         bare["id"], bare["name"] = f"{raw['id']}_v", f"{title}, pictures"
-        bare["elements"] = [e for e in bare["elements"] if not (e["type"] == "text" and re.sub(r"_\d+$", "", e["slot"]) == "body")]
+        running = [e for e in bare["elements"] if e["type"] == "text" and re.sub(r"_\d+$", "", e["slot"]) == "body"]
+        bare["elements"] = [e for e in bare["elements"] if e not in running]
+        for e in running:               # no white hole where the running text was: the photographs beside it grow into it
+            if not drafting.grow_into(bare["elements"], e["frame_mm"]):
+                print(f"{name}_v: no photograph can grow into the room of {e['slot']}: arrange it in the lab")
         for e in bare["elements"]:
             e["overlaps"] = [i for i in e.get("overlaps", []) if any(o["id"] == i for o in bare["elements"])] or None
             if e["overlaps"] is None:

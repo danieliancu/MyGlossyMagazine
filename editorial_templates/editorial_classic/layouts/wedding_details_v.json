@@ -47,14 +47,14 @@
       "slot": "hero",
       "weight": 3,
       "aspect_range": [
-        0.35,
-        1.13
+        0.55,
+        1.82
       ],
       "frame_mm": {
-        "x": 76.0,
+        "x": 14.0,
         "y": 126.03,
-        "w": 60.0,
-        "h": 95.57
+        "w": 122.0,
+        "h": 120.97
       }
     },
     {
@@ -85,7 +85,8 @@
         "h": 44.9
       },
       "overlaps": [
-        "a"
+        "a",
+        "hero"
       ]
     },
     {
@@ -127,7 +128,8 @@
       "font": "Barlow-SemiBold",
       "overlaps": [
         "a",
-        "badge"
+        "badge",
+        "hero"
       ],
       "capacity": 101
     },
@@ -137,14 +139,14 @@
       "slot": "d",
       "weight": 1,
       "aspect_range": [
-        0.32,
-        1.05
+        0.25,
+        0.83
       ],
       "frame_mm": {
         "x": 140.0,
         "y": 126.03,
         "w": 56.0,
-        "h": 95.57
+        "h": 120.97
       }
     },
     {
@@ -156,27 +158,26 @@
       "align": "left",
       "frame_mm": {
         "x": 14.0,
-        "y": 156.8,
-        "w": 53.7,
-        "h": 30.4
+        "y": 251.0,
+        "w": 80.0,
+        "h": 34.0
       },
-      "capacity": 38
+      "capacity": 49
     },
     {
       "id": "standfirst",
       "type": "text",
       "slot": "standfirst",
       "style": "standfirst",
-      "max_lines": 5,
+      "max_lines": 4,
       "align": "left",
-      "lines_up": "bottom",
       "frame_mm": {
-        "x": 14.0,
-        "y": 190.7,
-        "w": 58.0,
-        "h": 30.9
+        "x": 100.0,
+        "y": 252.0,
+        "w": 96.0,
+        "h": 33.0
       },
-      "capacity": 149
+      "capacity": 205
     }
   ],
   "photo_captions": true

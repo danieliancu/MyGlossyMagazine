@@ -9,6 +9,10 @@ import json
 import hashlib
 import re
 from typing import TypedDict
+from concurrent.futures import ThreadPoolExecutor
+
+from django.conf import settings
+from django.db import connection
 
 from apps.access import budget
 from apps.analysis import writer
@@ -60,7 +64,8 @@ def places(pages, design, pics, spoken, language, tone="drama"):
             filler = content.placeholder.get(e.slot)
             if not filler or e.slot.startswith("caption_") or e.slot in content.edited or content.texts.get(e.slot):
                 continue
-            size, kind = len(filler), f"{content.role.split('_')[-1]} {e.slot.replace('_', ' ')}"
+            name = re.sub(r"^title", "headline", e.slot) if e.style in TITLE_STYLES else e.slot     # a "title" set as one is a headline
+            size, kind = len(filler), f"{content.role.split('_')[-1]} {name.replace('_', ' ')}"
             if e.slot == "headline" and content.variation % 2:   # a page that came before: a shorter title, set larger
                 size = max(round(size * SHORTER), 8)
             key = hashlib.sha256("|".join([design, content.role, e.slot, str(size), tone, language, *(
@@ -153,6 +158,18 @@ class Writing(TypedDict):
 STOPPED = "We couldn't write your story just now. Try Pages > Rewrite my story again in a few minutes."
 
 
+TITLE_STYLES = ("chapter_title", "feature_headline")
+WRITERS = 3         # portions of the story written at the same time
+
+
+def _outcome(work, requests):
+    """(words, None), or ({}, the error) when the writer could not be asked or did not answer."""
+    try:
+        return work(requests), None
+    except (writer.budget.BudgetExhausted, writer.ProviderError) as exc:
+        return {}, exc
+
+
 def tell(issue, pages, design, pics, setting, captions, again=False, progress=None):
     """Put the story into the pages. Returns '', or STOPPED when no words at all could be written: a place or two that
     did not fit is not told to the customer (the admin sees writing_failures), a story that is not there at all is."""
@@ -240,20 +257,48 @@ def tell(issue, pages, design, pics, setting, captions, again=False, progress=No
                 "queue": [list(p) for p in portions(missing)]}
 
     def write(state):
+        """The Writer: up to WRITERS portions at a time, side by side (one after the other where settings.AI workers is 1).
+        Portions written together do not see each other's beginnings; the Copy Editor reads them all afterwards."""
         left = len(state["queue"])
         say(team.WRITING, 0.4, f"{left} part{'s' if left > 1 else ''} to go")
-        try:
-            plan_ = state["plan"] or (issue.newsroom or {}).get("plan") or {}     # this run's plan, or the one kept
-            angles = plan_.get("angles", {}) if state["plan"] else {
-                page.first_page: a for page in pages if (a := plan_.get("by_role", {}).get(page.content.role))}
+        plan_ = state["plan"] or (issue.newsroom or {}).get("plan") or {}     # this run's plan, or the one kept
+        angles = plan_.get("angles", {}) if state["plan"] else {
+            page.first_page: a for page in pages if (a := plan_.get("by_role", {}).get(page.content.role))}
+        written = list(state["known"].values())
+
+        def one(requests):
             portion = [r | ({"angle": a} if (a := angles.get(page_of.get(r["key"])) or angles.get(str(page_of.get(r["key"])))) else {})
-                       for r in state["queue"][0]]
-            words = writer.write_story(issue, portion, everything, list(state["known"].values()), summary(pics),
-                                       plan_.get("thread", ""))
-        except (writer.budget.BudgetExhausted, writer.ProviderError) as exc:
-            return {"queue": [], "problem": "Our writing budget was used up" if isinstance(exc, writer.budget.BudgetExhausted)
-                    else f"No answer from the writer: {exc}"}
-        return {"known": state["known"] | words, "queue": state["queue"][1:]}
+                       for r in requests]
+            words = writer.write_story(issue, portion, everything, written, summary(pics), plan_.get("thread", ""))
+            if settings.AI.get("line_edit") and words:      # the Line Editor: the flat sentences of what was just written, once
+                try:
+                    words |= writer.line_edit(issue, portion, words)
+                except writer.ProviderError:
+                    pass
+            return words
+
+        def apart(requests):
+            try:
+                return one(requests)
+            finally:
+                connection.close()
+
+        batch = state["queue"][:WRITERS if settings.AI["workers"] > 1 else 1]
+        found, problem_ = {}, ""
+        if len(batch) == 1:
+            outcomes = [_outcome(one, batch[0])]
+        else:
+            with ThreadPoolExecutor(len(batch)) as pool:
+                outcomes = list(pool.map(lambda r: _outcome(apart, r), batch))
+        for words, exc in outcomes:
+            if exc is None:
+                found |= words
+            elif not problem_:
+                problem_ = "Our writing budget was used up" if isinstance(exc, writer.budget.BudgetExhausted) \
+                    else f"No answer from the writer: {exc}"
+        if problem_:
+            return {"known": state["known"] | found, "queue": [], "problem": problem_}
+        return {"known": state["known"] | found, "queue": state["queue"][len(batch):]}
 
     def place(state):
         nonlocal known                              # put() reads the words from here
@@ -316,15 +361,15 @@ def tell(issue, pages, design, pics, setting, captions, again=False, progress=No
                  for page, e, requests in wanted for r in requests if known_.get(r["key"])]
         owned = " ".join([issue.title, *map(str, told.values())])
         where = {r["key"]: [str(page.first_page), e.slot] for page, e, requests in wanted for r in requests}
-        copy_notes = {k: {"from": "Copy Editor", "why": f"It {why}: write it otherwise.", "at": where.get(k, ["", ""])}
-                      for k, why in copy_editor.echoes(texts, owned).items() if k in fresh and k not in art_notes}
+        copy_notes = {k: {"from": "Copy Editor", "why": f"It {why}." if ":" in why else f"It {why}: write it otherwise.", "at": where.get(k, ["", ""])}
+                      for k, why in copy_editor.echoes(texts, owned, issue.language).items() if k in fresh and k not in art_notes}
         notes = art_notes | copy_notes
         if notes and budget.over_target(spent()):        # the Budget Manager: past the target only what can be seen, and few
             notes = dict(list(art_notes.items())[:AT_TARGET])
             left += [[n["at"][0], n["at"][1], n["why"].split(":")[0].removeprefix("It was ").capitalize() + ", with no room for a "
                       "discreet step (past the newsroom's target)"] for k, n in art_notes.items() if k not in notes]
         if notes:
-            say(team.CHECKING, 0.92, f"{len(notes)} note{'s' if len(notes) != 1 else ''} for the Writer")
+            say(team.CHECKING, 0.92, f"{len(notes)} text{'s' if len(notes) != 1 else ''} to write again")
         return {"rounds": 1, "notes": notes, "returned": {k: known_[k] for k in notes}, "crowded": left,
                 "known": {k: v for k, v in known_.items() if k not in notes},
                 "desk": [[n["from"], *n["at"], n["why"]] for n in notes.values()]}

@@ -2,6 +2,7 @@
 import hashlib
 import io
 import json
+from types import SimpleNamespace
 from dataclasses import replace
 
 from django.conf import settings
@@ -393,9 +394,10 @@ def set_text(issue, unit, slot, value):
             raise EditError(f"The name of the magazine must have between 1 and {TITLE_LENGTH} characters.")
         _rename(issue, value)
     elif slot.startswith("caption_"):
-        photo = content.photos.get(slot.removeprefix("caption_"))
-        if photo is None:
+        asset = shown_photos(unit, content).get(slot.removeprefix("caption_"))
+        if asset is None:
             raise EditError("There is no photo here.")
+        photo = SimpleNamespace(asset_id=asset)          # the photograph the page shows there, whose caption this is
         # An article told about the photograph stays; a few words are the caption itself, in every place and template.
         few = len(words_of(issue).get(photo.asset_id, "")) <= SHORT
         issue.edits = state.set_photo(issue.edits, photo.asset_id, caption=value, **({"text": value} if few else {}))
@@ -599,6 +601,16 @@ def _rename(issue, title):
             unit.save(update_fields=["content"])
 
 
+def shown_photos(unit, content):
+    """slot -> asset id of the photographs as the page shows them: on a contents page those under its big numbers are the
+    chapters' own (resolver._numbered), not the ones kept in its content. A caption belongs to the photograph shown."""
+    shown = {s: p.asset_id for s, p in content.photos.items()}
+    for e in (unit.instance or {}).get("elements", []):
+        if e.get("type") == "image" and e.get("slot") in shown and e.get("asset_id"):
+            shown[e["slot"]] = e["asset_id"]
+    return shown
+
+
 def about_text(issue, unit, slot):
     """(kind, room in characters, saved descriptions of the photographs on the page, the user's own words about them),
     for a rewrite."""
@@ -607,7 +619,8 @@ def about_text(issue, unit, slot):
     if element is None or slot in AUTOMATIC:
         raise EditError("This text cannot be changed.")
     names = [slot.removeprefix("caption_")] if slot.startswith("caption_") else list(content.photos)
-    photos = Photo.objects.filter(pk__in=[content.photos[n].asset_id for n in names if n in content.photos])
+    shown = shown_photos(unit, content)
+    photos = Photo.objects.filter(pk__in=[shown[n] for n in names if n in shown])
     reports = ai_reports(issue)
     spoken = own_words({str(p.pk): p.caption for p in photos if p.caption}, issue.edits)
     return ("photo caption" if slot.startswith("caption_") else slot.replace("_", " "), element.capacity or 200,

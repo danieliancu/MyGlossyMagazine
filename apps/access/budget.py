@@ -14,9 +14,13 @@ class BudgetExhausted(Exception):
     """The ceiling would be passed. Nothing was sent."""
 
 
-def micro_usd(input_tokens, output_tokens):
-    """USD per million tokens equals micro-USD per token. Rounded up."""
-    return int(-(-(input_tokens * settings.AI["price_input"] + output_tokens * settings.AI["price_output"]) // 1))
+def micro_usd(input_tokens, output_tokens, cached_tokens=0):
+    """USD per million tokens equals micro-USD per token. Rounded up. `cached_tokens`: of the input, those the service had
+    kept from an earlier request with the same beginning, billed at its lower price."""
+    cached = min(cached_tokens, input_tokens)
+    price_cached = settings.AI.get("price_cached", settings.AI["price_input"])
+    return int(-(-((input_tokens - cached) * settings.AI["price_input"] + cached * price_cached
+                   + output_tokens * settings.AI["price_output"]) // 1))
 
 
 def _spent(**match):
@@ -45,9 +49,9 @@ def over_target(micro_usd):
     return (micro_usd or 0) > settings.AI_BUDGET["newsroom_target"] * 1_000_000
 
 
-def settle(entry, input_tokens, output_tokens):
+def settle(entry, input_tokens, output_tokens, cached_tokens=0):
     AICost.objects.filter(pk=entry.pk).update(
-        state=AICost.SETTLED, micro_usd=micro_usd(input_tokens, output_tokens),
+        state=AICost.SETTLED, micro_usd=micro_usd(input_tokens, output_tokens, cached_tokens),
         input_tokens=input_tokens, output_tokens=output_tokens)
 
 

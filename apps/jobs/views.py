@@ -39,12 +39,6 @@ def status(request, pk):
             return response
         return redirect(target)
     if request.headers.get("HX-Request"):
-        return render(request, "job_panel.html", {"job": job, "issue": issue, "magazine": magazine, "originals": originals, "team": _team(job, issue)})
-    return render(request, "job.html", {"job": job, "issue": issue, "magazine": magazine, "scene": scene(issue), "originals": originals,
-                                        "team": _team(job, issue)})
+        return render(request, "job_panel.html", {"job": job, "issue": issue, "magazine": magazine, "originals": originals})
+    return render(request, "job.html", {"job": job, "issue": issue, "magazine": magazine, "scene": scene(issue), "originals": originals})
 
-
-def _team(job, issue):
-    """The newsroom at work on this magazine, for the box: who has finished, who is at work, who comes next."""
-    from apps.newsroom.team import at_work
-    return at_work(job, issue.story) if job.kind == "build" and job.active else []

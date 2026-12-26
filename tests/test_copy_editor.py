@@ -31,3 +31,26 @@ def test_a_turn_of_phrase_used_twice_but_the_owners_names_may_come_back():
 def test_at_most_a_few_texts_are_sent_back():
     texts = [(str(i), f"{i}:headline", "headline", "Under the old trees") for i in range(20)]
     assert len(echoes(texts)) == AT_MOST
+
+
+def test_the_words_of_a_report_are_sent_back_in_the_magazines_language():
+    found = echoes([("a", "4:body", "article body", "La poartă, ceainăria face parte din drumul fiecărei dimineți."),
+                    ("b", "6:body", "article body", "Cutiile de cafea stau pe rafturi, cu etichetele spre stradă.")], "", "ro")
+    assert list(found) == ["a"] and "face parte din" in found["a"] and found["a"].count(":") == 1
+
+
+def test_a_word_on_a_fourth_page_is_one_image_leaned_on_but_names_and_little_words_are_not():
+    texts = [("a", "4:body", "body", "La Dar El Bacha, ornamentele deschid o altă scară a plimbării prin Medina."),
+             ("b", "6:body", "body", "Printre cafenele, fiecare trecere schimbă scara străzii, spre Medina."),
+             ("c", "8:body", "body", "Firele colorate dau două scări ale lucrului atent, spre Medina, printre degete."),
+             ("d", "10:tip", "tip", "De la raft la podea, geometria schimbă scara decorului, fiecare colț din Medina."),
+             ("e", "10:body", "body", "Pe aceeași pagină, scara revine fără să mai fie trimisă înapoi, spre Medina.")]
+    found = echoes(texts, "Traveller", "ro")
+    assert list(found) == ["d"] and "scara" in found["d"] and "3 other pages" in found["d"]
+
+
+def test_a_badge_that_speaks_to_the_reader_is_sent_back_even_when_short():
+    found = echoes([("t", "3:tip", "letter tip", "Pentru voi, drumul prin Medina pornește de la Le Jardin Secret"),
+                    ("u", "10:tip", "closing tip", "Dalele în carouri au fost puse de mână, una câte una"),
+                    ("h", "3:tip_title", "letter tip title", "Pentru voi")], "", "ro")
+    assert list(found) == ["t"] and "speaks to the reader" in found["t"]

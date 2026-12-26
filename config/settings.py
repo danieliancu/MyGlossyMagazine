@@ -186,13 +186,19 @@ AI = {
     "api_key": os.environ.get("OPENAI_API_KEY", ""),
     "model": os.environ.get("AI_MODEL") or "gpt-6-luna",
     "reasoning": os.environ.get("AI_REASONING", "none"),              # for looking at photographs
-    "reasoning_text": os.environ.get("AI_REASONING_TEXT", "low"),     # for writing: more coherent, and no dearer
+    "reasoning_text": os.environ.get("AI_REASONING_TEXT", "medium"),  # for writing: fewer texts missed, for a little more (Traveller)
     "price_input": env_float("AI_PRICE_INPUT", 0.10),     # USD per million tokens, for the model above
     "price_output": env_float("AI_PRICE_OUTPUT", 0.50),
+    "price_cached": env_float("AI_PRICE_CACHED", 0.01),   # input the service kept from an earlier request (prompt caching)
     "image_px": int(env_float("AI_IMAGE_PX", 640)),               # longest side of the copy the AI sees
     "image_px_retry": int(env_float("AI_IMAGE_PX_RETRY", 1024)),  # once more, for small faces and groups
     "attempts": 2,
     "workers": int(env_float("AI_WORKERS", 4)),
+    # ways of writing better with the same model, each on or off: compared on one magazine, examples and the shorter rules
+    # cost little; the Line Editor doubles the cost of the writing for a small gain
+    "native_examples": os.environ.get("AI_NATIVE_EXAMPLES", "1") == "1",   # flat-and-better examples in the magazine's language
+    "lean": os.environ.get("AI_LEAN_PROMPT", "0") == "1",                  # the editor's rules, shorter
+    "line_edit": os.environ.get("AI_LINE_EDIT", "0") == "1",               # one more small call: the flat sentences rewritten
 }
 # Only for the comparison in `manage.py compare_ai`; never the default.
 QWEN = {
