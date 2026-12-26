@@ -12,7 +12,7 @@
   </header>
   <section class="words">{% for text in page.text %}<p>{{ text }}</p>{% endfor %}{% if kin %}<p><a href="{% url 'someone' page.kin %}">See all magazines {{ kin }}</a></p>{% endif %}</section>
   <section class="pages" id="inside"><h2>Inside the magazine</h2>{% for names, title, text in spreads %}
-    <div class="inside"><div class="sheets-two">{% for name, drawn in names %}<img src="{% url 'example' design.id name %}?look={{ page.slug }}&amp;v={{ drawn }}" alt="" width="909" height="1286" loading="lazy">{% endfor %}</div>
+    <div class="inside"><div class="sheets-two">{% for name, drawn in names %}<img src="{% url 'example' design.id name %}?look={{ page.slug }}&amp;v={{ drawn }}" alt="{% if forloop.first %}{{ title }}: example spread of a {{ page.name|lower }} magazine{% endif %}" width="909" height="1286" loading="lazy">{% endfor %}</div>
       <div><h3>{{ title }}</h3><p>{{ text }}</p></div></div>{% endfor %}
     <p class="again"><a class="button primary" href="{% url 'new' %}?design={{ design.id }}&amp;look={{ page.slug }}">Make your {{ page.name }} magazine</a></p>
     <p class="again free">Free to start. You pay only when you get your magazine.</p></section>

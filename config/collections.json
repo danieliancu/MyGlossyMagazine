@@ -8,6 +8,8 @@
         "slug": "wedding",
         "name": "Wedding",
         "design": "editorial_classic",
+        "title": "Personalised Wedding Magazine from Your Photos",
+        "description": "Turn your wedding photos into a personalised wedding magazine: getting ready, the vows, the first dance and the speeches, in print. The preview is free.",
         "intro": "A wedding magazine made from your own photos, from the quiet hour before the ceremony to the last dance.",
         "text": [
           "A wedding passes quickly, and most of it happens while you are looking the other way. A magazine puts the day back in order: the dress on its hanger, the faces in the front row, the first dance, the table nobody wanted to leave.",
@@ -70,71 +72,71 @@
         "inside": [
           [
             "Opening page",
-            "The place where it all happened, over a whole page, and the contents beside it: the chapters of your day with their page numbers, among your photos, two of them taken from the pages they lead to, and a ring on the white page."
+            "Every wedding issue opens with a sense of place. Your venue fills a whole page, so the story starts where the day did, and beside it the contents lead to each chapter of your wedding day through your own photos, with a ring on white to set the tone."
           ],
           [
             "The place",
-            "Where it all happened, in one landscape across both pages, with its story told on the sky: a title on two lines, two columns of words and a quote in italics."
+            "For a venue that stole the show: a country house, a beach, a vineyard, a city skyline. One wide landscape runs across both pages, with room in the open sky for the story of how you found it and a line someone said on the day."
           ],
           [
             "Down the aisle",
-            "One large picture across the page with the title beneath, five more photos, a tip in a round badge and your story in three columns."
+            "The walk everyone was waiting for. One wide photo holds the moment, five more catch the faces in the front row, the flowers and the first glance, with the story of the processional and a small detail worth remembering."
           ],
           [
             "In nature",
-            "A tall portrait of the two of you outdoors with the title set on it, three more photos of the day in the open air and its story in three columns."
+            "For outdoor ceremonies and couple portraits among the trees, in a meadow or by the water. A tall portrait of the two of you leads, three more photos follow the day in the open air, and its story sits alongside."
           ],
           [
             "The long table",
-            "The title and the day at a glance: the date, the place, the guests, the food. The flowers, the cake, the toasts and a tip in a round badge."
+            "The wedding breakfast at a glance: the date, the venue, the guests and the menu, then the flowers, the cake and the toasts. A spread for couples who planned every detail and want each one remembered."
           ],
           [
             "The ceremony",
-            "A title on two lines, the second in italics, a short text in two columns, one large picture and five more, with a tip in a round badge."
+            "The vows, the rings, the moment you were declared married. One large photo for the first kiss, five more for everything around it, and a short account of the ceremony in your own words."
           ],
           [
             "Golden hour",
-            "A tall portrait under a big title, seven more pictures, two tips in round badges and how the evening went in narrow columns."
+            "That hour before sunset when the light turns soft and every couple portrait looks like a cover shot. A tall portrait leads seven more photos, with the story of how the evening unfolded."
           ],
           [
             "The full page",
-            "A large title, a few lines and your story on one page, and one photo across the other, running over the fold."
+            "When one photograph says it all: the first look, the confetti exit, a quiet moment between you. It runs across the fold, with the title and your story on the facing page."
           ],
           [
             "Getting ready",
-            "A big title in capitals, a large picture and five more in a mosaic, a line in italics and the story of the morning in a narrow column."
+            "The morning before the vows: the dress or the suit on its hanger, hair and make-up, the bridal party, the last buttons done up. A mosaic of photos keeps the nerves and the laughter of those first hours."
           ],
           [
             "The little things",
-            "A large title and one photo of a detail, one wide picture across the other page, and beneath it all you chose, under small headings."
+            "For the details you spent months choosing: the invitations, the shoes, the bouquet, the place cards. One close-up, one wide photo across the page, and the story behind each choice beneath them."
           ],
           [
             "The party",
-            "Seven photos of a night with no curfew, a title in three lines with a short line under it, a tip in a round badge and the story in three columns, under two small headings."
+            "The dance floor after dark. Seven photos of the first dance, the band and the friends who never sat down, with the story of the night and a moment nobody wants to forget."
           ],
           [
             "The details",
-            "The details: a title in capitals, a tall picture and six smaller ones, the story from top to bottom with its large first letter, and a second text in many short parts, each under its small heading."
+            "Stationery, florals, table styling and favours: everything your guests photographed first. A tall photo and six smaller ones, with the story of the day from start to finish and each detail named."
           ],
           [
             "Two pictures",
-            "Two photos, one on each page, with a title in italics and a few words set on the first of them."
+            "Two photographs side by side, for moments that belong together: before and after the vows, the two of you and your families, the ceremony and the celebration. A few words rest on the first."
           ],
           [
             "The date",
-            "The date in large pink capitals, five photos and two texts, the second with small headings."
+            "The day itself, in large pink letters. Five photos and the story behind the date: why you chose it, the weather that morning, and what it means to you now."
           ],
           [
             "Sweet things",
-            "A tall picture across one page, five smaller ones on the other, a title, a line in capitals, the story and a tip in a round badge."
+            "For the wedding cake, the dessert table and every sweet surprise. A tall photo on one page, five smaller ones on the other, and the story of who baked what."
           ],
           [
             "The music",
-            "A long text on one page under a title in italics, in two columns with small headings, and one tall photo on the other."
+            "The first dance song, the band, the playlist that kept everyone on their feet. The story of the music fills one page, beside a tall photo of the dance floor or the musicians."
           ],
           [
             "The speeches",
-            "A tall picture over the whole first page; on the other a title in two lines, a few lines beneath it and the speeches in two columns, with two small photos."
+            "The best man's jokes, a father's words, the toast that made the room cry. A full-page portrait of the speaker, and on the facing page the speeches themselves, with two photos of everyone listening."
           ]
         ]
       },

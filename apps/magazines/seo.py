@@ -45,8 +45,9 @@ def _page(name, kwargs):
     every = ("All magazines", reverse("all_magazines"))
     if name == "collection" and (found := find(kwargs["slug"])):
         page = found[1]
-        title = f"{page['name']} Magazine from Your Photos"
-        return title, f"{page['intro']} The preview is free.", title, page["slug"], [every, (f"{page['name']} magazine", None)]
+        title = page.get("title") or f"{page['name']} Magazine from Your Photos"      # a page may have words of its own for search
+        description = page.get("description") or f"{page['intro']} The preview is free."
+        return title, description, title, page["slug"], [every, (f"{page['name']} magazine", None)]
     if name == "someone" and (shelf := someone(kwargs["who"])):
         return shelf["title"], shelf["description"], shelf["title"], shelf["slugs"][0], [every, (shelf["name"], None)]
     if legal := next((p for p in PAGES if p["name"] == name), None):
