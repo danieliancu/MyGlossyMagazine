@@ -7,6 +7,7 @@ from apps.rendering.images import best_anchor, crop_box, oriented, turned_box, t
 from apps.rendering.text import HEAD, Head, block_height, cap_height, clean, fit, may_drop, plain, width_pt
 from apps.rendering.units import mm
 
+from . import spacing
 from .constraints import intersect
 from .registry import get_style, get_template
 from .schema import RUNNING
@@ -828,6 +829,7 @@ def resolve(content: Content, setting: Setting, first_page: int, template=None) 
             drawn.append(DrawnRule(type="rule", color=style.colour(e.color), frame_mm=frame, **base))
 
     drawn = _tips_centred(drawn, template)
+    drawn, crowded = spacing.space(drawn, template, RUNNING)      # no two texts run into each other
     if template.colours:
         accent = (setting.masthead or {}).get("color") or style.colour("accent")
         drawn = _coloured(drawn, template, setting, accent)
@@ -837,4 +839,4 @@ def resolve(content: Content, setting: Setting, first_page: int, template=None) 
         template_id=template.id, template_version=template.version, style_id=style.id, kind=template.kind,
         trim_mm=template.trim_mm, bleed_mm=setting.bleed_mm, safe_margin_mm=template.safe_margin_mm,
         gutter_mm=template.gutter_mm, background=style.colour(template.background),
-        missing_text=missing, elements=drawn)
+        missing_text=missing, crowded=crowded, elements=drawn)

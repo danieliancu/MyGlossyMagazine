@@ -1,3 +1,4 @@
+from django.conf import settings
 from django.contrib import admin
 from django.db.models import OuterRef, Subquery, Sum
 from django.http import Http404
@@ -6,7 +7,7 @@ from django.urls import path, reverse
 from unfold.admin import ModelAdmin
 from unfold.decorators import action
 
-from apps.access import show
+from apps.access import budget, show
 from apps.access.money import exact
 from apps.jobs.admin import Costs, JobInline
 
@@ -63,6 +64,9 @@ class IssueAdmin(Costs, show.Shown, ModelAdmin):
             show.head(issue.title, " · ".join(t for t in (edition(issue.product), show.words(issue.style_id), show.words(issue.look)) if t),
                       show.pill(*ACCESS.get(issue.access, (show.PLAIN, issue.access))), show.page_picture(units[0], small=True) if units else None),
             show.note(show.BAD, "The magazine could not be made", issue.problem) if issue.problem else None,
+            show.note(show.WARN, "Above the newsroom's target", f"Its AI cost {exact(issue.ai_all)}, more than the target of "
+                      f"{exact(settings.AI_BUDGET['newsroom_target'] * 1_000_000)} a magazine. Nothing was stopped.")
+            if budget.over_target(issue.ai_all) else None,
             *(show.note(show.WARN, "Told to the customer", n) for n in issue.notes or []),
             show.note(show.WARN, "To be deleted", f"On {show.day(issue.deletes_on, '%d %B %Y')}, unless it is edited.") if issue.deletes_on else None,
             show.tiles(

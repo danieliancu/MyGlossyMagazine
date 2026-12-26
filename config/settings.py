@@ -85,6 +85,7 @@ INSTALLED_APPS = [
     "apps.magazines",
     "apps.orders",
     "apps.marketing",
+    "apps.newsroom",
 ]
 MIDDLEWARE = [
     "apps.access.middleware.BodyLimit",
@@ -204,6 +205,7 @@ AI_BUDGET = {   # USD
     "paid_daily": env_float("AI_BUDGET_PAID_DAILY", 5),
     "total": env_float("AI_BUDGET_TOTAL", 20),
     "per_magazine": env_float("AI_BUDGET_PER_MAGAZINE", 1),
+    "newsroom_target": env_float("AI_NEWSROOM_TARGET", 0.020),  # a magazine above it is shown in admin; nothing is stopped
 }
 
 # --- Abuse. Requests per hour: (one session, one network address)

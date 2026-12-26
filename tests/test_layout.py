@@ -158,7 +158,7 @@ def place(template="editorial_classic_plate", **content):
     return resolve(Content(template_id=template, photos=slots, **content), Setting(style_id="editorial_classic"), 5)
 
 
-@pytest.mark.parametrize("width,severity", [(2600, None), (2000, "warning"), (1200, "serious")])
+@pytest.mark.parametrize("width,severity", [(2600, None), (1500, "warning"), (1200, "serious")])
 def test_ppi_findings(width, severity):
     found = [f.severity for f in check(place(), {"a": Asset("a", width, round(width * 303 / 216), "a.jpg")}, 5)]
     assert found == ([severity] if severity else [])

@@ -73,7 +73,7 @@ a body paragraph: part of one article that reads on from the paragraph before;
 a caption: one short line that adds what the picture cannot show, without saying what it shows;
 a quote: one line from the magazine's own voice that a reader would want to underline, never somebody's spoken words;
 a subhead: two to four words that name what the next part of its article is about, never a question;
-a tip: the words of a round badge: one or two sentences on one small, true detail of this day, seen in its pictures or told
+a tip: the words of a side story (a round badge or a small box): one or two sentences on one small, true detail of this story, seen in its pictures or told
 in the notes (where something came from, who made it, how many there were, what nearly went wrong), never advice;
 a tip title: two to four words that name the detail its tip tells ("The rings", "Who baked the cake"), never "Our advice";
 a glance: a short list of what is known about the day, as "Name: value | Name: value", for example "Date: 14 June |

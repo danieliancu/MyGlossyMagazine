@@ -8,12 +8,15 @@ the whole sentences that fit, or stays empty in print.
 import json
 import hashlib
 import re
+from typing import TypedDict
 
 from apps.analysis import writer
 from apps.layouts import registry
+from apps.layouts.resolver import resolve
 from apps.rendering.text import HEAD, split_to_fit
 
-from . import looks
+from . import binding, looks
+from .brief import pillars
 from .composer import against_blind, bare_places, caption_key, fill, keeps_cover_shape, no_more_than_blind, own_words, trimmed
 from .placeholder import Filler
 
@@ -120,13 +123,26 @@ def without_echoes(known, requests):
             known[r["key"]] = split_to_fit(text, lambda t: len(t) <= most, whole_sentences=True)[0] if len(text) > most else text
 
 
+class Writing(TypedDict):
+    """Where the writing of a story stands, kept at every step: plain words and numbers only."""
+    known: dict           # key -> the words written for it
+    fresh: list           # keys written in this run: only those are asked for again
+    queue: list           # the portions still to be sent to the writer
+    spare: dict           # key -> [words that did not fit, the length wanted]: kept if the next ones are no nearer
+    problem: str
+    attempt: int
+    poor: list            # indexes of the places not filled well
+    done: bool
+    crowded: list         # [pages, slot]: texts the art director could not keep clear of another by a discreet step
+
+
 STOPPED = "We couldn't write your story just now. Try Pages > Rewrite my story again in a few minutes."
 
 
 def tell(issue, pages, design, pics, setting, captions, again=False):
     """Put the story into the pages. Returns '', or STOPPED when no words at all could be written: a place or two that
     did not fit is not told to the customer (the admin sees writing_failures), a story that is not there at all is."""
-    spoken = own_words(captions, issue.edits)
+    spoken, told = own_words(captions, issue.edits), pillars(issue.brief)
     filler = Filler(looks.cover_words(issue.look))
     for page in pages:              # the story goes where blind text stands: no place of the page is left without it
         fill(registry.get_template(page.content.template_id), page.content, setting, page.first_page, filler)
@@ -145,6 +161,9 @@ def tell(issue, pages, design, pics, setting, captions, again=False):
         text = no_more_than_blind(*place, trimmed(registry.get_template(page.content.template_id), page.content, setting, page.first_page, e, whole))
         if text:
             page.content.texts[e.slot] = text
+            shown = binding.on_spread(page.content)          # what it was written from: these photographs, the owner's facts
+            binding.record(page.content, e.slot, "ours", "spread", shown, [f"brief:{k}" for k, v in told.items() if v]
+                           + [f"note:{a}" for a in shown if spoken.get(a)])
         if base(e.slot) == "body":
             return len(whole) >= ENOUGH * len(page.content.placeholder[e.slot])
         return bool(text) and fits(page, e, text)
@@ -155,31 +174,73 @@ def tell(issue, pages, design, pics, setting, captions, again=False):
         room = against_blind(page.content, setting, page.first_page, e.slot, text)
         return room == 0 or (room < 0 and base(e.slot) != "body" and len(text) >= NEARLY * len(page.content.placeholder.get(e.slot, "")))
 
-    for attempt in range(ATTEMPTS):
-        missing = [r for r in asked if r["key"] not in known]
-        fresh |= {r["key"] for r in missing}        # what was written before is paid for and stays as it is
-        if missing:
-            try:
-                for portion in portions(missing):
-                    known |= writer.write_story(issue, portion, everything, list(known.values()), summary(pics))
-            except (writer.budget.BudgetExhausted, writer.ProviderError) as exc:
-                problem = "Our writing budget was used up" if isinstance(exc, writer.budget.BudgetExhausted) else f"No answer from the writer: {exc}"
-        for key, (text, size) in spare.items():     # of two that are not right, the one nearer to its length
+    # The writing is a graph of the newsroom: ask for what is missing, write it a portion at a time, set it into the
+    # pages, and ask again for what did not take its place. Within a job every step is a checkpoint: a job run again
+    # after a stop keeps the words the stopped run had already paid for.
+    from apps.newsroom.run import END, START, Run, StateGraph, thread_of
+    run = Run(thread_of(issue, "write"))
+    earlier = run.earlier()
+    known |= earlier.get("known", {})
+    fresh |= set(earlier.get("fresh", ()))
+
+    def ask(state):
+        missing = [r for r in asked if r["key"] not in state["known"]]
+        return {"fresh": sorted(set(state["fresh"]) | {r["key"] for r in missing}),     # what was written before stays as it is
+                "queue": [list(p) for p in portions(missing)]}
+
+    def write(state):
+        try:
+            words = writer.write_story(issue, state["queue"][0], everything, list(state["known"].values()), summary(pics))
+        except (writer.budget.BudgetExhausted, writer.ProviderError) as exc:
+            return {"queue": [], "problem": "Our writing budget was used up" if isinstance(exc, writer.budget.BudgetExhausted)
+                    else f"No answer from the writer: {exc}"}
+        return {"known": state["known"] | words, "queue": state["queue"][1:]}
+
+    def place(state):
+        nonlocal known                              # put() reads the words from here
+        known, spare, fresh = dict(state["known"]), {}, set(state["fresh"])
+        for key, (text, size) in state["spare"].items():    # of two that are not right, the one nearer to its length
             if abs(len(text) - size) < abs(len(known.get(key, "")) - size):
                 known[key] = text
-        spare = {}
         for _, e, requests in wanted:
             if base(e.slot) == "body":
                 without_echoes(known, requests)
             elif known.get(requests[0]["key"], "").strip(" .").lower() == issue.title.strip().lower():
                 del known[requests[0]["key"]]       # the title stands there already
-        poor = [(e, requests) for page, e, requests in wanted if not put(page, e, requests) and any(r["key"] in fresh for r in requests)]
-        if problem or not poor or attempt == ATTEMPTS - 1:
-            break
-        for e, requests in poor:
-            for r in requests:
-                if base(e.slot) != "body" or len(known.get(r["key"], "")) < r["shortest"]:
-                    spare[r["key"]] = known.pop(r["key"], ""), (r["shortest"] + r["longest"]) / 2
+        poor = [i for i, (page, e, requests) in enumerate(wanted) if not put(page, e, requests) and any(r["key"] in fresh for r in requests)]
+        done = bool(state["problem"] or not poor or state["attempt"] == ATTEMPTS - 1)
+        if not done:
+            for i in poor:
+                e, requests = wanted[i][1], wanted[i][2]
+                for r in requests:
+                    if base(e.slot) != "body" or len(known.get(r["key"], "")) < r["shortest"]:
+                        spare[r["key"]] = [known.pop(r["key"], ""), (r["shortest"] + r["longest"]) / 2]
+        return {"known": known, "spare": spare, "poor": poor, "done": done, "attempt": state["attempt"] + (not done)}
+
+    def art(state):
+        """The art director: every page as it will be drawn, its texts clear of each other (layouts/spacing.py does it
+        on every page, also after the customer's own changes); what could not be cleared is noted for us."""
+        found, seen = [], set()
+        for page, _, _ in wanted:
+            if id(page) in seen:
+                continue
+            seen.add(id(page))
+            pages_ = str(page.first_page) if page.span == 1 else f"{page.first_page}–{page.first_page + page.span - 1}"
+            found += [[pages_, slot] for slot in resolve(page.content, setting, page.first_page).crowded]
+        return {"crowded": found}
+
+    graph = StateGraph(Writing)
+    for node in (ask, write, place, art):
+        graph.add_node(node.__name__, run.step(node))
+    graph.add_edge(START, "ask")
+    graph.add_conditional_edges("ask", lambda s: "write" if s["queue"] else "place", ["write", "place"])
+    graph.add_conditional_edges("write", lambda s: "write" if s["queue"] else "place", ["write", "place"])
+    graph.add_conditional_edges("place", lambda s: "art" if s["done"] else "ask", ["art", "ask"])
+    graph.add_edge("art", END)
+    final = run.invoke(graph, {"known": known, "fresh": sorted(fresh), "queue": [], "spare": {}, "problem": "", "attempt": 0, "poor": [],
+                               "done": False, "crowded": []})
+    known, problem = final["known"], final["problem"]
+    poor = [(wanted[i][1], wanted[i][2]) for i in final["poor"]]
     for page, e, requests in wanted:                # a headline that failed three times: the caption of the first picture
         if e.slot == "headline" and not page.content.texts.get(e.slot):
             first = next((by_id[p.asset_id] for p in page.content.photos.values() if p.asset_id in by_id), None)
@@ -195,6 +256,8 @@ def tell(issue, pages, design, pics, setting, captions, again=False):
         for page, e, _ in wanted if id(e) in missed and not (page.content.texts.get(e.slot) and (
             fits(page, e, page.content.texts[e.slot]) if base(e.slot) != "body" else against_blind(
                 page.content, setting, page.first_page, e.slot, page.content.texts[e.slot]) == 0)))]
+    issue.writing_failures += [{"pages": pages_, "slot": slot, "reason": "Too close to another text, with no room for a discreet step"}
+                               for pages_, slot in final["crowded"]]
     issue.writing_failures += [{"pages": str(page.first_page), "slot": slot, "reason": "No words and no blind text: never written"}
                                for page in pages for slot in bare_places(registry.get_template(page.content.template_id), page.content, setting, filler)]
     type(issue).objects.filter(pk=issue.pk).update(copy=issue.copy, writing_failures=issue.writing_failures)

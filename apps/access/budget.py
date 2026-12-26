@@ -39,6 +39,12 @@ def reserve(issue, purpose, input_tokens, output_tokens):
                                      campaign=((issue.came_from or {}).get("campaign") or "") if issue else "")
 
 
+def over_target(micro_usd):
+    """The Budget Manager: whether a magazine has cost more than the newsroom's target. Only a warning in admin: the
+    magazine goes on, the hard ceiling is AI_BUDGET["per_magazine"]."""
+    return (micro_usd or 0) > settings.AI_BUDGET["newsroom_target"] * 1_000_000
+
+
 def settle(entry, input_tokens, output_tokens):
     AICost.objects.filter(pk=entry.pk).update(
         state=AICost.SETTLED, micro_usd=micro_usd(input_tokens, output_tokens),

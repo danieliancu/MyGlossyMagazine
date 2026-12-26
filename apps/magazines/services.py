@@ -23,7 +23,7 @@ from apps.rendering.images import LibrarySource, effective_ppi, load_assets, ori
 from apps.rendering.pdf import RENDERER_VERSION, rasterise, render_bytes, write_atomic
 from apps.rendering.text import split_to_fit
 
-from . import looks, state
+from . import binding, looks, state
 from .composer import AUTOMATIC, SHORT, against_blind, bare_places, fill, no_more_than_blind, own_words, pics_from, framed, say, setting_from
 from .languages import get_language
 from .models import TITLE_LENGTH, Issue, Revision, Unit
@@ -232,13 +232,18 @@ def refresh(issue):
     """Resolve all pages again; the contents follow the headlines. Returns the units that look different."""
     parsed = [(u, Content.model_validate(u.content)) for u in issue.units.all()]
     setting = setting_for(issue, [(u.first_page, c) for u, c in parsed])
+    own = set(looks.cover_words(issue.look).values())
     changed = []
     for unit, content in parsed:
+        template = registry.get_template(content.template_id)
+        bound = binding.recheck(content, template, own | {e.default_text for e in template.texts if e.default_text})
+        if bound:                                   # which words may no longer match their photographs, after any change
+            unit.content = content.model_dump(mode="json")
         instance = glued(issue, unit.first_page, _resolved(content, setting, unit.first_page)).model_dump(mode="json")
-        if instance != unit.instance:
+        if instance != unit.instance or bound:
             unit.instance = instance
             changed.append(unit)
-    Unit.objects.bulk_update(changed, ["instance"])
+    Unit.objects.bulk_update(changed, ["instance", "content"])
     return changed
 
 
@@ -395,14 +400,20 @@ def set_text(issue, unit, slot, value):
         unit.content = content.model_dump(mode="json")
         unit.save(update_fields=["content"])
     else:
+        was = content.sources.get(slot)
+        on_ours = bool(value) and (was.origin in ("ours", "design", "theirs_on_ours") if was else slot not in content.edited and bool(content.texts.get(slot)))
         issue.edits, entry = state.set_text(issue.edits, issue.style_id, content.role, slot, value, _main_photo(content),
-                                            content.applied.get(slot))
+                                            content.applied.get(slot), on_ours=on_ours)
         issue.save(update_fields=["edits"])
         gone = {slot: content.texts[slot]} if not value and content.role == "cover" and content.texts.get(slot) else {}
         content = Content.model_validate(content.model_dump() | {
             "texts": content.texts | {slot: value}, "edited": sorted({*content.edited, slot}),
             "applied": content.applied | {slot: entry}, "said": [s for s in content.said if s != slot],
             "placeholder": content.placeholder | gone})     # on a cover the removed line keeps its room: nothing moves
+        if value:                                   # theirs now, on these photographs
+            binding.record(content, slot, "theirs_on_ours" if on_ours else "theirs")
+        else:
+            content.sources.pop(slot, None)
         if not value and content.role != "cover":
             content.template_id = _without(issue, content, slot)
         unit.content = content.model_dump(mode="json")
@@ -410,6 +421,21 @@ def set_text(issue, unit, slot, value):
     changed = refresh(issue)
     snapshot(issue, f"Text changed on page {unit.label}")
     return changed
+
+
+@transaction.atomic
+def keep_text(issue, unit, slot):
+    """Keep it: a text to review stays as it is for the photographs now beside it; a later change of them asks again."""
+    issue = lock_issue(issue)
+    unit = Unit.objects.select_for_update().get(pk=unit.pk)
+    content = Content.model_validate(unit.content)
+    if not binding.keep(content, slot):
+        raise EditError("This text cannot be kept.")
+    unit.content = content.model_dump(mode="json")
+    unit.save(update_fields=["content"])
+    changed = refresh(issue)
+    snapshot(issue, f"Text kept on page {unit.label}")
+    return [*changed, unit]
 
 
 def set_barcode(issue, unit, on):
@@ -799,6 +825,8 @@ def write_cover_lines(issue, unit):
             content = Content.model_validate(content.model_dump() | {
                 "texts": content.texts | {slot: text}, "edited": sorted({*content.edited, slot}),
                 "applied": content.applied | {slot: entry}, "said": [s for s in content.said if s != slot]})
+        for slot in found:                          # ours, about the whole magazine: no photograph of it decides
+            binding.record(content, slot, "ours", "issue")
         issue.edits["cover_lines"] = {**issue.edits.get("cover_lines", {}), **found}
         issue.save(update_fields=["edits"])
         unit.content = content.model_dump(mode="json")

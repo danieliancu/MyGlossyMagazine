@@ -1,7 +1,7 @@
 """What the user decided, kept apart from pages, templates and analyses.
 
 edits = {
-  "texts":  [{"id", "design", "role", "slot", "value", "photo"}],   # photo: the main picture of that page
+  "texts":  [{"id", "design", "role", "slot", "value", "photo", "on_ours"?}],   # photo: the main picture of that page
   "photos": {asset id: {"caption", "crop": {"x", "y"}, "zoom", "turn", "mirror"}},    # belong to the photograph wherever it goes
   "pins":   [{"design", "role", "slot", "asset"}],                  # photographs placed by hand
   "barcode": False,                                                 # taken off the cover
@@ -18,9 +18,10 @@ def blank(edits):
     return edits | {"texts": list(edits.get("texts", [])), "photos": dict(edits.get("photos", {})), "pins": list(edits.get("pins", []))}
 
 
-def set_text(edits, design, role, slot, value, photo=None, applied=None):
+def set_text(edits, design, role, slot, value, photo=None, applied=None, on_ours=False):
+    """on_ours: the owner changed words we wrote, which are theirs from now on and never again freely replaced."""
     edits, entry = blank(edits), {"id": applied or uuid.uuid4().hex, "design": design, "role": role, "slot": slot,
-                                  "value": value, "photo": photo}
+                                  "value": value, "photo": photo, **({"on_ours": True} if on_ours else {})}
     edits["texts"] = [e for e in edits["texts"] if e["id"] != applied
                       and (e["design"], e["role"], e["slot"]) != (design, role, slot)] + [entry]
     return edits, entry["id"]

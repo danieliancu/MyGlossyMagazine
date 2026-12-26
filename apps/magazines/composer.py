@@ -843,6 +843,12 @@ def compose(design, pics, order, progress=lambda fraction: None):
             content = Content(template_id=template.id, photos=photos, role=role, chapter=position.chapter,
                               texts={s: e["value"] for s, e in mine.items()}, edited=sorted(mine),
                               applied={s: e["id"] for s, e in mine.items()})
+            from . import binding
+            for s, e in mine.items():               # the owner's words, over ours or their own, on these photographs
+                if e["value"] and edits.get("cover_lines", {}).get(s) == e["value"]:
+                    binding.record(content, s, "ours", "issue")         # a cover line we wrote, kept as an edit
+                elif e["value"]:
+                    binding.record(content, s, "theirs_on_ours" if e.get("on_ours") else "theirs")
             say(template, content, setting, page, spoken)
             write(template, content, setting, page, order, position)
             fill(template, content, setting, page, filler)

@@ -379,6 +379,20 @@ class PhotoPlacement(Strict):
     mirror: bool = False                    # left and right changed over, after the turn
 
 
+class TextSource(Strict):
+    """What a text was written from and by whom, so a change of photographs can tell which words may no longer fit them
+    (apps/magazines/binding.py). It adds to edited, said and placeholder; it never replaces them."""
+    kind: str = "text"                # headline, article, caption, side_story, cover_line... (binding.kind)
+    scope: Literal["photo", "spread", "issue", "independent"] = "spread"
+    photos: list[Annotated[str, Field(max_length=64)]] = []    # asset ids, never a file name or a page number
+    facts: list[Annotated[str, Field(max_length=80)]] = []     # brief:<key>, note:<asset id>
+    origin: Literal["ours", "theirs", "theirs_on_ours", "design", "derived"] = "ours"
+    status: Literal["valid", "review", "confirmed", "failed"] = "valid"
+    reason: str = ""                  # why it is to be reviewed: photo_gone
+    seen: str = ""                    # the fingerprint of its sources when it was last found right or kept by the owner
+    inferred: bool = False            # made up for a text written before sources were kept: a starting point, not a check
+
+
 class Content(Strict):
     template_id: Id
     photos: dict[Id, PhotoPlacement] = {}
@@ -389,6 +403,7 @@ class Content(Strict):
     applied: dict[Id, str] = {}       # slot -> id of the saved edit it comes from
     said: list[Id] = []               # texts that are the words of a photograph on this page
     placeholder: dict[Id, str] = {}   # lorem ipsum, shown in the preview while a text is missing; never printed
+    sources: dict[Id, TextSource] = {}    # slot -> what its words come from (binding.py)
 
 
 # --- Instance ----------------------------------------------------------------
@@ -517,6 +532,7 @@ class Instance(Strict):
     gutter_mm: float
     background: Hex
     missing_text: list[Id] = []
+    crowded: list[Id] = []           # texts that could not be moved clear of another by a discreet step (layouts/spacing.py)
     elements: list[AnyDrawn]
 
     @property

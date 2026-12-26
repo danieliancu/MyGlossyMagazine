@@ -31,7 +31,9 @@ class Costs:
 
     @admin.display(description="AI cost", ordering="ai_all")
     def cost(self, row):
-        return exact(row.ai_all, row.ai_estimated)
+        from apps.access import budget, show
+        shown = exact(row.ai_all, row.ai_estimated)
+        return show.chip(show.WARN, f"{shown} !") if budget.over_target(row.ai_all) else shown     # above the newsroom's target
 
     @admin.display(description="Looking at photos", ordering="ai_photo")
     def for_photos(self, row):

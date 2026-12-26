@@ -30,7 +30,7 @@ from apps.marketing.sources import of as came_from
 from apps.rendering.images import load_assets, oriented
 from apps.rendering.text import clean, font_files, missing_glyphs, placed, plain
 
-from . import brief, services, sharing
+from . import brief, problems, services, sharing
 from .collections import collections, everyone, find, someone
 from .composer import fewest_photos, left_out_words, look_fewest
 from . import looks
@@ -529,6 +529,7 @@ def _spots(unit, assets, hints):
     pages = [{"half": i, "number": unit.first_page + i, "spots": [], "photos": []} for i in range(instance.span)]
     # the titles a place takes one of (a badge's), in the magazine's language: offered beside the words
     choices, label = registry.get_design(unit.issue.style_id).choices, get_language(unit.issue.language).label
+    review = problems.text_findings(unit, content)      # words that may no longer match their photographs
     for e in instance.elements:
         if e.type != "image" or e.asset_id not in assets or e.slot not in content.photos:     # a photo of another page repeated here
             continue
@@ -562,7 +563,7 @@ def _spots(unit, assets, hints):
             "slot": e.slot, "label": LABELS.get(e.slot) or LABELS.get(re.sub(r"_\d+$", "", e.slot), "Photo caption"), "value": value, "empty": shown is None, "dummy": dummy,
             "hint": hints.get(re.sub(r"^(caption|teaser)_.*", r"\1", e.slot), "") if dummy else "",
             "choices": [label(c) for c in choices.get(re.sub(r"_\d+$", "", e.slot), [])],
-            "bad": bool(shown and shown.overflow), "long": e.max_lines > 2, "heads": e.style == "body", "room": TITLE_LENGTH if e.slot == "masthead" else _capacity(e, shown) or "",
+            "bad": bool(shown and shown.overflow), "crowded": e.slot in instance.crowded, "review": review.get(e.slot), "long": e.max_lines > 2, "heads": e.style == "body", "room": TITLE_LENGTH if e.slot == "masthead" else _capacity(e, shown) or "",
             "at": _percent(f, w, h, half, 5)})
     for page in pages:                  # places without words on this page: say so, outside the image that is printed
         page["sample"] = any(s["dummy"] for s in page["spots"]) or any(p.get("dummy") for p in page["photos"]) or any(
@@ -781,6 +782,20 @@ def text(request, pk, unit_pk):
         return HttpResponse(GONE, status=409)
     try:
         changed = services.set_text(issue, unit, request.POST.get("slot", ""), request.POST.get("value", ""))
+    except services.EditError as exc:
+        return HttpResponse(str(exc), status=422)
+    return _changed(request, issue, unit, changed)
+
+
+@require_POST
+def keep(request, pk, unit_pk):
+    """Keep it: the owner looked at a text that may no longer match its photographs and keeps it as it is."""
+    issue = get_issue(request, pk)
+    unit = _unit(issue, unit_pk)
+    if unit is None:
+        return HttpResponse(GONE, status=409)
+    try:
+        changed = services.keep_text(issue, unit, request.POST.get("slot", ""))
     except services.EditError as exc:
         return HttpResponse(str(exc), status=422)
     return _changed(request, issue, unit, changed)

@@ -132,10 +132,14 @@ function editing() {
         else if (spot.classList.contains("warning")) photos.low.push(spot);
       }
       const words = [...pages.querySelectorAll(".spot.words.sample")], groups = [];
+      const long = [...pages.querySelectorAll(".spot.words.bad")], review = [...pages.querySelectorAll(".spot.words.review:not(.bad)")], close = [...pages.querySelectorAll(".spot.words.crowded:not(.bad)")];
       if (busy && pages.querySelector(".spot.photo[data-missing]")) groups.push({ kind: "busy", words: coming.textContent.trim(), spots: [] });
       if (photos.stop.length) groups.push({ kind: "stop", words: `${plural(photos.stop.length, "original is", "originals are")} missing. We cannot print without them.`, spots: photos.stop });
       if (photos.soft.length) groups.push({ kind: "heed", words: `${plural(photos.soft.length, "photo", "photos")} may look soft in print.`, spots: photos.soft });
       if (photos.low.length) groups.push({ kind: "heed", words: `${plural(photos.low.length, "photo is", "photos are")} below the ${pages.dataset.ppi} PPI recommended.`, spots: photos.low });
+      if (long.length) groups.push({ kind: "heed", words: `${plural(long.length, "text doesn't", "texts don't")} fit ${long.length === 1 ? "its" : "their"} place.`, spots: long });
+      if (close.length) groups.push({ kind: "heed", words: `${plural(close.length, "text stands", "texts stand")} too close to another. Shorten ${close.length === 1 ? "it" : "them"} a little.`, spots: close });
+      if (review.length) groups.push({ kind: "heed", words: `${plural(review.length, "text", "texts")} may no longer match ${review.length === 1 ? "its" : "their"} photos.`, spots: review });
       if (words.length) groups.push({ kind: "heed", spots: words, story: !issues.dataset.story,
         words: issues.dataset.story ? `${plural(words.length, "place has", "places have")} no words yet.` : `No story yet: ${plural(words.length, "place shows", "places show")} sample text.` });
       return groups;
@@ -582,6 +586,9 @@ function editing() {
     }));
     $("choices").hidden = !options.length;
     $("leave").hidden = open.slot === "masthead";      // the name of the magazine is never empty
+    open.why = spot.dataset.why || "";                  // written for a photo no longer here: say so, and offer Keep it
+    $("why").textContent = open.why;
+    $("why").hidden = $("keep").hidden = !open.why;
     if ($("rewrite")) $("rewrite").textContent = open.dummy ? "Let us write it" : "Let us rewrite it";
     field.rows = open.slot === "body" ? 12 : spot.dataset.long ? 4 : 2;
     const bad = spot.classList.contains("bad");
@@ -605,6 +612,14 @@ function editing() {
     open.emptied = true;
     measure();
     writing().focus();
+  });
+  // Keep it: the text stays as it is for the photos now beside it, and leaves the list of what to check
+  $("keep").addEventListener("click", async () => {
+    const target = open;
+    const reply = await wait(post(url(target, "keep"), { slot: target.slot }));
+    if (!reply.ok) { error.textContent = reply.error; return; }
+    redraw(reply.text);
+    if (open === target) { $("why").hidden = $("keep").hidden = true; open.why = ""; }
   });
   $("shorten").addEventListener("click", e => propose(e.target, true));
   $("rewrite")?.addEventListener("click", e => propose(e.target, false));
