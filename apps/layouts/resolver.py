@@ -595,6 +595,16 @@ def resolve(content: Content, setting: Setting, first_page: int, template=None) 
     boxes, drawn, missing, shaded = {}, [], [], None
     sinks = {}                      # text id -> how far its last baseline stands above the bottom of its box, mm
 
+    # the photographs under the big numbers of a contents first, so their captions are those of the photographs shown there,
+    # never the words of the photograph each replaced (only the owner's own words for that place stay)
+    numbered = _numbered(template, setting)
+    if numbered:
+        swapped = {slot for slot, (_, asset, *_) in numbered.items() if slot not in content.photos or content.photos[slot].asset_id != asset}
+        content = content.model_copy(update={
+            "photos": content.photos | {slot: PhotoPlacement(asset_id=asset, turn=turn, mirror=mirror)
+                                        for slot, (_, asset, turn, mirror) in numbered.items()},
+            "texts": {k: v for k, v in content.texts.items()
+                      if not (k.startswith("caption_") and k.removeprefix("caption_") in swapped and k not in content.edited)}})
     texts = {e.slot: clean(text_for(e, content, setting, first_page)).strip() for e in template.texts}
     filled = {slot for slot, value in texts.items() if value} | set(content.photos) | {
         e.id for e in template.elements if e.type == "contents" and setting.contents[e.first:e.first + e.count if e.count else None]}
@@ -604,10 +614,6 @@ def resolve(content: Content, setting: Setting, first_page: int, template=None) 
     # On a cover the places are the design: a removed line keeps its room, and a rule goes with the group beneath it
     leads = _leads(template, texts)
     unruled = {r.id for r in template.elements if r.type == "rule" and cover and not any(texts.get(t) for t in _group(template, r.id))}
-    numbered = _numbered(template, setting)
-    if numbered:
-        content = content.model_copy(update={"photos": content.photos | {
-            slot: PhotoPlacement(asset_id=asset, turn=turn, mirror=mirror) for slot, (_, asset, turn, mirror) in numbered.items()}})
     repeats = _repeats(template, content, setting)
 
     for e in template.elements:

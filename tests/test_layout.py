@@ -528,6 +528,12 @@ def test_the_contents_repeats_photos_of_the_magazine_with_their_page():
     assert [e.slot for e in repeated] == ["repeat_one", "repeat_two"] and len(numbers) == 2
     assert numbers[0].rows[0].page == 10                            # the chapter not numbered on the page yet
     assert len({e.asset_id for e in repeated}) == 2 and not {e.asset_id for e in repeated} & set(shown.values())
+    # the caption of a photograph under a big number is that photograph's, never the one of the photograph it replaced
+    said = Setting("editorial_classic", contents=rows, inside=inside, everywhere=True,
+                   suggested={**{f"own_{s}": f"Words of own {s}" for s in "abc"}, "p4": "Words of p4", "p6": "Words of p6", "p8": "Words of p8"})
+    ours = Content(template_id="editorial_classic_wedding_contents", photos=here, role="letter", texts={"caption_b": "Written for own b"})
+    captions = {e.id: e.text for e in resolve(ours, said, 3).elements if e.type == "text" and e.id.startswith("caption_")}
+    assert captions == {"caption_a": "Words of p6", "caption_b": "Words of p4", "caption_c": "Words of p8"}
     left = next(e for e in drawn if e.id == "repeat_one")
     assert left.frame_mm.y >= 108 + 4 * 26                          # beneath the four rows of the list
     long = Setting("editorial_classic", contents=rows * 3, inside=inside)
