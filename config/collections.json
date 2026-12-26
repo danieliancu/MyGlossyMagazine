@@ -22,6 +22,7 @@
         },
         "accents": ["#C75990"],
         "cover": "editorial_classic_cover_bridal",
+        "more_covers": ["editorial_classic_cover_bridal_right", "editorial_classic_cover_bridal_low", "editorial_classic_cover_bridal_high", "editorial_classic_cover_bridal_centred"],
         "layouts": [
           "editorial_classic_wedding_aisle",
           "editorial_classic_wedding_passion",
@@ -31,8 +32,8 @@
           "editorial_classic_wedding_charm",
           "editorial_classic_wedding_details",
           "editorial_classic_wedding_details_v",
-          "editorial_classic_wedding_real_life",
-          "editorial_classic_wedding_real_life_v",
+          "editorial_classic_wedding_nature",
+          "editorial_classic_wedding_nature_v",
           "editorial_classic_wedding_clean",
           "editorial_classic_wedding_peach",
           "editorial_classic_wedding_peach_v",
@@ -45,8 +46,9 @@
           "editorial_classic_wedding_single",
           "editorial_classic_wedding_text",
           "editorial_classic_wedding_full_text",
-          "editorial_classic_wedding_proposal",
-          "editorial_classic_wedding_contents"
+          "editorial_classic_wedding_place",
+          "editorial_classic_wedding_contents",
+          "editorial_classic_wedding_back"
         ],
         "cover_words": {
           "issue_label": "Personal edition • {date}",
@@ -71,16 +73,16 @@
             "The place where it all happened, over a whole page, and the contents beside it: the chapters of your day with their page numbers, among your photos, two of them taken from the pages they lead to, and a ring on the white page."
           ],
           [
-            "The proposal",
-            "One landscape across both pages, with the story told on its sky: a small line over a large title, two columns of words and a quote in italics."
+            "The place",
+            "Where it all happened, in one landscape across both pages, with its story told on the sky: a title on two lines, two columns of words and a quote in italics."
           ],
           [
             "Down the aisle",
             "One large picture across the page with the title beneath, five more photos, a tip in a round badge and your story in three columns."
           ],
           [
-            "Real life",
-            "A tall portrait with the title set on it, and three more photos of the day as it really was, with a few short lines under small headings."
+            "In nature",
+            "A tall portrait of the two of you outdoors with the title set on it, three more photos of the day in the open air and its story in three columns."
           ],
           [
             "The long table",
@@ -108,11 +110,11 @@
           ],
           [
             "The party",
-            "Seven photos of the evening, a title in three lines, a short line in capitals, a tip in a round badge and the story in three columns."
+            "Seven photos of a night with no curfew, a title in three lines with a short line under it, a tip in a round badge and the story in three columns, under two small headings."
           ],
           [
             "The details",
-            "A title in capitals, a tall picture and six smaller ones, and two columns of text under small headings, one beside the photos."
+            "The details: a title in capitals, a tall picture and six smaller ones, the story from top to bottom with its large first letter, and a second text in many short parts, each under its small heading."
           ],
           [
             "Two pictures",
@@ -132,7 +134,7 @@
           ],
           [
             "The speeches",
-            "A tall picture over the whole first page; on the other a title, a few lines and the speeches in two columns, with one small photo."
+            "A tall picture over the whole first page; on the other a title in two lines, a few lines beneath it and the speeches in two columns, with two small photos."
           ]
         ]
       },

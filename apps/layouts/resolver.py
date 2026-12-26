@@ -42,6 +42,7 @@ class Setting:
     barcode: bool = True                           # False: the owner took it off the cover
     colours: str = ""                              # on a cover whose words adapt: "" by themselves, "accent", "light" or "dark"
     accent: str = ""                               # the look's own accent (Wedding: its pink), in place of the design's
+    day: str = ""                                  # the day most photographs were taken ("14 June"); "" when the cameras do not say
 
 
 def bled(frame, edges, amount, flip=False):
@@ -83,8 +84,12 @@ def text_for(element, content, setting, first_page):
         return str(first_page)
     if slot == "folio_right":
         return str(first_page + 1)
-    if slot in ("running_title", "running_head", "running_head_right"):
+    if slot in ("running_head", "running_head_right"):     # the name on the cover, as the owner last wrote it
         return setting.title
+    if slot == "running_title":
+        return setting.title
+    if element.day and setting.day:
+        return setting.day
     return content.placeholder.get(slot) or element.default_text
 
 
@@ -444,8 +449,8 @@ def _name_box(name):
 
 
 def _barcode_spot(frame, template, drawn, digits, wanted=""):
-    """Where the bar code stands on this cover, and whether upright: in a corner (lying), in the middle of a side or of the
-    foot (upright), beside the name or just under it. Chosen by the magazine's own number so that covers differ, or the
+    """Where the bar code stands on this cover, and whether upright: in a corner (lying, or upright along an edge), beside
+    the name or just under it; never in the middle of a side or of the foot. Chosen by the magazine's own number so that covers differ, or the
     place asked for, and always where no text stands. The template's place is the last resort."""
     m, page_w, page_h = template.safe_margin_mm, template.trim_mm.width, template.trim_mm.height
     w, h = frame.w, frame.h
@@ -453,8 +458,6 @@ def _barcode_spot(frame, template, drawn, digits, wanted=""):
     across = lambda x, y: (Frame(x=x, y=y, w=w, h=h), False)
     upright = lambda x, y: (Frame(x=x, y=y, w=h, h=w), True)
     spots = {"corner": across(page_w - m - w, page_h - m - h), "corner_left": across(m, page_h - m - h),
-             "foot": upright((page_w - h) / 2, page_h - m - w),
-             "side": upright(page_w - m - h, page_h * 0.52 - w / 2), "side_left": upright(m, page_h * 0.52 - w / 2),
              "edge": upright(page_w - m - h, page_h - m - w), "edge_left": upright(m, page_h - m - w)}
     taken = [d.frame_mm for d in drawn if d.type in ("text", "contents") and d is not name]
     if name:
@@ -543,6 +546,26 @@ def _repeats(template, content, setting):
     return {e.id: row for e, row in zip(places, picked)}
 
 
+def _numbered(template, setting):
+    """image slot -> (page, asset id, turn, mirror): a photograph of the contents under the big number of a chapter shows that
+    chapter's own main photograph, so the number is exactly the page it stands on (the first page of a spread, else the
+    second)."""
+    found, inside = {}, {}
+    for page, asset, *turned in setting.inside:
+        inside.setdefault(page, (page, asset, *turned))
+    for n in template.elements:
+        if n.type != "contents" or n.count != 1 or n.first >= len(setting.contents):
+            continue
+        page = setting.contents[n.first][1]
+        row = inside.get(page) or inside.get(page + 1)
+        f = n.frame_mm
+        under = [e for e in template.images if min(f.right, e.frame_mm.right) > max(f.x, e.frame_mm.x)
+                 and min(f.bottom, e.frame_mm.bottom) > max(f.y, e.frame_mm.y)]
+        if row and under:
+            found[max(under, key=lambda e: e.frame_mm.w * e.frame_mm.h).slot] = row
+    return found
+
+
 def _anchor(placement, frame, edges, setting, flip, protect=True):
     """Where a photograph is cut for its frame: by its focus point and the parts that are kept."""
     facts = setting.facts.get(placement.asset_id)
@@ -576,6 +599,10 @@ def resolve(content: Content, setting: Setting, first_page: int, template=None) 
     # On a cover the places are the design: a removed line keeps its room, and a rule goes with the group beneath it
     leads = _leads(template, texts)
     unruled = {r.id for r in template.elements if r.type == "rule" and cover and not any(texts.get(t) for t in _group(template, r.id))}
+    numbered = _numbered(template, setting)
+    if numbered:
+        content = content.model_copy(update={"photos": content.photos | {
+            slot: PhotoPlacement(asset_id=asset, turn=turn, mirror=mirror) for slot, (_, asset, turn, mirror) in numbered.items()}})
     repeats = _repeats(template, content, setting)
 
     for e in template.elements:
@@ -740,9 +767,14 @@ def resolve(content: Content, setting: Setting, first_page: int, template=None) 
                 size -= 0.5
             overflow = any(mm(width_pt(r.title, spec.font, size)) > frame.w - number for r in rows)
             overflow = overflow or block_height(1, size, size) > row + 0.5
+            figure = style.colour(e.number_color)
+            if e.numbers == "only" and any(d.type == "image" and d.frame_mm.x <= frame.x and d.frame_mm.y <= frame.y and
+                                           d.frame_mm.right >= frame.right and d.frame_mm.bottom >= frame.bottom for d in drawn):
+                from apps.magazines.looks import readable           # a big number on a photo: white, or ink on a light one
+                figure = readable(figure, _beneath(frame, drawn, setting))
             drawn.append(DrawnContents(
                 type="contents", rows=rows, font=spec.font, size_pt=size, row_mm=row, color=style.colour(e.color),
-                rule_color=style.colour(e.rule_color), numbers=e.numbers, number_color=style.colour(e.number_color),
+                rule_color=style.colour(e.rule_color), numbers=e.numbers, number_color=figure,
                 number_pt=e.number_pt or (frame.h / 0.75 * 72 / 25.4 if e.numbers == "only" else 0),
                 number_mm=number if e.numbers == "left" else 0, overflow=overflow, frame_mm=frame, **base))
             if rows:                                        # what follows the list stands beneath its rows

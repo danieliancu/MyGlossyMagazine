@@ -68,7 +68,7 @@
     {
       "below": {
         "id": "headline",
-        "gap_mm": 3.2
+        "gap_mm": 1.5
       },
       "id": "standfirst",
       "type": "text",
@@ -77,7 +77,6 @@
       "max_lines": 3,
       "align": "center",
       "color": "muted",
-      "lines_up": "bottom",
       "size_pt": [
         14.7,
         16.7

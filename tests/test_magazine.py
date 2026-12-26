@@ -331,16 +331,102 @@ def test_a_removed_bar_code_stays_away_after_other_changes(client, issue):
 
 
 def test_a_badge_takes_one_of_the_designs_titles_and_the_editor_offers_them():
-    """Our advice, Good to know, Note to self: one at random while nobody chose (the same each time the magazine is made,
-    two badges of a page never alike), and all of them offered where its words are changed."""
+    """What we kept, What stayed with us, The detail, Behind the scenes (never advice): one at random as the sample while nobody wrote it (the same each
+    time the magazine is made, two badges of a page never alike), and all of them offered where its words are changed."""
     from apps.layouts import registry
     from apps.layouts.schema import Content
     from apps.magazines.composer import chosen
 
     options = registry.get_design("editorial_classic").choices["tip_title"]
-    assert options == ["Our advice", "Good to know", "Note to self"]
+    assert options == ["What we kept", "What stayed with us", "The detail", "Behind the scenes"]
+    design = registry.get_design("editorial_classic")
+    every = [*design.front, *(p for m in design.modules for p in m), *design.back]
+    assert not any("tip_title" in p.texts for p in every)            # no fixed title over the choice
     template = registry.get_template("editorial_classic_wedding_passion")
     content = Content(template_id=template.id, role="passion")
     picked = chosen(template, content, "editorial_classic", "Clara & Tom")
     assert set(picked) == {"tip_title", "tip_title_2"} and set(picked.values()) <= set(options)
     assert picked["tip_title"] != picked["tip_title_2"] and picked == chosen(template, content, "editorial_classic", "Clara & Tom")
+
+
+def test_the_wedding_cover_takes_another_arrangement_only_where_the_photo_is_clearly_calmer(monkeypatch):
+    """Bridal first (the one on Make it yours); the title low or the lines on the right where its words would stand on a
+    face or a busy part of the photo, and only when clearly calmer, so a near tie keeps the first."""
+    from apps.layouts import registry
+    from apps.layouts.schema import Content, PhotoPlacement
+    from apps.magazines import composer, looks
+
+    ids = looks.own_covers("wedding")
+    assert ids == ["editorial_classic_cover_bridal", "editorial_classic_cover_bridal_right", "editorial_classic_cover_bridal_low",
+                   "editorial_classic_cover_bridal_high", "editorial_classic_cover_bridal_centred"]
+    assert set(ids) <= looks.kept_covers() and set(ids) <= set(registry.get_design("editorial_classic").front[0].layouts)
+    group = [registry.get_template(t) for t in ids[:3]]
+    content = Content(template_id=ids[0], role="cover", photos={"hero": PhotoPlacement(asset_id="p")})
+    for costs, wanted in (({ids[0]: 2, ids[1]: 0.4, ids[2]: 0.5}, ids[1]),          # a face under the bridal lines
+                          ({ids[0]: 0.5, ids[1]: 0.42, ids[2]: 0.6}, ids[0]),       # nearly as calm: the first stays
+                          ({ids[0]: 0.9, ids[1]: 0.8, ids[2]: 0.3}, ids[2])):
+        monkeypatch.setattr(composer, "unrest", lambda pic, template, element, costs=costs: costs[template.id])
+        assert composer.calmest_cover(group, content, {"p": object()}) == wanted
+    assert composer.calmest_cover(group, content, {}) == ids[0]
+
+
+def test_the_thank_you_page_has_no_caption_and_says_thank_you_in_the_magazine_language():
+    """The last Wedding page: its title and its line only, no caption on the photograph; Thank you! in the magazine's language."""
+    from types import SimpleNamespace
+
+    from apps.layouts import registry
+    from apps.layouts.resolver import Setting
+    from apps.layouts.schema import Content
+    from apps.magazines.composer import write
+
+    template = registry.get_template("editorial_classic_wedding_back")
+    assert not template.captions and not any(s.startswith("caption_") for s in template.text_slots)
+    assert {e.slot for e in template.texts} == {"headline", "line"}                   # no name at the top, no page number
+    for language, words in (("en", "Thank you!"), ("ro", "Mulțumim!"), ("fr", "Merci !"), ("de", "Danke!")):
+        content = Content(template_id=template.id, role="back")
+        order = SimpleNamespace(title="Clara & Tom", date="May 2027", language=language, look="wedding")
+        write(template, content, Setting("editorial_classic"), 36, order, SimpleNamespace(texts={}))
+        assert content.texts["headline"] == words
+
+
+
+def test_a_look_page_with_words_on_its_photo_takes_it_only_when_the_photo_is_calm_there(monkeypatch):
+    """Wedding: the place sets its title and text on the photograph. On a crowd it gives way to a page of the look with the
+    words beside the photograph; on a calm sky it stays. Captions, which have their shade, do not count."""
+    from apps.layouts import registry
+    from apps.magazines import composer, looks
+
+    place = registry.get_template("editorial_classic_wedding_place")
+    busy = lambda pic, template, element, captions=True: 2 if any(not e.slot.startswith("caption_") for e in composer.words_on(template, element, captions)) else 0
+    monkeypatch.setattr(composer, "unrest", busy)
+    monkeypatch.setattr(composer, "slot_cost", lambda pic, element: 0)
+    other = composer.steady(place, [object()], looks.own_layouts("wedding"))
+    assert other.id != place.id and other.photo_slots == 1 and other.span == place.span and other.needs <= place.needs
+    assert not composer.too_busy(other, [object()])
+    monkeypatch.setattr(composer, "unrest", lambda *a, **k: 0.2)
+    assert composer.steady(place, [object()], looks.own_layouts("wedding")) is place
+
+
+def test_leave_it_empty_takes_a_text_off_the_page_and_the_print_and_nothing_writes_there_again(client, issue):
+    """Leave it empty, then Save: our words or a caption from a photo's description go; nothing is missing, nothing is
+    counted before paying, and nothing of ours writes there when the magazine is made again. Undo brings them back."""
+    from apps.jobs.runner import enqueue
+
+    from .conftest import work
+
+    story = unit_of(issue, "story")
+    before, empty = story.content["texts"].get("headline"), services.empty_places(issue)
+    assert write(client, issue, "story", "headline", "").status_code == 200
+    story.refresh_from_db()
+    assert not any(e.get("slot") == "headline" for e in story.instance["elements"])
+    after = (services.empty_places(issue) or {}).get("count", 0)              # blind text left empty is no longer counted
+    assert "headline" not in story.instance.get("missing_text", []) and errors(issue) == [] and after == empty["count"] - (not before)
+    enqueue("build", issue)
+    work()
+    story = unit_of(issue, "story")
+    assert story.content["texts"]["headline"] == "" and "headline" in story.content["edited"]
+    page = client.get(f"/magazine/{issue.pk}/").content.decode()
+    assert 'id="leave"' in page and 'id="hide"' not in page
+    client.post(f"/magazine/{issue.pk}/undo/")
+    client.post(f"/magazine/{issue.pk}/undo/")
+    assert unit_of(issue, "story").content["texts"].get("headline") == before

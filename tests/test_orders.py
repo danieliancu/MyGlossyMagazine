@@ -82,9 +82,9 @@ def page(client, path, **more):
 
 def test_the_editions_are_what_the_printer_can_make():
     standard, premium = get_product("standard"), get_product("premium")
-    assert [(n, standard.inside(n)) for n in standard.pages] == [(12, 8), (16, 12), (20, 16), (24, 20), (28, 24)]
+    assert [(n, standard.inside(n)) for n in standard.pages] == [(12, 8), (16, 12), (20, 16), (24, 20), (28, 24), (32, 28), (36, 32)]
     assert [(n, premium.inside(n)) for n in premium.pages] == [(40, 36), (48, 44), (64, 60)]
-    for wrong in (8, 13, 30, 32, 36, 40):
+    for wrong in (8, 13, 30, 34, 40, 44):
         with pytest.raises(ValueError):
             standard.inside(wrong)
     assert (standard.price_pence, premium.price_pence) == (2990, 3990)
@@ -565,7 +565,7 @@ def test_automatic_sends_what_is_right(reader, issue):
 
 @pytest.mark.parametrize("change,why", [
     (lambda o: Simulated.problems.append("The Text file has 9 pages"), "would not accept it: The Text file has 9 pages"),
-    (lambda o: Order.objects.update(pages=32), "32 pages cannot be printed"),
+    (lambda o: Order.objects.update(pages=30), "30 pages cannot be printed"),
     (lambda o: Order.objects.update(production_pence=100), "now asks £7.04"),
     (lambda o: PrintSetup.objects.update(min_margin_pence=2500), "would be left, less than"),
     (lambda o: Payment.objects.update(state="pending"), "payment is not confirmed"),
@@ -594,11 +594,11 @@ def test_a_higher_cost_can_be_approved_but_not_a_wrong_number_of_pages(reader, i
     production.send(order.pk)
     order.refresh_from_db()
     assert "now asks" in order.review
-    Order.objects.update(pages=32)
+    Order.objects.update(pages=30)
     production.approve(order, user)
     work()
     order.refresh_from_db()
-    assert "32 pages" in order.review and not Simulated.placed()
+    assert "30 pages" in order.review and not Simulated.placed()
     Order.objects.update(pages=12)
     production.approve(order, user)
     work()
@@ -1067,8 +1067,8 @@ def test_bookvaults_answer_about_an_order_is_read(vault):
 def test_every_combination_can_be_checked_without_ordering(capsys):
     call_command("check_bookvault")
     told = capsys.readouterr().out
-    assert told.count(" inside): ") == 8 and "made up" in told and not Simulated.placed()
-    assert len(setup_of("standard").checked["rows"]) == 5 and len(setup_of("premium").checked["rows"]) == 3
+    assert told.count(" inside): ") == 10 and "made up" in told and not Simulated.placed()
+    assert len(setup_of("standard").checked["rows"]) == 7 and len(setup_of("premium").checked["rows"]) == 3
 
 
 def test_the_admin_shows_what_is_left_of_every_edition(reader, sent):
@@ -1139,7 +1139,7 @@ def test_the_printer_is_asked_from_the_admin(client):
     boss(client)
     client.post("/orders/printrates/ask/", **ADMIN)
     work()
-    assert len(setup_of("standard").checked["rows"]) == 5 and len(setup_of("premium").checked["rows"]) == 3 and not Simulated.placed()
+    assert len(setup_of("standard").checked["rows"]) == 7 and len(setup_of("premium").checked["rows"]) == 3 and not Simulated.placed()
     assert "Last asked" in page(client, "/orders/printrates/1/change/", **ADMIN)
 
 

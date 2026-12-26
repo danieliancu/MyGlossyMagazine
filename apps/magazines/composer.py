@@ -30,6 +30,7 @@ from .placeholder import QUOTES, Filler
 
 COVER_NAMES = ("coperta", "cover")
 COVER_CANDIDATES = 40
+CALMER = 0.15            # how much calmer another arrangement of a look's cover must be to replace the first
 UNREST_LIMIT = 0.75      # above this, words on the photograph would cross a face or an edge
 ORDER_WEIGHT = 0.045     # cost of moving a photograph one place away from its turn
 SOFT = 50                # cost of printing below PPI_SERIOUS: more than everything else together
@@ -270,6 +271,11 @@ def fewest_photos(design, pages):
     return min((o[2] for o in sizes(design, pages)), default=0)
 
 
+def look_fewest(design, look, pages):
+    """Without this many there is no magazine of this look: its own pages, as the magazine is made (look_design)."""
+    return fewest_photos(for_look(design, look, strict=True) if look else design, pages)
+
+
 def plan_size(design, photos, pages):
     """(running order, photographs per position). Grows as far as the photographs allow, within the product's sizes."""
     options = sizes(design, pages)
@@ -353,9 +359,16 @@ def faces_covered(pic, f, words):
     return False
 
 
-def unrest(pic, template, element):
+def words_on(template, element, captions=True):
+    """The texts printed on this photograph. Without `captions`: only those that need a calm photograph, its titles and
+    running text, as a caption has a shade of its own beneath it and a page number or running head is a small line at the edge."""
+    return [e for e in template.texts if element.id in e.overlaps and not e.own_only
+            and (captions or not (e.slot.startswith("caption_") or e.slot in AUTOMATIC))]
+
+
+def unrest(pic, template, element, captions=True):
     """How uneven the photograph is under the words printed on it: 0 is a clear sky, a face is far above the limit."""
-    f, words = element.frame_mm, [e for e in template.texts if element.id in e.overlaps and not e.own_only]
+    f, words = element.frame_mm, words_on(template, element, captions)
     if words and faces_covered(pic, f, [e.frame_mm for e in words]):
         return 2
     grey = _cropped(pic, f.w, f.h) if words else None
@@ -630,7 +643,19 @@ def setting_from(design_id, bleed, title, pics, captions, edits, contents=(), co
                    suggested={p.id: text for p in pics if (text := (copy or {}).get(caption_key(p, language)))},
                    everywhere=(edits or {}).get("captions") is True,
                    masthead=looks.masthead(look), accent=looks.accent(look), tone=looks.photo_tone, barcode=(edits or {}).get("barcode", True) is not False,
-                   colours=(edits or {}).get("colours", ""))
+                   colours=(edits or {}).get("colours", ""), day=photo_day(pics, language))
+
+
+def photo_day(pics, language="en", fewest=3):
+    """The day of the event, as the cameras recorded it: the day most of the photographs were taken, when at least `fewest`
+    of them agree; otherwise "" and nothing is said."""
+    from collections import Counter
+    from datetime import datetime, timezone
+    days = Counter(datetime.fromtimestamp(p.taken, timezone.utc).date() for p in pics if p.taken)
+    if not days:
+        return ""
+    day, count = days.most_common(1)[0]
+    return get_language(language).day(day) if count >= fewest else ""
 
 
 class LeftOut(str):
@@ -699,9 +724,10 @@ def compose(design, pics, order, progress=lambda fraction: None):
                 available.add("quote")
             group = variants(position, n, available, used)
             if role == "cover":                 # a look may keep a cover of its own, first; the others never get it
-                mine, kept = looks.own_cover(order.look), looks.kept_covers()
-                # a look's own cover is the one shown on "Make it yours": the magazine keeps that promise, whatever the photo
-                group = [t for t in group if t.id == mine] or [t for t in group if t.id not in kept] or group
+                mine, kept = looks.own_covers(order.look), looks.kept_covers()
+                # a look's own covers, the one shown on "Make it yours" first: another arrangement of it only where the
+                # photograph is calmer under its words (calmest_cover)
+                group = sorted((t for t in group if t.id in mine), key=lambda t: mine.index(t.id)) or [t for t in group if t.id not in kept] or group
             if "quote" in group[0].needs and not own.get("quote"):
                 quote = False
             used.update(re.sub(r"_v$", "", t.id) for t in group[:1] if role not in FIXED)  # no page twice, while another fits
@@ -798,20 +824,39 @@ def compose(design, pics, order, progress=lambda fraction: None):
 
     assets = load_assets(by_id)
     pages, page = [], 1
+    used = {group[0].id for group in options}
     for i, ((role, position), group) in enumerate(zip(rows, options)):
         progress(i / len(rows))
         template, photos = group[0], {}
+        if role not in FIXED and template.id in looks.kept_layouts():     # a look's title or text only on a photograph calm enough
+            steadier = steady(template, list(placed[i].values()), [*position.layouts, *looks.own_layouts(order.look)], used)
+            if steadier is not template:
+                placed[i], group, template = dict(zip((e.slot for e in steadier.images), placed[i].values())), [steadier], steadier
+                used.add(steadier.id)
         for slot, pic in placed[i].items():
             photos[slot] = framed(pic.id, edits.get("photos", {}).get(pic.id, {}))
         mine = {slot: e for (r, slot), e in saved.items() if r == role}
-        content = Content(template_id=template.id, photos=photos, role=role, chapter=position.chapter,
-                          texts={s: e["value"] for s, e in mine.items()}, edited=sorted(mine),
-                          applied={s: e["id"] for s, e in mine.items()})
-        say(template, content, setting, page, spoken)
-        write(template, content, setting, page, order, position)
-        fill(template, content, setting, page, filler)
-        if len(group) > 1:
-            content.template_id = clearest(group, content, setting, page, assets, by_id)
+
+        def dressed(template):
+            """The page in this layout with all its words: the user's, the photographs', the look's, and blind text in every
+            other place, which the story is then written into."""
+            content = Content(template_id=template.id, photos=photos, role=role, chapter=position.chapter,
+                              texts={s: e["value"] for s, e in mine.items()}, edited=sorted(mine),
+                              applied={s: e["id"] for s, e in mine.items()})
+            say(template, content, setting, page, spoken)
+            write(template, content, setting, page, order, position)
+            fill(template, content, setting, page, filler)
+            return content
+
+        content, chosen = dressed(template), template.id
+        if len(group) > 1 and role == "cover" and looks.own_covers(order.look):
+            kept = edits.get("arrangement")             # chosen in the editor: kept whatever the photo
+            chosen = kept if kept in {t.id for t in group} else calmest_cover(group, content, by_id)
+        elif len(group) > 1:
+            chosen = clearest(group, content, setting, page, assets, by_id)
+        if chosen != template.id:                   # dressed again: a place only this layout has gets its words too
+            template = registry.get_template(chosen)
+            content = dressed(template)
         pages.append(Page(page, template.span, content))
         page += template.span
     return pages, notes
@@ -861,8 +906,8 @@ def framed(asset_id, row):
 
 
 def chosen(template, content, design_id, seed):
-    """A title for every place that takes one of the design's choices (a badge: Our advice, Good to know, Note to self), at
-    random but the same each time the magazine is made, and two badges of a page never alike while there are others."""
+    """A title for every place that takes one of the design's choices (a badge: The detail, Behind the scenes...), at random
+    but the same each time the magazine is made, and two badges of a page never alike while there are others."""
     choices, taken, out = registry.get_design(design_id).choices, set(), {}
     for e in template.texts:
         options = choices.get(re.sub(r"_\d+$", "", e.slot))
@@ -882,8 +927,11 @@ def write(template, content, setting, page, order, position):
     if "subtitle_more" in own and "subtitle_more" not in template.text_slots:      # one line where the cover has no second
         own["subtitle"] = f"{own.get('subtitle', '')} {own.pop('subtitle_more')}".strip()
     proposed = {"masthead": order.title, "date_label": order.date, "issue_label": "Personal edition"} | own | position.texts
-    proposed |= chosen(template, content, setting.style_id, order.title)
+    proposed = {e.slot: e.default_text for e in template.texts if e.default_text} | proposed    # "Thank you!", in its language
     label = get_language(order.language).label
+    for slot, title in chosen(template, content, setting.style_id, order.title).items():
+        if slot not in content.texts and slot not in proposed:   # its sample: we write the title of what its badge tells
+            content.placeholder[slot] = label(title)
     for e in template.texts:
         if e.slot in content.texts or e.slot in AUTOMATIC or e.slot.startswith("caption_"):
             continue
@@ -892,21 +940,77 @@ def write(template, content, setting, page, order, position):
             content.texts[e.slot] = value if e.slot == "masthead" else trimmed(template, content, setting, page, e, value)
 
 
+SHORTEST_BLIND = ("Lorem ipsum", "Lorem")   # where the blind words of a place are too wide for it, even one of them
+
+
+def ours(e, setting):
+    """Whether we may put words in this place: not where only the user's words stand (own_only), apart from the day of a
+    page (Wedding: the date) when the cameras do not tell it: then it is a title like any other, or the page has none."""
+    return not e.own_only or (e.day and not setting.day)
+
+
+def wordy(e, content, setting, filler):
+    """Whether a text place takes words we write: not the page's automatic lines, not the name of the magazine, not a caption
+    (captions have their own way), and only where blind words exist for it (who said a quote has none)."""
+    return ours(e, setting) and not (e.slot in AUTOMATIC or e.slot == "masthead" or e.slot.startswith("caption_")) and bool(
+        filler.words_for(e.slot, content.role))
+
+
+def bare_places(template, content, setting, filler):
+    """The places of this page that take words and have none: neither the user's, nor ours, nor blind text. The story is
+    written only where blind text stands, so a bare place would stay empty without anyone knowing. Always [] once made."""
+    return [e.slot for e in template.texts if wordy(e, content, setting, filler) and e.slot not in content.edited
+            and not content.texts.get(e.slot) and not content.placeholder.get(e.slot)]
+
+
 def fill(template, content, setting, page, filler):
-    """Lorem ipsum for every place that is still without words, cut to what fits there."""
+    """Blind text in every place that is still without words, cut to what fits there; the blind text already there stays.
+    A place never stays bare: when not even one of its blind words fits, shorter ones stand there (SHORTEST_BLIND)."""
     for e in template.texts:
-        if e.own_only or e.slot in AUTOMATIC or e.slot == "masthead" or e.slot in content.edited or content.texts.get(e.slot):
-            continue
+        if not ours(e, setting) or e.slot in AUTOMATIC or e.slot == "masthead" or e.slot in content.edited or content.texts.get(e.slot) \
+                or content.placeholder.get(e.slot):
+            continue                # a badge's title stands already: one of the design's, chosen in write()
         value = filler.words_for(e.slot, content.role, e.subheads)
+        if not value:
+            continue
 
         def fits(text):
             trial = content.model_copy(update={"placeholder": content.placeholder | {e.slot: text}})
             return not any(getattr(d, "overflow", False) and d.id == e.id for d in resolve(trial, setting, page).elements)
 
-        if value and not fits(value):
-            value = split_to_fit(value, fits)[0]
-        if value:
-            content.placeholder[e.slot] = value
+        for words in (value, *SHORTEST_BLIND):
+            cut = words if fits(words) else split_to_fit(words, fits)[0]
+            if cut:
+                break
+        content.placeholder[e.slot] = cut or SHORTEST_BLIND[-1]      # too small even for that: it still asks to be written
+
+
+def too_busy(template, pics):
+    """Whether a title or running text of this layout would stand on a photograph that is not calm there. `pics`: the
+    photographs in the order of its places."""
+    return any(unrest(pic, template, e, captions=False) > UNREST_LIMIT for e, pic in zip(template.images, pics) if words_on(template, e, False))
+
+
+def steady(template, pics, layouts, used=()):
+    """The layout, or, when its words would stand on a photograph too busy for them, another for the same photographs
+    whose words stand beside them: of `layouts`, one with as many places, as wide and asking no other words, a page not yet
+    in the magazine first. None is better than a title across faces: then it stays."""
+    if not too_busy(template, pics):
+        return template
+    calm = [t for t in map(registry.get_template, dict.fromkeys(layouts)) if t.id != template.id and t.photo_slots == template.photo_slots
+            and t.span == template.span and t.needs <= template.needs and not too_busy(t, pics)]
+    return min(calm, key=lambda t: (t.id in used, sum(slot_cost(p, e) for e, p in zip(t.images, pics))), default=template)
+
+
+def calmest_cover(group, content, pics):
+    """Of a look's cover arrangements, the first, unless another keeps its words clearly calmer: off a face, and on an
+    even part of the photograph (unrest). The first is the one the customer saw, so it wins every near tie."""
+    pic = pics.get(content.photos[group[0].images[0].slot].asset_id)
+    if pic is None:
+        return group[0].id
+    cost = {t.id: unrest(pic, t, t.images[0]) for t in group}
+    best = min(group, key=lambda t: cost[t.id])
+    return best.id if cost[best.id] < cost[group[0].id] - CALMER else group[0].id
 
 
 def clearest(group, content, setting, page, assets, pics):

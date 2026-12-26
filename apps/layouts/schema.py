@@ -102,6 +102,8 @@ class TextElement(Element):
     size_pt: tuple[float, float] | None = None     # overrides the style pack's range
     optional: bool = True
     own_only: bool = False           # shows what the user wrote and is otherwise left out: no hint, and a generated caption only when asked for
+    day: bool = False                # unless the owner wrote it, the day most of the photographs were taken ("14 June"), as the
+                                     # cameras recorded it; with own_only, a title we write when they do not say
     capacity: Annotated[int, Field(ge=1, le=20000)] | None = None   # characters of ordinary English that surely fit
     default_text: Annotated[str, Field(max_length=60)] = ""
     below: Link | None = None
@@ -222,7 +224,9 @@ class Template(Strict):
     # every photograph carries its caption on it (the layouts drawn in the lab): the customer's words for it, else ours;
     # without it the caption the library adds shows only what the customer writes there
     photo_captions: bool = False
-    # the title of the magazine and the page numbers in the corners; off where the page is one photograph with words on it
+    # False: no caption is added to its photographs: a page of a few words over one picture (the Wedding Thank you)
+    captions: bool = True
+    # False: neither the magazine's name at the top nor the page number at the foot: a closing page of a few words
     running: bool = True
     elements: Annotated[list[AnyElement], Field(min_length=1, max_length=60)]
 
@@ -552,8 +556,8 @@ class Design(Strict):
     name: Annotated[str, Field(min_length=1, max_length=60)]
     order: int = 100                               # place in the list of designs
     description: Annotated[str, Field(max_length=300)] = ""
-    # titles a place takes one of: tip_title (and tip_title_2...) -> ["Our advice", "Good to know", "Note to self"]; one at
-    # random while nobody chose, and offered in the editor, where the owner decides (or writes another)
+    # titles a place takes one of: tip_title (and tip_title_2...) -> ["What we kept", "The detail", ...]: one at random
+    # as its sample, until we write the title of what its badge tells; offered in the editor, where the owner decides
     choices: dict[Id, Annotated[list[Annotated[str, Field(min_length=1, max_length=40)]], Field(min_length=1, max_length=8)]] = {}
     grid: Grid
     front: Annotated[list[Position], Field(min_length=1)]

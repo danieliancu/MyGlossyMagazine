@@ -13,7 +13,9 @@ from apps.analysis import writer
 from apps.layouts import registry
 from apps.rendering.text import HEAD, split_to_fit
 
-from .composer import against_blind, caption_key, keeps_cover_shape, no_more_than_blind, own_words, trimmed
+from . import looks
+from .composer import against_blind, bare_places, caption_key, fill, keeps_cover_shape, no_more_than_blind, own_words, trimmed
+from .placeholder import Filler
 
 KEPT = 900          # texts remembered per magazine, enough for several templates and sizes
 ENOUGH = 0.95       # of the room: a shorter article is asked for once more
@@ -65,6 +67,8 @@ def places(pages, design, pics, spoken, language, tone="drama"):
                     at = round(n * parts / (min(len(heads), parts - 1) + 1))
                     requests.insert(at, {"key": f"{key}:h{n}", "kind": f"{kind}, subhead before part {at + 1}", "head": True,
                                          "shortest": 8, "longest": 26, "pictures": []})
+            elif base(e.slot) == "tip_title":        # its sample is one of the design's titles: ours names the badge's detail
+                requests = [common | {"key": key, "kind": kind, "shortest": 6, "longest": max(min(e.capacity or 20, 26), size)}]
             else:
                 requests = [common | {"key": key, "kind": kind, "shortest": round(size * 0.9), "longest": max(round(size * 1.1), 12)}]
             found.append((page, e, requests))
@@ -123,6 +127,9 @@ def tell(issue, pages, design, pics, setting, captions, again=False):
     """Put the story into the pages. Returns '', or STOPPED when no words at all could be written: a place or two that
     did not fit is not told to the customer (the admin sees writing_failures), a story that is not there at all is."""
     spoken = own_words(captions, issue.edits)
+    filler = Filler(looks.cover_words(issue.look))
+    for page in pages:              # the story goes where blind text stands: no place of the page is left without it
+        fill(registry.get_template(page.content.template_id), page.content, setting, page.first_page, filler)
     wanted, lines = places(pages, design, pics, spoken, issue.language, stamp(issue)), captions_for(pics, spoken, issue.language)
     asked = [r for _, _, requests in wanted for r in requests] + lines
     known = {} if again else {r["key"]: issue.copy[r["key"]] for r in asked if r["key"] in issue.copy}
@@ -188,6 +195,8 @@ def tell(issue, pages, design, pics, setting, captions, again=False):
         for page, e, _ in wanted if id(e) in missed and not (page.content.texts.get(e.slot) and (
             fits(page, e, page.content.texts[e.slot]) if base(e.slot) != "body" else against_blind(
                 page.content, setting, page.first_page, e.slot, page.content.texts[e.slot]) == 0)))]
+    issue.writing_failures += [{"pages": str(page.first_page), "slot": slot, "reason": "No words and no blind text: never written"}
+                               for page in pages for slot in bare_places(registry.get_template(page.content.template_id), page.content, setting, filler)]
     type(issue).objects.filter(pk=issue.pk).update(copy=issue.copy, writing_failures=issue.writing_failures)
     if problem and not any(page.content.texts.get(e.slot) for page, e, _ in wanted):
         return STOPPED
@@ -197,8 +206,18 @@ def tell(issue, pages, design, pics, setting, captions, again=False):
 COVER_TRIES = 3     # the cover lines are asked for again only where they did not take their place exactly
 
 
-def cover_lines(issue, content, setting, page, pics, spoken, lines):
-    """Cover > Write my cover lines. `lines`: {slot: the line that stands there now}, whose room each new line has to take:
+def kind_of(slot):
+    """What a line of the cover is, for the writer: its headline, its subtitle, the title of one of its sections, or the line
+    under that title (so each section title and its line read as a pair). Every kind starts with "cover", so the writer sees
+    every picture, and names a display line, so it is set in sentence case."""
+    section = re.fullmatch(r"teaser_(\w+?)(_note)?", slot)
+    if section:
+        return f"cover teaser {section[1]} line, under its section title" if section[2] else f"cover teaser {section[1]}, a section title"
+    return "cover subtitle" if slot.startswith("subtitle") else f"cover {slot.replace('_', ' ')}"
+
+
+def cover_lines(issue, content, setting, page, pics, spoken, lines, chapters=()):
+    """Edit > Write the cover. `chapters`: the titles of the magazine's chapters, which its section titles announce. `lines`: {slot: the line that stands there now}, whose room each new line has to take:
     the same type size and the same lines, or a line nearly as long; a line that sizes itself to its words may also be set
     smaller, while it stays large, or larger within the height it has now. Returns {slot: text} for those that did; the others
     keep their line. Raises writer.ProviderError or BudgetExhausted when nothing could be asked."""
@@ -215,8 +234,9 @@ def cover_lines(issue, content, setting, page, pics, spoken, lines):
 
     found, missing = {}, dict(lines)
     for _ in range(COVER_TRIES):
-        asked = [{"key": slot, "kind": f"cover {slot.replace('_', ' ')}", "shortest": round(len(line) * 0.9),
-                  "longest": max(round(len(line) * 1.1), 12), "pictures": [n for p in shown if (n := note(p, spoken, p.description))]}
+        asked = [{"key": slot, "kind": kind_of(slot), "shortest": round(len(line) * 0.9), "longest": max(round(len(line) * 1.1), 12),
+                  "pictures": [n for p in shown if (n := note(p, spoken, p.description))],
+                  **({"inside": list(chapters)} if slot.startswith("teaser") and chapters else {})}     # what the section announces
                  for slot, line in missing.items()]
         written = writer.write_story(issue, asked, everything, [*found.values(), *content.texts.values()], summary(pics))
         for slot, text in written.items():

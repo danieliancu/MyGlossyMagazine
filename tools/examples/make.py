@@ -55,7 +55,7 @@ def main(look, publish):
         sys.exit(f"These photos are not in {photos.folder}: {', '.join(missing)}")
     assets = {n: Asset(n, *photos.open(Asset(n, 1, 1, n)).size, n) for n in names}
     setting = Setting(design, title=plan["title"], contents=[tuple(row) for row in plan["contents"]], masthead=looks.masthead(look),
-                      accent=looks.accent(look),             # the look's own colour (Wedding pink), as in its magazines
+                      accent=looks.accent(look),   # its colour (Wedding pink)
                       facts={n: Facts(a.width, a.height, tuple(plan.get("focus", {}).get(n, (0.5, 0.45)))) for n, a in assets.items()},
                       barcode=False)
     today = get_language("en").month(datetime.date.today())
@@ -63,7 +63,7 @@ def main(look, publish):
     for page in plan["pages"]:              # the photographs the contents page repeats, from the pages they stand on
         template = registry.get_template(page["template"])
         contents.append((number, Content(template_id=template.id, role=page.get("role", ""),
-                                         photos={slot: PhotoPlacement(asset_id=name) for slot, name in page.get("photos", {}).items()})))
+                                         photos={slot: PhotoPlacement(asset_id=name, mirror=slot in page.get("mirror", ())) for slot, name in page.get("photos", {}).items()})))
         number += template.span
     setting.inside = inside_photos(contents)
     setting.tone = lambda asset, box: looks.patches(looks.thumb(str(photos.folder / asset)), box)    # numbers that read on the photo
@@ -75,7 +75,7 @@ def main(look, publish):
         template = registry.get_template(page["template"])
         texts = {slot: dated(words, today) for slot, words in page.get("texts", {}).items()}     # {date}: this month
         content = Content(template_id=template.id, texts=texts, role=page.get("role", ""),
-                          photos={slot: PhotoPlacement(asset_id=name) for slot, name in page.get("photos", {}).items()})
+                          photos={slot: PhotoPlacement(asset_id=name, mirror=slot in page.get("mirror", ())) for slot, name in page.get("photos", {}).items()})
         instance = resolve(content, setting, number)
         problems += [f"page {number}: {e.id} does not fit" for e in instance.elements if getattr(e, "overflow", False)]
         pdf = render_bytes([instance], photos, assets)

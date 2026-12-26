@@ -52,6 +52,6 @@ def test_a_turn_that_is_not_a_quarter_is_refused(client, issue, turn):
     assert client.post(f"/magazine/{issue.pk}/photo/{unit.pk}/", {"slot": "hero", "x": ".5", "y": ".5", "zoom": "1", "turn": turn}).status_code == 422
 
 
-def test_print_resolution_is_250_recommended_and_soft_below_150(settings):
+def test_print_resolution_is_200_recommended_and_soft_below_150(settings):
     from django.conf import settings as live
-    assert (live.PPI_TARGET, live.PPI_SERIOUS) == (250, 150)
+    assert (live.PPI_TARGET, live.PPI_SERIOUS) == (200, 150)

@@ -95,6 +95,17 @@ def test_the_preview_is_drawn_by_the_renderer_and_reports_what_does_not_fit():
     assert any(f["code"] == "overflow" and f["box"] == "body" for f in findings)
 
 
+
+def test_the_lab_names_a_text_box_where_not_even_one_word_fits():
+    """We write only where words fit: a box too small for one word would go to print empty, so the lab says so."""
+    _, spec = spec_of("editorial_classic_wedding_passion")
+    head = next(b for b in spec["boxes"] if b.get("slot") == "body")   # a title is measured by its words, and named when long
+    head["w"], head["h"] = 4, 3
+    head.pop("capacity", None)
+    findings = drafting.preview(spec, "wedding")["findings"]
+    assert any(f["code"] == "no_room" and f["box"] == head["id"] for f in findings)
+
+
 def test_text_in_the_fold_is_refused_with_the_reason():
     spec = {"design": "editorial_classic", "kind": "spread", "name": "fold", "boxes": [
         {"id": "body", "kind": "text", "slot": "body", "style": "body", "x": 190, "y": 40, "w": 40, "h": 100}]}

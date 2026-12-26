@@ -24,7 +24,7 @@ from apps.rendering.pdf import RENDERER_VERSION, rasterise, render_bytes, write_
 from apps.rendering.text import split_to_fit
 
 from . import looks, state
-from .composer import AUTOMATIC, SHORT, against_blind, fill, no_more_than_blind, own_words, pics_from, framed, say, setting_from
+from .composer import AUTOMATIC, SHORT, against_blind, bare_places, fill, no_more_than_blind, own_words, pics_from, framed, say, setting_from
 from .languages import get_language
 from .models import TITLE_LENGTH, Issue, Revision, Unit
 from .placeholder import Filler
@@ -150,7 +150,8 @@ def empty_places(issue):
         # only what the page really shows as sample text, as the editor marks it: a caption written with the story is not empty,
         # and a place the page had no room for is not there at all
         shown = {e.get("slot") for e in unit.instance.get("elements", []) if e.get("type") == "text" and e.get("sample")}
-        dummy = [s for s in content.get("placeholder", {}) if not content.get("texts", {}).get(s) and s not in content.get("edited", []) and s in shown]
+        dummy = [s for s in content.get("placeholder", {}) if not content.get("texts", {}).get(s) and s not in content.get("edited", [])
+                 and s in shown]
         count += len(dummy)
         first = first or (unit.first_page if dummy else None)
     return {"count": count, "href": f"{reverse('magazine', args=[issue.pk])}?page={first}"} if count else None
@@ -206,6 +207,25 @@ def _resolved(content, setting, page):
 
         content, cut = shorter(split_to_fit(content.placeholder[slot], fits)[0]), True
     return resolve(content, setting, page) if cut else instance
+
+
+def filled(issue, units):
+    """Blind text in every place without words: a layout that gained a place after the magazine was made (a second column)
+    shows it as empty, and so Let us write it is offered there too. The blind text already there stays. Returns whether
+    a page changed."""
+    filler, changed = Filler(looks.cover_words(issue.look)), []
+    for unit in units:
+        content = Content.model_validate(unit.content)
+        template = registry.get_template(content.template_id)
+        setting = setting_for(issue, [(unit.first_page, content)])
+        if not bare_places(template, content, setting, filler):
+            continue
+        fill(template, content, setting, unit.first_page, filler)
+        unit.content = content.model_dump(mode="json")
+        unit.instance = glued(issue, unit.first_page, _resolved(content, setting, unit.first_page)).model_dump(mode="json")
+        changed.append(unit)
+    Unit.objects.bulk_update(changed, ["content", "instance"])
+    return bool(changed)
 
 
 def refresh(issue):
@@ -425,6 +445,41 @@ def set_colours(issue, choice):
     return changed
 
 
+ARRANGEMENTS = {"editorial_classic_cover_bridal": "As in the example", "editorial_classic_cover_bridal_right": "Lines on the right",
+                "editorial_classic_cover_bridal_low": "Title at the bottom", "editorial_classic_cover_bridal_high": "Title under the name",
+                "editorial_classic_cover_bridal_centred": "One title, centred"}
+
+
+def arrangements(issue, cover):
+    """[{value, name, on}]: the arrangements of its look's cover this magazine may take, the one it has ticked; []
+    when there is no other."""
+    own, now = looks.own_covers(issue.look), cover.content.get("template_id")
+    if len(own) < 2 or now not in own:
+        return []
+    return [{"value": t, "name": ARRANGEMENTS.get(t, registry.get_template(t).name), "on": t == now} for t in own]
+
+
+@transaction.atomic
+def set_arrangement(issue, unit, template_id):
+    """Another arrangement of the look's cover: the same photograph and words, placed otherwise. Kept when the magazine is
+    made again; Undo brings the earlier one back."""
+    issue = lock_issue(issue)
+    content = Content.model_validate(unit.content)
+    if content.role != "cover" or template_id not in looks.own_covers(issue.look):
+        raise EditError("This arrangement is not offered.")
+    issue.edits = {**(issue.edits or {}), "arrangement": template_id}
+    issue.save(update_fields=["edits"])
+    content.template_id = template_id
+    own = looks.cover_words(issue.look)      # places this arrangement has and the last had not take the look's lines, never left bare
+    content.texts |= {slot: own[slot] for slot in registry.get_template(template_id).text_slots - AUTOMATIC
+                      if slot in own and slot not in content.texts and slot not in content.edited}
+    unit.content = content.model_dump(mode="json")
+    unit.save(update_fields=["content"])
+    changed = refresh(issue)
+    snapshot(issue, "Cover layout changed")
+    return changed
+
+
 @transaction.atomic
 def caption_all(issue, on):
     """Show what was written for a photograph on the large ones too, or only where the page has a place for it.
@@ -523,9 +578,7 @@ def _retell(issue, unit, content):
     """Place the words of the photographs on this page again. Returns the photographs whose words found no place."""
     template, setting = registry.get_template(content.template_id), setting_for(issue, [(unit.first_page, content)])
     silent = say(template, content, setting, unit.first_page, words_of(issue))
-    stood = dict(content.placeholder)
-    fill(template, content, setting, unit.first_page, Filler(looks.cover_words(issue.look)))
-    content.placeholder |= stood                    # the blind text that is there does not change under the reader's eyes
+    fill(template, content, setting, unit.first_page, Filler(looks.cover_words(issue.look)))      # what stands there stays
     return silent
 
 
@@ -642,6 +695,33 @@ def previews(unit, draw=True):
     return key, paths
 
 
+CHOICE_DPI = 36             # a cover in the list of its colours and layouts: as small as a page in the list of spreads
+
+
+def cover_choice(issue, unit, kind, value):
+    """The path of this cover, small, as it would be with these line colours ("colours") or this layout ("layout"):
+    drawn by the same renderer as its pages and kept. None for what is not offered."""
+    content = Content.model_validate(unit.content)
+    if content.role != "cover":
+        return None
+    setting = setting_for(issue, [(unit.first_page, content)])
+    if kind == "colours" and value in COLOURS:
+        setting = replace(setting, colours=value)
+    elif kind == "layout" and value in looks.own_covers(issue.look):
+        content.template_id = value
+    else:
+        return None
+    instance = glued(issue, unit.first_page, _resolved(content, setting, unit.first_page))
+    assets = load_assets(e.asset_id for e in instance.elements if e.type == "image")
+    stamp = instance.model_dump_json() + "".join(sorted(a.sha256 for a in assets.values())) + RENDERER_VERSION
+    path = settings.WORKING_DIR / "previews" / "choices" / f"{hashlib.sha256(stamp.encode()).hexdigest()[:24]}.jpg"
+    if not path.exists():
+        buffer = io.BytesIO()
+        rasterise(render_bytes([instance], LibrarySource("proxy"), assets), 0, CHOICE_DPI).save(buffer, "JPEG", quality=82)
+        write_atomic(path, buffer.getvalue())
+    return path
+
+
 def small(path):
     """The same page, small, for the list of spreads."""
     target = path.with_name(f"{path.stem}_small.jpg")
@@ -669,26 +749,25 @@ def above(unit, slot, half):
 
 # --- Cover > Write my cover lines ----------------------------------------------
 
-# Only the large lines are written from the photos: the small ones, the numbers and the lines set in fixed breaks keep
-# the look's words, which read well on every magazine.
-WRITTEN_ON_COVER = {"editorial_classic_cover_bridal": ("headline",)}
-COVER_LINES = ("headline", "subtitle")
+# Every line of the cover is written, each to the room of the one there; the name, its number and its date stay.
+NOT_WRITTEN_ON_COVER = {"masthead", "number", "issue_label", "date_label"}
 KEPT_SOME = "We kept a few lines as they were, so the cover stays in shape."
 KEPT_ALL = "We kept the cover lines as they were, so the cover stays in shape."
 
 
 def cover_places(issue, content):
-    """{slot: the line there now} that Write my cover lines may change: not the ones the user wrote."""
+    """{slot: the line there now} that Write the cover may change: every line but those the user wrote."""
     template = registry.get_template(content.template_id)
     ours = (issue.edits or {}).get("cover_lines", {})
     return {slot: content.texts.get(slot) or content.placeholder.get(slot, "")
-            for slot in WRITTEN_ON_COVER.get(template.id, COVER_LINES)
-            if slot in template.text_slots and (slot not in content.edited or content.texts.get(slot) == ours.get(slot))}
+            for slot in template.text_slots - AUTOMATIC - NOT_WRITTEN_ON_COVER
+            if slot not in content.edited or content.texts.get(slot) == ours.get(slot)}
 
 
 def write_cover_lines(issue, unit):
-    """Write the large lines of the cover from the photos. A line that does not take the room of the one there stays as it
-    was. Returns (the units that look different, a note for the user or "")."""
+    """Edit > Write the cover: every line of it, from the photos, the customer's answers and what the magazine holds (the titles
+    of its chapters, which its small lines announce). A line that does not take the room of the one there stays as it was.
+    Returns (the units that look different, a note for the user or "")."""
     from apps.analysis import writer
 
     from . import story
@@ -704,7 +783,8 @@ def write_cover_lines(issue, unit):
     spoken = own_words({str(p.pk): p.caption for p in photos if p.caption}, issue.edits)
     setting = setting_for(issue, [(u.first_page, Content.model_validate(u.content)) for u in issue.units.all()])
     try:
-        found = story.cover_lines(issue, content, setting, unit.first_page, pics, spoken, lines)
+        chapters = [t for u in issue.units.exclude(pk=unit.pk).order_by("first_page") if (t := u.content.get("texts", {}).get("headline"))]
+        found = story.cover_lines(issue, content, setting, unit.first_page, pics, spoken, lines, chapters)
     except (writer.budget.BudgetExhausted, writer.ProviderError) as exc:
         raise EditError("We can't write just now. Please try again later.") from exc
     if not found:

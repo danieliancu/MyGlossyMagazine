@@ -93,21 +93,47 @@
       "type": "text",
       "slot": "headline",
       "style": "feature_headline",
-      "max_lines": 3,
+      "max_lines": 2,
       "color": "accent",
       "uppercase": true,
       "lines_up": "top",
       "size_pt": [
-        60.0,
-        70.0
+        40.0,
+        46.0
       ],
       "frame_mm": {
         "x": 14.0,
         "y": 141.1,
         "w": 89.0,
-        "h": 66.5
+        "h": 34.0
       },
-      "capacity": 10
+      "own_only": true,
+      "day": true,
+      "capacity": 9
+    },
+    {
+      "type": "text",
+      "id": "standfirst",
+      "slot": "standfirst",
+      "style": "standfirst",
+      "max_lines": 4,
+      "align": "left",
+      "color": "muted",
+      "size_pt": [
+        14.7,
+        16.7
+      ],
+      "below": {
+        "id": "headline",
+        "gap_mm": 2.0
+      },
+      "frame_mm": {
+        "x": 14.0,
+        "y": 177.1,
+        "w": 89.0,
+        "h": 30.0
+      },
+      "capacity": 149
     },
     {
       "id": "body",
@@ -117,15 +143,19 @@
       "max_lines": 200,
       "align": "left",
       "color": "muted",
-      "lines_up": "top",
       "optional": false,
       "frame_mm": {
-        "x": 12.0,
-        "y": 212.7,
-        "w": 91.0,
-        "h": 70.0
+        "x": 14.0,
+        "y": 209.0,
+        "w": 89.0,
+        "h": 76.0
       },
-      "capacity": 815
+      "below": {
+        "id": "standfirst",
+        "gap_mm": 5.0
+      },
+      "subheads": 1,
+      "capacity": 1186
     },
     {
       "id": "body_2",
@@ -134,12 +164,12 @@
       "style": "body",
       "max_lines": 200,
       "lines_up": "top",
-      "subheads": 2,
+      "subheads": 3,
       "frame_mm": {
         "x": 222.0,
         "y": 158.2,
         "w": 91.0,
-        "h": 124.5
+        "h": 126.8
       },
       "capacity": 1415
     }

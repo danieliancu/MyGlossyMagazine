@@ -27,6 +27,22 @@
       }
     },
     {
+      "type": "image",
+      "id": "b",
+      "slot": "b",
+      "weight": 1,
+      "aspect_range": [
+        0.71,
+        2.32
+      ],
+      "frame_mm": {
+        "x": 317.0,
+        "y": 147.0,
+        "w": 89.0,
+        "h": 65.0
+      }
+    },
+    {
       "id": "a",
       "type": "image",
       "slot": "a",
@@ -55,7 +71,7 @@
       ],
       "frame_mm": {
         "x": 224.0,
-        "y": 12.0,
+        "y": 30.0,
         "w": 182.0,
         "h": 36.0
       },
@@ -67,22 +83,22 @@
       "slot": "standfirst",
       "style": "standfirst",
       "max_lines": 3,
-      "color": "ink",
+      "color": "muted",
       "size_pt": [
-        15.0,
-        17.0
+        14.7,
+        16.7
       ],
       "below": {
         "id": "headline",
-        "gap_mm": 3
+        "gap_mm": 2.0
       },
       "frame_mm": {
         "x": 224.0,
-        "y": 51.0,
-        "w": 160.0,
+        "y": 68.0,
+        "w": 182.0,
         "h": 22.0
       },
-      "capacity": 195
+      "capacity": 239
     },
     {
       "id": "body",
@@ -96,11 +112,11 @@
       "lines_up": "top",
       "frame_mm": {
         "x": 224.0,
-        "y": 78.0,
+        "y": 96.0,
         "w": 87.0,
-        "h": 207.0
+        "h": 189.0
       },
-      "capacity": 2241
+      "capacity": 2032
     },
     {
       "id": "body_2",
@@ -108,16 +124,77 @@
       "slot": "body_2",
       "style": "body",
       "max_lines": 200,
-      "subheads": 2,
+      "subheads": 1,
       "subheads_upper": true,
       "lines_up": "top",
       "frame_mm": {
         "x": 317.0,
-        "y": 78.0,
+        "y": 96.0,
         "w": 89.0,
-        "h": 133.0
+        "h": 47.0
       },
-      "capacity": 1472
+      "capacity": 545
+    },
+    {
+      "id": "badge",
+      "type": "circle",
+      "color": "accent",
+      "shown_with": "tip",
+      "frame_mm": {
+        "x": 340.0,
+        "y": 188.0,
+        "w": 51.8,
+        "h": 51.8
+      },
+      "overlaps": [
+        "b",
+        "a"
+      ]
+    },
+    {
+      "type": "text",
+      "align": "center",
+      "color": "paper",
+      "shown_with": "tip",
+      "id": "badge_title",
+      "slot": "tip_title",
+      "style": "label",
+      "max_lines": 1,
+      "frame_mm": {
+        "x": 348.03,
+        "y": 196.03,
+        "w": 35.74,
+        "h": 8.94
+      },
+      "font": "IBMPlexSerif-Italic",
+      "overlaps": [
+        "b",
+        "a",
+        "badge"
+      ],
+      "capacity": 17
+    },
+    {
+      "type": "text",
+      "align": "center",
+      "color": "paper",
+      "shown_with": "tip",
+      "id": "badge_text",
+      "slot": "tip",
+      "style": "caption",
+      "max_lines": 6,
+      "frame_mm": {
+        "x": 348.03,
+        "y": 205.97,
+        "w": 35.74,
+        "h": 25.8
+      },
+      "overlaps": [
+        "b",
+        "a",
+        "badge"
+      ],
+      "capacity": 149
     }
   ],
   "photo_captions": true

@@ -21,6 +21,10 @@ class Language(BaseModel):
     def month(self, day):
         return self.date.format(month=self.months[day.month - 1], year=day.year)
 
+    def day(self, day):
+        """A day of the year as a title says it: "14 June"."""
+        return f"{day.day} {self.months[day.month - 1]}"
+
     def label(self, text):
         return self.labels.get(text, text)
 

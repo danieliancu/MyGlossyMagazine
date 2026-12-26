@@ -81,7 +81,11 @@
       "overlaps": [
         "hero"
       ],
-      "capacity": 48
+      "capacity": 48,
+      "below": {
+        "id": "masthead",
+        "gap_mm": 0.8
+      }
     },
     {
       "id": "number",

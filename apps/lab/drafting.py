@@ -461,6 +461,9 @@ def preview(spec, look=""):
     findings += [{"code": "missing", "message": "This box is not on the page: nothing of it had room. Make it larger.", "box": i}
                  for i in sorted(lab_ids - drawn)
                  if not (next(b for b in spec["boxes"] if b["id"] == i).get("slot") in RUNNING)]
+    # a place where not even a word fits would never be written into: the page would go to print without it
+    findings += [{"code": "no_room", "message": "Not even one word fits in this box, so we could never write there. Make it larger.",
+                  "box": owner(e.id)} for e in template.texts if e.slot in long and not final.get(e.slot)]
     fits = {e.id: len(final.get(e.slot, "")) for e in template.texts if (e.slot in long or e.slot not in fixed) and not e.own_only}
     return {"image": base64.b64encode(buffer.getvalue()).decode(), "findings": findings, "fits": fits, "template": raw}
 

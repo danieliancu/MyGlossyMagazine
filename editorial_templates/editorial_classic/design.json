@@ -5,7 +5,7 @@
   "order": 1,
   "description": "Elegant and balanced: strong serif headlines, articles and photographs in many sizes.",
   "choices": {
-    "tip_title": ["Our advice", "Good to know", "Note to self"]
+    "tip_title": ["What we kept", "What stayed with us", "The detail", "Behind the scenes"]
   },
   "grid": {
     "columns": 12,
@@ -19,7 +19,11 @@
         "editorial_classic_cover_red",
         "editorial_classic_cover_white",
         "editorial_classic_cover_ink",
-        "editorial_classic_cover_bridal"
+        "editorial_classic_cover_bridal",
+        "editorial_classic_cover_bridal_low",
+        "editorial_classic_cover_bridal_right",
+        "editorial_classic_cover_bridal_high",
+        "editorial_classic_cover_bridal_centred"
       ],
       "photos": 1
     },
@@ -43,7 +47,6 @@
       "texts": {
         "kicker": "Editorial",
         "contents_title": "Contents",
-        "tip_title": "Good to know",
         "section_one": "Our wedding",
         "section_two": "Further in",
         "issue_line": "{date}"
@@ -78,8 +81,8 @@
         "editorial_classic_wedding_ceremony",
         "editorial_classic_wedding_aisle_v",
         "editorial_classic_wedding_passion_v",
-        "editorial_classic_wedding_real_life",
-        "editorial_classic_wedding_real_life_v",
+        "editorial_classic_wedding_nature",
+        "editorial_classic_wedding_nature_v",
         "editorial_classic_wedding_clean",
         "editorial_classic_wedding_peach",
         "editorial_classic_wedding_peach_v",
@@ -91,13 +94,12 @@
         "editorial_classic_wedding_single",
         "editorial_classic_wedding_text",
         "editorial_classic_wedding_full_text",
-        "editorial_classic_wedding_proposal"
+        "editorial_classic_wedding_place"
       ],
       "photos": 2,
       "chapter": true,
       "texts": {
         "kicker": "Feature",
-        "tip_title": "Good to know",
         "glance_title": "The day at a glance"
       }
     },
@@ -115,7 +117,6 @@
       "photos": 4,
       "chapter": true,
       "texts": {
-        "tip_title": "Good to know",
         "glance_title": "The day at a glance"
       }
     }
@@ -314,6 +315,7 @@
     {
       "role": "back",
       "layouts": [
+        "editorial_classic_wedding_back",
         "editorial_classic_back_0",
         "editorial_classic_back_1"
       ],

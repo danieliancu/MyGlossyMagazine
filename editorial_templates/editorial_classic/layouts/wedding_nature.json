@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
-  "id": "editorial_classic_wedding_real_life",
-  "name": "Wedding: real life",
+  "id": "editorial_classic_wedding_nature",
+  "name": "Wedding: in nature",
   "kind": "spread",
   "background": "paper",
   "elements": [
@@ -83,7 +83,7 @@
       "type": "text",
       "slot": "body",
       "style": "body",
-      "max_lines": 12,
+      "max_lines": 200,
       "align": "left",
       "lines_up": "top",
       "columns": 3,
@@ -94,8 +94,8 @@
         "w": 178.0,
         "h": 78.0
       },
-      "capacity": 382,
-      "optional": false
+      "optional": false,
+      "capacity": 1638
     },
     {
       "id": "headline",
@@ -103,18 +103,18 @@
       "slot": "headline",
       "style": "feature_headline",
       "max_lines": 3,
-      "align": "right",
+      "align": "center",
       "color": "paper",
       "frame_mm": {
-        "x": 60.5,
-        "y": 221.1,
-        "w": 98.0,
-        "h": 37.7
+        "x": 40.5,
+        "y": 178.0,
+        "w": 138.0,
+        "h": 48.0
       },
       "overlaps": [
         "hero"
       ],
-      "capacity": 73
+      "capacity": 109
     },
     {
       "id": "standfirst",
@@ -124,16 +124,16 @@
       "max_lines": 3,
       "align": "center",
       "color": "paper",
-      "capacity": 149,
       "frame_mm": {
-        "x": 60.5,
-        "y": 261.5,
-        "w": 98.0,
+        "x": 50.5,
+        "y": 230.0,
+        "w": 118.0,
         "h": 23.5
       },
       "overlaps": [
         "hero"
-      ]
+      ],
+      "capacity": 188
     }
   ],
   "photo_captions": true

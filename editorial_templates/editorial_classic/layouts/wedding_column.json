@@ -117,7 +117,7 @@
       ],
       "frame_mm": {
         "x": 14.0,
-        "y": 24.0,
+        "y": 18.0,
         "w": 184.0,
         "h": 28.9
       },
@@ -142,25 +142,28 @@
         "w": 73.5,
         "h": 49.0
       },
-      "capacity": 122
+      "capacity": 124
     },
     {
       "id": "body",
       "type": "text",
       "slot": "body",
       "style": "body",
-      "max_lines": 38,
+      "max_lines": 200,
       "color": "muted",
-      "lines_up": "bottom",
-      "subheads": 3,
+      "subheads": 1,
       "optional": false,
       "frame_mm": {
         "x": 14.0,
-        "y": 106.9,
+        "y": 100.0,
         "w": 73.5,
-        "h": 174.5
+        "h": 185.0
       },
-      "capacity": 1649
+      "below": {
+        "id": "standfirst",
+        "gap_mm": 6
+      },
+      "capacity": 1913
     },
     {
       "id": "body_2",
@@ -170,7 +173,7 @@
       "max_lines": 200,
       "color": "muted",
       "lines_up": "top",
-      "subheads": 1,
+      "subheads": 6,
       "frame_mm": {
         "x": 328.5,
         "y": 83.38,

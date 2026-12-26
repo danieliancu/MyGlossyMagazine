@@ -411,11 +411,11 @@ def test_6_more_photos_than_the_edition_holds_ask_for_a_choice(client, monkeypat
     assert "data-turns" not in client.get(f"{url}/").content.decode()
 
 
-def test_6_standard_has_at_most_28_pages_and_nothing_else_is_accepted():
+def test_6_standard_has_at_most_36_pages_and_nothing_else_is_accepted():
     standard, premium = catalogue().products
-    assert [standard.inside(n) for n in (12, 16, 20, 24, 28)] == [8, 12, 16, 20, 24]
+    assert [standard.inside(n) for n in (12, 16, 20, 24, 28, 32, 36)] == [8, 12, 16, 20, 24, 28, 32]
     assert [premium.inside(n) for n in (40, 48, 64)] == [36, 44, 60]
-    for product, pages in [(standard, 30), (standard, 32), (standard, 36), (standard, 8), (standard, 40), (premium, 28), (premium, 44)]:
+    for product, pages in [(standard, 30), (standard, 34), (standard, 8), (standard, 40), (premium, 28), (premium, 44)]:
         with pytest.raises(ValueError, match=f"not {pages}"):
             product.inside(pages)
     assert (standard.price, premium.price, standard.print.text_gsm, premium.print.text_gsm) == ("£29.90", "£39.90", 115, 150)
@@ -1080,6 +1080,31 @@ def test_the_story_is_paid_once_for_each_layout_and_keeps_own_words(client, issu
     assert paid("Story") > once
 
 
+def test_the_same_story_is_rewritten_three_times_at_most(client, issue):
+    tell_story(client, issue)
+    for _ in range(3):
+        tell_story(client, issue)
+    once = paid("Story")
+    response = client.post(f"/magazine/{issue.pk}/story/", follow=True)
+    assert not work() and paid("Story") == once and "three times" in response.content.decode()
+    client.post(f"/magazine/{issue.pk}/story/", {"asked": "1", "about": "A summer by the sea", "voice": "warm"})
+    (job,) = work()                                                 # other answers: written anew, not counted
+    assert job.status == "done" and not job.params.get("again") and paid("Story") > once
+
+
+def test_a_place_without_blind_text_gets_it_when_the_magazine_is_opened(client, issue):
+    """A layout that gained a place (a second column) after the magazine was made: it is shown with blind text, so it can be written."""
+    unit = next(u for u in issue.units.all() if any(s.startswith("body") for s in u.content.get("placeholder", {})))
+    slot = next(s for s in unit.content["placeholder"] if s.startswith("body"))
+    kept = {s: t for s, t in unit.content["placeholder"].items() if s != slot}
+    unit.content = unit.content | {"placeholder": kept}
+    unit.save(update_fields=["content"])
+    assert client.get(f"/magazine/{issue.pk}/").status_code == 200
+    unit.refresh_from_db()
+    assert unit.content["placeholder"].get(slot) and all(unit.content["placeholder"][s] == t for s, t in kept.items())
+    assert any(e.get("slot") == slot and e.get("sample") for e in unit.instance["elements"])
+
+
 def test_undo_takes_the_story_back(client, issue):
     tell_story(client, issue)
     client.post(f"/magazine/{issue.pk}/undo/")
@@ -1135,7 +1160,7 @@ def test_words_for_a_photo_can_be_written_changed_and_removed_in_the_magazine(cl
 
 def test_every_photo_inside_has_a_place_for_its_caption():
     for template in registry.templates().values():
-        if template.kind != "cover":
+        if template.kind != "cover" and template.captions:     # the back page of Wedding: its title only, no caption
             assert {f"caption_{e.slot}" for e in template.images} <= template.text_slots, template.id
 
 
@@ -1360,16 +1385,21 @@ def test_the_form_says_how_few_photos_are_enough(client):
     import re
 
     from apps.layouts.registry import get_design
-    from apps.magazines.composer import ComposeError, plan_size
+    from apps.magazines.composer import ComposeError, for_look, plan_size
+    from apps.magazines.looks import collections
     from apps.magazines.products import catalogue
 
     page = client.get("/new/?design=modern_visual").content.decode()
     least = json.loads(re.search(r'<script id="least"[^>]*>(.*?)</script>', page)[1])
-    for design, editions in least.items():
+    designs = {p["slug"]: p["design"] for group in collections() for p in group["pages"]}
+    assert set(least) == set(designs)                                       # each look its own least, as it is made
+    for look, editions in least.items():
+        made = for_look(get_design(designs[look]), look, strict=True)
         for p in catalogue().products:
-            plan_size(get_design(design), editions[p.id], p.pages)              # this many are enough, one fewer is not
+            plan_size(made, editions[p.id], p.pages)              # this many are enough, one fewer is not
             with pytest.raises(ComposeError, match="1 more photo is needed"):
-                plan_size(get_design(design), editions[p.id] - 1, p.pages)
+                plan_size(made, editions[p.id] - 1, p.pages)
+    assert least["wedding"]["standard"] == 9 and least["travel"]["standard"] == 7       # Wedding: its own pages take more
     assert page.index('id="details"') < page.index('id="photos"') and 'id="edition"' not in page                # the photos come first, the edition after them
 
 
@@ -2015,10 +2045,13 @@ def test_each_magazine_says_something_of_its_own_beside_its_pages(client):
 
     pages = [p for g in collections() for p in g["pages"]]
     texts = [text for p in pages for _, text in p["inside"]]
-    assert len(texts) == len(set(texts)) and all(5 <= len(p["inside"]) <= 7 for p in pages)    # Wedding: its 12 pages of its own
+    assert len(texts) == len(set(texts)) and all(5 <= len(p["inside"]) <= (17 if p["slug"] == "wedding" else 7) for p in pages)    # Wedding: every spread of its own
     for page in pages:
         shown = client.get(f"/magazines/{page['slug']}/").content.decode()
-        assert "Look inside" not in shown and '<dialog class="look"' not in shown and shown.count(f'look={page["slug"]}">Make your {page["name"]} magazine'.replace("'", "&#x27;")) == 2 and "Free to start." in shown and "12 to 64 pages, up to 100 photos" in shown
+        assert "Look inside" not in shown and '<dialog class="look"' not in shown and shown.count(f'look={page["slug"]}">Make your {page["name"]} magazine'.replace("'", "&#x27;")) == 2 and "Free to start." in shown and "pages, up to" not in shown
+        assert '<a class="button" href="#inside">Inside the magazine</a>' in shown and 'id="inside"' in shown
+        name = page["name"].replace("'", "&#x27;")
+        assert f'{name} · Example cover.' in shown and "Example magazine" not in shown          # the example said once, at the cover
         assert shown.count('class="inside"') == len(page["inside"]) and "Lorem" not in shown and "Maecenas" not in shown
 
 
@@ -2043,12 +2076,20 @@ def test_a_magazine_is_changed_from_the_edit_list(client, issue):
     for story, words in ((False, "Write the inside pages"), (True, "Rewrite the inside pages")):
         Issue.objects.filter(pk=issue.pk).update(story=story)
         page = client.get(f"/magazine/{issue.pk}/").content.decode()
-        pages = page.split('id="edit-list"')[1].split('class="split"')[0]
-        assert words in pages and "Add more photos" in pages and 'id="tell"' in pages and page.count(f'action="/magazine/{issue.pk}/story/"') == 1
+        pages = page.split('id="edit-list"')[1].split("</ul>")[0]
+        assert words in pages and "Add more photos" in pages and 'id="tell"' in page and page.count(f'action="/magazine/{issue.pk}/story/"') == 1
         assert page.count('id="add"') == page.count('id="adding"') == 1 and 'aria-controls="edit-list"' in page
-        cover = page.split('class="split"')[1].split("</div></div>")[0]     # the cover in the same list, beneath: its colours and its bar code
-        assert 'id="colours"' in cover and 'id="barcode-on"' in cover and "<select" not in cover
-        assert re.search(r'data-colour="[^"]*" aria-pressed="true">.*?Automatic</button>', cover)        # all listed, the chosen one ticked
+        assert pages.index('id="tell"') < pages.index('id="cover-lines"') < pages.index('id="add"')     # inside pages, cover, photos
+        assert '<span class="wide">Cover style</span><span class="narrow">Cover</span></button>' in page and 'aria-controls="cover-panel"' in page
+        assert '<span class="wide">Words &amp; photos</span><span class="narrow">Edit</span>' in page    # shorter on a phone
+        side = page.split('id="cover-panel"')[1].split("</aside>")[0]  # Cover: its own panel, beside the pages and made like it
+        assert '<aside class="spreads cover-panel"' in page and page.index('id="cover-panel"') < page.index('id="spreads"')
+        heads = side.split('class="cover-heads"')[1].split('class="cover-choices"')[0]   # the three lines, always at the top
+        assert heads.index("Cover colours") < heads.index("Cover barcode") and heads.index('type="checkbox"') > heads.index("Cover barcode")
+        assert heads.count('class="fold" aria-expanded="false"') == 1 + heads.count("Cover layout")       # folded, opened by its arrow
+        assert 'id="colour-list"' in side and side.count('" hidden>') >= 1
+        assert 'id="barcode-on"' in side and 'type="checkbox"' in side and "<select" not in side and 'id="cover-lines"' not in side
+        assert re.search(r'<input type="radio" name="colours" value="[^"]*" checked><span>Automatic</span>', side)   # the chosen one ticked
     issue.units.all().delete()                              # nothing to change yet: photos can still be added
     page = client.get(f"/magazine/{issue.pk}/").content.decode()
     assert page.count('id="add"') == page.count('id="adding"') == 1 and "edit-list" not in page

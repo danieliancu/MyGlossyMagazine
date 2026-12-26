@@ -1,0 +1,188 @@
+{
+  "schema_version": 1,
+  "id": "editorial_classic_cover_bridal_centred",
+  "name": "Cover bridal, one title centred",
+  "kind": "cover",
+  "background": "paper",
+  "colours": true,
+  "elements": [
+    {
+      "id": "hero",
+      "type": "image",
+      "slot": "hero",
+      "frame_mm": {
+        "x": 0,
+        "y": 0,
+        "w": 210,
+        "h": 297
+      },
+      "weight": 3,
+      "aspect_range": [
+        0.44,
+        1.24
+      ],
+      "bleed_edges": [
+        "top",
+        "right",
+        "bottom",
+        "left"
+      ]
+    },
+    {
+      "id": "veil_top",
+      "type": "gradient",
+      "color": "paper",
+      "frame_mm": {
+        "x": 0,
+        "y": 0,
+        "w": 210,
+        "h": 110
+      },
+      "top_opacity": 0.45,
+      "bottom_opacity": 0,
+      "bleed_edges": [
+        "top",
+        "left",
+        "right"
+      ]
+    },
+    {
+      "id": "veil_bottom",
+      "type": "gradient",
+      "color": "paper",
+      "frame_mm": {
+        "x": 0,
+        "y": 187,
+        "w": 210,
+        "h": 110
+      },
+      "top_opacity": 0,
+      "bottom_opacity": 0.45,
+      "bleed_edges": [
+        "bottom",
+        "left",
+        "right"
+      ]
+    },
+    {
+      "id": "masthead",
+      "type": "text",
+      "slot": "masthead",
+      "style": "masthead",
+      "frame_mm": {
+        "x": 12,
+        "y": 12,
+        "w": 186,
+        "h": 62
+      },
+      "max_lines": 1,
+      "color": "#C20255",
+      "optional": false,
+      "overlaps": [
+        "hero"
+      ],
+      "capacity": 28
+    },
+    {
+      "id": "issue_label",
+      "type": "text",
+      "slot": "issue_label",
+      "style": "label",
+      "frame_mm": {
+        "x": 50,
+        "y": 276,
+        "w": 110,
+        "h": 6
+      },
+      "max_lines": 1,
+      "color": "ink",
+      "overlaps": [
+        "hero"
+      ],
+      "capacity": 48,
+      "align": "center"
+    },
+    {
+      "id": "headline",
+      "type": "text",
+      "slot": "headline",
+      "style": "cover_display",
+      "frame_mm": {
+        "x": 14,
+        "y": 200,
+        "w": 182,
+        "h": 50
+      },
+      "max_lines": 2,
+      "color": "#C20255",
+      "overlaps": [
+        "hero"
+      ],
+      "capacity": 28,
+      "align": "center",
+      "size_pt": [
+        30,
+        72
+      ]
+    },
+    {
+      "id": "subtitle",
+      "type": "text",
+      "slot": "subtitle",
+      "style": "cover_lead_roman",
+      "frame_mm": {
+        "x": 50,
+        "y": 252,
+        "w": 110,
+        "h": 12
+      },
+      "max_lines": 1,
+      "color": "ink",
+      "overlaps": [
+        "hero"
+      ],
+      "capacity": 24,
+      "below": {
+        "id": "headline",
+        "gap_mm": 2
+      },
+      "align": "center"
+    },
+    {
+      "id": "subtitle_more",
+      "type": "text",
+      "slot": "subtitle_more",
+      "style": "cover_lead",
+      "frame_mm": {
+        "x": 50,
+        "y": 263,
+        "w": 110,
+        "h": 12
+      },
+      "max_lines": 2,
+      "color": "ink",
+      "overlaps": [
+        "hero"
+      ],
+      "capacity": 24,
+      "below": {
+        "id": "subtitle",
+        "gap_mm": 0
+      },
+      "align": "center"
+    },
+    {
+      "id": "barcode",
+      "type": "barcode",
+      "frame_mm": {
+        "x": 166,
+        "y": 262,
+        "w": 30,
+        "h": 21
+      },
+      "overlaps": [
+        "hero"
+      ]
+    }
+  ]
+}

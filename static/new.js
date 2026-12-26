@@ -151,7 +151,7 @@ from("browser");
 
 // --- enough photos: without them there is nothing to make. The fewest of any edition; which edition comes next.
 const least = JSON.parse(document.getElementById("least").textContent), first = document.getElementById("first");
-const fewest = () => Math.min(...Object.values(least[form.elements.design.value]));
+const fewest = () => Math.min(...Object.values(least[form.elements.look.value]));      // the look's own least
 let noted = "";
 function note(text) {                             // also in the black message at the foot of the window: one, and only when it says something new
   if (text === noted) return;

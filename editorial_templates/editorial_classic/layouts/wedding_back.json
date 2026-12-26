@@ -1,0 +1,105 @@
+{
+  "schema_version": 1,
+  "id": "editorial_classic_wedding_back",
+  "name": "Wedding: Thank you",
+  "kind": "single_page",
+  "background": "dark",
+  "captions": false,
+  "running": false,
+  "elements": [
+    {
+      "id": "hero",
+      "type": "image",
+      "slot": "hero",
+      "frame_mm": {
+        "x": 0,
+        "y": 0,
+        "w": 210,
+        "h": 297
+      },
+      "weight": 3,
+      "aspect_range": [
+        0.44,
+        1.24
+      ],
+      "bleed_edges": [
+        "top",
+        "right",
+        "bottom",
+        "left"
+      ]
+    },
+    {
+      "id": "scrim",
+      "type": "gradient",
+      "frame_mm": {
+        "x": 0,
+        "y": 170,
+        "w": 210,
+        "h": 127
+      },
+      "top_opacity": 0,
+      "bottom_opacity": 0.8,
+      "bleed_edges": [
+        "left",
+        "right",
+        "bottom"
+      ]
+    },
+    {
+      "id": "line",
+      "type": "text",
+      "slot": "line",
+      "style": "standfirst",
+      "frame_mm": {
+        "x": 20.0,
+        "y": 242.64,
+        "w": 170.0,
+        "h": 42.36
+      },
+      "max_lines": 6,
+      "align": "center",
+      "color": "on_dark",
+      "size_pt": [
+        14.7,
+        16.7
+      ],
+      "valign": "bottom",
+      "overlaps": [
+        "hero"
+      ],
+      "capacity": 433
+    },
+    {
+      "id": "headline",
+      "type": "text",
+      "slot": "headline",
+      "style": "feature_headline",
+      "frame_mm": {
+        "x": 14,
+        "y": 200,
+        "w": 182,
+        "h": 46
+      },
+      "max_lines": 2,
+      "align": "center",
+      "color": "on_dark",
+      "font": "PlayfairDisplay-Italic",
+      "size_pt": [
+        48,
+        64
+      ],
+      "valign": "bottom",
+      "above": {
+        "id": "line",
+        "gap_mm": 3
+      },
+      "overlaps": [
+        "hero"
+      ],
+      "own_only": true,
+      "default_text": "Thank you!",
+      "capacity": 24
+    }
+  ]
+}

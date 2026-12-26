@@ -92,7 +92,6 @@
       "style": "chapter_title",
       "max_lines": 3,
       "font": "VidaRo-Regular",
-      "lines_up": "top",
       "size_pt": [
         50.0,
         60.0
@@ -103,7 +102,8 @@
         "w": 120.0,
         "h": 57.4
       },
-      "capacity": 38
+      "capacity": 38,
+      "lines_up": "top"
     },
     {
       "id": "body",
@@ -122,6 +122,7 @@
         "w": 184.0,
         "h": 92.8
       },
+      "subheads": 2,
       "capacity": 2044
     },
     {
@@ -129,21 +130,24 @@
       "type": "text",
       "slot": "standfirst",
       "style": "standfirst",
-      "max_lines": 2,
+      "max_lines": 3,
       "color": "muted",
-      "uppercase": true,
-      "lines_up": "bottom",
       "size_pt": [
-        22.3,
-        25.3
+        14.7,
+        16.7
       ],
       "frame_mm": {
         "x": 14.0,
-        "y": 252.2,
+        "y": 251.1,
         "w": 120.0,
-        "h": 32.8
+        "h": 33.9
       },
-      "capacity": 49
+      "align": "left",
+      "below": {
+        "id": "title",
+        "gap_mm": 1.5
+      },
+      "capacity": 149
     },
     {
       "id": "f",

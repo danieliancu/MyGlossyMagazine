@@ -1,0 +1,54 @@
+/* The magazine being made (magazine.html only): beside site.css, which every page loads. */
+
+/* Cover, beside Edit: a button that opens the cover's panel beside the pages */
+.reading .bar .edit > .cover-open { display: flex; align-items: center; height: 36px; margin: 0; padding: 0 4px; border: 0; background: none; color: inherit; font-size: 15px; font-weight: 400; white-space: nowrap; }
+.reading .bar .edit > .cover-open:hover, .reading .bar .edit > .cover-open[aria-expanded=true] { text-decoration: underline; text-underline-offset: 6px; }
+.reading .edit.cover + .edit { margin-left: 0; }
+
+/* On a computer: Cover style and Words & photos; on a phone: the sign, Cover, Edit and Get Magazine on one row, as small as they need */
+.reading .bar .narrow { display: none; }
+@media (max-width: 700px) {
+  .reading .bar .wide { display: none; } .reading .bar .narrow { display: inline; }
+  .reading .bar > :is(form:not(.who), .edit, .button) { flex: 1 1 auto; min-width: 0; }
+  .reading .bar > .edit.issues { flex: none; }
+  .reading .bar .edit > :is(.unroll, .cover-open), .reading .bar > .button, .reading .bar > form:not(.who) button { justify-content: center; width: 100%; height: auto; padding: 8px 6px; font-size: 13px; white-space: nowrap; }
+  .reading .bar .edit > .cover-open { border: 1px solid var(--line); border-radius: 4px; font-weight: 600; }
+  .reading .bar .edit > .unroll svg { flex: none; }
+  .reading .bar { column-gap: 6px; }
+  .reading .bar > .button { width: auto; flex: 1 1 auto; }
+  .reading .bar > .edit > .my-list { left: 0; }
+}
+
+/* The text box on a phone: its buttons smaller and closer, each row on one line */
+@media (max-width: 700px) {
+  #words .kinds { gap: 4px; flex-wrap: nowrap; }
+  #words .kinds button { padding: 5px 8px; font-size: 13px; }
+  .reading #words.tools .row { flex-wrap: nowrap; gap: 4px; }
+  .reading #words.tools .row button { flex: 0 1 auto; min-width: 0; padding: 7px 9px; font-size: 13px; white-space: nowrap; }
+  .reading #words.tools .row .more { padding-inline: 2px; }
+  .reading #words.tools .row .save { margin-left: auto; }
+}
+
+/* Cover: a panel beside the pages, made as that one is (.spreads: its width, height, colours and shadow); here only what is
+   inside it: its colours and its layout folding open with their arrow, each choice a small picture of this cover */
+.cover-panel[hidden] { display: none; }
+.spreads.cover-panel { width: 184px; }     /* a little wider than the pages, so every choice reads on one line */
+/* on a computer it lies over the stage beside the pages, so the magazine stays where it is: the book's padding (12px 20px),
+   the pages' margin (4px), their width (148px) and the gap (12px) */
+@media (min-width: 1001px) {
+  .reading .book { position: relative; }
+  .spreads.cover-panel { position: absolute; top: 16px; bottom: 16px; right: calc(20px + 148px + 12px); margin: 0; z-index: 11; } }   /* over the arrow to the next page, which runs the full height */
+@media (max-width: 1000px) { .spreads.cover-panel { width: 196px; } }     /* on a phone it comes in from the right, as the pages do */
+/* its three lines stay at the top, open or folded, each at the left with its arrow or its tick at the right; what one opens shows beneath them */
+.cover-heads { flex: none; display: grid; padding: 8px 10px 6px; border-bottom: 1px solid var(--line, #0001); font-size: 13px; }
+.cover-heads :is(.fold, .check) { display: flex; align-items: center; justify-content: space-between; gap: 6px; width: 100%; min-height: 0; margin: 0; padding: 6px 2px; border: 0; background: none; color: var(--ink); font: inherit; font-weight: 600; text-align: left; cursor: pointer; }
+.cover-heads .caret { flex: none; width: 12px; height: 8px; fill: none; stroke: currentColor; stroke-width: 1.6; transition: transform .15s; }
+.cover-heads [aria-expanded=true] .caret { transform: rotate(180deg); }
+.cover-heads .check input { flex: none; width: 13px; height: 13px; min-height: 0; margin: 0; padding: 0; }   /* as small as the arrows above it, in line with them */
+.cover-choices { flex: 1 1 0; min-height: 0; overflow-y: auto; scrollbar-width: thin; display: grid; gap: 8px; align-content: start; padding: 4px 10px 12px; font-size: 13px; }
+.cover-choices > [hidden] { display: none; }
+.cover-choices > div { display: grid; }
+.cover-choices .choice { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 4px 6px; align-items: center; margin-top: 8px; color: var(--quiet); cursor: pointer; }
+.cover-choices .choice img { grid-column: 1 / -1; width: 100%; height: auto; border: 2px solid transparent; border-radius: 4px; box-shadow: 0 1px 4px #0002; }
+.cover-choices .choice:has(:checked) { color: var(--ink); font-weight: 600; } .cover-choices .choice:has(:checked) img { border-color: var(--accent); }
+.cover-choices .choice input { margin: 0; }

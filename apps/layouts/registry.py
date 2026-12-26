@@ -54,11 +54,44 @@ def _meet(a, b):
     return a.x < b.right and b.x < a.right and a.y < b.bottom and b.y < a.bottom
 
 
+TITLE_STYLES, UNDER_STYLES = ("feature_headline", "chapter_title"), ("standfirst",)
+
+
+def blocked(template):
+    """A title with its standfirst right beneath it are one block, whatever the number of lines either takes: the title is
+    set from the bottom of its place, so a shorter one comes down onto the standfirst, and the standfirst from the top of
+    its own (even one lined up with the foot of a photograph), so a shorter one stays up against the title. Found by where they stand (the standfirst below the title, in
+    the same column); a standfirst linked below its title already follows the title's last line and is left as it is; a title set on purpose otherwise (from the bottom already, above something, or lined
+    up with the top of a photograph) keeps its own way."""
+    texts = [e for e in template.elements if e.type == "text"]
+    under = [e for e in texts if e.style in UNDER_STYLES and not e.above]
+    lowered, raised = set(), set()
+    for t in texts:
+        if t.style not in TITLE_STYLES or t.valign != "top" or t.above or t.below or t.lines_up:
+            continue
+        f = t.frame_mm
+        for s in under:
+            g = s.frame_mm
+            side = min(f.right, g.right) - max(f.x, g.x)
+            if s.below and s.below.id == t.id:
+                break                   # linked: it already follows the title's last line, however many lines
+            if side >= 0.5 * min(f.w, g.w) and -2 <= g.y - f.bottom <= 10:
+                lowered.add(t.id)
+                if s.valign == "bottom" or s.lines_up == "bottom":
+                    raised.add(s.id)
+                break
+    if not lowered:
+        return template
+    change = lambda e: e.model_copy(update={"valign": "bottom"}) if e.id in lowered else \
+        e.model_copy(update={"valign": "top", "lines_up": "top" if e.lines_up else None}) if e.id in raised else e
+    return template.model_copy(update={"elements": [change(e) for e in template.elements]})
+
+
 def captioned(template):
     """A photograph without a place for its caption gets one: inside the picture, in a free corner, over a soft shade.
     It shows only what the user writes there, or, in a layout with photo_captions, also our caption for that photo when
-    the user wrote none. On the cover the photograph speaks for itself."""
-    if template.kind == "cover":
+    the user wrote none. On the cover the photograph speaks for itself, and on a layout without captions."""
+    if template.kind == "cover" or not template.captions:
         return template
     elements, fold = list(template.elements), template.trim_mm.width
     safe, height = template.safe_margin_mm, template.trim_mm.height
@@ -105,8 +138,8 @@ HEAD_MM, FOLIO_MM, HEAD_W, FOLIO_W = 6, 6, 80, 20   # from the trim to the title
 def running(template):
     """Every inner page gets the title of the magazine in its top outer corner and its number in the bottom one, the same on
     every page and never from the example a page was drawn from: in the margin, outside the frame of the texts, at its
-    edge. Over a photograph they are white where it is dark (the resolver decides). A layout's own are left out; a layout with
-    running false has none (a spread that is one photograph with words on its sky)."""
+    edge. In black on every page, white only over a dark photograph (the resolver decides). A layout's own are left out;
+    a layout without them (running false, the Wedding Thank you) has none."""
     if template.kind == "cover" or not template.running:
         return template
     W, H, safe = template.canvas_width, template.trim_mm.height, template.safe_margin_mm
@@ -130,7 +163,7 @@ def running(template):
                                              and i.frame_mm.y < f.bottom + 3 and f.y - 3 < i.frame_mm.bottom for f in places_of)]
         if slot in taken:
             continue
-        elements.append(TextElement(id=slot, type="text", slot=slot, style=style, frame_mm=frame, max_lines=1, align=align,
+        elements.append(TextElement(id=slot, type="text", slot=slot, style=style, frame_mm=frame, max_lines=1, align=align, color="ink",
                                     overlaps=under, outer=outer, optional=True))
     return Template.model_validate(template.model_dump() | {"elements": [e.model_dump() for e in elements]})
 
@@ -150,7 +183,7 @@ def parse_template(raw):
         font = getattr(element, "font", None)
         if font and font not in font_files():
             raise TemplateError(f"{element.id}: font {font} is not installed")
-    return running(captioned(template))
+    return running(captioned(blocked(template)))
 
 
 def parse_style(raw):

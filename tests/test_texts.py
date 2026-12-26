@@ -1,5 +1,7 @@
 """The texts we write: four optional pillars, a voice, sources kept apart, and failure without a word to the customer."""
 import json
+import re
+import pytest
 
 from apps.analysis import writer
 from apps.analysis.providers import ProviderError, SimulatedProvider
@@ -277,15 +279,24 @@ def test_write_my_cover_lines_changes_only_lines_that_take_their_room_and_undo_b
     issue = made(client, look="travel")
     unit, before = cover(issue)
     page = client.get(f"/magazine/{issue.pk}/").content.decode()
-    assert "Write my cover lines" in page.split('class="split"')[1].split("</ul>")[0]
+    assert ">Write the cover</button>" in page.split('id="edit-list"')[1].split("</ul>")[0]
+    chapter = issue.units.get(first_page=6)                 # a chapter the inside pages were written with
+    chapter.content["texts"]["headline"] = "Our road north"
+    chapter.save(update_fields=["content"])
+    asked = []
+    real = writer.write_story
+    monkeypatch.setattr(writer, "write_story", lambda issue, places, *a, **k: asked.extend(places) or real(issue, places, *a, **k))
     reply = client.post(f"/magazine/{issue.pk}/cover-lines/{unit.pk}/")
     assert reply.status_code == 200
     issue.refresh_from_db()
     unit, after = cover(issue)
     written = issue.edits["cover_lines"]
-    assert written and all(after.texts[s] == t for s, t in written.items()) and set(written) <= {"headline", "subtitle"}
-    assert after.texts["teaser_one"] == before.texts["teaser_one"]               # the small lines keep the look's words
-    assert "Rewrite my cover lines" in client.get(f"/magazine/{issue.pk}/").content.decode()
+    offered = {p["key"] for p in asked}                      # every line of the cover, its name and its number left alone
+    assert {"headline", "subtitle", "teaser_one"} <= offered and not offered & {"masthead", "number", "issue_label"}
+    assert all(p["kind"].startswith("cover") for p in asked)
+    assert next(p for p in asked if p["key"] == "teaser_one")["inside"] == ["Our road north"]   # they announce what is inside
+    assert written and all(after.texts[s] == t for s, t in written.items()) and set(written) <= offered
+    assert ">Rewrite the cover</button>" in client.get(f"/magazine/{issue.pk}/").content.decode()
     client.post(f"/magazine/{issue.pk}/undo/")
     issue.refresh_from_db()
     unit, content = cover(issue)                             # undo draws the pages anew
@@ -304,13 +315,16 @@ def test_write_my_cover_lines_changes_only_lines_that_take_their_room_and_undo_b
     assert story.COVER_TRIES == 3
 
 
-def test_the_wedding_cover_writes_only_its_large_line(client, db):
-    from apps.magazines import services
+def test_the_wedding_cover_writes_every_line_but_its_name_number_and_date(client, db):
+    from apps.layouts import registry
+    from apps.magazines import looks, services
 
     issue = made(client, look="wedding")
     _, content = cover(issue)
-    assert content.template_id == "editorial_classic_cover_bridal"
-    assert set(services.cover_places(issue, content)) == {"headline"}
+    assert content.template_id in looks.own_covers("wedding")         # whichever arrangement the photo took
+    slots = registry.get_template(content.template_id).text_slots
+    offered = set(services.cover_places(issue, content))
+    assert "headline" in offered and offered == slots - services.AUTOMATIC - services.NOT_WRITTEN_ON_COVER
 
 
 def test_a_cover_line_that_sizes_itself_may_be_shorter_or_longer_while_it_keeps_the_cover_in_shape(client, db, monkeypatch):
@@ -321,11 +335,11 @@ def test_a_cover_line_that_sizes_itself_may_be_shorter_or_longer_while_it_keeps_
     issue = made(client, look="wedding")
     unit, _ = cover(issue)
     for line in ("I said yes", "Yes forever"):
-        monkeypatch.setattr(writer, "write_story", lambda issue, places, *a, line=line, **k: {p["key"]: line for p in places})
+        monkeypatch.setattr(writer, "write_story", lambda issue, places, *a, line=line, **k: {"headline": line})   # the large line only
         reply = client.post(f"/magazine/{issue.pk}/cover-lines/{unit.pk}/")
         issue.refresh_from_db()
-        assert reply.status_code == 200 and not reply.get("X-Note") and cover(issue)[1].texts["headline"] == line
-    monkeypatch.setattr(writer, "write_story", lambda issue, places, *a, **k: {p["key"]: "Two hearts and one forever " * 3 for p in places})
+        assert reply.status_code == 200 and reply.get("X-Note") != services.KEPT_ALL and cover(issue)[1].texts["headline"] == line
+    monkeypatch.setattr(writer, "write_story", lambda issue, places, *a, **k: {"headline": "Two hearts and one forever " * 3})
     reply = client.post(f"/magazine/{issue.pk}/cover-lines/{unit.pk}/")
     issue.refresh_from_db()
     assert reply["X-Note"] == services.KEPT_ALL and cover(issue)[1].texts["headline"] == "Yes forever"
@@ -340,7 +354,13 @@ def test_on_a_cover_a_removed_line_keeps_its_room_and_a_rule_goes_with_the_group
 
     issue = made(client, look="wedding")
     unit, content = cover(issue)
-    assert content.template_id == "editorial_classic_cover_bridal"     # the Wedding cover, with its rules
+    services.set_arrangement(issue, unit, "editorial_classic_cover_bridal_centred")   # from the one with a single title:
+    unit, _ = cover(issue)
+    services.set_arrangement(issue, unit, "editorial_classic_cover_bridal")    # the Wedding cover as in the example, with its rules,
+    unit, content = cover(issue)                                               # its small lines brought by the look, never bare
+    assert {"teaser_one", "teaser_three_note"} <= set(content.texts)
+    unit, content = cover(issue)
+    assert content.template_id == "editorial_classic_cover_bridal"
     unit, before = places(issue)
     assert "rule_left" in before
     services.set_text(issue, unit, "headline", "")
@@ -363,3 +383,79 @@ def test_a_magazine_left_before_it_was_made_goes_back_to_make_it_yours_with_what
     assert reply.status_code == 302 and reply["Location"] == f"/magazine/{pk}/make/"      # never built straight from here
     page = client.get(reply["Location"]).content.decode()
     assert "These photos do not make a magazine yet." in page and 'value="Our week by the sea"' in page
+
+
+def test_the_wedding_cover_arrangement_is_chosen_in_the_editor_and_kept(client, db):
+    """Edit > Cover layout: the same photo and words placed otherwise; kept when the magazine is made again, undone by Undo."""
+    issue = made(client, look="wedding")
+    unit, content = cover(issue)
+    first = content.template_id
+    page = client.get(f"/magazine/{issue.pk}/").content.decode()
+    assert all(name in page for name in ("Cover layout", "Cover colours", "As in the example", "Lines on the right", "Title at the bottom",
+                                         "Title under the name", "One title, centred"))
+    url = f"/magazine/{issue.pk}/arrangement/{unit.pk}/"
+    assert client.post(url, {"arrangement": "editorial_classic_cover_white"}).status_code == 422
+    other = next(t for t in ("editorial_classic_cover_bridal_low", "editorial_classic_cover_bridal_right") if t != first)
+    assert client.post(url, {"arrangement": other}).status_code == 200
+    assert cover(issue)[1].template_id == other and cover(issue)[1].texts.items() >= content.texts.items()   # the same words, and more places
+    client.post(f"/magazine/{issue.pk}/build/")
+    work()
+    assert cover(issue)[1].template_id == other                     # made again: the choice stays
+    client.post(f"/magazine/{issue.pk}/undo/")
+    client.post(f"/magazine/{issue.pk}/undo/")
+    assert cover(issue)[1].template_id == first
+
+
+def test_edit_cover_shows_each_colour_and_layout_as_a_small_picture_of_this_cover(client, db):
+    """Cover: every colour choice and every layout is a small picture of the customer's own cover, never of another."""
+    issue = made(client, look="wedding")
+    unit, content = cover(issue)
+    side = client.get(f"/magazine/{issue.pk}/").content.decode().split('id="cover-panel"')[1].split("</aside>")[0]
+    pictures = re.findall(r'<img src="([^"?]+)\?v=', side)
+    assert len(pictures) == side.count('type="radio"') and len(pictures) >= 8
+    for address in (pictures[0], pictures[-1]):
+        reply = client.get(address)
+        assert reply.status_code == 200 and reply["Content-Type"] == "image/jpeg" and b"".join(reply).startswith(b"\xff\xd8")
+    base = f"/magazine/{issue.pk}/cover-choice/{unit.pk}"
+    assert client.get(f"{base}/layout/editorial_classic_cover_white.jpg").status_code == 404     # not one of this look's covers
+    assert client.get(f"{base}/colours/purple.jpg").status_code == 404
+    assert client.get(f"{base}/shape/auto.jpg").status_code == 404
+
+
+def test_a_wedding_with_too_few_photos_for_its_own_pages_is_not_made(client, db):
+    """Wedding is made of its own pages: 12 of them take 9 photos, so 7 are asked to be more before anything is made."""
+    issue = Issue.objects.get(pk=start(client, look="wedding", title="Ana & Tom"))
+    for i in range(7):
+        send(client, issue.pk, tiny(seed=i))
+    page = client.get(f"/magazine/{issue.pk}/make/").content.decode()
+    assert "Available from 9 photos" in page
+    reply = client.post(f"/magazine/{issue.pk}/make/", {"product": "standard"})
+    assert reply.status_code == 302 and reply["Location"].endswith("/make/") and not issue.jobs.exists()
+
+
+def test_a_finished_magazine_says_it_is_opening_never_that_it_was_not_finished(client, db):
+    """The last answer of the progress page opens the magazine; while it loads, the page says it is ready."""
+    issue = made(client, look="wedding")
+    job = issue.jobs.filter(kind="build").latest("created_at")
+    reply = client.get(f"/job/{job.pk}/", HTTP_HX_REQUEST="true")
+    shown = reply.content.decode()
+    assert reply["X-Ready"].endswith("?cover=1") and "is ready" in shown and "Opening it" in shown
+    assert "not finished" not in shown and "Choose again" not in shown
+
+
+@pytest.mark.parametrize("look", ["wedding", "travel"])
+def test_every_place_of_the_layout_a_page_ends_with_has_words_once_it_is_made(client, db, look, monkeypatch):
+    """A page may change its layout after its words were set (the clearest of several, the calmest cover): the words are
+    set again for the layout it ends with, so no place of it is left without blind text, which the story is written into."""
+    from apps.layouts import registry
+    from apps.layouts.schema import Content
+    from apps.magazines import composer, looks, services
+    from apps.magazines.placeholder import Filler
+
+    monkeypatch.setattr(composer, "clearest", lambda group, *rest: group[-1].id)     # it ends with another layout than the first
+    issue = made(client, look=look)
+    filler = Filler(looks.cover_words(look))
+    for unit in issue.units.all():
+        content = Content.model_validate(unit.content)
+        setting = services.setting_for(issue, [(unit.first_page, content)])
+        assert not composer.bare_places(registry.get_template(content.template_id), content, setting, filler), content.template_id

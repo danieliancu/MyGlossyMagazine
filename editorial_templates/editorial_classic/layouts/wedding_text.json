@@ -14,14 +14,11 @@
         0.38,
         1.25
       ],
-      "bleed_edges": [
-        "top"
-      ],
       "frame_mm": {
-        "x": 210.0,
-        "y": 0,
-        "w": 198.0,
-        "h": 285.0
+        "x": 222.0,
+        "y": 12.0,
+        "w": 186.0,
+        "h": 273.0
       }
     },
     {
@@ -39,11 +36,35 @@
       ],
       "frame_mm": {
         "x": 14.0,
-        "y": 33.6,
+        "y": 24.0,
         "w": 155.0,
-        "h": 36.94
+        "h": 37.0
       },
       "capacity": 23
+    },
+    {
+      "type": "text",
+      "id": "standfirst",
+      "slot": "standfirst",
+      "style": "standfirst",
+      "max_lines": 3,
+      "align": "left",
+      "color": "muted",
+      "size_pt": [
+        14.7,
+        16.7
+      ],
+      "below": {
+        "id": "headline",
+        "gap_mm": 2.0
+      },
+      "frame_mm": {
+        "x": 14.0,
+        "y": 63.0,
+        "w": 155.0,
+        "h": 22.0
+      },
+      "capacity": 195
     },
     {
       "id": "body",
@@ -57,11 +78,11 @@
       "optional": false,
       "frame_mm": {
         "x": 14.0,
-        "y": 74.5,
+        "y": 90.0,
         "w": 84.7,
         "h": 150.7
       },
-      "capacity": 2297
+      "capacity": 2138
     },
     {
       "id": "body_2",
@@ -74,11 +95,11 @@
       "subheads": 3,
       "frame_mm": {
         "x": 107.0,
-        "y": 74.5,
+        "y": 90.0,
         "w": 89.0,
         "h": 183.8
       },
-      "capacity": 2405
+      "capacity": 2241
     }
   ],
   "photo_captions": true

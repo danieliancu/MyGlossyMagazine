@@ -1,4 +1,4 @@
-"""Sharing the cover: a link that shows the cover and nothing else, and that its owner can take back."""
+"""Sharing a magazine: a link that shows it to leaf through from its cover, as printed, and that its owner can take back."""
 import io
 import re
 from html import unescape
@@ -37,7 +37,12 @@ def test_the_cover_is_shared_with_a_link_that_shows_nothing_else(client):
     assert address in query("email")["body"] and "+" not in told["to"]["email"]
 
     seen = stranger.get(f"/cover/{issue.share}/").content.decode()
-    assert str(issue.pk) not in seen and "noindex" in seen and "<h1>Summer</h1>" in seen
+    assert str(issue.pk) not in seen and "noindex" in seen and 'href="/magazines/">Make your own magazine' in seen
+    pages = re.search(r'data-pages="([^"]+)"', seen).group(1).split()
+    assert len(pages) == issue.page_count and all(f"/cover/{issue.share}/page/" in p for p in pages)
+    first = stranger.get(pages[0])                                                          # the cover, to leaf on from
+    assert first["Content-Type"] == "image/jpeg" and "public" in first["Cache-Control"]
+    assert stranger.get(pages[0].replace(issue.share, "wrong")).status_code == 404
     meta = {k: unescape(v) for k, v in re.findall(r'<meta (?:property|name)="([^"]+)" content="([^"]*)"', seen)}
     assert meta["og:title"] == "Summer" and meta["og:url"] == address and meta["twitter:card"] == "summary_large_image"
     for url, size in ((meta["og:image"], (1200, 630)), (f"http://testserver{told['picture']}", (1080, 1350))):
@@ -51,6 +56,7 @@ def test_the_cover_is_shared_with_a_link_that_shows_nothing_else(client):
     assert "Turn off this link" in page
     assert client.post(f"/magazine/{issue.pk}/share/", {"stop": "1"}).json() == {}
     assert stranger.get(f"/cover/{issue.share}/").status_code == 404 and stranger.get(told["picture"]).status_code == 404
+    assert stranger.get(pages[1]).status_code == 404                                       # nor any page of it
     again = client.post(f"/magazine/{issue.pk}/share/").json()["address"]
     assert again != address and stranger.get(urlsplit(address).path).status_code == 404 and stranger.get(urlsplit(again).path).status_code == 200      # the old link stays dead
     delete_magazine(issue)

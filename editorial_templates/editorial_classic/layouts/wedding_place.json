@@ -1,11 +1,10 @@
 {
   "schema_version": 1,
-  "id": "editorial_classic_wedding_proposal",
-  "name": "Wedding: the proposal",
+  "id": "editorial_classic_wedding_place",
+  "name": "Wedding: the place",
   "kind": "spread",
   "background": "paper",
   "photo_captions": true,
-  "running": false,
   "elements": [
     {
       "id": "hero",
@@ -30,78 +29,55 @@
       }
     },
     {
-      "id": "kicker",
-      "type": "text",
-      "slot": "kicker",
-      "style": "kicker",
-      "max_lines": 1,
-      "color": "ink",
-      "uppercase": true,
-      "frame_mm": {
-        "x": 22.0,
-        "y": 15.0,
-        "w": 100.0,
-        "h": 6.0
-      },
-      "overlaps": [
-        "hero"
-      ],
-      "capacity": 49
-    },
-    {
       "id": "headline",
       "type": "text",
       "slot": "headline",
       "style": "feature_headline",
-      "max_lines": 1,
+      "max_lines": 2,
       "color": "ink",
       "uppercase": true,
       "font": "PlayfairDisplay-Regular",
       "size_pt": [
-        36.0,
-        50.0
+        34.0,
+        44.0
       ],
-      "below": {
-        "id": "kicker",
-        "gap_mm": 1
-      },
       "frame_mm": {
         "x": 22.0,
-        "y": 21.0,
+        "y": 32.0,
         "w": 172.0,
-        "h": 17.0
+        "h": 34.0
       },
       "overlaps": [
         "hero"
       ],
-      "capacity": 13
+      "capacity": 47
     },
     {
       "id": "body",
       "type": "text",
       "slot": "body",
       "style": "body",
-      "max_lines": 27,
+      "max_lines": 24,
       "color": "ink",
       "optional": false,
       "lines_up": "top",
       "frame_mm": {
         "x": 22.0,
-        "y": 44.0,
+        "y": 74.0,
         "w": 84.0,
-        "h": 114.0
+        "h": 96.0
       },
       "overlaps": [
         "hero"
       ],
-      "capacity": 1314
+      "capacity": 1186
     },
     {
       "id": "quote",
       "type": "text",
       "slot": "quote",
       "style": "quote",
-      "max_lines": 6,
+      "max_lines": 3,
       "color": "ink",
       "size_pt": [
         19.0,
@@ -110,14 +86,14 @@
       "lines_up": "top",
       "frame_mm": {
         "x": 116.0,
-        "y": 44.0,
+        "y": 74.0,
         "w": 80.0,
-        "h": 44.82
+        "h": 26.0
       },
       "overlaps": [
         "hero"
       ],
-      "capacity": 149
+      "capacity": 73
     },
     {
       "id": "body_2",
@@ -132,9 +108,9 @@
       },
       "frame_mm": {
         "x": 116.0,
-        "y": 90.0,
+        "y": 104.0,
         "w": 80.0,
-        "h": 68.0
+        "h": 66.0
       },
       "overlaps": [
         "hero"

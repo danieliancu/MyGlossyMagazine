@@ -26,7 +26,7 @@ document.querySelectorAll(".look").forEach(look => {
     look.querySelector("[data-turn='1']").disabled = last;
   });
   looks[look.id.slice(5)] = opener => {
-    title.textContent = opener.dataset.name || template;       // the look's name: the design behind it is ours to know
+    title.textContent = opener.dataset.name ? `${opener.dataset.name} · Example magazine` : template;    // the look's name, and that it is an example
     flip.finish?.();
     const front = opener.querySelector("img").src, slug = front.match(/([^/]+)\.webp/)?.[1] ?? "";
     pages.splice(0, pages.length, ...(opener.dataset.pages ? opener.dataset.pages.split(" ") : general));     // a look's own example, or the design's

@@ -3,9 +3,9 @@
  "title": "Clara & Tom",
  "contents": [
   [
-   "The story of our proposal",
+   "A house at the edge of the lake",
    4,
-   "A leaking canoe, a dog with the biscuits and a ring that stayed dry."
+   "An old stone house, a long jetty and the water at the end of the lawn."
   ],
   [
    "Down the aisle to our very own song",
@@ -28,9 +28,14 @@
    "Handwritten cards, borrowed vases and a playlist of our own."
   ],
   [
-   "The party went on until morning",
+   "The night nobody wanted to end",
    22,
-   "Ninety guests, one dance floor and no curfew."
+   "A band that would not stop and dancing until sunrise."
+  ],
+  [
+   "The speeches, the toasts and the tears",
+   34,
+   "Three speeches, one of them much longer than promised."
   ]
  ],
  "pages": [
@@ -76,25 +81,24 @@
    },
    "texts": {
     "contents_title": "Contents",
-    "tip_title": "Our advice",
-    "tip": "Hand someone else the timetable. The day is yours to enjoy.",
+    "tip_title": "The rings",
+    "tip": "Made from the gold of Tom's grandmother's ring.",
     "section_one": "Our wedding",
     "section_two": "Further in",
     "issue_line": "{date}"
    }
   },
   {
-   "template": "editorial_classic_wedding_proposal",
+   "template": "editorial_classic_wedding_place",
    "photos": {
     "hero": "lake_sky.jpg"
    },
    "texts": {
-    "kicker": "The story of",
-    "headline": "Our proposal",
-    "body": "Tom had planned it for a Saturday in May, at the lake where we spent our first summer together. The plan involved a picnic, a borrowed canoe and a ring hidden in a tin of biscuits, and it went wrong almost at once.\nThe canoe had a slow leak. The biscuits were eaten by a dog on the jetty before we had even pushed off. By the time we reached the far shore Tom was soaked to the knees and quieter than I had ever seen him.\nWe sat on the stones and looked back across the water. The clouds came in low over the hills, the wind dropped, and for a minute nothing moved at all.\nThen he took the ring out of his shirt pocket, where he had moved it that morning just in case, and asked me.",
-    "quote": "I said yes before he had finished the question, and we both laughed until the canoe drifted off without us.",
-    "body_2": "A fisherman on the jetty had watched the whole thing. He rowed out to fetch the canoe, shook Tom's hand and gave us a lift back, the ring already on my finger.\nWe went back to the lake the week before the wedding and found the same stones. Some things you only want to remember exactly as they were.",
-    "caption_hero": "The lake, the hills and the stones where he asked."
+    "headline": "A house at the edge of the lake",
+    "body": "We looked at eleven places before this one, and knew in the first minute. An old stone house at the end of a lane, a lawn that runs down to the water and a jetty long enough for a whole family to sit on.\nThe house had been a summer place for the same family for ninety years. They still come every August, and they lent us the garden for a day as if it were the most natural thing in the world.\nThe week before, we drove up every evening after work to mow, to hang lights in the barn and to argue about where the chairs should go. The owner's grandson rowed out each morning to check that the water was still there.\nWe married on the lawn, ate in the barn beside it and danced until the lights on the far shore went out one by one.",
+    "quote": "The moment we saw the water through the trees, we stopped looking.",
+    "body_2": "In the evening the wind dropped and the lake went perfectly still. Half the guests walked down to the jetty with their glasses and stayed there until it was dark.\nSomeone found the old rowing boat behind the boathouse, and Tom's cousins took it out in their suits, with a lantern at the front. Nobody fell in, which surprised everyone.\nWe went back a year later, just the two of us, and sat on the end of the jetty with our feet in the water.",
+    "caption_hero": "The lake below the house, an hour before the guests arrived."
    },
    "role": "story"
   },
@@ -113,15 +117,15 @@
     "headline": "Down the aisle to our very own song",
     "standfirst": "No organ and no string quartet: Clara walked in to the song we played on our first drive together.",
     "body": "We had argued about the music for weeks, kindly but often. In the end the answer was simple. The song from our first long drive, the one we sang badly with the windows down, was the only one that sounded like us.\nThe guests did not know what to expect. When the first chords came through the little speakers under the trees, a few of them laughed, and then everyone stood up and turned around.\n## Style guide\nClara wore her mother's veil and a dress with no lace at all, which surprised everyone who knows her. Tom chose a blue suit because grey made him look, in his words, like a man selling insurance.\nThe flowers came from a farm down the road: garden roses, sweet peas and whatever was blooming that week.\nThe rings were made from the gold of Tom's grandmother's ring, melted and shared between the two. Our nieces carried the petals and threw most of them at each other.\nInstead of a guest book we put out an old typewriter. By midnight it held forty pages of advice, jokes and one very long poem.\nWhen the ceremony ended nobody threw rice. Our friends had filled paper cones with dried petals from the farm, and for a few seconds the air above the aisle was pink and gold.",
-    "tip_title": "Note to self",
-    "tip": "Choose one song that is only yours. It will bring the whole day back for years.",
+    "tip_title": "The song",
+    "tip": "We walked in to the song Clara's grandparents danced to at their own wedding.",
     "caption_hero": "The little chapel at the top of the vineyard, ten minutes before Clara arrived.",
     "caption_d": "Garden roses and sweet peas from the farm down the road.",
     "caption_e": "Dried petals instead of rice, in cones our friends folded."
    }
   },
   {
-   "template": "editorial_classic_wedding_real_life",
+   "template": "editorial_classic_wedding_nature",
    "photos": {
     "hero": "field.jpg",
     "c": "park_embrace.jpg",
@@ -129,11 +133,11 @@
     "f": "walking_field.jpg"
    },
    "texts": {
-    "headline": "Real life, real love: the day as it really was",
-    "standfirst": "No staged poses and no second takes. Our photographer followed us around and caught what happened in between.",
-    "body": "## Morning\nCoffee, nerves and a button that would not close.\n## Noon\nA dog walked down the aisle before Clara did.\n## Night\nShoes off, the last song and everyone still there.",
+    "headline": "Married in the open air, under the old oaks",
+    "standfirst": "No walls, no ceiling and no plan B. We wanted the whole day outside, in the meadow behind the farm, with the hills all around us and the sky for a roof.",
+    "body": "## The meadow\nThe farmer cut the grass a week before and left a wide ring of wild flowers standing around the edge. We put the chairs in rows under the oaks, where the shade fell at three in the afternoon, and the musicians stood on a cart at the back.\nThere was no aisle as such, only a path worn through the grass by everyone walking to their seats.\n## The weather\nWe watched the forecast for a fortnight and argued about tents. In the end we bought forty paper umbrellas from a market, just in case, and never opened one. The sun stayed out all day, and by the evening the light was so low and gold that our photographer stopped talking and simply kept working.\nThe children ran barefoot through the long grass for hours, collecting flowers for the tables and chasing the dog. Most of the adults followed them after dinner, shoes in hand, and Clara’s grandmother declared it the best wedding she had been to in eighty years, including her own. When the light finally went, someone hung jam jars with candles in the lowest branches, and the meadow glowed like a room with the roof taken off.\n## The walk back\nAt sunset the two of us walked to the top of the field on our own, while everyone else stayed by the tables. From up there we could see the whole party below us: the lights in the trees, the long tables, our families mixed together at last.\nWe stood there for a long time without saying much, listening to the voices drifting up the hill. Then someone started the music again and we ran back down the hill, hand in hand, to dance until the stars came out over the oaks and the last of the lanterns burned down.",
     "caption_d": "Tom swore he would not drop her. He did not, quite.",
-    "caption_hero": "Walking back across the field, just the two of us."
+    "caption_hero": "Walking back across the meadow, just the two of us."
    },
    "role": "story"
   },
@@ -153,8 +157,8 @@
     "standfirst": "One table for everyone, so nobody sat at the far end.",
     "body": "The cake had three tiers and fresh berries, and it lasted exactly eleven minutes. Tom's sister baked it in her own kitchen the night before and drove it here on the back seat, at twenty miles an hour, with the windows closed.\nThe long table ran the length of the barn, under strings of lights the two of us hung ourselves the evening before. We wanted no top table and no far end: grandparents sat beside our oldest friends, and the children had their own corner with paper and crayons.\n## The toasts\nThere were three, and we had asked each of them to stay under five minutes. Clara's father spoke for twelve and nobody minded, because half of it was about the dog.",
     "body_2": "## The date\nSaturday, 14 June. We chose it because it was the only weekend the vineyard had left, and it turned out to be the warmest day of the year.\n## The place\nA vineyard outside the town, with an old barn, a chapel at the top of the hill and a field for the cars that nobody used, because everyone came by coach.\n## The guests\nEighty people and two dogs. We wrote every invitation by hand, which took three evenings and most of a bottle of ink.\n## The food\nLong platters to share, passed from hand to hand.",
-    "tip_title": "Good to know",
-    "tip": "Ask someone to save you two plates. You will not eat otherwise.",
+    "tip_title": "Two plates",
+    "tip": "Tom's aunt kept us two plates. We ate them at midnight.",
     "caption_hero": "One table for eighty, under the lights we hung ourselves.",
     "caption_g": "Three tiers and fresh berries, gone in eleven minutes."
    }
@@ -170,11 +174,11 @@
     "h": "chandeliers.jpg"
    },
    "texts": {
-    "title": "Under the trees",
+    "title": "A wedding\n<i>under the\nold trees</i>",
     "standfirst": "White flowers, borrowed chairs and our closest people in a ring around us.",
     "body": "We wanted the ceremony outside, under the old trees at the end of the garden, and we spent a whole spring worrying about the weather. In the end it was the warmest day of June.\nClara's mother and her sisters filled the aisle with white roses the evening before. The chairs came from the village hall, carried across two fields by Tom's cousins, who still remind us of it.\nEveryone sat close. Nobody needed a microphone, and the vows were heard by the people who mattered, including the ones who cried the loudest. When we turned round as a married couple, the first thing we saw was Clara's grandfather on his feet, clapping above his head.",
-    "tip_title": "Good to know",
-    "tip": "Ask a friend to keep the time. You will not look at a clock all day.",
+    "tip_title": "The chairs",
+    "tip": "Sixty chairs from the village hall, carried across two fields by Tom's cousins.",
     "caption_hero": "White roses all the way down the aisle.",
     "caption_g": "The vows, under the trees."
    },
@@ -199,10 +203,10 @@
     "body": "We almost skipped it. The speeches had run late, the food was on its way and it felt rude to leave. Our photographer insisted, and she was right.\nWe walked to the end of the vines and for the first time that day nobody needed anything from us. We talked about the morning, about who had cried first and about the uncle who arrived at the wrong vineyard.",
     "body_2": "## The first dance\nWe had practised in the kitchen for a month. On the night we forgot every step after the first turn and laughed our way through the rest, which was better.\nBy the second song the floor was full: grandparents, children, and Tom's best man, who danced alone until two in the morning and claims he was teaching everyone else.\n## The band\nFour musicians from the next village, who knew every song we asked for and a dozen we did not. When they played the waltz for Clara's grandparents, the whole barn stopped to watch.",
     "body_3": "Someone opened the barn doors at midnight and the dancing spilled out onto the grass, under more stars than we had ever seen.",
-    "tip_title": "Our advice",
-    "tip": "Plan twenty quiet minutes alone together. You will remember them most.",
-    "tip_title_2": "Note to self",
-    "tip_2": "Hide a pair of flat shoes under the table.",
+    "tip_title": "Twenty minutes",
+    "tip": "Twenty quiet minutes alone after the vows. We remember them most.",
+    "tip_title_2": "The flat shoes",
+    "tip_2": "Flat shoes waited under the table all day.",
     "caption_hero": "At the end of the vines, just before the sun went down.",
     "caption_d": "The second song, and the floor was full.",
     "caption_c": "Our first dance: every step forgotten after the first turn."
@@ -235,7 +239,7 @@
     "title": "Getting ready",
     "standfirst": "A morning of curling irons, tea gone cold and one very calm grandmother. Clara got dressed in the room where she grew up, with the window open onto the garden.",
     "title_2": "I have never felt so calm and so nervous at once",
-    "body": "The dress arrived three days before the wedding, which was two days later than promised and one day before Clara stopped sleeping. It fitted the first time.\nOn the morning itself the house filled up early. Her sisters did each other's hair in the kitchen, her mother ironed the veil twice and her grandmother sat in the corner with a cup of tea, telling everyone that there was plenty of time.\n## The car\nThe car was a friend's, borrowed and polished for a week. It smelled of leather and roses, and Clara sat in the back with the dress filling every corner, watching the village go past, while her father pretended not to cry in the front.",
+    "body": "The dress arrived three days before the wedding, which was two days later than promised and one day before Clara stopped sleeping. It fitted the first time.\nOn the morning itself the house filled up early. Her sisters did each other's hair in the kitchen, her mother ironed the veil twice and her grandmother sat in the corner with a cup of tea, telling everyone that there was plenty of time.\n## The car\nThe car was a friend's, borrowed and polished for a week. It smelled of leather and roses, and Clara sat in the back with the dress filling every corner, watching the village go past, while her father pretended not to cry in the front. He told her the same story twice on the way, about the day she learned to ride a bicycle, and neither of them minded.\nAt the gate of the garden he squeezed her hand once, very hard, and said that she looked exactly like her mother on the same morning, thirty-one years before.",
     "caption_hero": "The borrowed car, polished for a week.",
     "caption_a": "Her father, on the way down the aisle."
    },
@@ -268,11 +272,11 @@
     "g": "arch_indoor.jpg"
    },
    "texts": {
-    "title": "The party went on until morning",
-    "standfirst": "Ninety guests, one dance floor, no curfew.",
-    "body": "We had worried about the evening more than anything else: whether people would dance, whether the two families would mix, whether the speeches would go on too long. We need not have worried about any of it.\nDinner was served at long tables under strings of lights, with candles in jars and the doors open onto the garden. Tom's aunt and Clara's uncle discovered they had been at the same school forty years ago and did not stop talking until the dessert.\nThe band started at nine. By ten the dance floor was so full that people were dancing on the grass outside, and by midnight Clara had given up on shoes altogether. Her grandmother danced every slow song with a different partner and claimed afterwards that she had been asked.\nAt one point someone opened a box of confetti and threw the whole of it at once over the floor. We are still finding pieces of it in coat pockets.\nThe last song was ours again, played at two in the morning to the twenty people still standing. We swayed in a circle with our arms around each other, and nobody wanted to be the first to go home.\nBreakfast was coffee and leftover cake on the terrace, with the sun coming up over the trees.",
-    "tip_title": "Our advice",
-    "tip": "Eat something at dinner, however excited you are. The night is longer than you think, and the best of it comes late.",
+    "title": "The night nobody wanted to end",
+    "standfirst": "Ninety guests, a band that would not stop, shoes off by ten and a dance floor that spilled out onto the lawn until sunrise.",
+    "body": "We had worried about the evening more than anything else: would people dance, would the two families mix? Ten minutes after the band started, nobody remembered the question.\n## No curfew\nThe barn was ours until morning, so we never told anyone when it would end. By ten the dance floor was so full that people were dancing on the grass outside, and by midnight Clara had kicked her shoes under a table and never found them again.\nTom's cousins started a conga line that went out through the doors, round the barn and back in through the kitchen. Her grandmother danced every song, fast or slow, with a different partner, and claimed afterwards that she had been asked each time.\nSomeone opened a box of confetti and threw the whole of it at once over the floor. We are still finding pieces of it in coat pockets.\nThe children fell asleep in a heap of jackets under the cake table, and nobody had the heart to move them until the very end.\n## After midnight\nThe band were meant to stop at one. At one they asked if we wanted another hour, and the whole room shouted back. The best man stood on a chair to lead the singing, and Clara's father, who had sworn he would not dance, tied his tie round his head and stayed on the floor.\nAt two the kitchen sent out bacon sandwiches on trays. They were gone in four minutes, and the dancing started again before the trays were back in the kitchen.\nWhen the band finally packed up, someone found a speaker and a playlist, and the party simply moved onto the lawn. The last song was ours, at four in the morning, for the twenty people still standing. We sang it in a circle, arms around each other, louder than the music.\nBreakfast was coffee and leftover cake on the terrace, still in our wedding clothes, with the sun coming up over the trees.",
+    "tip_title": "The confetti",
+    "tip": "One box, bought for the exit and thrown all at once at midnight. We are still finding it in coat pockets.",
     "caption_e": "Confetti, all of it at once.",
     "caption_hero": "Long tables, candles in jars and the doors open."
    },
@@ -290,10 +294,10 @@
     "c": "rings_card.jpg"
    },
    "texts": {
-    "title": "Every detail had a story",
-    "standfirst": "Nothing on the tables was bought new if it could be borrowed, made or found.",
-    "body": "## The tables\nEach table had a number written by hand on a card from Clara's grandmother's writing desk, and a name instead of a number for the families: the Lake, the Orchard, the Old House.\nThe candles came from a church sale, tall and slightly crooked, in brass holders that we polished together on a Sunday afternoon.\n## The places\nEvery guest found a card with their name and a line about how we knew them. It took two weeks of evenings to write them all, and several guests took theirs home.\nThe napkins were tied with ribbon and a string of pearls from a market stall, one for each place, so that everyone left with something small.\n## The rings\nOurs were made by a jeweller in the next town, from the gold of Tom's grandmother's ring. She was there to see them.",
-    "body_2": "## The invitations\nWe printed the invitations ourselves on thick cream card, with gold ink on the edges, and wrote every envelope by hand. Clara's handwriting is better, so she did the names, and Tom licked the stamps.\nWe asked people to reply by sending us a postcard of their favourite place. They came from all over the country and a few from abroad, and by the wedding we had a wall of them in the hall.\nWe chose a simple card: our names, the date, the place and one line at the bottom that said only that there would be dancing. A few people rang to ask what to wear. We told them to wear shoes they could dance in.\nOn the morning of the wedding we tied the last invitation, the one we had kept for ourselves, to the bouquet. It is now framed beside the photograph of the two of us at the end of the evening, a little crumpled but whole.\nIf we had to do it again, we would keep every detail just as simple.",
+    "title": "The details that made the day",
+    "standfirst": "Nothing on the tables was bought new if it could be borrowed, made or found by hand.",
+    "body": "We decided early that the day would be made of small things rather than big ones, and that every one of them should come with a story. It took a year of Sunday afternoons, a great many borrowed boxes and the patience of both our families.\nEach table had a number written by hand on a card from Clara's grandmother's writing desk, and a name instead of a number for the families: the Lake, the Orchard, the Old House. The candles came from a church sale, tall and slightly crooked, in brass holders that we polished together until our fingers were black.\nThe vases were jam jars collected over a winter by everyone we knew. By the spring there were two hundred of them in the garage, and Tom's mother filled each one with whatever was flowering in her garden that week.\n## The places\nEvery guest found a card with their name and a line about how we knew them. It took two weeks of evenings to write them all, and several guests took theirs home in their pockets.\nThe napkins were tied with ribbon and a string of pearls from a market stall, one for each place, so that everyone left with something small. The glasses did not match, because they came from four different kitchens, and nobody noticed except the people who had lent them.\nOur rings were made by a jeweller in the next town, from the gold of Tom's grandmother's ring. She sat in the front row to see them, and told everyone at her table that she had always known it would come to this.\nAt the end of the night the jars went home with whoever wanted one, still full of flowers. We kept three, and they stand on the kitchen windowsill, where they catch the light every morning.",
+    "body_2": "## The invitations\nWe printed them ourselves on thick cream card, with gold ink on the edges, and wrote every envelope by hand. Clara did the names, because her handwriting is better, and Tom licked the stamps.\n## The replies\nWe asked people to reply with a postcard of their favourite place. They came from all over the country and a few from abroad, and by the wedding we had a wall of them in the hall.\n## The words\nA simple card: our names, the date, the place and one line at the bottom that said only that there would be dancing. A few people rang to ask what to wear. We told them to wear shoes they could dance in.\n## The flowers\nWhite roses and sweet peas from the farm next door, rosemary from the garden and a few sprigs of heather from the hills where Tom grew up. Clara's aunt tied the bouquets in her kitchen the night before, singing along to the radio.\n## The ribbon\nEvery ribbon on the day, from the bouquets to the napkins, was cut from one old dress of Clara's mother, the one she wore to her own engagement party. There was just enough, with a little left over for the album.\n## The keepsake\nOn the morning of the wedding we tied the last invitation, the one we had kept for ourselves, to the bouquet. It is now framed beside the photograph of the two of us at the end of the evening, a little crumpled but whole.\nIf we had to do it again, we would keep every detail just as simple, and start collecting jars a year earlier.",
     "caption_hero": "Candles from a church sale, in polished brass.",
     "caption_e": "Gold from Tom's grandmother's ring."
    },
@@ -322,8 +326,9 @@
    },
    "texts": {
     "headline": "14 June",
-    "body": "We chose the date because it was the day we met, eight years earlier, at a friend's birthday by the river. Tom had come for an hour and stayed until the last train.\nIt also turned out to be the longest day of the summer that it did not rain, which we would like to say we planned.\nThe groomsmen spent the morning playing football in their suits and arrived at the ceremony with grass on their knees.",
-    "body_2": "## The vows\nWe wrote our own and kept them secret from each other until the moment itself. Tom read his from a folded sheet that had been through the wash, Clara knew hers by heart and forgot the second half.\nNeither of us remembers exactly what we said. Our guests do, and several of them have since quoted it back to us at length.\n## The rings\nThe rings were in the best man's left pocket, then his right, then briefly nowhere. They turned up in his jacket lining, to a round of applause.\nWhen we put them on our hands were shaking so much that it took two tries, and the whole garden held its breath.",
+    "standfirst": "Eight years to the day after we met, with the whole family in one field and the sun out from morning to night.",
+    "body": "We chose the date because it was the day we met, eight years earlier, at a friend's birthday by the river. Tom had come for an hour and stayed until the last train.\nIt also turned out to be the longest day of the summer that it did not rain, which we would like to say we planned.\n## The morning\nThe groomsmen spent it playing football in their suits and arrived at the ceremony with grass on their knees. Clara spent it at her mother's kitchen table, with a cup of tea she never drank and her sisters arguing about the music.\nThe photographer arrived early and took pictures of everything: the chairs, the dog and the clouds, which never came. Tom's mother counted the guests twice and found two more than we had invited, both of them welcome.\nAt noon the whole family walked across the field to the oaks, the children running ahead with baskets of petals, and by two there was not an empty chair left.",
+    "body_2": "## The vows\nWe wrote our own and kept them secret from each other until the moment itself. Tom read his from a folded sheet that had been through the wash, Clara knew hers by heart and forgot the second half.\nNeither of us remembers exactly what we said. Our guests do, and several of them have since quoted it back to us at length.\n## The rings\nThe rings were in the best man's left pocket, then his right, then briefly nowhere. They turned up in his jacket lining, to a round of applause.\nWhen we put them on our hands were shaking so much that it took two tries, and the whole garden held its breath. Then somebody at the back started clapping, and everyone else joined in before we had even finished.\nWe still have the folded sheet from the wash. It is in the box with the cards, next to the rings' empty case.\n## The promise\nWe made one more, which was not in the vows: to come back to the same field every year on the same day, with a blanket and a bottle of something cold. We have kept it so far, and the farmer has stopped asking why.",
     "caption_hero": "The veil, caught by the wind at exactly the right moment.",
     "caption_c": "The groomsmen, before anyone saw the grass stains."
    },
@@ -342,9 +347,9 @@
    "texts": {
     "headline": "The cake, the flowers and everything sweet",
     "standfirst": "A cake made by a sister, flowers from the garden and a pair of rings that took four months to find.",
-    "body": "Tom's sister has baked every birthday cake in the family for twenty years, so there was never any question of who would make this one. She baked three tiers in her own oven, two days running, and drove them over in the back of the car at walking pace.\nIt was plain white, with fresh flowers from the garden pressed into the icing on the morning: rosemary, white roses and a few sprigs of heather from the hills where Tom grew up.\nWe cut it together with a knife that had cut Clara's parents' cake thirty years earlier, and her mother watched us do it more carefully than she watched the vows.\nThe bouquets were tied by Clara's aunt in her kitchen. White roses for Clara, dahlias for the bridesmaids in every colour the garden had, all wrapped in ribbon cut from an old dress.\nBy the end of the night the cake was gone, the flowers had been handed out to anyone who wanted them, and we had kept exactly one piece of each.",
-    "tip_title": "Note to self",
-    "tip": "Save a slice of cake for the morning after. It tastes better then, with coffee and the photographs.",
+    "body": "Tom's sister has baked every birthday cake in the family for twenty years, so there was never any question of who would make this one. She baked three tiers in her own oven, two days running, and drove them over in the back of the car at walking pace.\nIt was plain white, with fresh flowers from the garden pressed into the icing on the morning: rosemary, white roses and a few sprigs of heather from the hills where Tom grew up.\nWe cut it together with a knife that had cut Clara's parents' cake thirty years earlier, and her mother watched us do it more carefully than she watched the vows.\n## The flowers\nThe table flowers came from the same garden, cut at dawn by Clara's mother and her neighbour, and kept in buckets of cold water in the shade of the barn until the last minute.\nThe bouquets were tied by Clara's aunt in her kitchen. White roses for Clara, dahlias for the bridesmaids in every colour the garden had, all wrapped in ribbon cut from an old dress.\nBy the end of the night the cake was gone, the flowers had been handed out to anyone who wanted them, and we had kept exactly one piece of each.\nClara's bouquet is pressed now, between two sheets of glass in the hall. The heather has kept its colour better than anything else, which Tom says proves a point about the hills where he grew up.",
+    "tip_title": "The knife",
+    "tip": "The same knife cut Clara's parents' cake thirty years earlier, and went back into its box the same night.",
     "caption_hero": "Three tiers, baked by Tom's sister."
    },
    "role": "story"
@@ -355,7 +360,8 @@
     "hero": "guitar.jpg"
    },
    "texts": {
-    "headline": "The music",
+    "headline": "The music of the night",
+    "standfirst": "A band found in the rain, a playlist written by every guest and a first dance that went nothing like the practice.",
     "body": "## The band\nWe found the band at a summer fair two years before the wedding. They were playing under a tent in the rain to about six people, and we were two of them. Tom asked for their number before the end of the first song.\nThey are four friends who have played together since school: a guitar, a double bass, drums and a singer who also plays the fiddle when the mood takes her. They learned our song in a week and played it twice, the second time because nobody would sit down.\nThey played for five hours with one break, during which the guitarist ate three plates of food and danced with Clara's grandmother. When they finally packed up at two in the morning, half the guests helped carry the speakers to the van.\n## The first dance\nWe had practised in the kitchen for a month, with a video and a lot of arguing about who was leading. On the night we forgot every step after the first turn and laughed our way through the rest of it, which was better than anything we had rehearsed.\nBy the second chorus the floor was full: grandparents, children and Tom's best man, who danced alone until the end and claims he was teaching everyone else. Clara's father, who had sworn he would not dance, was the last to leave the floor.",
     "body_2": "## The playlist\nFor the dinner we made a playlist of our own, built over a winter of Sunday evenings. Every guest had been asked for one song when they replied, and we kept every single one of them, from a lullaby chosen by Clara's niece to the loudest rock song Tom's uncle could think of.\nIt made for a strange evening of music, and a perfect one. People stopped talking when their song came on and told the table why they had chosen it. We learned more about our guests that evening than in all the years before.\nThe songs went on a card at each table, so that everyone could see who had chosen what. Several of the cards were taken home, and one has since turned up framed in a friend's kitchen.\n## The quiet songs\nThe band played the slow songs late, when the lights were low and the doors stood open onto the garden. That was when the older guests danced, carefully and well, and the younger ones stopped to watch them.\nClara's grandparents danced to the song from their own wedding, sixty-two years earlier. Nobody had told the band; her grandfather had walked up and asked them quietly, and they knew it.\n## The last song\nWe asked for our song once more at the very end. Twenty people were still there, and we sang it together in a circle, arms around each other, louder than the band.\nWe play it every year on our anniversary, in the kitchen where we practised.",
     "caption_hero": "Five hours, one break and three plates of food."
@@ -366,26 +372,32 @@
    "template": "editorial_classic_wedding_full_text",
    "photos": {
     "hero": "groom_speech.jpg",
+    "b": "long_table.jpg",
     "a": "hill.jpg"
    },
    "texts": {
-    "headline": "The speeches",
+    "headline": "The speeches, the toasts and the tears",
     "standfirst": "Three speeches, two of them shorter than promised and one much longer, a great deal of laughter and a few tears from people who had sworn they would not cry.",
-    "body": "## The father of the bride\nClara's father spoke first, from a card he had rewritten eleven times. He told the story of Clara at six, insisting on walking to school alone and turning up an hour late with a lost dog and a plan to keep it.\nHe said that she had always known exactly what she wanted, and that the day she brought Tom home for dinner he had known that she had found it again. Then he raised his glass and sat down quickly, before anyone could see his face.\n## The best man\nTom's best man had promised five minutes and spoke for twenty. He had slides. He had a story about a camping trip, a goat and a borrowed car that Tom has asked us never to print, so we will not.\nHe ended with the only line he had actually written down: that he had never seen Tom as happy as he had been in the last eight years, and that he was glad to be standing next to him for this.\n## The groom\nTom spoke last and shortest. He thanked everyone who had come, the families who had cooked and carried and ironed, and the band. Then he turned to Clara and said the one thing he had not managed to say during the vows.",
-    "body_2": "## The surprise\nNobody had planned a fourth speech. Clara's grandmother stood up anyway, tapped her glass with a spoon and waited for the room to go quiet, which it did immediately.\nShe told us that a marriage is mostly ordinary days, and that the trick is to like each other on all of them. Then she said she had been married sixty-two years and was still working on it, and sat down to the loudest applause of the night.\n## What we kept\nWe asked everyone who spoke for their notes afterwards. They are in a box with the cards, the postcards and the last invitation, and we read them every year on the anniversary, starting with the one on the back of a napkin.",
-    "caption_hero": "Tom, who spoke last and shortest."
+    "body": "## The father of the bride\nClara's father spoke first, from a card he had rewritten eleven times. He told the story of Clara at six, insisting on walking to school alone and turning up an hour late with a lost dog and a plan to keep it.\nHe said that she had always known exactly what she wanted, and that the day she brought Tom home for dinner he had known that she had found it again. Then he raised his glass and sat down quickly, before anyone could see his face.\n## The best man\nTom's best man had promised five minutes and spoke for twenty. He had slides. He had a story about a camping trip, a goat and a borrowed car that Tom has asked us never to print, so we will not.\nHe ended with the only line he had actually written down: that he had never seen Tom as happy as he had been in the last eight years, and that he was glad to be standing next to him for this.\n## The groom\nTom spoke last and shortest. He thanked everyone who had come, the families who had cooked and carried and ironed, and the band. Then he turned to Clara and said the one thing he had not managed to say during the vows. Nobody else heard it, because the whole room had started cheering, and she has never told anyone what it was.\nAfterwards the glasses were filled again, the band struck up and Clara's father came over to shake Tom's hand for the third time that day, as if to make sure.\nOne of Clara's cousins filmed all three speeches on her phone. We watched them together on our first anniversary, on the sofa with the last bottle from the wedding, and laughed even more the second time, especially at the goat.",
+    "body_2": "## The surprise\nNobody had planned a fourth speech. Clara's grandmother stood up anyway, tapped her glass and waited for the room to go quiet, which it did at once. She said that a marriage is mostly ordinary days, and the trick is to like each other on all of them. She has been married sixty-two years, she added, and is still working on it. Then she sat down to the loudest applause of the night.",
+    "tip_title": "The notes",
+    "tip": "Every speaker gave us their notes afterwards. One was written on the back of a napkin.",
+    "caption_hero": "Tom, who spoke last and shortest.",
+    "caption_b": "The long table, where every word was heard."
    },
+   "mirror": [
+    "hero"
+   ],
    "role": "story"
   },
   {
-   "template": "editorial_classic_back_1",
+   "template": "editorial_classic_wedding_back",
    "role": "back",
    "photos": {
     "hero": "castle.jpg"
    },
    "texts": {
-    "masthead": "Clara & Tom",
-    "line": "Thank you for being there."
+    "line": "To everyone who travelled, cooked, carried, sang and danced with us: you made the day ours, and we will remember it for the rest of our lives."
    }
   }
  ]

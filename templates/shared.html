@@ -1,9 +1,10 @@
-{% extends "base.html" %}
+{% extends "base.html" %}{% load static %}
+{% block scripts %}<script type="module" src="{% static 'shared.js' %}"></script>{% endblock %}
 {% block content %}
 <article class="shared">
-  <img src="{{ picture }}" alt="The cover of {{ issue.title }}" width="1080" height="1350">
-  <div><h1>{{ issue.title }}</h1>
-    <p>A magazine made from photos. Yours can look like this too.</p>
-    <a class="button primary" href="{% url 'new' %}?design={{ issue.style_id }}{% if issue.look %}&amp;look={{ issue.look }}{% endif %}">Make your own magazine</a></div>
+  <div class="shared-book"><div class="open" role="img" aria-label="The cover of {{ issue.title }}" data-pages="{{ pages|join:' ' }}"></div>
+    <div class="turns">{% include "arrow.html" with way="-1" turn=True %}{% include "arrow.html" with way="1" turn=True %}</div></div>
+  <div><p>A magazine made from photos. Yours can look like this too.</p>
+    <a class="button primary" href="{% url 'all_magazines' %}">Make your own magazine</a></div>
 </article>
 {% endblock %}

@@ -32,7 +32,7 @@ from apps.rendering.text import clean, font_files, missing_glyphs, placed, plain
 
 from . import brief, services, sharing
 from .collections import collections, everyone, find, someone
-from .composer import fewest_photos, left_out_words
+from .composer import fewest_photos, left_out_words, look_fewest
 from . import looks
 from .sources import local_folders
 from .models import TITLE_LENGTH, Export, Issue, Unit
@@ -208,9 +208,10 @@ def new(request):
     design = designs.get(request.GET.get("design")) or next(iter(designs.values()))
     pages = [p for group in collections() for p in group["pages"]]
     look = next((p for p in pages if p["slug"] == request.GET.get("look")), None) or next((p for p in pages if p["design"] == design.id), pages[0])
-    least = {d: {p.id: fewest_photos(one, p.pages) for p in catalogue().products} for d, one in designs.items()}
+    # each look its own least: Wedding is made of its own pages only, which take more photos in a small magazine
+    least = {p["slug"]: {e.id: look_fewest(designs.get(p["design"], design), p["slug"], e.pages) for e in catalogue().products} for p in pages}
     return render(request, "new.html", {
-        "least": least, "editions": [(p, least[design.id][p.id]) for p in catalogue().products], "min_px": settings.MIN_PHOTO_PIXELS,
+        "least": least, "editions": [(p, least[look["slug"]][p.id]) for p in catalogue().products], "min_px": settings.MIN_PHOTO_PIXELS,
         "design": design, "look": look, "inside": {d.id: _inside(d, names, look) for d, names in _designs()},
         "questions": brief.QUESTIONS, "mastheads": _mastheads(), "languages": languages().values(), "most": catalogue().most_photos, "standard": catalogue().standard.max_photos,
         "max_mb": settings.MAX_PHOTO_BYTES // 2**20, "ai": enabled()})
@@ -226,10 +227,8 @@ def collection(request, slug):
     inside = [(p.name, p.stat().st_mtime_ns // 10**9) for p in registry.examples(design.id, page["slug"])][1:-1]   # without the cover and the back
     spreads = [(inside[i:i + 2], *words) for i, words in zip(range(0, len(inside), 2), page["inside"])]
     kin = someone(page.get("kin"))                 # Mother's Day and For Mum: two pages for the same gift lead to each other
-    products = catalogue().products
     return render(request, "collection.html", {"group": group, "page": page, "design": design, "spreads": spreads, "covers": _covers(), "people": _people(),
-                                               "kin": kin and kin["name"].replace("For ", "for ", 1),
-                                               "fewest_pages": products[0].pages[0], "most_pages": products[-1].last_page, "most": catalogue().most_photos})
+                                               "kin": kin and kin["name"].replace("For ", "for ", 1)})
 
 
 def _shelf(slugs):
@@ -408,13 +407,29 @@ def story(request, pk):
     if not enabled():
         messages.error(request, "Story writing is switched off here: no key is set in .env.")
         return redirect("magazine", pk=pk)
+    from . import story as told
+    before = told.stamp(issue)
     if request.POST.get("asked"):
         Issue.objects.filter(pk=issue.pk).update(brief=brief.answers(request.POST), voice=brief.voice(request.POST))
         issue.refresh_from_db()
         Issue.objects.filter(pk=issue.pk).update(edits={**(issue.edits or {}), "captions": request.POST.get("captions") == "1"})
-    again = {"again": True} if issue.story else {}
+        issue.refresh_from_db()
+    again = {}
+    if issue.story and told.stamp(issue) == before:   # the same answers: every text written again, a few times at most
+        rewrites = (issue.edits or {}).get("rewrites", 0)
+        if rewrites >= REWRITES:
+            messages.error(request, AS_OFTEN)
+            return redirect("magazine", pk=pk)
+        Issue.objects.filter(pk=issue.pk).update(edits={**(issue.edits or {}), "rewrites": rewrites + 1})
+        again = {"again": True}
+    # Other answers or another voice: every place is asked for anew by itself, as the texts are kept by what was told.
     Issue.objects.filter(pk=issue.pk).update(story=True)
     return redirect("job", pk=enqueue("build", issue, **again).pk)
+
+
+REWRITES = 3        # rewrites with the same answers; each one pays for the whole story again
+AS_OFTEN = ("We have written this story again three times with the same answers. Change an answer or the voice, "
+            "or write over any text yourself.")
 
 
 def _editions(issue, count):
@@ -423,7 +438,7 @@ def _editions(issue, count):
 
     design, rows = registry.get_design(issue.style_id), []
     for product in catalogue().products:
-        fewest = fewest_photos(design, product.pages)
+        fewest = look_fewest(design, issue.look, product.pages)
         when = (f"For up to {product.max_photos} photos" if count > product.max_photos else
                 f"Available from {fewest} photos" if count < fewest else "")
         rows.append({"product": product, "fewest": fewest, "fits": not when and makeable(product.id), "when": when})
@@ -544,7 +559,8 @@ def _spots(unit, assets, hints):
         for p in (p for page in pages for p in page["photos"] if e.slot == f"caption_{p['slot']}"):
             p["caption"], p["dummy"] = value, dummy
         pages[half]["spots"].append({
-            "slot": e.slot, "label": LABELS.get(e.slot) or LABELS.get(re.sub(r"_\d+$", "", e.slot), "Photo caption"), "value": value, "empty": shown is None, "dummy": dummy, "hint": hints.get(re.sub(r"^(caption|teaser)_.*", r"\1", e.slot), "") if dummy else "",
+            "slot": e.slot, "label": LABELS.get(e.slot) or LABELS.get(re.sub(r"_\d+$", "", e.slot), "Photo caption"), "value": value, "empty": shown is None, "dummy": dummy,
+            "hint": hints.get(re.sub(r"^(caption|teaser)_.*", r"\1", e.slot), "") if dummy else "",
             "choices": [label(c) for c in choices.get(re.sub(r"_\d+$", "", e.slot), [])],
             "bad": bool(shown and shown.overflow), "long": e.max_lines > 2, "heads": e.style == "body", "room": TITLE_LENGTH if e.slot == "masthead" else _capacity(e, shown) or "",
             "at": _percent(f, w, h, half, 5)})
@@ -598,6 +614,8 @@ def magazine(request, pk):
                 messages.error(request, issue.problem)
             return redirect("make", pk=pk)
         return render(request, "problem.html", _controls(request, issue) | {"issue": issue})
+    if not active and services.filled(issue, units):        # a place the layout gained since: blind text, so we can write it
+        units = list(issue.units.all())
     _prepare(issue, units)
     record = None
     if may_print(issue):
@@ -616,10 +634,12 @@ def magazine(request, pk):
         own = _cover_colour(issue, cover)                # only white and black: no colour of its own to offer
         now = (issue.edits or {}).get("colours", "")
         now = now if own or now != "accent" else ""
-        colours = {"url": reverse("colours", args=[issue.pk, cover.pk]), "barcode": reverse("barcode", args=[issue.pk, cover.pk]),
+        colours = {"url": reverse("colours", args=[issue.pk, cover.pk]), "arrangement": reverse("arrangement", args=[issue.pk, cover.pk]),
+                   "unit": cover.pk, "key": getattr(cover, "key", ""),
+                   "arrangements": services.arrangements(issue, cover), "barcode": reverse("barcode", args=[issue.pk, cover.pk]),
                    "lines": reverse("cover_lines", args=[issue.pk, cover.pk]), "written": bool((issue.edits or {}).get("cover_lines")),
                    "barcode_on": (issue.edits or {}).get("barcode", True) is not False, "choices": [
-            {"value": v, "name": name, "on": v == now}
+            {"value": v, "name": name, "on": v == now, "address": v or "auto"}
             for v, name in services.COLOURS.items() if v != "accent" or own]}
     return render(request, "magazine.html", _controls(request, issue) | {"colours": colours,
         "issue": issue, "units": units, "asks": brief.questions(issue.look, issue.brief), "voices": brief.VOICES, "record": record, "can_undo": bool(latest and latest.undo_to),
@@ -704,6 +724,16 @@ def page_image(request, pk, unit_pk, half, key):
     return _picture(services.small(paths[half]) if request.GET.get("size") == "small" else paths[half])
 
 
+def cover_choice(request, pk, unit_pk, kind, value):
+    """Edit cover: this cover, small, with other line colours or another layout, for choosing between them."""
+    issue = get_issue(request, pk)
+    unit = get_object_or_404(Unit, pk=unit_pk, issue=issue)
+    path = services.cover_choice(issue, unit, kind, "" if value == "auto" else value)    # auto: the colours by themselves
+    if path is None:
+        raise Http404
+    return _picture(path)
+
+
 def above(request, pk, unit_pk, half, key):
     """What lies over one photograph of a page, for moving the photograph in its frame."""
     unit = get_object_or_404(Unit, pk=unit_pk, issue=get_issue(request, pk))
@@ -783,6 +813,20 @@ def cover_lines(request, pk, unit_pk):
     except services.EditError as exc:
         return HttpResponse(str(exc), status=422)
     return _changed(request, issue, unit, changed, note)
+
+
+@require_POST
+def arrangement(request, pk, unit_pk):
+    """Another arrangement of the look's cover: the title low, the lines on the right, or as in the example."""
+    issue = get_issue(request, pk)
+    unit = _unit(issue, unit_pk)
+    if unit is None:
+        return HttpResponse(GONE, status=409)
+    try:
+        changed = services.set_arrangement(issue, unit, request.POST.get("arrangement", ""))
+    except services.EditError as exc:
+        return HttpResponse(str(exc), status=422)
+    return _changed(request, issue, unit, changed)
 
 
 @require_POST
@@ -935,10 +979,34 @@ def _shared(token):
     return issue
 
 
+def _printed(issue):
+    """The pages of a shared magazine as they are printed, without blind text. Nothing is saved."""
+    units = list(issue.units.order_by("first_page"))
+    services.without_placeholders(issue, units)
+    return units
+
+
 def shared(request, token):
-    """What anyone with the link sees."""
+    """What anyone with the link sees: the magazine, to leaf through from its cover."""
     issue = _shared(token)
-    return render(request, "shared.html", {"issue": issue, "picture": sharing.picture_path(issue, "post"), "seo": sharing.about(request, issue)})
+    pages = []
+    for unit in _printed(issue):
+        key, paths = services.previews(unit, draw=False)
+        pages += [reverse("shared_page", args=[token, unit.pk, half, key]) for half in range(len(paths))]
+    return render(request, "shared.html", {"issue": issue, "pages": pages, "seo": sharing.about(request, issue)})
+
+
+def shared_page(request, token, unit_pk, half, key):
+    """One page of a shared magazine; the key names its exact look, so it may be kept."""
+    unit = next((u for u in _printed(_shared(token)) if u.pk == unit_pk), None)
+    if unit is None:
+        raise Http404
+    _, paths = services.previews(unit)
+    if half >= len(paths) or not paths[half].exists():
+        raise Http404
+    response = FileResponse(open(paths[half], "rb"), content_type="image/jpeg")
+    response["Cache-Control"] = "public, max-age=31536000, immutable"
+    return response
 
 
 def shared_picture(request, token, kind, key):

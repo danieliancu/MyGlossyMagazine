@@ -290,7 +290,7 @@ function editing() {
   document.querySelectorAll("[data-turn]").forEach(b => b.addEventListener("click", () => flip.turn(+b.dataset.turn)));
   document.addEventListener("keydown", e => {
     const step = { ArrowLeft: -1, ArrowRight: 1 }[e.key];
-    if (step && !e.target.closest("input, textarea, select, dialog, .frame")) { e.preventDefault(); flip.turn(step); }
+    if (step && !e.target.isContentEditable && !e.target.closest("input, textarea, select, dialog, .frame, [contenteditable]")) { e.preventDefault(); flip.turn(step); }
   });
 
   function redraw(html) {
@@ -387,10 +387,11 @@ function editing() {
     return into;
   }
   function render(value) {
-    const lines = open?.heads ? value.split("\n").filter(line => line.trim()) : [value];
+    const lines = open?.heads ? value.split("\n") : [value];
     rich.replaceChildren(...lines.map(line => {
       const head = open?.heads && line.startsWith(HEAD), block = document.createElement(head ? "h4" : "p");
       line.replace(head ? HEAD : "", "").split("\n").forEach((part, n) => { if (n) block.append(document.createElement("br")); marked(block, part); });
+      if (!line.trim() || /\n$/.test(line)) block.append(document.createElement("br"));       // an empty line shows, and holds the caret
       return block;
     }));
   }
@@ -403,17 +404,25 @@ function editing() {
     for (const tag of new Set(wraps.filter(Boolean))) if (inner.trim()) inner = `<${tag}>${inner}</${tag}>`;
     return /^(P|DIV|H4)$/.test(node.nodeName) && node.parentNode !== rich ? inner + "\n" : inner;
   }
-  function written() {                      // the paragraphs as the magazine reads them
-    if (!open?.heads) return [...rich.childNodes].map(plain).join("\n").split("\n").map(line => line.replace(/[ \t\u00a0]+/g, " ").trim()).filter(Boolean).join("\n");
+  function written() {                      // the paragraphs as the magazine reads them: every Enter kept, empty lines too
     const lines = [];
-    for (const node of rich.childNodes) {
-      const head = node.nodeName === "H4";
-      const text = plain(node);
-      for (const line of text.split("\n")) {
-        const clean = line.replace(/\s+/g, " ").trim();
-        if (clean) lines.push(head ? HEAD + clean : clean);
+    let inline = "";
+    const put = (text, head) => {           // a block ends on its own: the last line break of it only shows the caret
+      for (const line of text.replace(/\n$/, "").split("\n")) {
+        const clean = line.replace(/[ \t\u00a0]+/g, " ").trim();
+        lines.push(clean && head ? HEAD + clean : clean);
       }
+    };
+    for (const node of rich.childNodes) {
+      if (/^(P|DIV|H4)$/.test(node.nodeName)) {
+        if (inline) put(inline, false);
+        inline = "";
+        put(plain(node), open?.heads && node.nodeName === "H4");
+      } else inline += plain(node);
     }
+    if (inline) put(inline, false);
+    while (lines.length && !lines[0]) lines.shift();
+    while (lines.length && !lines.at(-1)) lines.pop();
     return lines.join("\n");
   }
   const blockAt = () => {                   // the paragraph the caret stands in
@@ -427,6 +436,8 @@ function editing() {
     const head = blockAt()?.nodeName === "H4";
     kinds.querySelectorAll("button[data-kind]").forEach(b => b.setAttribute("aria-pressed", String((b.dataset.kind === "h") === head)));
     kinds.querySelectorAll("button[data-mark]").forEach(b => b.setAttribute("aria-pressed", String(document.queryCommandState(b.dataset.mark))));
+    const { chosen } = cased();               // Aa lit while the words selected (or all of them) are in capitals
+    kinds.querySelector("button[data-case]")?.setAttribute("aria-pressed", String(/\p{L}/u.test(chosen) && chosen === chosen.toUpperCase()));
   };
   const typed = () => { field.value = written(); measure(); if (!flip.wide) arrange(); shown(); };
   rich.addEventListener("input", typed);
@@ -434,8 +445,38 @@ function editing() {
   rich.addEventListener("keydown", e => {   // a title or a caption is one paragraph: Enter only breaks the line
     if (e.key === "Enter" && !open?.heads) { e.preventDefault(); document.execCommand("insertLineBreak"); }
   });
+  function cased() {                        // the words Aa changes: those selected, or all of them
+    const selection = getSelection();
+    let range = selection.rangeCount && rich.contains(selection.anchorNode) ? selection.getRangeAt(0) : null;
+    if (!range || range.collapsed) { range = document.createRange(); range.selectNodeContents(rich); }
+    const texts = [], walker = document.createTreeWalker(rich, NodeFilter.SHOW_TEXT);
+    for (let node; (node = walker.nextNode());) if (range.intersectsNode(node)) texts.push(node);
+    const part = t => [t === range.startContainer ? range.startOffset : 0, t === range.endContainer ? range.endOffset : t.length];
+    return { selection, range, texts, part, chosen: texts.map(t => t.textContent.slice(...part(t))).join("") };
+  }
+  function recased() {                      // Aa: the words selected (or all of them) in capitals, or back to normal letters
+    const { selection, range, texts, part, chosen } = cased();
+    if (!/\p{L}/u.test(chosen)) return;
+    const upper = chosen !== chosen.toUpperCase();          // any small letter: all in capitals; otherwise normal letters
+    const [start, startAt, end, endAt] = [range.startContainer, range.startOffset, range.endContainer, range.endOffset];
+    let after = !texts.length || !texts[0].textContent.slice(0, part(texts[0])[0]).trim();     // a sentence begins here
+    for (const t of texts) {
+      const [from, to] = part(t), before = t.textContent.slice(0, from);
+      const first = t === texts[0] ? after : after || !t.previousSibling && /^(P|H4)$/.test(t.parentNode.nodeName);
+      let words = t.textContent.slice(from, to);
+      if (upper) words = words.toUpperCase();
+      else {
+        words = words.toLowerCase().replace(/(^|[.!?]\s+)(\p{L})/gu, (m, gap, letter, at) => gap || at === 0 && first ? gap + letter.toUpperCase() : m);
+      }
+      t.textContent = before + words + t.textContent.slice(to);
+      after = /[.!?]\s*$/.test(words);
+    }
+    try { const again = document.createRange(); again.setStart(start, startAt); again.setEnd(end, endAt); selection.removeAllRanges(); selection.addRange(again); } catch {}
+    typed();
+  }
   kinds.addEventListener("mousedown", e => e.preventDefault());          // the caret stays in the words
   kinds.addEventListener("click", e => {
+    if (e.target.closest("button[data-case]")) { rich.focus(); recased(); return; }
     const mark = e.target.closest("button[data-mark]");
     if (mark) {                             // bold, italic or underlined: the words selected, or those typed next
       if (!rich.contains(getSelection().anchorNode)) rich.focus();
@@ -488,8 +529,8 @@ function editing() {
     const count = field.value.replace(/<\/?[biu]>/gi, "").length;      // the words, not the marks of their styles
     room.textContent = limit ? open.slot === "masthead" ? `${count} of at most ${limit} characters` : `${count} characters. About ${limit} fit here.` : "";
   };
-  async function saveWords(empty) {         // `empty`: nothing shall stand there, so that nothing is missing either
-    if (!open || open.kind !== "words" || field.value === open.before && empty !== true) return true;
+  async function saveWords() {               // emptied (Leave it empty): saved even where it was blind text, so nothing is missing
+    if (!open || open.kind !== "words" || field.value === open.before && !(open.emptied && field.value === "")) return true;
     const target = open, value = field.value;
     const reply = await wait(post(url(target, "text"), { slot: target.slot, value }));
     if (!reply.ok) { error.textContent = reply.error; return false; }
@@ -540,7 +581,7 @@ function editing() {
       return b;
     }));
     $("choices").hidden = !options.length;
-    $("leave").hidden = !open.dummy;
+    $("leave").hidden = open.slot === "masthead";      // the name of the magazine is never empty
     if ($("rewrite")) $("rewrite").textContent = open.dummy ? "Let us write it" : "Let us rewrite it";
     field.rows = open.slot === "body" ? 12 : spot.dataset.long ? 4 : 2;
     const bad = spot.classList.contains("bad");
@@ -556,7 +597,15 @@ function editing() {
   field.addEventListener("input", measure);
   field.addEventListener("input", () => { if (!flip.wide) arrange(); });      // on a phone the box grows with what is written
   words.addEventListener("submit", async e => { e.preventDefault(); if (await queue(saveWords)) close(); });
-  $("leave").addEventListener("click", async () => { field.value = ""; if (await queue(() => saveWords(true))) close(); });
+  // Leave it empty: the box emptied, and Save leaves nothing there: not printed, never missing, the words around close up.
+  // Cancel brings the words back; once saved, Undo does.
+  $("leave").addEventListener("click", () => {
+    field.value = "";
+    if (open.rich) render("");
+    open.emptied = true;
+    measure();
+    writing().focus();
+  });
   $("shorten").addEventListener("click", e => propose(e.target, true));
   $("rewrite")?.addEventListener("click", e => propose(e.target, false));
 
@@ -800,27 +849,53 @@ function editing() {
     const spot = find(next);
     if (spot) (next.kind === "words" ? openWords : openPhoto)(spot);
   });
-  // Edit > Cover colours: Automatic (the design, changed only where it would not read), the cover's colour, light or dark.
-  // Undo brings the earlier ones back.
-  // All of them are listed under Colours, the chosen one ticked; the caret folds the list away and back.
-  const shades = $("colour-list");
-  $("colours")?.addEventListener("click", e => {
-    const open = e.currentTarget.getAttribute("aria-expanded") !== "true";
-    e.currentTarget.setAttribute("aria-expanded", open);
-    shades.hidden = !open;
+  // Cover: its own panel beside the pages, made as that one is: its colours and its layout, each choice a small picture of
+  // this cover with its radio button, and its bar code. On a phone it slides in instead of the pages. Undo brings back
+  // what was there. Edit > Write the cover writes its lines from the photos and the customer's answers.
+  const cover = $("cover-panel"), coverOpen = $("cover-open");
+  const coverOn = () => cover.classList.contains("unfolded");
+  const showCover = on => {         // on a phone it slides: shown first, then moved in; moved out, then hidden
+    if (on) { cover.hidden = false; void cover.offsetWidth; }
+    cover.classList.toggle("unfolded", on);
+    coverOpen.setAttribute("aria-expanded", on);
+    if (!on) setTimeout(() => { if (!coverOn()) cover.hidden = true; }, matchMedia("(max-width: 1000px)").matches ? 250 : 0);
+  };
+  if (cover) {
+    coverOpen.addEventListener("click", async () => {
+      const on = !coverOn();
+      if (on) { await turnTo(0); if (matchMedia("(max-width: 1000px)").matches) spreads.fold(); }   // the cover first; on a phone, one panel at a time
+      showCover(on);
+    });
+    cover.querySelector(".shut").addEventListener("click", () => { showCover(false); coverOpen.focus(); });
+    document.addEventListener("keydown", e => { if (e.key === "Escape" && coverOn()) showCover(false); });
+    $("spreads-open")?.addEventListener("click", () => { if (matchMedia("(max-width: 1000px)").matches) showCover(false); }, true);
+  }
+  const renew = () => cover?.querySelectorAll(".choice img").forEach(img => {     // this cover changed: its small pictures too
+    const to = new URL(img.src);
+    to.searchParams.set("v", Date.now());
+    img.src = to;
   });
-  shades?.addEventListener("click", async e => {
-    const one = e.target.closest("[data-colour]");
-    if (!one || one.getAttribute("aria-pressed") === "true") return;
-    if (changed() && !await keep()) return;
+  const choose = (list, name, address) => list?.addEventListener("change", async e => {
+    const input = e.target.closest(`input[name="${name}"]`);
+    if (!input) return;
+    const before = list.querySelector(`input[name="${name}"][data-was]`) ?? [...list.querySelectorAll(`input[name="${name}"]`)].find(i => i.defaultChecked);
+    const undo = () => { if (before) before.checked = true; };
+    if (changed() && !await keep()) { undo(); return; }
     close();
-    const reply = await wait(post(shades.dataset.colours, { colours: one.dataset.colour }));
-    if (!reply.ok) return;
+    const reply = await wait(post(address, { [name]: input.value }));
+    if (!reply.ok) { undo(); return; }
+    list.querySelectorAll("input").forEach(i => { i.defaultChecked = i === input; });
     redraw(reply.text);
-    shades.querySelectorAll("[data-colour]").forEach(b => b.setAttribute("aria-pressed", b === one));
+    renew();
   });
-  // Cover > Write my cover lines: the large lines written from the photos; a line that would not take its place stays as it
-  // was, and the user is told. Undo brings back the lines that were there.
+  // Cover colours and Cover layout: their lines stay at the top, each opens or folds its pictures beneath
+  document.querySelectorAll("#cover-panel .fold").forEach(fold => fold.addEventListener("click", () => {
+    const on = fold.getAttribute("aria-expanded") !== "true";
+    fold.setAttribute("aria-expanded", on);
+    $(fold.getAttribute("aria-controls")).hidden = !on;
+  }));
+  choose($("colour-list"), "colours", $("colour-list")?.dataset.colours);
+  choose($("arrangement-list"), "arrangement", $("arrangement-list")?.dataset.arrangement);
   const lines = $("cover-lines");
   lines?.addEventListener("click", async () => {
     if (changed() && !await keep()) return;
@@ -828,16 +903,16 @@ function editing() {
     const reply = await wait(post(lines.dataset.lines, {}));
     if (!reply.ok) { refused(reply.error); return; }
     redraw(reply.text);
+    renew();
     if (reply.note) refused(reply.note);
-    if (!reply.note || reply.note.includes("a few")) lines.textContent = "Rewrite my cover lines";
+    if (!reply.note || reply.note.includes("a few")) lines.textContent = "Rewrite the cover";
   });
-  // Cover > Barcode: ticked, it stands on the cover; unticked, it is taken off. Undo brings back what was there.
   const barcodeOn = $("barcode-on");
   barcodeOn?.addEventListener("change", async () => {
     if (changed() && !await keep()) { barcodeOn.checked = !barcodeOn.checked; return; }
     close();
     const reply = await wait(post(barcodeOn.dataset.barcode, { on: barcodeOn.checked ? "1" : "" }));
-    if (reply.ok) redraw(reply.text);
+    if (reply.ok) { redraw(reply.text); renew(); }
     else barcodeOn.checked = !barcodeOn.checked;
   });
   $("cancel").addEventListener("click", close);
@@ -866,6 +941,20 @@ if (ready && !sessionStorage.getItem(ready.href)) {
   const shift = Math.min(0, innerWidth - room - box.right) || Math.max(0, room - box.left);
   hint.style.setProperty("--shift", `${shift}px`);
   hint.querySelector("button").addEventListener("click", away);
-  hint.closest(".cover").querySelector(".unroll").addEventListener("click", away);
+  document.getElementById("cover-open")?.addEventListener("click", away);
   setTimeout(away, 12000);
 })();
+
+// The Edit list opens beneath its button and is moved left only as far as the window needs, so on a narrow phone it never
+// runs past the edge (even folded, it would widen the page)
+const editList = $("edit-list");
+if (editList) {
+  const fit = () => {
+    editList.style.left = "";
+    const over = editList.getBoundingClientRect().right - (document.documentElement.clientWidth - 12);    // the screen, not the page it widens
+    if (over > 0) editList.style.left = `${parseFloat(getComputedStyle(editList).left) - over}px`;
+  };
+  addEventListener("resize", fit);
+  editList.parentElement.querySelector(".unroll").addEventListener("click", fit);     // measured again once the fonts are in
+  fit();
+}

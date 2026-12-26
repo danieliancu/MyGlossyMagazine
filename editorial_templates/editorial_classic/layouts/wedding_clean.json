@@ -186,12 +186,12 @@
       "type": "text",
       "slot": "title",
       "style": "chapter_title",
-      "max_lines": 2,
+      "max_lines": 3,
       "align": "left",
       "font": "PlayfairDisplay-Regular",
       "size_pt": [
-        36.8,
-        38.0
+        29.0,
+        32.0
       ],
       "frame_mm": {
         "x": 14.0,
@@ -200,7 +200,7 @@
         "h": 41.2
       },
       "second_italic": true,
-      "capacity": 15
+      "capacity": 32
     },
     {
       "id": "rule",
@@ -232,7 +232,7 @@
         "w": 68.5,
         "h": 24.5
       },
-      "capacity": 79
+      "capacity": 80
     }
   ],
   "photo_captions": true

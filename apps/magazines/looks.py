@@ -32,6 +32,13 @@ def own_cover(slug):
     return looks().get(slug or "", {}).get("cover", "")
 
 
+def own_covers(slug):
+    """Every cover layout a look keeps: its own first (the one on Make it yours), then the other arrangements of it
+    (`more_covers`), of which the photograph picks the one whose words stand on its calmest parts."""
+    page = looks().get(slug or "", {})
+    return [page["cover"], *page.get("more_covers", [])] if page.get("cover") else []
+
+
 def cover_words(slug):
     """The words a look's own cover shows until the magazine has its own (Wedding: the lines of the sample cover)."""
     return dict(looks().get(slug or "", {}).get("cover_words", {}))
@@ -53,7 +60,7 @@ def coloured(colour):
 
 def kept_covers():
     """Cover layouts that belong to one look: no other magazine gets them."""
-    return {page["cover"] for page in looks().values() if page.get("cover")}
+    return {cover for slug in looks() for cover in own_covers(slug)}
 
 
 def own_layouts(slug):

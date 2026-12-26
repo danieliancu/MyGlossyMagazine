@@ -1,5 +1,6 @@
 """Sharing the cover of a magazine on social media. Its owner makes a link that nobody can guess and can take it back.
-Whoever has the link sees the cover as it is now and nothing else: no pages, no photographs, no name of the owner."""
+Whoever has the link sees the magazine as it is now, to leaf through from its cover, as it would be printed (no blind
+text), and nothing else: not the photographs by themselves, not the name of the owner."""
 import hashlib
 import io
 import json

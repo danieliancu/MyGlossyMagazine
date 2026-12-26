@@ -505,25 +505,29 @@ def test_a_title_on_two_lines_has_its_second_in_italic():
 
 
 def test_the_contents_repeats_photos_of_the_magazine_with_their_page():
-    """On the Wedding contents a photograph of each column comes from a page inside, with that page's number on it: the
-    chapters the page does not number yet first, never one already on the page, and left out where the list leaves no room."""
+    """On the Wedding contents the photographs under the big numbers are those chapters' own, so each number is the page
+    it stands on; a photograph of each column comes from another page inside, with that page's number on it: the chapters
+    the page does not number yet first, never one already on the page, and left out where the list leaves no room."""
     from apps.layouts.resolver import inside_photos
 
     pages = [(4, Content(template_id="editorial_classic_wedding_aisle", photos={"hero": PhotoPlacement(asset_id="p4")}, role="aisle")),
              (6, Content(template_id="editorial_classic_wedding_charm", photos={"hero": PhotoPlacement(asset_id="p6")}, role="charm")),
              (8, Content(template_id="editorial_classic_wedding_passion", photos={"hero": PhotoPlacement(asset_id="p8")}, role="passion")),
-             (10, Content(template_id="editorial_classic_wedding_ceremony", photos={"a": PhotoPlacement(asset_id="p10")}, role="ceremony"))]
+             (10, Content(template_id="editorial_classic_wedding_ceremony", photos={"a": PhotoPlacement(asset_id="p10")}, role="ceremony")),
+             (12, Content(template_id="editorial_classic_wedding_aisle", photos={"hero": PhotoPlacement(asset_id="p12")}, role="aisle"))]
     inside = inside_photos(pages)
     assert {page for page, *_ in inside} >= {4, 10}
     rows = [("Aisle", 4, ""), ("Table", 6, ""), ("Golden", 8, ""), ("Little", 10, "")]
     setting = Setting("editorial_classic", contents=rows, inside=inside)
     here = {s: PhotoPlacement(asset_id=f"own_{s}") for s in "abc"}
     drawn = resolve(Content(template_id="editorial_classic_wedding_contents", photos=here, role="letter"), setting, 3).elements
+    shown = {e.slot: e.asset_id for e in drawn if e.type == "image" and e.slot in "abc"}
+    assert shown == {"b": "p4", "a": "p6", "c": "p8"}                # number_b is the first chapter, number_a the second...
     repeated = [e for e in drawn if e.type == "image" and e.slot.startswith("repeat_")]
     numbers = [e for e in drawn if e.type == "contents" and e.id.startswith("repeat_")]
     assert [e.slot for e in repeated] == ["repeat_one", "repeat_two"] and len(numbers) == 2
     assert numbers[0].rows[0].page == 10                            # the chapter not numbered on the page yet
-    assert len({e.asset_id for e in repeated}) == 2 and not {e.asset_id for e in repeated} & {p.asset_id for p in here.values()}
+    assert len({e.asset_id for e in repeated}) == 2 and not {e.asset_id for e in repeated} & set(shown.values())
     left = next(e for e in drawn if e.id == "repeat_one")
     assert left.frame_mm.y >= 108 + 4 * 26                          # beneath the four rows of the list
     long = Setting("editorial_classic", contents=rows * 3, inside=inside)
@@ -553,3 +557,76 @@ def test_a_text_with_date_in_it_carries_the_magazines_month():
     assert when == "December 2026" and dated("{date}", when) == "December 2026" and dated("Issue {date}", "") == "Issue {date}"
     letter = next(p for p in registry.get_design("editorial_classic").front if "editorial_classic_wedding_contents" in p.layouts)
     assert letter.texts["issue_line"] == "{date}"
+
+
+def test_the_top_of_every_page_inside_carries_the_name_on_the_cover():
+    """The magazine's name as its owner last wrote it on the cover, on every page inside: renamed, it changes everywhere."""
+    t = registry.get_template("editorial_classic_wedding_clean")
+    content = Content(template_id=t.id, photos={e.slot: PhotoPlacement(asset_id="a") for e in t.images})
+    for title in ("Clara & Tom", "Ana și Dan"):
+        heads = [e.text for e in resolve(content, Setting("editorial_classic", title=title), 4).elements
+                 if e.type == "text" and e.slot in ("running_head", "running_head_right")]
+        assert heads and set(heads) == {title}
+
+
+def test_an_empty_line_typed_between_paragraphs_is_printed():
+    """Every Enter is kept as it was typed: an empty line in print, but none before the first words or after the last."""
+    from apps.rendering.text import paragraphs
+
+    assert paragraphs("\nOne\n\nTwo\n\n\nThree\n") == [("One", False), ("", False), ("Two", False), ("", False), ("", False), ("Three", False)]
+
+
+@pytest.mark.parametrize("design", registry.designs())
+def test_every_layout_gives_each_of_its_text_places_blind_text_and_so_a_story(design):
+    """Every layout, also one drawn tomorrow in the lab: each place that takes words gets blind text, which is where the
+    story is written. A place without it would stay empty in print and nobody would know."""
+    from apps.layouts.resolver import Setting
+    from apps.magazines import composer
+    from apps.magazines.placeholder import Filler
+
+    for name, template in registry.templates().items():
+        if not name.startswith(design) or template.kind == "cover":
+            continue
+        content = Content(template_id=name, photos={e.slot: PhotoPlacement(asset_id="a") for e in template.images}, role="story")
+        filler = Filler({})
+        setting = Setting(style_id=design)
+        composer.fill(template, content, setting, 5, filler)
+        assert composer.bare_places(template, content, setting, filler) == [], name
+
+
+def test_the_date_of_a_page_is_a_title_we_write_when_the_cameras_do_not_tell_the_day():
+    """Wedding: the date. When the cameras do not tell the day, its place takes blind text, so the story writes a title
+    there (the page was left without one). When the day is known, it stands there and nothing is written over it."""
+    from apps.layouts.resolver import Setting
+    from apps.magazines import composer
+    from apps.magazines.placeholder import Filler
+
+    template = registry.get_template("editorial_classic_wedding_date")
+    content = Content(template_id=template.id, photos={e.slot: PhotoPlacement(asset_id="a") for e in template.images}, role="closing")
+    filler = Filler({})
+    composer.fill(template, content, Setting(style_id="editorial_classic"), 10, filler)
+    assert content.placeholder["headline"]
+    dated = Content(template_id=template.id, photos=content.photos, role="closing")
+    composer.fill(template, dated, Setting(style_id="editorial_classic", day="14 June"), 10, Filler({}))
+    assert "headline" not in dated.placeholder
+
+
+def test_a_place_too_small_for_any_of_its_blind_words_still_gets_some(monkeypatch):
+    """Blind text is where the story is written: when not even one of its words fits, shorter ones stand there."""
+    from apps.magazines import composer
+    from apps.magazines.placeholder import Filler
+
+    template = registry.get_template("editorial_classic_wedding_date")
+    content = Content(template_id=template.id, photos={e.slot: PhotoPlacement(asset_id="a") for e in template.images}, role="closing")
+    real = composer.resolve
+
+    def narrow(trial, *rest):           # the title overflows unless it is one of the shortest blind words
+        drawn = real(trial, *rest)
+        for d in drawn.elements:
+            if getattr(d, "slot", "") == "headline" and d.text not in composer.SHORTEST_BLIND:
+                d.overflow = True
+        return drawn
+
+    monkeypatch.setattr(composer, "resolve", narrow)
+    composer.fill(template, content, Setting(style_id="editorial_classic"), 10, Filler({}))
+    assert content.placeholder["headline"] in composer.SHORTEST_BLIND

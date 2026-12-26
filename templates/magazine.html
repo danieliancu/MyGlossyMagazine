@@ -1,6 +1,6 @@
 {% extends "base.html" %}{% load static %}
 {% block title %}{{ issue.title }}{% endblock %}
-{% block scripts %}<script type="module" src="{% static 'magazine.js' %}"></script><script type="module" src="{% static 'share.js' %}"></script>{% endblock %}
+{% block scripts %}<link rel="stylesheet" href="{% static 'editor.css' %}"><script type="module" src="{% static 'magazine.js' %}"></script><script type="module" src="{% static 'share.js' %}"></script>{% endblock %}
 {% block page %}reading{% endblock %}{% block foot %}{% endblock %}
 {% block bar %}
 <svg class="caret" viewBox="0 0 8 12" aria-hidden="true"><path d="M1.5 1l5 5-5 5"/></svg>
@@ -8,7 +8,7 @@
 {% include "edit.html" %}
 {% include "menu.html" %}
 {% if printable %}<form method="post" action="{% url 'make_pdf' issue.pk %}" class="book-form">{% csrf_token %}<button class="get">Print PDF</button></form>
-{% elif payments %}<a class="button get" href="{% url 'unlock' issue.pk %}">Get your Magazine</a>{% endif %}
+{% elif payments %}<a class="button get" href="{% url 'unlock' issue.pk %}">Get <span class="wide">your </span>Magazine</a>{% endif %}
 {% include "share.html" %}
 <form id="undoing" method="post" action="{% url 'undo' issue.pk %}">{% csrf_token %}<button id="undo" data-tip="Undo last change" aria-label="Undo last change" {% if not can_undo %}disabled{% endif %}><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M6 2.5L2.5 6 6 9.5M2.5 6h7a4 4 0 0 1 0 8H6"/></svg></button></form>
 {% endblock %}
@@ -29,12 +29,13 @@
   <div class="stand"><div class="open" id="stage"><div class="live" id="pages" data-ppi="{{ target }}" data-soft="{{ soft }}"{% if not issue.opened_at and not user.is_staff %} data-opened="{% url 'opened' issue.pk %}"{% endif %}>{% for unit in units %}{% include "unit.html" %}{% endfor %}
     <div class="frame" id="frame" tabindex="0" role="application" aria-label="Photo in its frame. Drag it, or use the arrow keys." hidden><img alt="" draggable="false"><i></i><i></i></div></div></div></div>
   {% include "arrow.html" with way="1" turn=True %}
+  {% if colours %}<aside class="spreads cover-panel" id="cover-panel" aria-label="Cover" hidden><header><b>Cover</b><button type="button" class="shut" aria-label="Close" title="Close">×</button></header><div class="cover-heads"><button type="button" class="fold" aria-expanded="false" aria-controls="colour-list">Cover colours<svg class="caret" viewBox="0 0 12 8" aria-hidden="true"><path d="M1.500 1.500L6 6l4.500-4.500"/></svg></button>{% if colours.arrangements %}<button type="button" class="fold" aria-expanded="false" aria-controls="arrangement-list">Cover layout<svg class="caret" viewBox="0 0 12 8" aria-hidden="true"><path d="M1.500 1.500L6 6l4.500-4.500"/></svg></button>{% endif %}<label class="check"><span>Cover barcode</span><input type="checkbox" id="barcode-on" data-barcode="{{ colours.barcode }}"{% if colours.barcode_on %} checked{% endif %}></label></div><div class="cover-choices"><div id="colour-list" data-colours="{{ colours.url }}" role="radiogroup" aria-label="Cover colours" hidden>{% for c in colours.choices %}<label class="choice"><img src="{% url 'cover_choice' issue.pk colours.unit 'colours' c.address %}?v={{ colours.key }}" alt="" width="100" height="141" loading="lazy"><input type="radio" name="colours" value="{{ c.value }}"{% if c.on %} checked{% endif %}><span>{{ c.name }}</span></label>{% endfor %}</div>{% if colours.arrangements %}<div id="arrangement-list" data-arrangement="{{ colours.arrangement }}" role="radiogroup" aria-label="Cover layout" hidden>{% for a in colours.arrangements %}<label class="choice"><img src="{% url 'cover_choice' issue.pk colours.unit 'layout' a.value %}?v={{ colours.key }}" alt="" width="100" height="141" loading="lazy"><input type="radio" name="arrangement" value="{{ a.value }}"{% if a.on %} checked{% endif %}><span>{{ a.name }}</span></label>{% endfor %}</div>{% endif %}</div></aside>{% endif %}
   <aside class="spreads" id="spreads" aria-label="All pages" data-arrange="{% url 'arrange' issue.pk %}"><header><b>All pages</b><button type="button" class="shut" aria-label="Close" title="Close">×</button></header><ol></ol></aside>
   <div class="paging"><button type="button" id="spreads-open" aria-controls="spreads" aria-expanded="false" title="See every page and go to any of them">All pages</button><span id="count" aria-hidden="true"></span></div></div>
 <p class="unseen" id="where" role="status"></p>
 <form class="editor tools" id="words"{% if accent %} style="--heads: {{ accent }}"{% endif %} hidden>{% csrf_token %}
   <label for="value" id="label"></label>
-  <div class="kinds" id="kinds" role="toolbar" aria-label="Style of the words" hidden><button type="button" data-kind="p" aria-pressed="true">Paragraph</button><button type="button" data-kind="h" aria-pressed="false">Subheading</button><button type="button" data-mark="bold" aria-pressed="false" title="Bold" aria-label="Bold"><b>B</b></button><button type="button" data-mark="italic" aria-pressed="false" title="Italic" aria-label="Italic"><i>I</i></button><button type="button" data-mark="underline" aria-pressed="false" title="Underline" aria-label="Underline"><u>U</u></button></div>
+  <div class="kinds" id="kinds" role="toolbar" aria-label="Style of the words" hidden><button type="button" data-kind="p" aria-pressed="true">Paragraph</button><button type="button" data-kind="h" aria-pressed="false">Subheading</button><button type="button" data-mark="bold" aria-pressed="false" title="Bold" aria-label="Bold"><b>B</b></button><button type="button" data-mark="italic" aria-pressed="false" title="Italic" aria-label="Italic"><i>I</i></button><button type="button" data-mark="underline" aria-pressed="false" title="Underline" aria-label="Underline"><u>U</u></button><button type="button" data-case aria-pressed="false" title="Capitals or normal letters" aria-label="Capitals or normal letters">Aa</button></div>
   <div class="kinds" id="choices" role="group" aria-label="Choose a title" hidden></div>
   <div class="rich" id="rich" contenteditable="true" role="textbox" aria-multiline="true" aria-labelledby="label" spellcheck="true" hidden></div>
   <textarea id="value" name="value"></textarea>

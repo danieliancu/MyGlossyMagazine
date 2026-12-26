@@ -235,10 +235,15 @@ def drop_cap(text, font, size, leading, cap, ascent):
 
 
 def paragraphs(text, head=None):
-    """[(paragraph, is a subhead)]. Without a Head the marks stay plain text; a subhead with nothing after it is left out."""
-    found = [p for p in text.split("\n") if p.strip()]
+    """[(paragraph, is a subhead)]. Without a Head the marks stay plain text; a subhead with nothing after it is left out.
+    An empty line typed between paragraphs stays: an empty line in print. Those before the first words and after the last do not."""
+    found = [p if p.strip() else "" for p in text.split("\n")]
+    while found and not found[0]:
+        found.pop(0)
+    while found and not found[-1]:
+        found.pop()
     marked = [(p[len(HEAD):].strip() if head and p.startswith(HEAD) else p, bool(head) and p.startswith(HEAD)) for p in found]
-    marked = [(p, h) for p, h in marked if p]
+    marked = [(p, h) for p, h in marked if p or not h]
     while marked and marked[-1][1]:
         marked.pop()
     return marked
@@ -259,7 +264,7 @@ def break_lines(text, font, size, tracking, width, indent=0, even=False, beside=
             if lines:
                 lines.append(("", 0, False))
         start = indent if number and not is_head and not after_head else 0
-        after_head = is_head
+        after_head = is_head or not paragraph          # nor after an empty line
         current, inset = "", max(start, beside if len(lines) < beside_lines else 0)
         words, state = _whole(paragraph, state)
         for word in words:
