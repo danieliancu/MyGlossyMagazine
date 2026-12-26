@@ -273,6 +273,33 @@ def test_every_cover_starts_with_its_look_lines_printed_and_none_of_them_false(c
         assert {"headline", "subtitle"} <= set(looks.cover_words(slug)), slug
 
 
+def test_a_magazine_in_another_language_has_its_cover_written_in_that_language(client, db, monkeypatch):
+    """The look's cover lines are English: a magazine in Romanian has every line of its cover written by us as it is made,
+    part of the magazine as composed (Undo has no step of its own for it), and its issue line says Ediție personală."""
+    from apps.magazines import looks
+
+    asked = []
+    real = writer.write_story
+    monkeypatch.setattr(writer, "write_story", lambda issue, places, *a, **k: asked.append([p["key"] for p in places]) or real(issue, places, *a, **k))
+    issue = made(client, look="wedding", language="ro", story="1")
+    _, content = cover(issue)
+    english = looks.cover_words("wedding")
+    assert any("headline" in keys for keys in asked)                     # the cover was asked for, in the magazine's language
+    assert content.texts["headline"] != english["headline"] and "headline" in issue.edits["cover_lines"]
+    assert content.texts["issue_label"].startswith("Ediție personală • ")
+    assert [r.label for r in issue.revisions.all()] == ["Magazine composed"]
+    assert issue.revisions.get().data["units"][0]["content"]["texts"]["headline"] == content.texts["headline"]
+
+    asked.clear()
+    english_issue = made(client, look="wedding", story="1")             # in English the look's own lines stay
+    assert cover(english_issue)[1].texts["headline"] == english["headline"]
+    assert not any("headline" in keys for keys in asked)
+
+
+def test_a_badge_states_a_fact_and_never_speaks_to_the_reader():
+    assert "never advice" in writer.ROLES and "for you" in writer.ROLES and "one short sentence" in writer.ROLES
+
+
 def test_write_my_cover_lines_changes_only_lines_that_take_their_room_and_undo_brings_them_back(client, db, monkeypatch):
     from apps.magazines import services, story
 

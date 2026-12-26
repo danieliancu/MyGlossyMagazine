@@ -82,6 +82,9 @@ def build(ctx):
                 notes.append(f"These files could not be read: {', '.join(broken[:5])}{'…' if len(broken) > 5 else ''}")
         left_out = next((list(n.photos) for n in more if isinstance(n, LeftOut)), [])
         services.save_pages(issue, pages, [str(n) for n in notes + more if n], left_out)
+        if issue.story and enabled() and issue.language != "en" and story.STOPPED not in more:
+            ctx.stage(team.WRITING, 0.71, "The cover")
+            _cover_in_its_language(issue)
     except ComposeError as exc:
         Issue.objects.filter(pk=issue.pk).update(problem=str(exc))
         return {"problem": str(exc)}
@@ -97,6 +100,18 @@ def build(ctx):
         ctx.stage(team.DRAWING, 0.72 + 0.28 * i / len(units), f"Page {unit.label}")
         services.previews(unit)
     return {"pages": sum(p.span for p in pages), "analysed": outcome}
+
+
+def _cover_in_its_language(issue):
+    """The look's cover lines are English: in a magazine in another language the Writer writes every line of the cover, as
+    Write the cover does. A cover that cannot be written keeps its lines, and the magazine is never stopped for it."""
+    cover = next((u for u in issue.units.order_by("first_page") if u.content.get("role") == "cover"), None)
+    if cover is None:
+        return
+    try:
+        services.write_cover_lines(Issue.objects.get(pk=issue.pk), cover, label=None)
+    except Exception:
+        log.exception("The cover could not be written for %s", issue.pk)
 
 
 def _verify_sources(assets):

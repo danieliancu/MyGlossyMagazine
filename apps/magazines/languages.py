@@ -26,7 +26,10 @@ class Language(BaseModel):
         return f"{day.day} {self.months[day.month - 1]}"
 
     def label(self, text):
-        return self.labels.get(text, text)
+        """A word of a design or a look in this language; a line of several ("Personal edition • {date}") word by word."""
+        if text in self.labels or " • " not in text:
+            return self.labels.get(text, text)
+        return " • ".join(self.labels.get(part, part) for part in text.split(" • "))
 
 
 def dated(text, date):

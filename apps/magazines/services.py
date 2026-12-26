@@ -253,11 +253,15 @@ def current_revision(issue):
     return issue.revisions.aggregate(n=Max("number"))["n"] or 0
 
 
-def snapshot(issue, label, undo_to=None):
-    number = current_revision(issue) + 1
-    data = {"issue": {f: getattr(issue, f) for f in ISSUE_FIELDS},
+def _state(issue):
+    return {"issue": {f: getattr(issue, f) for f in ISSUE_FIELDS},
             "units": [{"first_page": u.first_page, "span": u.span, "content": u.content, "instance": u.instance}
                       for u in issue.units.all()]}
+
+
+def snapshot(issue, label, undo_to=None):
+    number = current_revision(issue) + 1
+    data = _state(issue)
     if undo_to is None and number > 1:
         undo_to = number - 1
     issue.save(update_fields=["updated_at"])
@@ -841,10 +845,11 @@ def cover_places(issue, content):
             if slot not in content.edited or content.texts.get(slot) == ours.get(slot)}
 
 
-def write_cover_lines(issue, unit):
+def write_cover_lines(issue, unit, label="Cover lines written"):
     """Edit > Write the cover: every line of it, from the photos, the customer's answers and what the magazine holds (the titles
     of its chapters, which its small lines announce). A line that does not take the room of the one there stays as it was.
-    Returns (the units that look different, a note for the user or "")."""
+    Without `label` (a magazine just made, in a language the look's lines are not in) it is part of the magazine as composed:
+    no step of its own to undo. Returns (the units that look different, a note for the user or "")."""
     from apps.analysis import writer
 
     from . import story
@@ -883,5 +888,9 @@ def write_cover_lines(issue, unit):
         unit.content = content.model_dump(mode="json")
         unit.save(update_fields=["content"])
         changed = refresh(issue)
-        snapshot(issue, "Cover lines written")
+        if label:
+            snapshot(issue, label)
+        elif last := issue.revisions.order_by("-number").first():
+            last.data = _state(issue)
+            last.save(update_fields=["data"])
     return changed, "" if len(found) == len(lines) else KEPT_SOME

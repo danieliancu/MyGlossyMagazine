@@ -29,7 +29,7 @@ class IssueAdmin(Costs, show.Shown, ModelAdmin):
     list_filter = ("style_id", "origin", "language", ("owner", admin.RelatedOnlyFieldListFilter))
     search_fields = ("title",)
     readonly_fields = ("cost", "for_photos", "for_words", "one_at_a_time", "requests")
-    exclude = ("selection", "edits", "copy", "brief", "notes", "writing_failures")       # shown above the form, in words and pictures
+    exclude = ("selection", "edits", "copy", "brief", "notes", "writing_failures", "newsroom")       # shown above the form, in words and pictures
     inlines = [JobInline]
 
     def get_queryset(self, request):        # counted apart, so that the costs are not counted once for every page
@@ -79,6 +79,7 @@ class IssueAdmin(Costs, show.Shown, ModelAdmin):
                 "src": show.page_picture(u, 0, small=True), "src2": show.page_picture(u, 1, small=True) if u.span > 1 else None, "span": u.span > 1,
                 "title": f"Page{'s' if u.span > 1 else ''} {u.label}", "small": show.words(u.content.get("role")), "href": show.link(u)} for u in units]) if units else None,
             show.texts("What the customer told us", [(q["ask"], pillars(issue.brief).get(q["id"])) for q in QUESTIONS], "Nothing: the details were left empty or not asked."),
+            *newsroom(issue, units),
             show.texts("Texts we could not write or fit (not shown to the customer)", [
                 (f"Pages {f.get('pages', '')} {f.get('slot', '')}".strip(), f.get("reason", "")) for f in issue.writing_failures]) if issue.writing_failures else None,
             show.changes(edits, issue.style_id, [{"role": u.content.get("role"), "kind": show.words(u.content.get("role")), "label": u.label,
@@ -93,6 +94,28 @@ class IssueAdmin(Costs, show.Shown, ModelAdmin):
             show.facts("Dates", ("Made", show.day(issue.created_at)), ("Last change", show.day(issue.updated_at)), ("Last used without an account", show.day(issue.seen_at)),
                        ("Warned about deletion", show.day(issue.warned_at)), ("Belongs to", str(issue.owner) if issue.owner_id else "A visitor without an account")),
         ]
+
+
+def newsroom(issue, units):
+    """What the newsroom decided for this magazine, to be read by a person: the Editor-in-Chief's red thread, the angle of
+    every page beside its picture, and the notes sent to the Writer on the desk, each with who sent it and why."""
+    kept = issue.newsroom or {}
+    plan, desk = kept.get("plan") or {}, kept.get("desk") or []
+    angles, by_role = plan.get("angles") or {}, plan.get("by_role") or {}
+    pages = []
+    for u in units:
+        angle = angles.get(str(u.first_page)) or by_role.get(u.content.get("role") or "")
+        if angle:
+            pages.append({"src": show.page_picture(u, 0, small=True), "title": f"Page{'s' if u.span > 1 else ''} {u.label}",
+                          "small": show.words(u.content.get("role")), "text": angle, "href": show.link(u)})
+    labels = {str(u.first_page): u.label for u in units}
+    return [
+        show.note(show.PLAIN, "The red thread, from the Editor-in-Chief", plan["thread"]) if plan.get("thread") else None,
+        show.pictures("The angle of every page", pages, f"{len(pages)} pages, each written from its own", lines=True) if pages else None,
+        show.table("Notes on the desk, sent to the Writer", ["From", "Page", "Place", "Why"],
+                   [[show.cell(who), show.cell(labels.get(str(page), page)), show.cell(show.words(slot)), show.cell(why)]
+                    for who, page, slot, why in desk], "No notes.") if desk else None,
+    ]
 
 
 @admin.register(Unit)

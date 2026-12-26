@@ -318,36 +318,68 @@ function editing() {
   // The owner's own words are never rewritten (the server keeps to that too, and does nothing while a magazine is printed).
   const rewriting = (() => {
     const PAUSE = 8000, waiting = new Map(), tried = new Map();
-    const flagged = unit => [...unit.querySelectorAll('.spot[data-review="photo_gone"][data-ours]')].map(s => s.dataset.finding).sort().join();
-    const told = text => {
-      $("renewed")?.remove();
-      const note = document.createElement("div");
-      note.className = "toast"; note.id = "renewed";
-      note.innerHTML = `<div><p></p><p class="ways"><button type="button">Undo</button></p></div><button type="button" class="shut" title="Close" aria-label="Close">×</button>`;
+    const spotsOf = unit => [...unit.querySelectorAll('.spot[data-review="photo_gone"][data-ours]')];
+    const flagged = unit => spotsOf(unit).map(s => s.dataset.finding).sort().join();
+    const plural = (n, one, more) => `${n} ${n === 1 ? one : more}`;
+    const pagesOf = spots => [...new Set(spots.map(s => /page (\S+):/.exec(s.getAttribute("aria-label") || "")?.[1]).filter(Boolean))];
+    const named = pages => pages.length === 1 ? `page ${pages[0]}` : `pages ${pages.slice(0, -1).join(", ")} and ${pages.at(-1)}`;
+    // the message at the bottom says, in numbers, what the list of things to check says: how many texts on how many pages, that
+    // they are being updated, how far, and when it is done
+    const batch = { units: new Set(), done: new Set(), texts: 0, pages: [] };
+    const say = (text, undo) => {
+      let note = $("renewed");
+      if (!note) {
+        note = document.createElement("div"); note.id = "renewed";
+        note.innerHTML = `<div><p></p><p class="ways" hidden><button type="button">Undo</button></p></div><button type="button" class="shut" title="Close" aria-label="Close">×</button>`;
+        note.querySelector(".ways button").addEventListener("click", () => { note.remove(); $("undo").click(); });
+        $("toasts").append(note);
+      }
+      note.className = undo === undefined ? "toast stay" : "toast";       // it stays while the work goes on, and goes when it is done
       note.querySelector("p").textContent = text;
-      note.querySelector(".ways button").addEventListener("click", () => { note.remove(); $("undo").click(); });
-      $("toasts").append(note);
+      note.querySelector(".ways").hidden = !undo;
+    };
+    const pending = () => {
+      const spots = [...waiting.keys()].flatMap(id => $(id) ? spotsOf($(id)) : []);
+      return { texts: new Set(spots.map(s => s.dataset.finding)).size, pages: pagesOf(spots) };
+    };
+    const tell = () => {
+      if (batch.units.size) {
+        const left = batch.units.size - batch.done.size;
+        if (left) { say(`Updating ${plural(batch.texts, "text", "texts")} on ${named(batch.pages)} to match the new photos: ${batch.done.size} of ${batch.units.size} ${batch.units.size === 1 ? "page" : "pages"} done...`); return; }
+        say(`Done: we updated ${plural(batch.texts, "text", "texts")} on ${named(batch.pages)} to match the new photos.`, batch.units.size === 1);
+        Object.assign(batch, { units: new Set(), done: new Set(), texts: 0, pages: [] });
+        return;
+      }
+      const { texts, pages } = pending();
+      if (texts) say(`${plural(texts, "text", "texts")} on ${named(pages)} may no longer match ${texts === 1 ? "its" : "their"} photos. We will update ${texts === 1 ? "it" : "them"} when you turn the page or pause.`);
     };
     const now = id => {
       clearTimeout(waiting.get(id)); waiting.delete(id);
+      const unit = $(id), found = unit && flagged(unit);
+      if (found && tried.get(id) !== found && !batch.units.has(id)) {
+        const spots = spotsOf(unit);
+        batch.units.add(id); batch.texts += new Set(spots.map(s => s.dataset.finding)).size;
+        batch.pages = [...new Set([...batch.pages, ...pagesOf(spots)])];
+        tell();
+      }
       return queue(async () => {
         const unit = $(id), found = unit && flagged(unit);
-        if (!found || tried.get(id) === found) return;
-        if (open?.unit === id) { later(id); return; }          // not under the owner's hands
+        const finish = () => { if (batch.units.has(id)) { batch.done.add(id); tell(); } };
+        if (!found || tried.get(id) === found) { finish(); return; }
+        if (open?.unit === id) { batch.units.delete(id); later(id); return; }          // not under the owner's hands
         tried.set(id, found);
         const reply = await post(unit.dataset.renew, {});
-        if (!reply.ok || reply.status === 204 || !reply.text) return;
-        await redraw(reply.text);
-        if (reply.note) told(reply.note);
+        if (reply.ok && reply.status !== 204 && reply.text) await redraw(reply.text);
+        finish();
       });
     };
-    const later = id => { clearTimeout(waiting.get(id)); waiting.set(id, setTimeout(() => now(id), PAUSE)); };
+    const later = id => { clearTimeout(waiting.get(id)); waiting.set(id, setTimeout(() => now(id), PAUSE)); if (!batch.units.size) tell(); };
     const watch = () => pages.querySelectorAll(".unit").forEach(unit => {
       const found = flagged(unit);
-      if (found && tried.get(unit.id) !== found) later(unit.id);
+      if (found && tried.get(unit.id) !== found && !batch.units.has(unit.id)) later(unit.id);
     });
     const leave = () => [...waiting.keys()].forEach(now);
-    const pause = () => [...waiting.keys()].forEach(later);     // the owner is still at work: the pause starts again
+    const pause = () => [...waiting.keys()].forEach(id => { clearTimeout(waiting.get(id)); waiting.set(id, setTimeout(() => now(id), PAUSE)); });     // the owner is still at work: the pause starts again
     ["pointerdown", "keydown"].forEach(type => document.addEventListener(type, pause, true));
     document.addEventListener("click", e => { if (e.target.closest("[data-turn]")) leave(); }, true);
     document.addEventListener("keydown", e => { if (e.key === "ArrowLeft" || e.key === "ArrowRight") leave(); }, true);
