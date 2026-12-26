@@ -1,0 +1,61 @@
+{% extends "admin/base.html" %}
+{% comment %}AI > Newsroom: the Newsroom Dashboard, from apps.newsroom.dashboard. As visual and as simple as can be: dots, one word, one bar.{% endcomment %}
+{% load static %}
+{% block title %}{{ title }} | {{ site_title }}{% endblock %}
+{% block branding %}{% include "unfold/helpers/site_branding.html" %}{% endblock %}
+{% block extrastyle %}{{ block.super }}
+<link rel="stylesheet" href="{% static 'css/admin/dashboard.css' %}">
+<style>
+  .nr { --good: #16a34a; --look: #f59e0b; --idle: #d1d5db; --over: #dc2626; }
+  .nr-key { display: flex; flex-wrap: wrap; gap: 16px; font-size: 13px; color: var(--color-base-500, #6b7280); margin: 4px 0 16px; }
+  .nr-dot { display: inline-block; width: 12px; height: 12px; border-radius: 50%; background: var(--idle); vertical-align: middle; }
+  .nr-dot.good { background: var(--good); } .nr-dot.look { background: var(--look); } .nr-dot.over { background: var(--over); }
+  .nr-table { width: 100%; border-collapse: collapse; }
+  .nr-table th, .nr-table td { padding: 10px 8px; border-bottom: 1px solid var(--color-base-200, #e5e7eb); text-align: left; vertical-align: middle; }
+  .nr-table th.nr-role { width: 76px; padding: 10px 2px 8px; text-align: center; vertical-align: bottom; font-weight: 500; font-size: 11px; line-height: 1.2; color: var(--color-base-600, #4b5563); }
+  .nr-who { display: block; width: 30px; height: 30px; margin: 0 auto 6px; color: var(--color-base-400, #9ca3af); }
+  .nr-card .nr-who { width: 40px; height: 40px; margin: 0; }
+  .nr-card-top { display: flex; align-items: center; justify-content: space-between; }
+  .nr-table td.nr-cell { text-align: center; padding: 10px 4px; }
+  .nr-title a { font-weight: 600; }
+  .nr-status { font-size: 13px; font-weight: 600; } .nr-stage { display: block; font-size: 11px; font-weight: 400; color: var(--color-base-500, #6b7280); }
+  .nr-bar { width: 120px; height: 8px; border-radius: 4px; background: var(--color-base-100, #f3f4f6); overflow: hidden; }
+  .nr-bar i { display: block; height: 100%; background: var(--good); } .nr-bar.over i { background: var(--over); }
+  .nr-cost { font-size: 12px; color: var(--color-base-500, #6b7280); margin-top: 4px; }
+  .nr-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 12px; margin-bottom: 24px; }
+  .nr-card { padding: 14px; border: 1px solid var(--color-base-200, #e5e7eb); border-radius: 10px; display: grid; gap: 6px; }
+  .nr-card b { font-size: 14px; } .nr-card p { margin: 0; font-size: 13px; color: var(--color-base-500, #6b7280); }
+  .nr-card .nr-dot { width: 16px; height: 16px; }
+  .nr-pages { display: grid; grid-template-columns: repeat(auto-fill, minmax(110px, 1fr)); gap: 12px; }
+  .nr-page { position: relative; display: grid; gap: 4px; font-size: 12px; text-align: center; }
+  .nr-page img { width: 100%; border-radius: 4px; box-shadow: 0 1px 3px rgba(0,0,0,.15); background: #fff; }
+  .nr-page .nr-dot { position: absolute; top: 6px; right: 6px; box-shadow: 0 0 0 2px #fff; }
+</style>{% endblock %}
+{% block content %}
+<div class="mgd nr">
+  <header class="mgd-head"><div><h1 class="mgd-title">{{ title }}</h1>
+    <p class="mgd-muted">{% if one %}<a href="{% url 'admin:newsroom_checkpoint_changelist' %}">All magazines</a> · {% endif %}Who in our newsroom did what, for each magazine.</p></div></header>
+  <p class="nr-key"><span><i class="nr-dot good"></i> Done well</span><span><i class="nr-dot look"></i> To look at</span><span><i class="nr-dot"></i> Nothing to do</span><span><i class="nr-dot over"></i> Over the target</span></p>
+
+  {% if one %}
+  <section class="mgd-card">
+    <p class="nr-status">{{ one.status }}{% if one.stage %}<span class="nr-stage">{{ one.stage }}</span>{% endif %}</p>
+    <div class="nr-bar{% if one.over %} over{% endif %}"><i style="width:{{ one.share }}%"></i></div><p class="nr-cost">{{ one.cost }} of {{ one.target }}</p>
+  </section>
+  <div class="nr-cards">{% for r in one.roles %}<div class="nr-card"><div class="nr-card-top"><svg class="nr-who" viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="10" r="6" fill="currentColor"/><path d="M4 31c0-7.2 5.4-12 12-12s12 4.8 12 12z" fill="currentColor"/></svg><i class="nr-dot {{ r.state }}"></i></div><b>{{ r.name }}</b><p>{{ r.said }}</p></div>{% endfor %}</div>
+  <h2 class="mgd-title" style="font-size:18px">Pages</h2>
+  <div class="nr-pages">{% for p in pages %}<a class="nr-page" href="{% url 'admin:magazines_unit_change' p.unit.pk %}" title="{% if p.review %}{{ p.review }} to check {% endif %}{% if p.crowded %}{{ p.crowded }} too close{% endif %}">
+    <img src="{% url 'admin:magazines_unit_picture' p.unit.pk 0 %}?size=small" alt="Page {{ p.label }}" loading="lazy"><i class="nr-dot {{ p.state }}"></i><span>{{ p.label }}</span></a>{% endfor %}</div>
+  {% else %}
+  <section class="mgd-card mgd-flush"><table class="nr-table">
+    <thead><tr><th>Magazine</th>{% for role in roles %}<th class="nr-role"><svg class="nr-who" viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="10" r="6" fill="currentColor"/><path d="M4 31c0-7.2 5.4-12 12-12s12 4.8 12 12z" fill="currentColor"/></svg>{{ role.0 }}<br>{{ role.1 }}</th>{% endfor %}<th>Now</th><th>AI cost</th></tr></thead>
+    <tbody>{% for row in rows %}<tr>
+      <td class="nr-title"><a href="{% url 'admin:newsroom_magazine' row.issue.pk %}">{{ row.issue.title }}</a></td>
+      {% for r in row.roles %}<td class="nr-cell"><i class="nr-dot {{ r.state }}" title="{{ r.name }}: {{ r.said }}"></i></td>{% endfor %}
+      <td class="nr-status">{{ row.status }}{% if row.stage %}<span class="nr-stage">{{ row.stage }}</span>{% endif %}</td>
+      <td><div class="nr-bar{% if row.over %} over{% endif %}"><i style="width:{{ row.share }}%"></i></div><div class="nr-cost">{{ row.cost }}</div></td>
+    </tr>{% empty %}<tr><td colspan="15">No magazines yet.</td></tr>{% endfor %}</tbody>
+  </table></section>
+  {% endif %}
+</div>
+{% endblock %}

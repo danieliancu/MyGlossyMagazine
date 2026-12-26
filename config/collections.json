@@ -69,6 +69,21 @@
           "teaser_five": "The party",
           "teaser_five_note": "Friends, family\nand a night\nto remember"
         },
+        "themes": {
+          "editorial_classic_wedding_place": ["venue", "castle", "villa", "manor", "vineyard", "beach", "skyline", "landscape", "estate", "chateau", "barn exterior"],
+          "editorial_classic_wedding_aisle": ["aisle", "procession", "processional", "walking down", "bridesmaids walking", "entrance", "flower girl", "page boy"],
+          "editorial_classic_wedding_nature": ["trees", "forest", "meadow", "garden", "lake", "field", "woods", "orchard", "river", "outdoors"],
+          "editorial_classic_wedding_charm": ["long table", "dinner", "menu", "place setting", "banquet", "reception table", "wedding breakfast", "tablescape"],
+          "editorial_classic_wedding_clean": ["vows", "rings", "ring exchange", "altar", "officiant", "first kiss", "ceremony", "church", "chapel", "registrar"],
+          "editorial_classic_wedding_passion": ["sunset", "golden hour", "dusk", "evening light", "backlit", "couple portrait"],
+          "editorial_classic_wedding_peach": ["getting ready", "make-up", "makeup", "hairdresser", "hair", "mirror", "veil", "dress on a hanger", "buttons", "cufflinks", "tie", "bridal party"],
+          "editorial_classic_wedding_ceremony": ["invitation", "shoes", "bouquet", "place card", "ring box", "stationery", "boutonniere", "buttonhole"],
+          "editorial_classic_wedding_city": ["dance floor", "dancing", "first dance", "party", "confetti", "sparklers", "night", "disco"],
+          "editorial_classic_wedding_column": ["flowers", "centrepiece", "centerpiece", "decor", "decoration", "favours", "favors", "table styling", "candles", "lanterns"],
+          "editorial_classic_wedding_frame": ["cake", "wedding cake", "dessert", "desserts", "cupcake", "cupcakes", "macaron", "macarons", "sweets", "pastry", "pastries", "cookies", "candy bar"],
+          "editorial_classic_wedding_text": ["band", "musician", "musicians", "guitar", "violin", "piano", "singer", "dj", "saxophone", "quartet"],
+          "editorial_classic_wedding_full_text": ["speech", "speeches", "toast", "microphone", "raised glass", "best man", "maid of honour", "father of the bride"]
+        },
         "inside": [
           [
             "Opening page",

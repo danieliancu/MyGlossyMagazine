@@ -404,6 +404,7 @@ class Content(Strict):
     said: list[Id] = []               # texts that are the words of a photograph on this page
     placeholder: dict[Id, str] = {}   # lorem ipsum, shown in the preview while a text is missing; never printed
     sources: dict[Id, TextSource] = {}    # slot -> what its words come from (binding.py)
+    variation: Annotated[int, Field(ge=0, le=50)] = 0     # how many times this layout came before in the magazine: a repeat looks otherwise
 
 
 # --- Instance ----------------------------------------------------------------
@@ -533,6 +534,7 @@ class Instance(Strict):
     background: Hex
     missing_text: list[Id] = []
     crowded: list[Id] = []           # texts that could not be moved clear of another by a discreet step (layouts/spacing.py)
+    over_face: list[Id] = []         # texts that could not be moved off a face by a discreet step (layouts/art.py)
     elements: list[AnyDrawn]
 
     @property

@@ -13,6 +13,7 @@ from unfold.admin import ModelAdmin, TabularInline
 from apps.access import show
 from apps.access.models import AICost
 from apps.access.money import exact, with_costs
+from apps.newsroom import team
 
 from .models import Job
 from .runner import cancel
@@ -82,9 +83,9 @@ class JobInline(Costs, ReadOnly):
 KINDS = {"build": "Make the magazine", "export": "Make the print PDF", "prepare_order": "Make the files of a printed order", "send_order": "Send an order to the printer",
          "sync_order": "Ask the printer about an order", "send_email": "Send an email about an order", "ask_printer": "Ask the printer about papers and prices",
          "validate_sample": "Show a sample to the printer"}
-WRITING, READING = "Writing the story", "Reading the photos"
+WRITING, READING = team.PLANNING, team.READING
 # what happens, and where it begins on the progress bar: as in handlers.py
-STEPS = {"build": [(READING, 0), ("Looking at the photos", .2), ("Choosing the cover and arranging the pages", .58), (WRITING, .65), ("Drawing the pages", .72)],
+STEPS = {"build": [(READING, 0), (team.LOOKING, .2), (team.LAYING_OUT, .58), (WRITING, .65), (team.DRAWING, .72)],
          "export": [("Checking the pages", 0), ("Making the print PDF", .1), ("Checking the PDF", .85)]}
 ICONS = {"done": "check_circle", "now": "autorenew", "stopped": "cancel", "waiting": "radio_button_unchecked"}
 

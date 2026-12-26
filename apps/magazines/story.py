@@ -10,12 +10,14 @@ import hashlib
 import re
 from typing import TypedDict
 
+from apps.access import budget
 from apps.analysis import writer
 from apps.layouts import registry
 from apps.layouts.resolver import resolve
+from apps.newsroom import team
 from apps.rendering.text import HEAD, split_to_fit
 
-from . import binding, looks
+from . import binding, copy_editor, looks, proofreader
 from .brief import pillars
 from .composer import against_blind, bare_places, caption_key, fill, keeps_cover_shape, no_more_than_blind, own_words, trimmed
 from .placeholder import Filler
@@ -25,6 +27,9 @@ ENOUGH = 0.95       # of the room: a shorter article is asked for once more
 PARAGRAPH = 360     # characters. Articles are written in paragraphs, whose length a model can keep to
 ATTEMPTS = 5        # only what does not take the room of the blind text is asked for again
 NEARLY = 0.85      # of the sample text's length: short words as long as that fill their place, whatever their line breaks
+SHORTER = 0.6       # of the sample's length: the title of a page that comes again in the magazine (the Layout Designer's)
+AT_TARGET = 3       # notes the Budget Manager lets through once the newsroom's target is passed: only what can be seen
+PLANNED = 2         # pages still to be written before the Editor-in-Chief plans the story
 CALL = 11000         # characters written in one request, so that a long magazine does not run into the time limit
 
 
@@ -56,20 +61,24 @@ def places(pages, design, pics, spoken, language, tone="drama"):
             if not filler or e.slot.startswith("caption_") or e.slot in content.edited or content.texts.get(e.slot):
                 continue
             size, kind = len(filler), f"{content.role.split('_')[-1]} {e.slot.replace('_', ' ')}"
+            if e.slot == "headline" and content.variation % 2:   # a page that came before: a shorter title, set larger
+                size = max(round(size * SHORTER), 8)
             key = hashlib.sha256("|".join([design, content.role, e.slot, str(size), tone, language, *(
                 f"{p.sha}{spoken.get(p.id, '')}" for p in shown)]).encode()).hexdigest()[:24]
-            common = {"pictures": [n for p in shown if (n := note(p, spoken, p.description))]}
+            described = [(p, n) for p in shown if (n := note(p, spoken, p.description))]
+            common = {"pictures": [n for _, n in described], "_photos": [p.id for p in shown]}     # _photos: for the Proofreader only
             if base(e.slot) == "body":
                 heads = [line for line in filler.split("\n") if line.startswith(HEAD)]
                 size -= sum(len(line) + 1 for line in heads)
                 parts = max(round(size / PARAGRAPH), 1)
                 seen = common["pictures"]           # each paragraph has its own picture, so they do not circle around one
-                requests = [{"pictures": seen[i * len(seen) // parts:][:1]} | {"key": f"{key}:{i}", "kind": f"{kind}, paragraph {i + 1} of {parts}",
+                requests = [{"pictures": seen[i * len(seen) // parts:][:1],
+                             "_photos": [p.id for p, _ in described[i * len(seen) // parts:][:1]]} | {"key": f"{key}:{i}", "kind": f"{kind}, paragraph {i + 1} of {parts}",
                                       "shortest": round(size / parts), "longest": round(size / parts * 1.15)} for i in range(parts)]
                 for n in range(min(len(heads), parts - 1), 0, -1):       # a subhead before every other paragraph, not the first
                     at = round(n * parts / (min(len(heads), parts - 1) + 1))
                     requests.insert(at, {"key": f"{key}:h{n}", "kind": f"{kind}, subhead before part {at + 1}", "head": True,
-                                         "shortest": 8, "longest": 26, "pictures": []})
+                                         "shortest": 8, "longest": 26, "pictures": [], "_photos": []})
             elif base(e.slot) == "tip_title":        # its sample is one of the design's titles: ours names the badge's detail
                 requests = [common | {"key": key, "kind": kind, "shortest": 6, "longest": max(min(e.capacity or 20, 26), size)}]
             else:
@@ -133,13 +142,18 @@ class Writing(TypedDict):
     attempt: int
     poor: list            # indexes of the places not filled well
     done: bool
-    crowded: list         # [pages, slot]: texts the art director could not keep clear of another by a discreet step
+    crowded: list         # [pages, slot, reason]: texts the Art Director could not clear of another text or of a face
+    plan: dict            # the Editor-in-Chief's: {"thread", "angles": {page: angle}}, asked for once
+    rounds: int           # rounds of the desk: the notes are answered once
+    notes: dict           # key -> {"from", "why", "shorter"}: what the Copy Editor and the Art Director ask of the Writer
+    returned: dict        # key -> the words sent back with a note: they stay if no better ones come
+    desk: list            # every note of this run, [from, pages, slot, why], for the dashboard
 
 
 STOPPED = "We couldn't write your story just now. Try Pages > Rewrite my story again in a few minutes."
 
 
-def tell(issue, pages, design, pics, setting, captions, again=False):
+def tell(issue, pages, design, pics, setting, captions, again=False, progress=None):
     """Put the story into the pages. Returns '', or STOPPED when no words at all could be written: a place or two that
     did not fit is not told to the customer (the admin sees writing_failures), a story that is not there at all is."""
     spoken, told = own_words(captions, issue.edits), pillars(issue.brief)
@@ -161,7 +175,9 @@ def tell(issue, pages, design, pics, setting, captions, again=False):
         text = no_more_than_blind(*place, trimmed(registry.get_template(page.content.template_id), page.content, setting, page.first_page, e, whole))
         if text:
             page.content.texts[e.slot] = text
-            shown = binding.on_spread(page.content)          # what it was written from: these photographs, the owner's facts
+            # what it was written from: the photographs its requests were written for (a paragraph, its own), the owner's facts
+            written_from = list(dict.fromkeys(a for r in requests if known.get(r["key"]) for a in r.get("_photos", ())))
+            shown = written_from if base(e.slot) == "body" and written_from else binding.on_spread(page.content)
             binding.record(page.content, e.slot, "ours", "spread", shown, [f"brief:{k}" for k, v in told.items() if v]
                            + [f"note:{a}" for a in shown if spoken.get(a)])
         if base(e.slot) == "body":
@@ -172,7 +188,8 @@ def tell(issue, pages, design, pics, setting, captions, again=False):
         """Short words fill their place when they take its room, or when they are as long as the sample text and only
         break into fewer lines: where a line breaks is not in the writer's hands."""
         room = against_blind(page.content, setting, page.first_page, e.slot, text)
-        return room == 0 or (room < 0 and base(e.slot) != "body" and len(text) >= NEARLY * len(page.content.placeholder.get(e.slot, "")))
+        wanted = len(page.content.placeholder.get(e.slot, "")) * (SHORTER if e.slot == "headline" and page.content.variation % 2 else 1)
+        return room == 0 or (room < 0 and base(e.slot) != "body" and len(text) >= NEARLY * wanted)
 
     # The writing is a graph of the newsroom: ask for what is missing, write it a portion at a time, set it into the
     # pages, and ask again for what did not take its place. Within a job every step is a checkpoint: a job run again
@@ -183,14 +200,56 @@ def tell(issue, pages, design, pics, setting, captions, again=False):
     known |= earlier.get("known", {})
     fresh |= set(earlier.get("fresh", ()))
 
+    say = progress or (lambda stage, f=0, message="": None)     # who in the newsroom is at work, for the customer
+    page_of = {r["key"]: page.first_page for page, _, requests in wanted for r in requests}
+    owner_names = proofreader.names(" ".join([issue.title, *map(str, told.values())]))
+
+    def plan(state):
+        """The Editor-in-Chief: one small call that gives the magazine its red thread and every page its angle, before a
+        word is written. Only when most of the story is still to be written; a plan made before is kept."""
+        if state["plan"]:
+            return {}
+        missing = {page_of[r["key"]] for r in asked if r["key"] not in state["known"] and r["key"] in page_of}
+        if len(missing) < PLANNED:
+            return {}
+        say(team.THREADING, 0.0)
+        pages_ = {}
+        for page, e, requests in wanted:
+            if page.first_page in missing:
+                entry = pages_.setdefault(page.first_page, {"page": page.first_page, "texts": [], "pictures": requests[0]["pictures"]})
+                entry["texts"].append(requests[0]["kind"].split(",")[0])
+        try:
+            return {"plan": writer.plan_story(issue, list(pages_.values()))}
+        except (writer.budget.BudgetExhausted, writer.ProviderError):
+            return {}                       # the story is written without a plan, as before
+
+
     def ask(state):
-        missing = [r for r in asked if r["key"] not in state["known"]]
+        """The Editor-in-Chief gives out the work: what is missing, a portion at a time; a text sent back from the desk goes
+        with its note, and shorter when it was asked to be."""
+        say(team.PLANNING, 0.0)
+        missing = []
+        for r in asked:
+            if r["key"] in state["known"]:
+                continue
+            if note := state["notes"].get(r["key"]):
+                f = note.get("shorter", 1)
+                r = r | {"note": note["why"], "shortest": max(round(r["shortest"] * f), 6), "longest": max(round(r["longest"] * f), 8)}
+            missing.append(r)
         return {"fresh": sorted(set(state["fresh"]) | {r["key"] for r in missing}),     # what was written before stays as it is
                 "queue": [list(p) for p in portions(missing)]}
 
     def write(state):
+        left = len(state["queue"])
+        say(team.WRITING, 0.4, f"{left} part{'s' if left > 1 else ''} to go")
         try:
-            words = writer.write_story(issue, state["queue"][0], everything, list(state["known"].values()), summary(pics))
+            plan_ = state["plan"] or (issue.newsroom or {}).get("plan") or {}     # this run's plan, or the one kept
+            angles = plan_.get("angles", {}) if state["plan"] else {
+                page.first_page: a for page in pages if (a := plan_.get("by_role", {}).get(page.content.role))}
+            portion = [r | ({"angle": a} if (a := angles.get(page_of.get(r["key"])) or angles.get(str(page_of.get(r["key"])))) else {})
+                       for r in state["queue"][0]]
+            words = writer.write_story(issue, portion, everything, list(state["known"].values()), summary(pics),
+                                       plan_.get("thread", ""))
         except (writer.budget.BudgetExhausted, writer.ProviderError) as exc:
             return {"queue": [], "problem": "Our writing budget was used up" if isinstance(exc, writer.budget.BudgetExhausted)
                     else f"No answer from the writer: {exc}"}
@@ -198,16 +257,23 @@ def tell(issue, pages, design, pics, setting, captions, again=False):
 
     def place(state):
         nonlocal known                              # put() reads the words from here
+        say(team.FITTING, 0.8)
         known, spare, fresh = dict(state["known"]), {}, set(state["fresh"])
         for key, (text, size) in state["spare"].items():    # of two that are not right, the one nearer to its length
             if abs(len(text) - size) < abs(len(known.get(key, "")) - size):
                 known[key] = text
+        for key, text in state["returned"].items():     # sent back from the desk and not written again
+            known.setdefault(key, text)
+        for key in fresh & set(known):                  # the Proofreader: the owner's names spelled as they spell them
+            known[key] = proofreader.spelled(known[key], owner_names)
         for _, e, requests in wanted:
             if base(e.slot) == "body":
                 without_echoes(known, requests)
             elif known.get(requests[0]["key"], "").strip(" .").lower() == issue.title.strip().lower():
                 del known[requests[0]["key"]]       # the title stands there already
-        poor = [i for i, (page, e, requests) in enumerate(wanted) if not put(page, e, requests) and any(r["key"] in fresh for r in requests)]
+        shorter = {k for k, n in state["notes"].items() if n.get("shorter")}     # asked to be shorter: never too short
+        poor = [i for i, (page, e, requests) in enumerate(wanted) if not put(page, e, requests)
+                and any(r["key"] in fresh and r["key"] not in shorter for r in requests)]
         done = bool(state["problem"] or not poor or state["attempt"] == ATTEMPTS - 1)
         if not done:
             for i in poor:
@@ -217,28 +283,70 @@ def tell(issue, pages, design, pics, setting, captions, again=False):
                         spare[r["key"]] = [known.pop(r["key"], ""), (r["shortest"] + r["longest"]) / 2]
         return {"known": known, "spare": spare, "poor": poor, "done": done, "attempt": state["attempt"] + (not done)}
 
-    def art(state):
-        """The art director: every page as it will be drawn, its texts clear of each other (layouts/spacing.py does it
-        on every page, also after the customer's own changes); what could not be cleared is noted for us."""
-        found, seen = [], set()
+    def drawn_pages():
+        seen = set()
         for page, _, _ in wanted:
-            if id(page) in seen:
-                continue
-            seen.add(id(page))
-            pages_ = str(page.first_page) if page.span == 1 else f"{page.first_page}–{page.first_page + page.span - 1}"
-            found += [[pages_, slot] for slot in resolve(page.content, setting, page.first_page).crowded]
-        return {"crowded": found}
+            if id(page) not in seen:
+                seen.add(id(page))
+                yield page, (str(page.first_page) if page.span == 1 else f"{page.first_page}–{page.first_page + page.span - 1}"), \
+                    resolve(page.content, setting, page.first_page)
+
+    def desk(state):
+        """Where the newsroom works together. The Copy Editor reads the whole story (texts that begin alike, repeat a
+        headline or a turn of phrase) and the Art Director every page (a text too close to another or over a face, with no
+        room for a discreet step). What they ask of the Writer goes as a note with its reason, past the Budget Manager,
+        and is answered once; whatever is left after that is noted for us."""
+        say(team.CHECKING, 0.9)
+        fresh, known_ = set(state["fresh"]), state["known"]
+        seen_ = []                                      # [pages, slot, why, key or None] of every page the Art Director looked at
+        for page, pages_, drawn in drawn_pages():
+            for slot, why in [*((s_, "too close to another text") for s_ in drawn.crowded), *((s_, "over a face in the photograph") for s_ in drawn.over_face)]:
+                found = next((requests for p, e, requests in wanted if p is page and e.slot == slot), None)
+                key = found[-1]["key"] if found else None           # of an article, its last paragraph
+                seen_.append([pages_, slot, why, key if key in fresh and known_.get(key) else None])
+        answered = bool(state["rounds"] or state["problem"])
+        art_notes = {} if answered else {key: {"from": "Art Director", "why": f"It was {why}: write it about a quarter shorter.",
+                                               "shorter": 0.75, "at": [pages_, slot]} for pages_, slot, why, key in seen_ if key}
+        left = [[pages_, slot, f"{why[:1].upper()}{why[1:]}, with no room for a discreet step"
+                 + (" even after the Writer's shorter version" if answered and key else "")]
+                for pages_, slot, why, key in seen_ if answered or not key]
+        if answered:                                    # the notes were answered: what is left is for us
+            return {"notes": {}, "crowded": left}
+        texts = [(r["key"], f"{page.first_page}:{e.slot}", r["kind"], known_[r["key"]])
+                 for page, e, requests in wanted for r in requests if known_.get(r["key"])]
+        owned = " ".join([issue.title, *map(str, told.values())])
+        where = {r["key"]: [str(page.first_page), e.slot] for page, e, requests in wanted for r in requests}
+        copy_notes = {k: {"from": "Copy Editor", "why": f"It {why}: write it otherwise.", "at": where.get(k, ["", ""])}
+                      for k, why in copy_editor.echoes(texts, owned).items() if k in fresh and k not in art_notes}
+        notes = art_notes | copy_notes
+        if notes and budget.over_target(spent()):        # the Budget Manager: past the target only what can be seen, and few
+            notes = dict(list(art_notes.items())[:AT_TARGET])
+            left += [[n["at"][0], n["at"][1], n["why"].split(":")[0].removeprefix("It was ").capitalize() + ", with no room for a "
+                      "discreet step (past the newsroom's target)"] for k, n in art_notes.items() if k not in notes]
+        if notes:
+            say(team.CHECKING, 0.92, f"{len(notes)} note{'s' if len(notes) != 1 else ''} for the Writer")
+        return {"rounds": 1, "notes": notes, "returned": {k: known_[k] for k in notes}, "crowded": left,
+                "known": {k: v for k, v in known_.items() if k not in notes},
+                "desk": [[n["from"], *n["at"], n["why"]] for n in notes.values()]}
+
+    def spent():
+        from django.db.models import Sum
+        from apps.access.models import AICost
+        return AICost.objects.filter(issue=issue).exclude(state=AICost.RELEASED).aggregate(n=Sum("micro_usd"))["n"] or 0
 
     graph = StateGraph(Writing)
-    for node in (ask, write, place, art):
+    for node in (plan, ask, write, place, desk):
         graph.add_node(node.__name__, run.step(node))
-    graph.add_edge(START, "ask")
+    graph.add_edge(START, "plan")
+    graph.add_edge("plan", "ask")
     graph.add_conditional_edges("ask", lambda s: "write" if s["queue"] else "place", ["write", "place"])
     graph.add_conditional_edges("write", lambda s: "write" if s["queue"] else "place", ["write", "place"])
-    graph.add_conditional_edges("place", lambda s: "art" if s["done"] else "ask", ["art", "ask"])
-    graph.add_edge("art", END)
+    graph.add_conditional_edges("place", lambda s: "desk" if s["done"] else "ask", ["desk", "ask"])
+    graph.add_conditional_edges("desk", lambda s: "ask" if s["notes"] else END, ["ask", END])
     final = run.invoke(graph, {"known": known, "fresh": sorted(fresh), "queue": [], "spare": {}, "problem": "", "attempt": 0, "poor": [],
-                               "done": False, "crowded": []})
+                               "done": False, "crowded": [], "plan": earlier.get("plan") or {},
+                               "rounds": earlier.get("rounds", 0), "notes": {}, "returned": earlier.get("returned", {}),
+                               "desk": earlier.get("desk", [])})
     known, problem = final["known"], final["problem"]
     poor = [(wanted[i][1], wanted[i][2]) for i in final["poor"]]
     for page, e, requests in wanted:                # a headline that failed three times: the caption of the first picture
@@ -256,11 +364,16 @@ def tell(issue, pages, design, pics, setting, captions, again=False):
         for page, e, _ in wanted if id(e) in missed and not (page.content.texts.get(e.slot) and (
             fits(page, e, page.content.texts[e.slot]) if base(e.slot) != "body" else against_blind(
                 page.content, setting, page.first_page, e.slot, page.content.texts[e.slot]) == 0)))]
-    issue.writing_failures += [{"pages": pages_, "slot": slot, "reason": "Too close to another text, with no room for a discreet step"}
-                               for pages_, slot in final["crowded"]]
+    issue.writing_failures += [{"pages": pages_, "slot": slot, "reason": reason} for pages_, slot, reason in final["crowded"]]
     issue.writing_failures += [{"pages": str(page.first_page), "slot": slot, "reason": "No words and no blind text: never written"}
                                for page in pages for slot in bare_places(registry.get_template(page.content.template_id), page.content, setting, filler)]
-    type(issue).objects.filter(pk=issue.pk).update(copy=issue.copy, writing_failures=issue.writing_failures)
+    plan_ = final["plan"] or (issue.newsroom or {}).get("plan") or {}     # kept in the magazine: every later rewrite writes from it
+    angles = {str(k): v for k, v in plan_.get("angles", {}).items()}
+    role_of = {str(page.first_page): page.content.role for page in pages}
+    by_role = {**plan_.get("by_role", {}), **{role_of[k]: v for k, v in angles.items() if k in role_of}}
+    issue.newsroom = {**(issue.newsroom or {}), "plan": {"thread": plan_.get("thread", ""), "angles": angles, "by_role": by_role},
+                      "desk": final["desk"]}
+    type(issue).objects.filter(pk=issue.pk).update(copy=issue.copy, writing_failures=issue.writing_failures, newsroom=issue.newsroom)
     if problem and not any(page.content.texts.get(e.slot) for page, e, _ in wanted):
         return STOPPED
     return ""          # the customer is told nothing: the admin sees writing_failures

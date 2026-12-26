@@ -52,6 +52,11 @@ def accent(slug):
     return found[0] if found else ""
 
 
+def accents(slug):
+    """The look's accent and its alternatives, for titles that follow the colour of a photograph."""
+    return tuple(looks().get(slug or "", {}).get("accents") or ())
+
+
 def coloured(colour):
     """Neither white, black nor grey: a colour of its own."""
     channels = rgb(colour)
@@ -160,3 +165,40 @@ def thumb(path):
 def _thumb(path):
     with Image.open(path) as image:
         return image.convert("RGB").copy()
+
+
+HORIZON_EDGE = 14       # 0..255: how much brighter one side of a straight line across the picture must be than the other
+
+
+def horizon(asset_id):
+    """Where the horizon of a photograph of the library stands, 0..1 from the top, from its small working copy; None when
+    it has no clear, level one (the sky and the land or the sea meet in a straight line across the whole picture)."""
+    from apps.library.importer import derived_path
+
+    try:
+        return _horizon(str(derived_path(asset_id, "thumb")))
+    except (OSError, ValueError):
+        return None
+
+
+@lru_cache(maxsize=512)
+def _horizon(path):
+    import numpy as np
+
+    grey = np.asarray(_thumb(path).convert("L"), dtype=float)
+    height = grey.shape[0]
+    if height < 20:
+        return None
+
+    def line(part):
+        rows = np.convolve(part.mean(axis=1), np.ones(3) / 3, mode="same")
+        edge = np.abs(np.diff(rows))
+        low, high = int(height * 0.15), int(height * 0.85)
+        at = low + int(np.argmax(edge[low:high]))
+        return at, edge[at]
+
+    halves = [line(grey[:, :grey.shape[1] // 2]), line(grey[:, grey.shape[1] // 2:])]
+    (a, strong_a), (b, strong_b) = halves
+    if min(strong_a, strong_b) < HORIZON_EDGE or abs(a - b) > height * 0.03:   # not clear, or not level
+        return None
+    return (a + b + 1) / 2 / height

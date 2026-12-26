@@ -48,6 +48,7 @@ def test_without_a_job_nothing_is_kept():
 
 def test_a_story_stopped_halfway_is_taken_up_again_without_paying_twice(client, monkeypatch):
     monkeypatch.setattr(story, "CALL", 400)                     # many small portions, so it can stop between them
+    monkeypatch.setattr(story.copy_editor, "echoes", lambda *a, **k: {})     # only what the stop left is to be written
     real, first, again = writer.write_story, [], []
 
     def stops(issue, places, *a, **k):
@@ -72,3 +73,100 @@ def test_a_story_stopped_halfway_is_taken_up_again_without_paying_twice(client, 
     issue.refresh_from_db()
     assert any(t for u in issue.units.all() for t in u.content["texts"].values()) and not any("stopped" in f["reason"] for f in issue.writing_failures)
     assert Checkpoint.objects.filter(thread=f"write:{job.pk}").count() == 1      # the finished run keeps its last step only
+
+
+def test_the_box_names_who_is_at_work_and_who_comes_next():
+    from types import SimpleNamespace
+    from apps.newsroom import team
+    working = team.at_work(SimpleNamespace(stage=team.WRITING))
+    assert [m["role"] for m in working] == [r for r, _, _ in team.TEAM]
+    assert [m["state"] for m in working] == ["done", "done", "done", "now", "next", "next"]
+    own = team.at_work(SimpleNamespace(stage=team.DRAWING), story=False)     # the customer writes: no writers at work
+    assert [m["role"] for m in own] == ["Photo Editor", "Layout Designer", "Art Director"] and own[-1]["state"] == "now"
+    assert all(len(s) <= 80 for s in (team.READING, team.LOOKING, team.LAYING_OUT, team.THREADING, team.PLANNING, team.WRITING, team.FITTING,
+                                      team.CHECKING, team.DRAWING))      # as long as a job's stage may be
+
+
+def test_the_editor_in_chief_plans_once_and_every_page_is_written_to_its_angle(client, monkeypatch):
+    from apps.analysis.providers import SimulatedProvider
+    real, sent = writer.write_story, []
+
+    def keeps(issue, places, *a, **k):
+        sent.append((places, a[-1] if len(a) >= 4 else k.get("thread", "")))
+        return real(issue, places, *a, **k)
+    monkeypatch.setattr(writer, "write_story", keeps)
+    SimulatedProvider.calls.clear()
+    made(client, story="1")
+    assert SimulatedProvider.calls.count("Plan") == 1 and SimulatedProvider.calls.index("Plan") < SimulatedProvider.calls.index("Story")
+    assert all(thread.startswith("A simulated thread") for _, thread in sent)
+    assert any(p.get("angle", "").startswith("A simulated angle for page") for places, _ in sent for p in places)
+
+
+def test_without_an_answer_from_the_editor_in_chief_the_story_is_written_as_before(client, monkeypatch):
+    def fails(*a, **k):
+        raise writer.ProviderError("no answer")
+    monkeypatch.setattr(writer, "plan_story", fails)
+    issue = made(client, story="1")
+    assert any(t for u in issue.units.all() for t in u.content["texts"].values())
+
+
+def test_the_newsroom_dashboard_shows_every_magazine_as_dots_a_word_and_a_bar(client, admin_client):
+    issue = made(client, story="1")
+    page = admin_client.get("/newsroom/checkpoint/", HTTP_HOST="admin.localhost").content.decode()
+    assert issue.title in page and "Editor-in-Chief" in page and "Budget Manager" in page and "nr-bar" in page
+    assert 'title="Staff Writer: ' in page and 'nr-dot good" title="Layout Designer' in page
+    one = admin_client.get(f"/newsroom/checkpoint/magazine/{issue.pk}/", HTTP_HOST="admin.localhost").content.decode()
+    assert "A thread, " in one and "texts given out" in one and "every text knows its photos" in one and one.count('class="nr-page"') == issue.units.count()
+
+
+def test_the_copy_editor_sends_back_what_repeats_once_and_keeps_the_old_words_if_no_new_ones_come(client, monkeypatch):
+    from apps.analysis.providers import SimulatedProvider
+    from apps.magazines import copy_editor
+    seen, real = [], copy_editor.echoes
+
+    def counted(*a, **k):
+        found = real(*a, **k)
+        seen.append(found)
+        return found
+    monkeypatch.setattr(copy_editor, "echoes", counted)
+    SimulatedProvider.calls.clear()
+    issue = made(client, story="1")         # the simulated writer begins every paragraph alike
+    assert len(seen) == 1 and seen[0]                           # read once, and something sent back
+    assert any(t for u in issue.units.all() for t in u.content["texts"].values())
+
+
+def test_the_desk_sends_the_writer_a_note_with_its_reason_once_and_keeps_what_is_left_for_us(client, monkeypatch):
+    real_resolve, real_write, rounds, sent = story.resolve, writer.write_story, [], []
+
+    def crowded(content, *a, **k):              # every headline is too close to another text, however it is written
+        drawn = real_resolve(content, *a, **k)
+        return drawn.model_copy(update={"crowded": ["headline"]}) if "headline" in content.texts else drawn
+
+    def keeps(issue, places, *a, **k):
+        sent.append(places)
+        return real_write(issue, places, *a, **k)
+    monkeypatch.setattr(story, "resolve", crowded)
+    monkeypatch.setattr(writer, "write_story", keeps)
+    issue = made(client, story="1")
+    noted = [p for places in sent for p in places if p.get("note")]
+    assert noted and all("too close to another text" in p["note"] for p in noted if "headline" in p["kind"])
+    keys = [p["key"] for p in noted]
+    assert len(keys) == len(set(keys))                                   # answered once
+    assert any("even after the Writer's shorter version" in f["reason"] for f in issue.writing_failures)
+
+
+def test_the_plan_is_kept_in_the_magazine_and_every_rewrite_writes_from_it(client, monkeypatch):
+    from apps.magazines.models import Issue
+    issue = Issue.objects.get(pk=made(client, story="1").pk)
+    plan = issue.newsroom["plan"]
+    assert plan["thread"].startswith("A simulated thread") and plan["angles"]
+    unit = next(u for u in issue.units.order_by("first_page") if u.content["role"] in plan["by_role"] and "headline" in u.content["texts"])
+    asked, real = [], writer._ask
+
+    def seen(issue_, system, data, schema, max_output):
+        asked.append(data)
+        return real(issue_, system, data, schema, max_output)
+    monkeypatch.setattr(writer, "_ask", seen)
+    reply = client.post(f"/magazine/{issue.pk}/rewrite/{unit.pk}/", {"slot": "headline", "value": unit.content["texts"]["headline"]})
+    assert reply.status_code == 200 and asked
+    assert asked[0]["thread"] == plan["thread"] and asked[0]["angle"] == plan["by_role"][unit.content["role"]]

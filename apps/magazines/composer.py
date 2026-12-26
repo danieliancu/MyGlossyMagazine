@@ -23,7 +23,7 @@ from apps.rendering.images import best_anchor, crop_box, cut_away, effective_ppi
 from apps.rendering.preflight import contrast_findings
 from apps.rendering.text import split_to_fit
 
-from . import grouping, state
+from . import grouping, photo_editor, state
 from .languages import dated, get_language
 from . import looks
 from .placeholder import QUOTES, Filler
@@ -33,6 +33,9 @@ COVER_CANDIDATES = 40
 CALMER = 0.15            # how much calmer another arrangement of a look's cover must be to replace the first
 UNREST_LIMIT = 0.75      # above this, words on the photograph would cross a face or an edge
 ORDER_WEIGHT = 0.045     # cost of moving a photograph one place away from its turn
+GAZE = 0.8               # a person looking out of the spread, off its outer edge (the Art Director's)
+ALIKE_BITS = 12          # of 64: two photographs this alike never share a spread (the Art Director's)
+RHYTHM = 0.5             # photographs a look's page may differ by, so that two pages in a row do not take as many
 SOFT = 50                # cost of printing below PPI_SERIOUS: more than everything else together
 OTHER_SHARES = 1500      # how many other ways of sharing the photographs out are looked at when some would print too soft
 AUTOMATIC = {"folio", "folio_left", "folio_right", "running_title", "running_head", "running_head_right"}
@@ -61,6 +64,7 @@ class Pic:
     caption: str = ""
     description: str = ""
     details: tuple = ()             # one or two visual details from the analysis, when it gave them
+    facing: str = "none"            # where the main person looks, as seen in the picture: left, right or none
 
     @property
     def aspect(self):
@@ -93,16 +97,17 @@ def pics_from(photos, reports=None):
             str(p.pk), p.width, p.height, p.name, focus, p.sharpness, p.sha256,
             p.captured_at.timestamp() if p.captured_at else None, p.dhash, keep, ai.get("relevance"),
             ai.get("cover_score"), ai.get("setting", "").lower(), tuple(ai.get("tags", ())), ai.get("caption", ""),
-            ai.get("description", ""), tuple(ai.get("details", ())))
+            ai.get("description", ""), tuple(ai.get("details", ())), ai.get("facing", "none") or "none")
     return list(unique.values())
 
 
 # --- how many pages, and how many photographs on each ----------------------------
 
+THEMED = 1.5        # photographs a look's page may differ from the average by, to be dealt because the photographs show its subject
 FIXED = ("cover", "plate", "letter", "back")       # where a look's magazine keeps the design's places: its big photograph, its contents
 
 
-def for_look(design, look, seed="", strict=False, limit=None, target=None):
+def for_look(design, look, seed="", strict=False, limit=None, target=None, standing=None):
     """The design as this look's magazine sees it: the layouts another look keeps for itself are gone, and where the look has
     layouts of its own they come first and one of them sets the number of photographs preferred there. Which one, the
     `seed` (the magazine) decides, so that not every such magazine has the same pages. `strict`: past the cover, the big
@@ -111,8 +116,10 @@ def for_look(design, look, seed="", strict=False, limit=None, target=None):
     so many places, the first ones, get the look's layouts; the others are the design's, as in any magazine. `target`: the
     photographs a place of the look takes on average in this magazine; each is dealt the page nearest to what keeps the
     magazine at that average, so that a magazine of many photographs is not dealt pages of one and then the same larger page
-    many times over."""
+    many times over. `standing`: the Photo Editor's order of the look's pages (photo_editor.standing): a page whose subject
+    the photographs show comes before the others, one whose subject none shows after them."""
     mine, kept = looks.own_layouts(look), looks.kept_layouts()
+    rank = lambda i: (standing or {}).get(i, 1)
     if not kept:
         return design
     get = registry.get_template
@@ -138,13 +145,14 @@ def for_look(design, look, seed="", strict=False, limit=None, target=None):
     free = [i for i in mine if i in placed and i not in held]
     dealt = {}                                              # span -> the look's layouts with text, in this magazine's order
     given = [0]                                             # places given one of the look's layouts so far
+    last = [None]                                           # the photographs of the page dealt before
     spent = [0]                                             # the photographs of the pages dealt to them
 
     def deal(span):
         if span not in dealt:
             texted = [i for i in free if get(i).span == span and not i.endswith("_v")]     # a page without words stands in
-            texted.sort(key=lambda i: hashlib.sha256(f"{seed}|{i}".encode()).hexdigest())
-            dealt[span] = [texted, set()]          # the order, and those already dealt in this round
+            texted.sort(key=lambda i: (rank(i), hashlib.sha256(f"{seed}|{i}".encode()).hexdigest()))
+            dealt[span] = [texted, set(), []]      # the order, those already dealt in this round, and every one dealt
         return dealt[span]
 
     def strict_(position):
@@ -162,12 +170,16 @@ def for_look(design, look, seed="", strict=False, limit=None, target=None):
             return position.model_copy(update={"layouts": [i for i in position.layouts if i not in kept] or position.layouts})
         given[0] += 1
         fresh = [i for i in queue[0] if i not in queue[1]]
-        if not fresh:                                       # all dealt: they come round again
+        if not fresh:                                       # all dealt: they come round again, the latest ones last
             queue[1].clear()
-            fresh = list(queue[0])
+            recent = queue[2][-max(len(queue[0]) // 2, 1):]
+            fresh = [i for i in queue[0] if i not in recent] or list(queue[0])
         want = target * given[0] - spent[0] if target else None      # what keeps the places so far at the average
-        pick = min(fresh, key=lambda i: (abs(get(i).photo_slots - want), fresh.index(i))) if target else fresh[0]
+        pick = min(fresh, key=lambda i: (abs(get(i).photo_slots - want) + THEMED * (rank(i) - 1)
+                                         + RHYTHM * (get(i).photo_slots == last[0]), fresh.index(i))) if target else fresh[0]
+        last[0] = get(pick).photo_slots                     # busy and airy pages take turns (the Art Director's)
         queue[1].add(pick)
+        queue[2].append(pick)
         spent[0] += get(pick).photo_slots
         own = [pick] + [i for i in free if get(i).span == span and i != pick and i not in queue[0]] \
             + [i for i in queue[0] if i != pick]           # its version without words, then the others of its size
@@ -211,19 +223,38 @@ def running_order(design, modules):
     return rows + [(p.role, p) for p in design.back]
 
 
+REPEAT = 10        # the Layout Designer's: two pages side by side that could only be the same layout cost more than a page
+                   # of the look giving up one photograph (firmness 8)
+
+
+def single(position, n):
+    """Whether this position has only one page (with or without words) for `n` photographs."""
+    return _single(tuple(position.layouts), n)
+
+
+@lru_cache(maxsize=4096)
+def _single(layouts, n):
+    return len({re.sub(r"_v$", "", i) for i in layouts if registry.get_template(i).photo_slots == n}) <= 1
+
+
 def share_out(positions, total):
-    """Photographs per position adding up to `total`, as close as possible to what the designer prefers."""
-    best = {0: (0, [])}
+    """Photographs per position adding up to `total`, as close as possible to what the designer prefers, and never two
+    pages side by side that could only be the same layout while other numbers do as well (the Photo Editor and the
+    Layout Designer decide it together)."""
+    best = {(0, None): (0, [])}
     for position in positions:
         options, step = counts(position), {}
         home, firm = options.index(position.photos), firmness(position)
-        for used, (cost, chosen) in best.items():
+        for (used, last), (cost, chosen) in best.items():
             for i, n in enumerate(options):
-                row = (cost + firm * (i - home) ** 2, chosen + [n])
-                if used + n <= total and (used + n not in step or row[0] < step[used + n][0]):
-                    step[used + n] = row
+                again = REPEAT if n == last and single(position, n) else 0
+                row = (cost + firm * (i - home) ** 2 + again, chosen + [n])
+                key = (used + n, n)
+                if used + n <= total and (key not in step or row[0] < step[key][0]):
+                    step[key] = row
         best = step
-    return best[total][1] if total in best else None
+    found = [row for (used, _), row in best.items() if used == total]
+    return min(found)[1] if found else None
 
 
 def share_again(positions, shares, misses, held=frozenset()):
@@ -451,10 +482,11 @@ class Places:
                                all(self.soft(pic, e) for _, e in own))
         return self.known[key]
 
-    def table(self, places, pics, tales=None, spoken=()):
+    def table(self, places, pics, tales=None, spoken=(), subjects=None):
         """(costs, too soft), a row for each place. `places`: (layouts to choose from, image element of the first).
         `tales`: for each place, the photograph whose text its page tells. `spoken`: photographs with a few words, which
-        like to stand where there is a caption."""
+        like to stand where there is a caption. `subjects`: for each place, 1 for each photograph that shows the subject
+        of its page (the Photo Editor's, photo_editor.fits)."""
         looked = np.array([[self.look(p, group, e) for p in pics] for group, e in places], dtype=float).reshape(len(places), len(pics), 2)
         soft = looked[..., 1] > 0
         cost = looked[..., 0] + SOFT * soft + ORDER_WEIGHT * np.abs(np.subtract.outer(np.arange(len(places)), np.arange(len(pics))))
@@ -462,6 +494,11 @@ class Places:
         cost += 2.5 * np.outer(silent, [p.id in spoken for p in pics])
         if tales:
             cost -= 3 * np.array([[p.id == t for p in pics] for t in tales])
+        outward = np.array([[group[0].span == 2 and p.facing == ("left" if e.frame_mm.x + e.frame_mm.w / 2 < group[0].canvas_width / 2
+                                                                   else "right") for p in pics] for group, e in places], dtype=float)
+        cost += GAZE * outward.reshape(len(places), len(pics))    # a person looks into the spread, not out of it
+        if subjects is not None and len(subjects):
+            cost -= photo_editor.WEIGHT * np.array(subjects, dtype=float).reshape(len(places), len(pics))
         return cost, soft
 
 
@@ -487,6 +524,48 @@ def settle(cost, soft, chosen, fixed=()):
     if (soft[np.arange(n), chosen] & free).any():       # exchanging two at a time can miss a way that moves three or more
         chosen = exchange(sharpest(cost, soft, chosen, np.flatnonzero(free)))
     return chosen
+
+
+def alike(a, b):
+    """Two photographs so alike (the same moment, a step to the side) that they should not face each other."""
+    return bool(a.dhash and b.dhash) and abs(a.aspect - b.aspect) < 0.15 and (int(a.dhash, 16) ^ int(b.dhash, 16)).bit_count() <= ALIKE_BITS
+
+
+def apart(found, pics, at_row, fixed=(), soft=None):
+    """The Photo Editor: two photographs that are nearly the same never share a spread. One of them changes places with
+    the nearest photograph of another spread that is like neither, where it prints as sharply."""
+    found = found.copy()
+    rows = sorted(set(at_row))
+    for row in rows:
+        mine = [i for i, r in enumerate(at_row) if r == row]
+        for a in mine:
+            for b in mine:
+                if b <= a or not alike(pics[found[a]], pics[found[b]]) or b in fixed:
+                    continue
+                here = [pics[found[i]] for i in mine if i != b]
+                for k in sorted((i for i, r in enumerate(at_row) if r != row and i not in fixed), key=lambda i: abs(i - b)):
+                    there = [pics[found[i]] for i, r in enumerate(at_row) if r == at_row[k] and i != k]
+                    if any(alike(pics[found[k]], o) for o in here) or any(alike(pics[found[b]], o) for o in there):
+                        continue
+                    if soft is not None and (soft[b, found[k]] or soft[k, found[b]]):
+                        continue
+                    found[b], found[k] = found[k], found[b]
+                    break
+    return found
+
+
+def best_of_burst(found, pics, areas, fixed=(), soft=None):
+    """The Photo Editor: of photographs nearly the same (a burst, a step to the side), the better one (more to the story,
+    then sharper) takes the larger place, where it prints as sharply."""
+    found, better = found.copy(), lambda p: ((p.relevance or 0), p.sharpness)
+    for a in range(len(found)):
+        for b in range(len(found)):
+            if a == b or a in fixed or b in fixed or areas[a] <= areas[b] * 1.2:
+                continue
+            big, small = pics[found[a]], pics[found[b]]
+            if alike(big, small) and better(small) > better(big) and not (soft is not None and (soft[a, found[b]] or soft[b, found[a]])):
+                found[a], found[b] = found[b], found[a]
+    return found
 
 
 def give(place, wanted, owner, seen):
@@ -605,12 +684,12 @@ def wants_text(position):
     return any("body" in registry.get_template(i).needs for i in position.layouts)
 
 
-def variants(position, photos, available, skip=()):
+def variants(position, photos, available, skip=(), every=False):
     """Layouts for this number of photographs, whose required texts exist; those that use the most text. `skip`: pages
-    already in the magazine, left for another layout if there is one."""
+    already in the magazine, left for another layout if there is one. `every`: also those that use less text."""
     usable = [t for t in map(registry.get_template, position.layouts) if t.photo_slots == photos and t.needs <= available]
     usable = [t for t in usable if re.sub(r"_v$", "", t.id) not in skip] or usable      # its version without words is the same page
-    if usable and usable[0].id == position.layouts[0] and usable[0].id in looks.kept_layouts():
+    if every or usable and usable[0].id == position.layouts[0] and usable[0].id in looks.kept_layouts():
         return usable          # the look's page dealt to this place, whatever words the others take
     most = max(len(t.needs) for t in usable)
     usable = [t for t in usable if len(t.needs) == most]
@@ -643,6 +722,7 @@ def setting_from(design_id, bleed, title, pics, captions, edits, contents=(), co
                    suggested={p.id: text for p in pics if (text := (copy or {}).get(caption_key(p, language)))},
                    everywhere=(edits or {}).get("captions") is True,
                    masthead=looks.masthead(look), accent=looks.accent(look), tone=looks.photo_tone, barcode=(edits or {}).get("barcode", True) is not False,
+                   accents=looks.accents(look), horizon=looks.horizon,
                    colours=(edits or {}).get("colours", ""), day=photo_day(pics, language))
 
 
@@ -669,18 +749,20 @@ def left_out_words(count):
             "clearer ones are already in. You can still place them by hand.")
 
 
-def look_design(design, order, photos):
+def look_design(design, order, pics):
     """The look's own pages are why the magazine was chosen: every place past the cover, the big photograph and the contents
-    is one of them, whatever the number of photographs (they go from one photograph a spread to eight)."""
-    first = for_look(design, order.look, order.title, strict=True)
+    is one of them, whatever the number of photographs (they go from one photograph a spread to eight). Pages whose subject
+    the photographs show come first (the Photo Editor's)."""
+    standing = photo_editor.standing(order.look, pics, own_words(order.captions, order.edits or {}))
+    first = for_look(design, order.look, order.title, strict=True, standing=standing)
     try:
-        rows, shares = plan_size(first, photos, order.pages)
+        rows, shares = plan_size(first, len(pics), order.pages)
     except ComposeError:
         return first
     theirs = [n for (_, p), n in zip(rows, shares) if p.layouts and p.layouts[0] in looks.kept_layouts() and p.role not in FIXED]
     if not theirs:
         return first
-    return for_look(design, order.look, order.title, strict=True, target=sum(theirs) / len(theirs))
+    return for_look(design, order.look, order.title, strict=True, target=sum(theirs) / len(theirs), standing=standing)
 
 
 def compose(design, pics, order, progress=lambda fraction: None):
@@ -689,7 +771,7 @@ def compose(design, pics, order, progress=lambda fraction: None):
     by_id = {p.id: p for p in pics}
     pinned = {p["asset"] for p in edits.get("pins", []) if p["asset"] in by_id} | {order.cover} & set(by_id)
     good, spare = grouping.set_aside(pics, pinned | {p.id for p in pics if p.name.lower().startswith(COVER_NAMES)})
-    design = look_design(design, order, len(pics))
+    design = look_design(design, order, pics)
     fewest = fewest_photos(design, order.pages)
     if len(good) < fewest:                          # weak pictures are better than no magazine
         good, spare = good + spare[:fewest - len(good)], spare[fewest - len(good):]
@@ -715,7 +797,7 @@ def compose(design, pics, order, progress=lambda fraction: None):
             role_texts.setdefault(e["role"], {})[e["slot"]] = e["value"]
     def layouts(shares):
         """The layouts to choose from for each position."""
-        options, quote, used = [], True, set()      # one quotation for the whole magazine
+        options, quote, used, last = [], True, set(), {}      # one quotation for the whole magazine; where each page came last
         for (role, position), n in zip(rows, shares):
             own, available = role_texts.get(role, {}), set()
             if own.get("body") or own.get("body") != "" and wants_text(position):
@@ -730,7 +812,15 @@ def compose(design, pics, order, progress=lambda fraction: None):
                 group = sorted((t for t in group if t.id in mine), key=lambda t: mine.index(t.id)) or [t for t in group if t.id not in kept] or group
             if "quote" in group[0].needs and not own.get("quote"):
                 quote = False
+            if role not in FIXED and last.get(re.sub(r"_v$", "", group[0].id)) == len(options) - 1:
+                # the Layout Designer: never the same page twice in a row while another of as many photographs fits,
+                # even one with fewer words
+                group = [t for t in variants(position, n, available, used, every=True) if not t.id.endswith("_v")] or group
+            if role not in FIXED and len(group) > 1:    # a page that must come again, as far from the last time as can be
+                group = sorted(group, key=lambda t: last.get(re.sub(r"_v$", "", t.id), -1_000))
             used.update(re.sub(r"_v$", "", t.id) for t in group[:1] if role not in FIXED)  # no page twice, while another fits
+            if role not in FIXED:
+                last[re.sub(r"_v$", "", group[0].id)] = len(options)
             options.append(group)
         return options
 
@@ -763,12 +853,13 @@ def compose(design, pics, order, progress=lambda fraction: None):
             articles = [i for i, (role, _) in enumerate(rows) if role not in ("cover", "back", "letter")
                         and "body" in options[i][0].text_slots and "body" not in role_texts.get(role, {})]
             spots, found = [(group, e) for _, group, e in places], np.arange(len(places))
-            cost, soft = table.table(spots, rest, spoken=spoken)
+            subjects = photo_editor.fits([group[0].id for _, group, _ in places], rest, order.look, spoken)   # cake to Sweet things
+            cost, soft = table.table(spots, rest, spoken=spoken, subjects=subjects)
             found = settle(cost, soft, found)
             for _ in range(2 if tales else 0):      # photographs and their texts are brought together
                 pages = [{rest[j].id for j, row in zip(found, at_row) if row == i} for i in articles]
                 told = dict(zip(articles, match_tales([t for t in tales if t != cover.id], pages)))
-                cost, soft = table.table(spots, rest, [told.get(row) for row in at_row], spoken)
+                cost, soft = table.table(spots, rest, [told.get(row) for row in at_row], spoken, subjects)
                 found = settle(cost, soft, np.arange(len(places)))
             fixed, index = set(), {p.id: j for j, p in enumerate(rest)}
             for place, asset in pins.items():
@@ -776,6 +867,8 @@ def compose(design, pics, order, progress=lambda fraction: None):
                     i, j = slots.index(place) - 1, int(np.flatnonzero(found == index[asset])[0])
                     found[i], found[j] = found[j], found[i]
                     fixed.add(i)
+            found = apart(found, rest, at_row, fixed, soft)
+            found = best_of_burst(found, rest, [e.frame_mm.w * e.frame_mm.h for _, e in spots], fixed, soft)
             weak = lambda: [i for i in range(len(found)) if i not in fixed and soft[i, found[i]]]
             if fixed and weak():                    # whoever had to make room needs a place that suits it too
                 found = settle(cost, soft, found, fixed)
@@ -823,7 +916,7 @@ def compose(design, pics, order, progress=lambda fraction: None):
         (role, group[0].text_slots, [p.id for p in photos.values()]) for (role, _), group, photos in zip(rows, options, placed)])
 
     assets = load_assets(by_id)
-    pages, page = [], 1
+    pages, page, repeats, before = [], 1, {}, None
     used = {group[0].id for group in options}
     for i, ((role, position), group) in enumerate(zip(rows, options)):
         progress(i / len(rows))
@@ -858,11 +951,16 @@ def compose(design, pics, order, progress=lambda fraction: None):
         if len(group) > 1 and role == "cover" and looks.own_covers(order.look):
             kept = edits.get("arrangement")             # chosen in the editor: kept whatever the photo
             chosen = kept if kept in {t.id for t in group} else calmest_cover(group, content, by_id)
-        elif len(group) > 1:
-            chosen = clearest(group, content, setting, page, assets, by_id)
+        elif len(group) > 1:                        # never the page just before, while another fits (the Layout Designer's)
+            other = [t for t in group if re.sub(r"_v$", "", t.id) != before] or group
+            chosen = clearest(other, content, setting, page, assets, by_id) if len(other) > 1 else other[0].id
         if chosen != template.id:                   # dressed again: a place only this layout has gets its words too
             template = registry.get_template(chosen)
             content = dressed(template)
+        if role not in FIXED:                       # a page that came before looks otherwise (the Layout Designer's)
+            base = re.sub(r"_v$", "", template.id)
+            content.variation, repeats[base] = repeats.get(base, 0), repeats.get(base, 0) + 1
+            before = base
         pages.append(Page(page, template.span, content))
         page += template.span
     return pages, notes
@@ -996,6 +1094,10 @@ def too_busy(template, pics):
     photographs in the order of its places."""
     return any(unrest(pic, template, e, captions=False) > UNREST_LIMIT for e, pic in zip(template.images, pics) if words_on(template, e, False))
 
+
+# --- the Art Director's, consulted by the Layout Designer while it chooses: words on a calm photograph (steady), the calmest
+# cover arrangement, and of layouts for the same photographs the one that prints sharply and reads well, contrast
+# included (clearest). The Layout Designer keeps the last word on order: never the page just before.
 
 def steady(template, pics, layouts, used=()):
     """The layout, or, when its words would stand on a photograph too busy for them, another for the same photographs

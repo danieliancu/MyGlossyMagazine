@@ -47,6 +47,7 @@ class PhotoReport(BaseModel):
     tags: list[str]
     focus: Point
     protect: list[Zone]
+    facing: Literal["left", "right", "none"] = "none"    # where the main person looks; required all the same in what is sent
     relevance: float
     cover_score: float
 
@@ -97,6 +98,17 @@ class Story(BaseModel):
 
 class Rewrite(BaseModel):
     text: str
+
+
+class Angle(BaseModel):
+    page: int
+    angle: str
+
+
+class Plan(BaseModel):
+    """The Editor-in-Chief's plan: one red thread for the magazine, and what each page says of it."""
+    thread: str
+    angles: list[Angle]
 
 
 KEEP = {"type", "properties", "required", "items", "enum", "const", "anyOf", "$defs", "$ref", "additionalProperties",

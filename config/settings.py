@@ -331,6 +331,7 @@ UNFOLD = {
                 {"title": "Services & keys", "icon": "key", "link": _url("admin:marketing_marketingsettings_changelist")},
             ]},
             {"title": "AI", "icon": "psychology", "separator": True, "collapsible": True, "items": [
+                {"title": "Newsroom", "icon": "groups", "link": _url("admin:newsroom_checkpoint_changelist")},
                 {"title": "AI costs", "icon": "payments", "link": _url("admin:access_aicost_changelist")},
                 {"title": "Photo analyses", "icon": "image_search", "link": _url("admin:analysis_photoanalysis_changelist")},
                 {"title": "Jobs", "icon": "pending_actions", "link": _url("admin:jobs_job_changelist")},

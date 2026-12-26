@@ -98,7 +98,7 @@ class SimulatedProvider:
     calls = []
 
     def complete(self, system, text, schema, max_output_tokens, image=None, model=None):
-        from .schema import PhotoReport, Rewrite, Story
+        from .schema import Plan, PhotoReport, Rewrite, Story
 
         SimulatedProvider.calls.append(schema.__name__)
         n = sum(c == schema.__name__ for c in SimulatedProvider.calls)
@@ -123,6 +123,9 @@ class SimulatedProvider:
 
             reply = Story(texts=[{"number": p["number"], "text": paragraph(p) if "paragraph" in p["kind"] else line(p)}
                                  for p in json.loads(text)["places"]])
+        elif schema is Plan:
+            reply = Plan(thread="A simulated thread that runs through the whole magazine",
+                         angles=[{"page": p["page"], "angle": f"A simulated angle for page {'abcdefghij'[p['page'] % 10]}"} for p in json.loads(text)["pages"]])
         else:
             reply = Rewrite(text="A simulated rewrite")
         return Reply(reply.model_dump_json(), 1500, 300)

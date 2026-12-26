@@ -1,3 +1,4 @@
+from django.conf import settings
 from django.contrib import admin
 from django.utils.html import format_html
 from unfold.admin import ModelAdmin
@@ -37,7 +38,7 @@ class AICostAdmin(show.OnlyShown, ModelAdmin):
         return [
             show.head(str(row), f"{row.issue.title if row.issue else 'Magazine deleted'} · {show.day(row.created_at)}", show.pill(tone, name), href=show.link(row.issue) if row.issue else None),
             show.tiles(
-                show.tile("Cost", self.cost(row), "payments", f"${0 if row.state == AICost.RELEASED else row.micro_usd / 1_000_000:.6f}"),
+                show.tile("Cost", self.cost(row), "payments", f"£{0 if row.state == AICost.RELEASED else row.micro_usd / 1_000_000 * settings.USD_TO_GBP:.6f}"),
                 show.tile("Sent to the AI", f"{row.input_tokens:,}", "upload", "tokens: pieces of words and of the photo"),
                 show.tile("Received", f"{row.output_tokens:,}", "download", "tokens")),
             show.facts("About this request", ("State", meaning), ("Magazine", row.issue.title, show.link(row.issue)) if row.issue else None,

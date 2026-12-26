@@ -15,6 +15,7 @@ from apps.layouts.schema import Content, Instance
 from apps.library import importer
 from apps.magazines import services
 from apps.magazines import story
+from apps.newsroom import team
 from apps.magazines.languages import get_language
 from apps.magazines.composer import ComposeError, LeftOut, Order, compose, pics_from, setting_from
 from apps.magazines.models import Export, Issue
@@ -41,32 +42,33 @@ def build(ctx):
     issue.refresh_from_db()
     try:
         if issue.origin == "folder":
-            importer.scan(lambda fraction, message: ctx.stage("Reading the photos", fraction * 0.2, message))
+            importer.scan(lambda fraction, message: ctx.stage(team.READING, fraction * 0.2, message))
         photos = services.admitted_photos(issue)
         if photos is None:
             raise ComposeError(f"This folder has more than {photo_limit(issue)} photos. Choose which ones to use.")
         if count := too_many(issue):                    # before anything is sent to the AI: nothing is left out unasked
             raise ComposeError(choice(issue, count))
         outcome = analyse(issue, photos, lambda done, total: ctx.stage(
-            "Looking at the photos", 0.2 + 0.3 * done / total, f"{done + 1} of {total}"))
+            team.LOOKING, 0.2 + 0.3 * done / total, f"{done + 1} of {total}"))
         pics = pics_from(photos, ai_reports(issue))
         captions = {str(p.pk): p.caption for p in photos if p.caption}
         notes = []
         if outcome["budget"] or outcome["refused"] or outcome["failed"]:
             notes.append("We could not analyse some photos just now. They were placed using local measurements.")
 
-        ctx.stage("Choosing the cover and arranging the pages", 0.58)
+        ctx.stage(team.LAYING_OUT, 0.58)
 
         pages, notes_made = compose(registry.get_design(issue.style_id), pics, Order(
             title=issue.title, date=get_language(issue.language).month(timezone.localtime(issue.created_at)), pages=get_product(issue.product).pages,
             bleed=issue.bleed_mm, language=issue.language, captions=captions, edits=issue.edits, cover=issue.cover, look=issue.look),
-            progress=lambda f: ctx.stage("Choosing the cover and arranging the pages", 0.58 + f * 0.07))
+            progress=lambda f: ctx.stage(team.LAYING_OUT, 0.58 + f * 0.07))
         more = list(notes_made)
         if issue.story and enabled():
-            ctx.stage("Writing your story", 0.65)
+            ctx.stage(team.PLANNING, 0.65)
             setting = setting_from(issue.style_id, issue.bleed_mm, issue.title, pics, captions, issue.edits, copy=issue.copy, language=issue.language, look=issue.look)
             try:                                    # the pages stand without words: writing never stops the magazine
-                more.append(story.tell(issue, pages, issue.style_id, pics, setting, captions, again=bool(ctx.job.params.get("again"))))
+                more.append(story.tell(issue, pages, issue.style_id, pics, setting, captions, again=bool(ctx.job.params.get("again")),
+                                       progress=lambda stage, f=0, message="": ctx.stage(stage, 0.65 + 0.07 * f, message)))
             except Cancelled:
                 raise
             except Exception as exc:
@@ -92,7 +94,7 @@ def build(ctx):
         raise
     units = list(issue.units.all())
     for i, unit in enumerate(units):
-        ctx.stage("Drawing the pages", 0.72 + 0.28 * i / len(units), f"Page {unit.label}")
+        ctx.stage(team.DRAWING, 0.72 + 0.28 * i / len(units), f"Page {unit.label}")
         services.previews(unit)
     return {"pages": sum(p.span for p in pages), "analysed": outcome}
 

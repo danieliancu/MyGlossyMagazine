@@ -150,3 +150,27 @@ def test_a_magazine_from_before_gets_its_sources_as_a_starting_point_never_as_a_
         assert tracked <= texts and all(s.inferred and s.status == "valid" for s in content.sources.values())
         assert all(content.sources[s].origin == "theirs" for s in content.edited if s in tracked and not s.startswith("caption_")
                    and content.role != "cover")
+
+
+def test_the_rewrite_editor_writes_our_words_again_for_the_new_photo_never_the_owners_and_undo_brings_them_back(client, wedding):
+    (one, first), (two, second) = written(wedding)[:2]
+    ours = [s for s, t in first.sources.items() if t.origin == "ours" and binding.kind(s) in ("headline", "article")]
+    theirs, kept = ours[0], ours[1:]
+    client.post(f"/magazine/{wedding.pk}/text/{one.pk}/", {"slot": theirs, "value": "Our own words for this page"})
+    one.refresh_from_db()
+    services.replace_photo(wedding, one, next(iter(first.photos)), Photo.objects.get(pk=next(iter(second.photos.values())).asset_id))
+    flagged = reviewed(one)
+    assert theirs in flagged and set(kept) <= set(flagged)
+    before = Content.model_validate(one.content).texts
+    page = client.get(f"/magazine/{wedding.pk}/").content.decode()
+    assert "data-ours" in page and f"/renew/{one.pk}/" in page
+    reply = client.post(f"/magazine/{wedding.pk}/renew/{one.pk}/")
+    assert reply.status_code == 200 and reply["X-Note"].startswith("We updated ") and reply["X-Note"].isascii()
+    one.refresh_from_db()
+    after = Content.model_validate(one.content)
+    assert after.texts[theirs] == "Our own words for this page" and theirs in reviewed(one)      # theirs: marked, never rewritten
+    assert all(after.texts[s] != before[s] and after.sources[s].status == "valid" and after.sources[s].origin == "ours" for s in kept)
+    assert client.post(f"/magazine/{wedding.pk}/renew/{one.pk}/").status_code == 204             # nothing more of ours to do
+    client.post(f"/magazine/{wedding.pk}/undo/")
+    one = Issue.objects.get(pk=wedding.pk).units.get(first_page=one.first_page)
+    assert all(Content.model_validate(one.content).texts[s] == before[s] for s in kept)

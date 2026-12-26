@@ -563,7 +563,7 @@ def _spots(unit, assets, hints):
             "slot": e.slot, "label": LABELS.get(e.slot) or LABELS.get(re.sub(r"_\d+$", "", e.slot), "Photo caption"), "value": value, "empty": shown is None, "dummy": dummy,
             "hint": hints.get(re.sub(r"^(caption|teaser)_.*", r"\1", e.slot), "") if dummy else "",
             "choices": [label(c) for c in choices.get(re.sub(r"_\d+$", "", e.slot), [])],
-            "bad": bool(shown and shown.overflow), "crowded": e.slot in instance.crowded, "review": review.get(e.slot), "long": e.max_lines > 2, "heads": e.style == "body", "room": TITLE_LENGTH if e.slot == "masthead" else _capacity(e, shown) or "",
+            "bad": bool(shown and shown.overflow), "crowded": e.slot in instance.crowded, "covering": e.slot in instance.over_face, "review": review.get(e.slot), "long": e.max_lines > 2, "heads": e.style == "body", "room": TITLE_LENGTH if e.slot == "masthead" else _capacity(e, shown) or "",
             "at": _percent(f, w, h, half, 5)})
     for page in pages:                  # places without words on this page: say so, outside the image that is printed
         page["sample"] = any(s["dummy"] for s in page["spots"]) or any(p.get("dummy") for p in page["photos"]) or any(
@@ -802,6 +802,29 @@ def keep(request, pk, unit_pk):
 
 
 @require_POST
+def renew(request, pk, unit_pk):
+    """The Proofreader's note to the Writer, sent by the page once the owner leaves a spread whose photographs changed, or pauses on it:
+    our words written for a photograph no longer there, written again. Nothing to do: 204."""
+    issue = get_issue(request, pk)
+    unit = _unit(issue, unit_pk)
+    if unit is None:
+        return HttpResponse(GONE, status=409)
+    if not enabled():
+        return HttpResponse(status=204)
+    try:
+        limits.check(request, "rewrite")
+        changed, done = services.renew_words(issue, unit)
+    except limits.Refused as exc:
+        return refusal(exc)
+    except services.EditError as exc:
+        return HttpResponse(str(exc), status=422)
+    if not done:
+        return HttpResponse(status=204)
+    where = f"page {unit.label}" if unit.span == 1 else f"pages {unit.first_page} and {unit.first_page + unit.span - 1}"
+    return _changed(request, issue, unit, changed, f"We updated {done} text{'s' if done > 1 else ''} on {where} to match the new photos.")
+
+
+@require_POST
 def barcode(request, pk, unit_pk):
     """The bar code on the cover: off (Cover > Barcode unticked), or back on (ticked)."""
     issue = get_issue(request, pk)
@@ -877,7 +900,7 @@ def _rewrite(request, issue, unit, slot, value, shorter):
         if shorter and not enabled():
             return JsonResponse({"text": services.shortened(issue, unit, slot, value)})
         blind = None if shorter else services.blind_place(issue, unit, slot)
-        found = writer.rewrite(issue, kind, value, room, seen, shorter, spoken, blind)
+        found = writer.rewrite(issue, kind, value, room, seen, shorter, spoken, blind, unit.content.get("role"))
         return JsonResponse({"text": found and services.shortened(issue, unit, slot, found)})
     except limits.Refused as exc:
         return refusal(exc)

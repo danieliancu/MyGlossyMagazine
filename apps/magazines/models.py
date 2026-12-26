@@ -43,6 +43,7 @@ class Issue(models.Model):
     brief = models.JSONField(default=dict)                   # what the user told us, see apps/magazines/brief.py
     voice = models.CharField(max_length=12, default="editorial")         # the tone of the story: editorial, warm, playful
     writing_failures = models.JSONField(default=list, blank=True)       # texts we could not write or fit: for the admin only
+    newsroom = models.JSONField(default=dict, blank=True)    # the Editor-in-Chief's plan and the desk's notes, see apps/newsroom
     cover = models.CharField(max_length=36, blank=True)      # id of the photograph the user wants on the cover
     bleed_mm = models.FloatField(default=3)
     notes = models.JSONField(default=list)

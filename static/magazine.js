@@ -132,12 +132,13 @@ function editing() {
         else if (spot.classList.contains("warning")) photos.low.push(spot);
       }
       const words = [...pages.querySelectorAll(".spot.words.sample")], groups = [];
-      const long = [...pages.querySelectorAll(".spot.words.bad")], review = [...pages.querySelectorAll(".spot.words.review:not(.bad)")], close = [...pages.querySelectorAll(".spot.words.crowded:not(.bad)")];
+      const long = [...pages.querySelectorAll(".spot.words.bad")], review = [...pages.querySelectorAll(".spot.words.review:not(.bad)")], close = [...pages.querySelectorAll(".spot.words.crowded:not(.bad)")], faces = [...pages.querySelectorAll(".spot.words.covering:not(.bad)")];
       if (busy && pages.querySelector(".spot.photo[data-missing]")) groups.push({ kind: "busy", words: coming.textContent.trim(), spots: [] });
       if (photos.stop.length) groups.push({ kind: "stop", words: `${plural(photos.stop.length, "original is", "originals are")} missing. We cannot print without them.`, spots: photos.stop });
       if (photos.soft.length) groups.push({ kind: "heed", words: `${plural(photos.soft.length, "photo", "photos")} may look soft in print.`, spots: photos.soft });
       if (photos.low.length) groups.push({ kind: "heed", words: `${plural(photos.low.length, "photo is", "photos are")} below the ${pages.dataset.ppi} PPI recommended.`, spots: photos.low });
       if (long.length) groups.push({ kind: "heed", words: `${plural(long.length, "text doesn't", "texts don't")} fit ${long.length === 1 ? "its" : "their"} place.`, spots: long });
+      if (faces.length) groups.push({ kind: "heed", words: `${plural(faces.length, "text covers", "texts cover")} a face. Move the photo a little, or shorten the words.`, spots: faces });
       if (close.length) groups.push({ kind: "heed", words: `${plural(close.length, "text stands", "texts stand")} too close to another. Shorten ${close.length === 1 ? "it" : "them"} a little.`, spots: close });
       if (review.length) groups.push({ kind: "heed", words: `${plural(review.length, "text", "texts")} may no longer match ${review.length === 1 ? "its" : "their"} photos.`, spots: review });
       if (words.length) groups.push({ kind: "heed", spots: words, story: !issues.dataset.story,
@@ -236,6 +237,7 @@ function editing() {
   };
   const turnTo = async at => {
     if (!await settled()) return;
+    rewriting.leave();
     spreads.fold();
     const now = Math.ceil(flip.first / 2);
     if (at === now) return;
@@ -307,8 +309,50 @@ function editing() {
     const done = leaf();
     spreads.draw();
     arrange();
+    rewriting.watch();
     return done;
   }
+
+  // --- the Proofreader sends the Writer a note: our words written for a photograph that has left a spread are written again for the photographs
+  // now there, once the owner leaves that spread or pauses on it; the message says so, and its Undo brings the old words back.
+  // The owner's own words are never rewritten (the server keeps to that too, and does nothing while a magazine is printed).
+  const rewriting = (() => {
+    const PAUSE = 8000, waiting = new Map(), tried = new Map();
+    const flagged = unit => [...unit.querySelectorAll('.spot[data-review="photo_gone"][data-ours]')].map(s => s.dataset.finding).sort().join();
+    const told = text => {
+      $("renewed")?.remove();
+      const note = document.createElement("div");
+      note.className = "toast"; note.id = "renewed";
+      note.innerHTML = `<div><p></p><p class="ways"><button type="button">Undo</button></p></div><button type="button" class="shut" title="Close" aria-label="Close">×</button>`;
+      note.querySelector("p").textContent = text;
+      note.querySelector(".ways button").addEventListener("click", () => { note.remove(); $("undo").click(); });
+      $("toasts").append(note);
+    };
+    const now = id => {
+      clearTimeout(waiting.get(id)); waiting.delete(id);
+      return queue(async () => {
+        const unit = $(id), found = unit && flagged(unit);
+        if (!found || tried.get(id) === found) return;
+        if (open?.unit === id) { later(id); return; }          // not under the owner's hands
+        tried.set(id, found);
+        const reply = await post(unit.dataset.renew, {});
+        if (!reply.ok || reply.status === 204 || !reply.text) return;
+        await redraw(reply.text);
+        if (reply.note) told(reply.note);
+      });
+    };
+    const later = id => { clearTimeout(waiting.get(id)); waiting.set(id, setTimeout(() => now(id), PAUSE)); };
+    const watch = () => pages.querySelectorAll(".unit").forEach(unit => {
+      const found = flagged(unit);
+      if (found && tried.get(unit.id) !== found) later(unit.id);
+    });
+    const leave = () => [...waiting.keys()].forEach(now);
+    const pause = () => [...waiting.keys()].forEach(later);     // the owner is still at work: the pause starts again
+    ["pointerdown", "keydown"].forEach(type => document.addEventListener(type, pause, true));
+    document.addEventListener("click", e => { if (e.target.closest("[data-turn]")) leave(); }, true);
+    document.addEventListener("keydown", e => { if (e.key === "ArrowLeft" || e.key === "ArrowRight") leave(); }, true);
+    return { watch, leave };
+  })();
 
   // --- the panels stand beside what they change, on the side with room for them
   const GAP = 14, EDGE = 8;

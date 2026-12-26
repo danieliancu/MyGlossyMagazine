@@ -48,6 +48,7 @@ def load_font(name):
     return _fonts[name]
 
 
+@lru_cache(maxsize=20_000)
 def clean(text):
     """Compose accents, so ș is one glyph, and drop characters that cannot be printed."""
     text = unicodedata.normalize("NFC", text.replace("\r\n", "\n").replace("\r", "\n").replace("\t", " "))
@@ -162,6 +163,7 @@ def placed(text, font, tracking=0, even=False):
     return tuple(advances(c, font)[0] + change for c, change in zip(text, spacing(text, name=font, tracking=tracking)))
 
 
+@lru_cache(maxsize=200_000)
 def width_pt(text, font, size, tracking=0, even=False):
     """Tracking applies between characters, not after the last one. Words in <b>, <i> or <u> are measured in their face."""
     if "<" in text and TAG.search(text):
@@ -249,11 +251,63 @@ def paragraphs(text, head=None):
     return marked
 
 
-def break_lines(text, font, size, tracking, width, indent=0, even=False, beside=0, beside_lines=0, head=None):
-    """Greedy, ragged-right. Returns ([(line, indent, is a subhead)], whether every word fits the measure).
+BALANCED = 4        # display text of at most so many lines has lines of even length (the Art Director's)
+
+
+def _greedy(words, face, scale, tracking, even, width, inset):
+    """[(line, inset)] of one paragraph, the first line indented by `inset`, and whether every word fits."""
+    out, current, ok = [], "", True
+    for word in words:
+        if not word:
+            continue
+        trial = f"{current} {word}" if current else word
+        if current and width_pt(trial, face, scale, tracking, even) > width - inset + 0.01:
+            out.append((current, inset))
+            current, inset = word, 0
+        else:
+            current = trial
+        if current == word and width_pt(word, face, scale, tracking, even) > width - inset + 0.01:
+            ok = False
+    out.append((current, inset))
+    return out, ok
+
+
+def _tuned(words, face, scale, tracking, even, width, inset, balance):
+    """The Art Director's line breaks: a short display text with lines as even as the same number of lines allows
+    (never one long line and one short), and no paragraph ending in one word alone when the line above can give it one."""
+    para, ok = _greedy(words, face, scale, tracking, even, width, inset)
+    if balance and ok and 2 <= len(para) <= BALANCED:
+        low, high = width / len(para) * 0.8, width
+        for _ in range(14):                 # the narrowest measure that keeps the same number of lines
+            middle = (low + high) / 2
+            trial, good = _greedy(words, face, scale, tracking, even, middle, inset)
+            if good and len(trial) == len(para):
+                para, high = trial, middle
+            else:
+                low = middle
+    if len(para) >= 2 and " " not in para[-1][0] and para[-2][0].count(" ") >= 2:
+        rest, moved = para[-2][0].rsplit(" ", 1)
+        last = f"{moved} {para[-1][0]}"
+        if width_pt(last, face, scale, tracking, even) <= width - para[-1][1] + 0.01:
+            para[-2:] = [(rest, para[-2][1]), (last, para[-1][1])]
+    return para, ok
+
+
+OPENING = "“‘\"'«„"
+
+
+def _hanging(line):
+    """The opening quotation mark a line begins with, which the Art Director lets hang in the margin, or ''."""
+    bare = TAG.sub("", line)
+    return bare[0] if bare[:1] and bare[0] in OPENING and len(bare) > 1 else ""
+
+
+def break_lines(text, font, size, tracking, width, indent=0, even=False, beside=0, beside_lines=0, head=None, balance=False):
+    """Ragged-right. Returns ([(line, indent, is a subhead)], whether every word fits the measure).
 
     `indent` (points) marks the first line of every paragraph after the first, except after a subhead. The first
     `beside_lines` lines leave room for a drop cap, `beside` points. A subhead (Head) has an empty line before it.
+    `balance`: a short display text, whose lines are made even. Beside a drop cap the lines are broken greedily.
     """
     lines, ok, after_head = [], True, False
     state = frozenset()             # the styles still open where a paragraph begins
@@ -267,6 +321,11 @@ def break_lines(text, font, size, tracking, width, indent=0, even=False, beside=
         after_head = is_head or not paragraph          # nor after an empty line
         current, inset = "", max(start, beside if len(lines) < beside_lines else 0)
         words, state = _whole(paragraph, state)
+        if len(lines) >= beside_lines:          # clear of a drop cap: the Art Director's breaks
+            para, good = _tuned(words, face, scale, tracking, even, width, start, balance)
+            ok = ok and good
+            lines.extend((line, at, is_head) for line, at in para)
+            continue
         for word in words:
             if not word:
                 continue
@@ -369,7 +428,8 @@ def lay_out(text, font, size, leading, tracking, width_mm, height_mm, *,
     indent = 1.3 * size if max_lines > 20 and align == "left" else 0
     cap = drop_cap(text, font, size, leading, drop, ascent) if drop else None
     lines, ok = break_lines(text[1:] if cap else text, font, size, tracking, pt(col_w), indent, even,
-                            cap.beside if cap else 0, drop.lines if cap else 0, head)
+                            cap.beside if cap else 0, drop.lines if cap else 0, head,
+                            balance=max_lines <= BALANCED and columns == 1 and not indent)
     room = math.floor((pt(height_mm) + 0.05 - (ascent + descent) * size) / leading) + 1
     placed = _columns(lines, columns)
     per_column = max(max((row for _, row in placed), default=0) + 1, 1)
@@ -383,6 +443,8 @@ def lay_out(text, font, size, leading, tracking, width_mm, height_mm, *,
         face, scale = (head.font, size * head.scale) if is_head else (font, size)
         slack = col_w - mm(width_pt(line, face, scale, tracking, even))
         shift = {"left": mm(inset), "center": slack / 2, "right": slack}[align]
+        if align == "left" and (mark := _hanging(line)):     # the quotation mark hangs in the margin: the letters stay in line
+            shift -= mm(width_pt(mark, face, scale, tracking, even))
         set_lines.append(Line(line, column * (col_w + gap_mm) + shift, top + mm(ascent * size + row * leading), is_head))
     return Layout(tuple(set_lines), height, fits, len(lines), cap)
 

@@ -12,5 +12,6 @@ REASONS = {
 
 def text_findings(unit, content):
     """{slot: {"id", "reason", "words"}} for the texts of this page to review."""
-    return {slot: {"id": f"text:{unit.pk}:{slot}:{reason}", "reason": reason, "words": REASONS.get(reason, REASONS["photo_gone"])}
+    return {slot: {"id": f"text:{unit.pk}:{slot}:{reason}", "reason": reason, "words": REASONS.get(reason, REASONS["photo_gone"]),
+                   "ours": content.sources[slot].origin == "ours"}
             for slot, reason in binding.to_review(content).items() if content.texts.get(slot)}

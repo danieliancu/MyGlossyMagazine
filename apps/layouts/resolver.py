@@ -1,4 +1,5 @@
 """Template + style pack + content -> Instance. All adaptive geometry happens here."""
+from functools import lru_cache
 import re
 import unicodedata
 from dataclasses import dataclass, field
@@ -7,7 +8,7 @@ from apps.rendering.images import best_anchor, crop_box, oriented, turned_box, t
 from apps.rendering.text import HEAD, Head, block_height, cap_height, clean, fit, may_drop, plain, width_pt
 from apps.rendering.units import mm
 
-from . import spacing
+from . import art, spacing
 from .constraints import intersect
 from .registry import get_style, get_template
 from .schema import RUNNING
@@ -44,6 +45,8 @@ class Setting:
     colours: str = ""                              # on a cover whose words adapt: "" by themselves, "accent", "light" or "dark"
     accent: str = ""                               # the look's own accent (Wedding: its pink), in place of the design's
     day: str = ""                                  # the day most photographs were taken ("14 June"); "" when the cameras do not say
+    accents: tuple = ()                            # the look's accent and its alternatives, for titles that follow a photograph
+    horizon: object = None                         # asset id -> height of its horizon (0..1), or None; None: not known
 
 
 def bled(frame, edges, amount, flip=False):
@@ -57,6 +60,7 @@ def bled(frame, edges, amount, flip=False):
     return Frame(x=x, y=y, w=right - x, h=bottom - y)
 
 
+@lru_cache(maxsize=20_000)
 def _accented(value):
     return any(c.isupper() and len(d := unicodedata.normalize("NFD", c)) > 1 and unicodedata.combining(d[1]) == 230
                for c in value)
@@ -829,7 +833,15 @@ def resolve(content: Content, setting: Setting, first_page: int, template=None) 
             drawn.append(DrawnRule(type="rule", color=style.colour(e.color), frame_mm=frame, **base))
 
     drawn = _tips_centred(drawn, template)
-    drawn, crowded = spacing.space(drawn, template, RUNNING)      # no two texts run into each other
+    own = {slot for slot, placed in content.photos.items() if placed.crop is not None}     # the owner's crops stay
+    drawn = art.clear_fold(drawn, template, setting, own)         # the Art Director: no face in the fold,
+    drawn, over_face = art.clear_faces(drawn, setting, RUNNING, template.kind == "cover",     # no words over a face,
+                                       (template.trim_mm.height, template.safe_margin_mm))
+    drawn = art.baselines(drawn, (template.trim_mm.height, template.safe_margin_mm))     # captions side by side on one line,
+    drawn = art.toned_titles(drawn, setting)                      # the title in the photograph's accent,
+    drawn = art.horizons(drawn, template, setting, own)           # facing horizons at one height,
+    drawn = art.varied(drawn, content.variation, setting.accent or style.colour("accent"), style.colour("ink"))     # a repeat, otherwise
+    drawn, crowded = spacing.space(drawn, template, RUNNING)      # and no two texts run into each other
     if template.colours:
         accent = (setting.masthead or {}).get("color") or style.colour("accent")
         drawn = _coloured(drawn, template, setting, accent)
@@ -839,4 +851,4 @@ def resolve(content: Content, setting: Setting, first_page: int, template=None) 
         template_id=template.id, template_version=template.version, style_id=style.id, kind=template.kind,
         trim_mm=template.trim_mm, bleed_mm=setting.bleed_mm, safe_margin_mm=template.safe_margin_mm,
         gutter_mm=template.gutter_mm, background=style.colour(template.background),
-        missing_text=missing, crowded=crowded, elements=drawn)
+        missing_text=missing, crowded=crowded, over_face=over_face, elements=drawn)

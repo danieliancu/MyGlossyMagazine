@@ -438,6 +438,57 @@ def keep_text(issue, unit, slot):
     return [*changed, unit]
 
 
+RENEWED = 1.1      # of the old text's length: the new words take its room, not more
+
+
+def renew_words(issue, unit):
+    """The Writer, at the Proofreader's note: our words on this spread that were written for a photograph no longer there are written
+    again for the photographs now beside them, in one call. The owner's own words are never touched, nor anything while
+    the magazine is being made or printed. Returns (units that look different, how many texts were written again)."""
+    from apps.analysis import writer
+    from apps.jobs.models import Job
+    content = Content.model_validate(unit.content)
+    old = {s: content.texts[s] for s, t in content.sources.items()
+           if t.status == "review" and t.reason == "photo_gone" and t.origin == "ours" and content.texts.get(s) and s not in content.edited}
+    if not old or issue.jobs.filter(status__in=[Job.QUEUED, Job.RUNNING]).exists():
+        return [], 0
+    reports = ai_reports(issue)
+    photos = list(Photo.objects.filter(pk__in=[p.asset_id for p in content.photos.values()]))
+    spoken = own_words({str(p.pk): p.caption for p in photos if p.caption}, issue.edits)
+    pictures = [{k: v for k, v in (("owner_says", spoken.get(str(p.pk), "")), ("seen", reports.get(p.sha256, {}).get("description", ""))) if v}
+                for p in photos]
+    places = []
+    for slot, text in old.items():
+        size = len(plain(text))
+        kind = f"{content.role.split('_')[-1]} {slot.replace('_', ' ')}" + (", paragraph 1 of 1" if slot.startswith("body") else "")
+        angle = writer.plan_of(issue, content.role)[1]          # the Writer rewrites from the plan kept in the magazine
+        places.append({"key": slot, "kind": kind, "shortest": round(size * 0.9), "longest": max(round(size * RENEWED), 12),
+                       "pictures": [p for p in pictures if p], **({"angle": angle} if angle else {})})
+    others = [t for u in issue.units.exclude(pk=unit.pk) for t in (u.content.get("texts") or {}).values() if t]
+    try:
+        found = writer.write_story(issue, places, [p for p in pictures if p], others)
+    except (writer.budget.BudgetExhausted, writer.ProviderError) as exc:
+        raise EditError("We couldn't update the words just now.") from exc
+    with transaction.atomic():
+        issue = lock_issue(issue)
+        unit = Unit.objects.select_for_update().get(pk=unit.pk)
+        content = Content.model_validate(unit.content)
+        done = 0
+        for slot, text in found.items():
+            if content.texts.get(slot) != old.get(slot) or slot in content.edited:
+                continue                            # changed in between: what is there now stays
+            content.texts[slot] = shortened(issue, unit, slot, text) or text
+            binding.record(content, slot, "ours")
+            done += 1
+        if not done:
+            return [], 0
+        unit.content = content.model_dump(mode="json")
+        unit.save(update_fields=["content"])
+        changed = refresh(issue)
+        snapshot(issue, f"We updated {done} text{'s' if done > 1 else ''} on {'page' if unit.span == 1 else 'pages'} {unit.label}")
+        return [*changed, unit], done
+
+
 def set_barcode(issue, unit, on):
     """Put the bar code on the cover, or take it off. Undo brings back what was there."""
     issue = lock_issue(issue)

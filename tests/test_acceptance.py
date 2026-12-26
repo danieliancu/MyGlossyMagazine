@@ -752,7 +752,7 @@ def test_the_ceiling_stops_before_anything_is_sent(client, settings):
 def test_photo_and_text_costs_are_counted_apart(client, issue, settings):
     tell_story(client, issue)
     report = budget.report(issue)
-    assert report["photo"]["requests"] == 16 and report["text"]["requests"] == paid("Story")
+    assert report["photo"]["requests"] == 16 and report["text"]["requests"] == paid("Story") + paid("Plan")    # the Editor-in-Chief's plan too
     price = settings.AI["price_input"], settings.AI["price_output"]
     assert price == (0.10, 0.50)
     assert report["photo"]["usd"] == pytest.approx(16 * (1500 * price[0] + 300 * price[1]) / 1e6)
@@ -1057,7 +1057,8 @@ def test_the_story_fills_every_place_as_it_is_in_the_magazine(client, issue, des
     looked = paid()
     tell_story(client, issue)
     shown = shown_texts(issue)
-    assert 1 <= paid("Story") <= 5 and paid() == looked and errors(issue) == []        # again only for what has another size
+    # again only for what has another size, and once more for the desk's notes (the Copy Editor's, the Art Director's)
+    assert 1 <= paid("Story") <= 6 and paid() == looked and errors(issue) == []
     for (role, slot), filler in lorem.items():
         if (role, slot) in shown:
             assert shown[role, slot].lower() != filler.lower()

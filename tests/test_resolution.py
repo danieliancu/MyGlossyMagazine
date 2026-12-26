@@ -98,7 +98,7 @@ def test_sharing_out_again_never_moves_what_was_placed_by_hand(design):
     with pytest.MonkeyPatch.context() as patch:
         patch.setattr(composer, "share_again", lambda positions, shares, misses, held: shares)
         usual = rows_of(design, photos)
-    assert soft(usual) and not soft(rows_of(design, photos))
+    assert not soft(rows_of(design, photos))        # shared again, or right at once now that the pages take turns (share_out)
     for role, slot, *_ in [r for r in usual if r[0] != "cover"]:
         edits = state.pin({}, design, role, slot, name_of(12))
         assert (role, slot, name_of(12)) in [r[:3] for r in rows_of(design, photos, edits=edits)]

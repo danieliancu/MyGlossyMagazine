@@ -33,6 +33,8 @@ subject: the main subject in a few words. setting: the kind of surroundings in o
 Coordinates go from 0 to 1000, from the left and from the top. focus: the point a reader looks at first.
 protect: boxes around what a crop must not cut: every clear face (kind "face"), whole people or animals when they are
 the subject, important writing, the main object. Leave it empty for open views.
+facing: where the main person looks or turns, as seen in the picture: "left", "right", or "none" when they face the
+camera or there is no one.
 relevance: 0 to 10, how much the picture deserves a place in a magazine: 0 for accidental, blurred or empty pictures.
 cover_score: 0 to 10, how well it would work as a cover with a large title over its upper part."""
 
