@@ -106,6 +106,14 @@ def _parts(filler):
     return heads, size, max(round(size / PARAGRAPH), 1)
 
 
+# the words that tie what follows to the word before, in every language we write: a title is never cut just before one
+BINDS = {"of", "al", "a", "ai", "ale", "celui", "celei", "celor", "lui", "de", "du", "des", "der", "del", "di", "della",
+         "dei", "degli", "delle", "dello"}
+# the longer words that lead into what follows: a title never ends on one ("Florile trec prin")
+BEFORE = {"prin", "pentru", "spre", "către", "despre", "după", "între", "lângă", "peste", "fără", "dintre", "printre",
+          "with", "from", "into", "over", "under", "after", "before", "through", "about", "between", "towards", "without",
+          "avec", "pour", "dans", "sans", "vers", "mit", "für", "nach", "über", "unter", "ohne", "zwischen", "para", "entre",
+          "sobre", "desde", "hacia", "sin", "con", "per", "verso", "senza", "sopra", "sotto", "tra", "fra"}
 LITTLE = 3          # letters: a title does not end on a word this short ("and", "of", "în", "cu")
 
 
@@ -119,11 +127,14 @@ def cut_title(text):
         found.append(first)
     words = text.split()
     for n in range(len(words) - 1, 1, -1):
+        if words[n].lower().strip(",;:") in BINDS:         # "Florile trec prin palmele | celui mic": the noun keeps its own
+            continue
         cut = words[:n]
         while len(cut) > 2 and len(cut[-1].strip(",;:")) <= LITTLE:
             cut = cut[:-1]
         found.append(" ".join(cut).rstrip(",;:–—-"))
-    ends_well = lambda t: t == first or len(t.split()[-1].strip(",;:")) > LITTLE      # a whole clause may end as it does
+    last = lambda t: t.split()[-1].strip(",;:").lower()
+    ends_well = lambda t: t == first or len(last(t)) > LITTLE and last(t) not in BINDS | BEFORE    # a whole clause may end as it does
     return list(dict.fromkeys(t for t in found if t and t != text and ends_well(t)))
 
 

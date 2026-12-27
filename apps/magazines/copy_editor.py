@@ -92,6 +92,24 @@ def stem(word):
     return plain
 
 
+# a day told as weddings in general, whatever follows: "o nuntă se vede", "într-o nuntă", "weddings bring" (Carlos&Teo)
+GENERAL = {
+    "en": r"\b(?:a wedding(?: day)?|weddings) (?:can|could|is|are|has|have|takes|take|asks|ask|brings|bring|holds|hold|needs|need|makes|make|becomes|carries|gathers|shows|is about)\b",
+    "ro": r"\b(?:o nuntă|într o nuntă|nunțile|la nunți|orice nuntă)\b",
+    "fr": r"\b(?:un mariage|les mariages|tout mariage)\b",
+    "de": r"\b(?:eine hochzeit|hochzeiten|jede hochzeit)\b",
+    "es": r"\b(?:una boda|las bodas|toda boda)\b",
+    "it": r"\b(?:un matrimonio|i matrimoni|ogni matrimonio)\b",
+}
+
+
+def in_general(text, language="en"):
+    """The words that tell weddings in general instead of this one, or ""."""
+    low = " ".join(re.sub(r"[^\w'’]+", " ", text.lower()).split())
+    found = re.search(GENERAL.get(language, GENERAL["en"]), low)
+    return found.group(0) if found else ""
+
+
 def flat(text, language="en"):
     """The first formula of a report in this text, or ""."""
     low = " ".join(re.sub(r"[^\w'’]+", " ", text.lower()).split())      # "On this page, Teodora": the comma is no word
@@ -171,10 +189,16 @@ def echoes(texts, owned="", language="en"):
             reasons.append((0, "speaks to the reader: state the small fact itself, as a magazine does"))
         if len(w) > OPENING and (formula := flat(text, language)):
             reasons.append((1, f"says “{formula}”, the words of a report: say what is there instead"))
+        elif len(w) > OPENING and (told := in_general(text, language)):
+            reasons.append((1, f"tells the day as weddings in general (“{told}”): tell what these people did instead"))
+        heavy = 0                                       # how many of the turns over the limit this text holds
         for name, pattern, most in tics:
             mine = len(pattern.findall(text))
             if mine and counted[name] + mine > most:
-                reasons.append((1, f"uses “{name}” again, as the magazine already has {counted[name]} times: say it another way"
+                heavy += mine
+                reasons.append((1, f"uses “{name}” {mine} times here, and the magazine already has it {counted[name]} times: "
+                                   f"keep it once at most, joining the thoughts another way" if mine > 1 and counted[name]
+                                else f"uses “{name}” again, as the magazine already has {counted[name]} times: say it another way"
                                 if counted[name] else f"uses “{name}” {mine} times, more than a writer would: say it another way"))
             counted[name] += mine
         if len(w) > OPENING:
@@ -201,7 +225,9 @@ def echoes(texts, owned="", language="en"):
                     word = next(x for x in WORD.findall(text) if stem(x.lower()) == m)
                     reasons.append((3, f"leans again on “{word.lower()}”, as {len(images[m]) - 1} other pages do: find another image"))
         if reasons:
-            minds, reason = min(reasons, key=lambda r: r[0])
-            candidates.append((minds, order, key, reason))
+            minds = min(r[0] for r in reasons)
+            reason = "; ".join(r for m, r in reasons if m == minds)          # all a reader minds as much, in one note
+            # of the texts a reader minds alike, those with the most turns first: one note takes them all away
+            candidates.append((minds, -heavy if minds == 1 else 0, order, key, reason))
     chosen = sorted(candidates)[:AT_MOST]
-    return {key: reason for _, _, key, reason in sorted(chosen, key=lambda c: c[1])}
+    return {key: reason for *_, key, reason in sorted(chosen, key=lambda c: c[2])}

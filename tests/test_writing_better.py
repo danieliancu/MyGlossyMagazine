@@ -165,7 +165,7 @@ def test_the_copy_editor_sends_back_first_what_a_reader_minds_most():
 
 
 def test_a_paragraph_without_a_picture_of_its_own_tells_the_day_around_it():
-    assert "the day around it" in writer.write_prompt("warm", "ro") and "never describe those pictures again" in writer.write_prompt("warm", "ro")
+    assert "the day around it" in writer.write_prompt("warm", "ro") and "never the moment" in writer.write_prompt("warm", "ro")
     assert "the woman beside her" in writer.HUMAN
 
 
@@ -190,3 +190,33 @@ def test_the_page_spoken_of_and_a_day_told_as_weddings_in_general_are_formulas()
     assert copy_editor.flat("Nunțile aduc oamenii împreună.", "ro") == "nunțile aduc"
     assert copy_editor.flat("Teodora leans back, and Carlos holds her.") == ""
     assert "on this page" in writer.HUMAN and "weddings bring people together" in writer.HUMAN
+
+
+def test_a_tic_is_sent_back_with_its_count_and_the_heaviest_texts_first():
+    from apps.magazines import copy_editor
+    filler = lambda n: " ".join(f"{'abcdefghij'[k % 10]}{'klmnopqrst'[(n + k) % 10]}{'uvwxyz'[k % 6]}cuvant" for k in range(40))
+    texts = [(f"{n}:body", f"{n}:body", "story body",
+              filler(n) + (" Ea râde, iar el tace, iar copiii fug, iar câinele latră." if n in (5, 9) else " Ea râde, iar el tace, iar ploaia stă."))
+             for n in range(1, 13)]
+    found = copy_editor.echoes(texts, "", "ro")
+    assert "iar” 3 times here" in found["5:body"] and "keep it once at most" in found["9:body"]
+
+
+def test_weddings_told_in_general_are_found_whatever_follows():
+    from apps.magazines import copy_editor
+    assert copy_editor.in_general("Într-o nuntă, atenția se împarte.", "ro") == "într o nuntă"
+    assert copy_editor.in_general("O nuntă se vede și în locul făcut pentru familie.", "ro") == "o nuntă"
+    assert copy_editor.in_general("La nunta Teodorei, toți râd.", "ro") == ""
+    assert copy_editor.in_general("She wore a wedding dress.") == "" and copy_editor.in_general("Weddings bring us close.")
+
+
+def test_a_shortened_title_never_leaves_its_noun_without_what_follows():
+    from apps.magazines.story import cut_title
+    assert cut_title("Florile trec prin palmele celui mai mic invitat") == ["Florile trec"]
+    assert "The quiet hands of the" not in cut_title("The quiet hands of the morning before")
+    assert all(not t.endswith((" of", " prin", " celui")) for t in cut_title("The hands of the bride through the long evening"))
+
+
+def test_a_paragraph_of_the_day_around_never_tells_the_moment_again():
+    assert "nor the one the page's angle names" in writer.write_prompt("warm", "ro")
+    assert "„iar” cel mult o dată" in writer.FLAT["ro"]
