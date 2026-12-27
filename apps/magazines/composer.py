@@ -10,6 +10,7 @@ from dataclasses import dataclass
 from functools import lru_cache
 from heapq import heappop, heappush
 from itertools import product
+from types import SimpleNamespace
 
 import numpy as np
 from django.conf import settings
@@ -36,6 +37,13 @@ ORDER_WEIGHT = 0.045     # cost of moving a photograph one place away from its t
 GAZE = 0.8               # a person looking out of the spread, off its outer edge (the Art Director's)
 ALIKE_BITS = 12          # of 64: two photographs this alike never share a spread (the Art Director's)
 RHYTHM = 0.5             # photographs a look's page may differ by, so that two pages in a row do not take as many
+TURNS = 2.5              # photographs a look's spread may differ by, so that two spreads of one weight (kind_of) do not
+                         # follow each other while the dealing goes on (the Layout Designer's and the Art Director's)
+STEPS = (1, 2, 4, 6)     # photographs where a spread's weight steps up: one photograph, a few, some, many
+REUSE = 0.8              # photographs a page's turn is worth: one that suits the average may come again before all have come
+SPREAD_AVERAGE = 3.5     # photographs a look's spread takes on average at least, when generous and busy spreads take turns
+DENSE_AVERAGE = 5        # the same, when too few photographs are large enough to fill a page on their own
+SINGLE_TIMES = 2         # a layout that alone takes its number may come this often; more, and the magazine grows
 SOFT = 50                # cost of printing below PPI_SERIOUS: more than everything else together
 OTHER_SHARES = 1500      # how many other ways of sharing the photographs out are looked at when some would print too soft
 AUTOMATIC = {"folio", "folio_left", "folio_right", "running_title", "running_head", "running_head_right"}
@@ -175,8 +183,15 @@ def for_look(design, look, seed="", strict=False, limit=None, target=None, stand
             recent = queue[2][-max(len(queue[0]) // 2, 1):]
             fresh = [i for i in queue[0] if i not in recent] or list(queue[0])
         want = target * given[0] - spent[0] if target else None      # what keeps the places so far at the average
-        pick = min(fresh, key=lambda i: (abs(get(i).photo_slots - want) + THEMED * (rank(i) - 1)
-                                         + RHYTHM * (get(i).photo_slots == last[0]), fresh.index(i))) if target else fresh[0]
+        if target:
+            # with an average, a page that suits it may come again (REUSE for each time it came) rather than one of eight
+            # photographs dealt to a magazine of few only because its turn had come; never the one just dealt
+            pick = min((i for i in queue[0] if not queue[2] or i != queue[2][-1]) or queue[0], key=lambda i: (
+                abs(get(i).photo_slots - want) + THEMED * (rank(i) - 1) + REUSE * queue[2].count(i)
+                + TURNS * (last[0] is not None and kind_of(get(i).photo_slots) == kind_of(last[0])),
+                queue[0].index(i)))
+        else:
+            pick = fresh[0]
         last[0] = get(pick).photo_slots                     # busy and airy pages take turns (the Art Director's)
         queue[1].add(pick)
         queue[2].append(pick)
@@ -205,6 +220,12 @@ def for_look(design, look, seed="", strict=False, limit=None, target=None, stand
                                      "modules": [[strict_(p) for p in module] for module in design.modules]})
 
 
+def kind_of(photos):
+    """A spread's weight in the magazine's rhythm: one photograph, a few (two or three), some (four or five) or many (six
+    or more). Two spreads side by side of one weight are what the reader sees as the same spread again."""
+    return ("one", "few", "some", "many")[sum(photos >= s for s in STEPS) - 1] if photos >= 1 else "none"
+
+
 def firmness(position):
     """How much a position holds on to the number of photographs it prefers: a look's own pages (Wedding's spreads) are why
     the magazine was chosen, so the other pages give up photographs first."""
@@ -223,6 +244,8 @@ def running_order(design, modules):
     return rows + [(p.role, p) for p in design.back]
 
 
+TURN = 14          # the Layout Designer's: two spreads of the look side by side of one weight (kind_of) cost more than a page
+                   # of the look giving up one photograph: one photograph, a few, some and many take turns where they allow
 REPEAT = 10        # the Layout Designer's: two pages side by side that could only be the same layout cost more than a page
                    # of the look giving up one photograph (firmness 8)
 
@@ -239,20 +262,23 @@ def _single(layouts, n):
 
 def share_out(positions, total):
     """Photographs per position adding up to `total`, as close as possible to what the designer prefers, and never two
-    pages side by side that could only be the same layout while other numbers do as well (the Photo Editor and the
-    Layout Designer decide it together)."""
+    pages side by side that could only be the same layout while other numbers do as well, and the look's spreads busy and
+    generous in turns (the Photo Editor and the Layout Designer decide it together)."""
     best = {(0, None): (0, [])}
+    look = None                                     # whether the position before was one of the look's
     for position in positions:
         options, step = counts(position), {}
         home, firm = options.index(position.photos), firmness(position)
+        mine = firm > 1
         for (used, last), (cost, chosen) in best.items():
             for i, n in enumerate(options):
                 again = REPEAT if n == last and single(position, n) else 0
+                again += TURN if mine and look and last is not None and kind_of(n) == kind_of(last) else 0
                 row = (cost + firm * (i - home) ** 2 + again, chosen + [n])
                 key = (used + n, n)
                 if used + n <= total and (key not in step or row[0] < step[key][0]):
                     step[key] = row
-        best = step
+        best, look = step, mine
     found = [row for (used, _), row in best.items() if used == total]
     return min(found)[1] if found else None
 
@@ -623,6 +649,13 @@ def trimmed(template, content, setting, first_page, element, value):
     return part
 
 
+def stays_inside(content, setting, page, slot, text):
+    """Whether these words are drawn whole in their place, however large or small they are set."""
+    trial = content.model_copy(update={"texts": content.texts | {slot: text}, "edited": [s for s in content.edited if s != slot]})
+    drawn = next((e for e in resolve(trial, setting, page).elements if e.type == "text" and e.slot == slot), None)
+    return drawn is not None and not drawn.overflow
+
+
 def against_blind(content, setting, page, slot, text):
     """The room these words take beside the blind text of their place: 0 the same type size and the same lines, 1 more,
     -1 less. An article is set to fill its columns: half a point and a line or so in each column are not seen."""
@@ -749,20 +782,73 @@ def left_out_words(count):
             "clearer ones are already in. You can still place them by hand.")
 
 
+def generous(pic):
+    """Whether a photograph is large enough to fill a page on its own without printing visibly soft: the one of a generous
+    spread."""
+    page = SimpleNamespace(w=216.0, h=303.0)
+    return max(effective_ppi(pic.width, pic.height, page), effective_ppi(pic.height, pic.width, page)) >= settings.PPI_SERIOUS
+
+
 def look_design(design, order, pics):
-    """The look's own pages are why the magazine was chosen: every place past the cover, the big photograph and the contents
-    is one of them, whatever the number of photographs (they go from one photograph a spread to eight). Pages whose subject
-    the photographs show come first (the Photo Editor's)."""
+    """(the design as this magazine sees it, the page counts it may have). The Layout Designer decides the size once, with
+    the Photo Editor, for every look with pages of its own (each look is to have its own; the design's shared pages keep
+    the size their photographs ask for): the most pages whose spreads still take SPREAD_AVERAGE photographs on average,
+    generous spreads (one or two photographs) and busy ones taking turns, or DENSE_AVERAGE when too few photographs can
+    fill a page alone. The look's pages are dealt for that size and that average. The size is kept:
+    nothing decides it again. Should one layout that alone takes its number still have to come more than SINGLE_TIMES
+    times, the magazine grows by four pages where the edition allows and the average still holds. Pages whose subject the
+    photographs show come first (the Photo Editor's)."""
     standing = photo_editor.standing(order.look, pics, own_words(order.captions, order.edits or {}))
-    first = for_look(design, order.look, order.title, strict=True, standing=standing)
-    try:
-        rows, shares = plan_size(first, len(pics), order.pages)
-    except ComposeError:
-        return first
-    theirs = [n for (_, p), n in zip(rows, shares) if p.layouts and p.layouts[0] in looks.kept_layouts() and p.role not in FIXED]
-    if not theirs:
-        return first
-    return for_look(design, order.look, order.title, strict=True, target=sum(theirs) / len(theirs), standing=standing)
+    first = for_look(design, order.look, order.title, strict=True, standing=standing)     # another look's pages taken out
+    kept = looks.kept_layouts()
+    get = registry.get_template
+    mine = lambda p: p.role not in FIXED and p.layouts and p.layouts[0] in kept
+    possible = [o for o in sizes(first, order.pages) if o[2] <= len(pics)]
+    if not possible or not any(mine(p) for _, p in possible[0][1]):
+        return first, order.pages                      # too few photographs (plan_size says how many more), or no pages of its own
+
+    def average(option):
+        """Photographs a spread takes on average, past the fixed pages, at this size."""
+        rows = option[1]
+        pages = sum(get(p.layouts[0]).span for _, p in rows if mine(p))
+        return (len(pics) - sum(p.photos for _, p in rows if not mine(p))) / max(pages / 2, 1)
+
+    big = sum(map(generous, pics))
+
+    def enough(option):
+        spreads = sum(get(p.layouts[0]).span for _, p in option[1] if mine(p)) / 2
+        floor = SPREAD_AVERAGE if big >= spreads // 2 else DENSE_AVERAGE      # a generous spread needs a photograph that can fill it
+        return average(option) >= floor and len(pics) <= option[4]
+
+    def dealt(option):
+        return for_look(design, order.look, order.title, strict=True, target=average(option), standing=standing)
+
+    def repeated(made, option):
+        """How often the layout that most often had to come alone for its number comes; None: this size cannot be made."""
+        try:
+            rows, shares = plan_size(made, len(pics), [option[0]])
+        except ComposeError:
+            return None
+        alone = {}
+        for (_, p), n in zip(rows, shares):
+            if mine(p) and single(p, n):
+                key = (p.layouts[0], n)
+                alone[key] = alone.get(key, 0) + 1
+        return max(alone.values(), default=0)
+
+    fits = [o for o in possible if enough(o)]
+    for best in reversed(fits or possible[:1]):        # the largest that keeps the average, else the smallest there is
+        made = dealt(best)
+        times = repeated(made, best)
+        if times is None:
+            continue
+        if times > SINGLE_TIMES:
+            for larger in [o for o in possible if o[0] > best[0] and enough(o)][:1]:     # never thinner than the average
+                other = dealt(larger)
+                if repeated(other, larger) is not None:
+                    return other, [larger[0]]
+        return made, [best[0]]
+    return first, order.pages
 
 
 def compose(design, pics, order, progress=lambda fraction: None):
@@ -771,11 +857,11 @@ def compose(design, pics, order, progress=lambda fraction: None):
     by_id = {p.id: p for p in pics}
     pinned = {p["asset"] for p in edits.get("pins", []) if p["asset"] in by_id} | {order.cover} & set(by_id)
     good, spare = grouping.set_aside(pics, pinned | {p.id for p in pics if p.name.lower().startswith(COVER_NAMES)})
-    design = look_design(design, order, pics)
-    fewest = fewest_photos(design, order.pages)
+    design, pages = look_design(design, order, pics)         # the size the Layout Designer decided, kept
+    fewest = fewest_photos(design, pages)
     if len(good) < fewest:                          # weak pictures are better than no magazine
         good, spare = good + spare[:fewest - len(good)], spare[fewest - len(good):]
-    rows, shares = plan_size(design, len(good), order.pages)
+    rows, shares = plan_size(design, len(good), pages)
     if len(good) > sum(shares):
         ranked = sorted(good, key=lambda p: (p.id not in pinned, -grouping.quality(p)))
         good, spare = ranked[:sum(shares)], ranked[sum(shares):] + spare
@@ -819,6 +905,10 @@ def compose(design, pics, order, progress=lambda fraction: None):
                 # the Layout Designer: never the same page twice in a row while another of as many photographs fits,
                 # even one with fewer words
                 group = [t for t in variants(position, n, available, used, every=True) if not t.id.endswith("_v")] or group
+            if role not in FIXED and n <= 2 and len(group) > 1 and group[0].id in looks.kept_layouts():
+                # a look's page of one or two photographs: the one with fewer words first (never one without words before
+                # one with them), so that a photograph is not told over and over
+                group = sorted(group, key=lambda t: (t.id.endswith("_v"), sum(e.capacity or 0 for e in t.texts)))
             if role not in FIXED and len(group) > 1:    # a page that must come again, as far from the last time as can be
                 group = sorted(group, key=lambda t: last.get(re.sub(r"_v$", "", t.id), -1_000))
             used.update(re.sub(r"_v$", "", t.id) for t in group[:1] if role not in FIXED)  # no page twice, while another fits

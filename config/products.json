@@ -9,8 +9,8 @@
       "paper": "115 gsm coated",
       "cover": "250 gsm, gloss laminated",
       "pages": [12, 16, 20, 24, 28, 32, 36],
-      "max_photos": 40,
-      "recommended_photos": [12, 40],
+      "max_photos": 49,
+      "recommended_photos": [12, 49],
       "price_pence": 2990,
       "print": {
         "binding": "SaddleStitch",
@@ -29,6 +29,7 @@
       "paper": "150 gsm coated",
       "cover": "250 gsm, gloss laminated",
       "pages": [40, 48, 64],
+      "min_photos": 50,
       "max_photos": 100,
       "recommended_photos": [60, 80],
       "price_pence": 3990,

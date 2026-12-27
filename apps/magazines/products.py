@@ -31,6 +31,7 @@ class Product(BaseModel):
     paper: str                           # of the inside pages
     cover: str
     pages: Annotated[list[int], Field(min_length=1)]
+    min_photos: Annotated[int, Field(ge=1)] = 1      # fewer, and the edition is not offered: its pages would be mostly words
     max_photos: Annotated[int, Field(ge=1)]
     recommended_photos: tuple[int, int]
     price_pence: Annotated[int, Field(gt=0)]        # with standard delivery

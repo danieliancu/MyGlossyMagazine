@@ -24,7 +24,7 @@
     <p>A Standard magazine is stapled through the fold, and has at most {{ standard.last_page }} pages. That is enough for {{ standard.max_photos }} photos. More of them need {{ premium.pages.0 }} pages or more, so Premium has a glued spine, like a book, and heavier paper.</p></section>
   <section id="change"><h2>What happens when you add more photos</h2>
     <p>When you go past {{ standard.max_photos }} photos, we ask you: choose Premium, or use fewer photos. Nothing changes until you decide. The texts and photos you have changed are kept. A magazine can have up to {{ premium.max_photos }} photos.</p>
-    <p>You can also choose Premium yourself with fewer photos.</p></section>
+    <p>Premium starts at {{ premium.min_photos }} photos: with fewer, its pages would be mostly words, and Standard tells your story better.</p></section>
   <section id="free"><h2>What it costs to try</h2>
     <p>Nothing. Making your magazine and looking through it is free with both. The price only matters when you get your magazine.</p></section>
   <p><a class="button primary" href="{% url 'all_magazines' %}">Make a magazine</a></p>

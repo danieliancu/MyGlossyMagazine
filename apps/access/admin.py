@@ -12,8 +12,8 @@ from .money import exact
 
 @admin.register(AICost)
 class AICostAdmin(show.OnlyShown, ModelAdmin):
-    list_display = ("created_at", "issue", "job", "what", "model", "status", "cost", "input_tokens", "output_tokens")
-    list_filter = ("purpose", "state", "model", ("issue__owner", admin.RelatedOnlyFieldListFilter))
+    list_display = ("created_at", "issue", "job", "what", "who", "model", "status", "cost", "input_tokens", "output_tokens")
+    list_filter = ("purpose", "role", "state", "model", ("issue__owner", admin.RelatedOnlyFieldListFilter))
     list_select_related = ("issue", "job")
     fieldsets = [("Technical details", {"fields": ("model", "created_at")})]
     # what each state means: (colour, name, explanation)
@@ -28,6 +28,10 @@ class AICostAdmin(show.OnlyShown, ModelAdmin):
     @admin.display(description="For", ordering="purpose")
     def what(self, row):
         return str(row)
+
+    @admin.display(description="Spent by", ordering="role")
+    def who(self, row):
+        return row.role or {AICost.PHOTO: "Photo Editor", AICost.TEXT: "Writer"}.get(row.purpose, "")
 
     @admin.display(description="State", ordering="state")
     def status(self, row):

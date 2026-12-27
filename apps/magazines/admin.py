@@ -65,7 +65,8 @@ class IssueAdmin(Costs, show.Shown, ModelAdmin):
                       show.pill(*ACCESS.get(issue.access, (show.PLAIN, issue.access))), show.page_picture(units[0], small=True) if units else None),
             show.note(show.BAD, "The magazine could not be made", issue.problem) if issue.problem else None,
             show.note(show.WARN, "Above the newsroom's target", f"Its AI cost {exact(issue.ai_all)}, more than the target of "
-                      f"{exact(settings.AI_BUDGET['newsroom_target'] * 1_000_000)} a magazine. Nothing was stopped.")
+                      f"{exact(settings.AI_BUDGET['newsroom_target'] * 1_000_000)} a magazine. Nothing was stopped. Who spent it: "
+                      + ", ".join(f"{who} {exact(n)}" for who, n in budget.by_role(issue)) + ".")
             if budget.over_target(issue.ai_all) else None,
             *(show.note(show.WARN, "Told to the customer", n) for n in issue.notes or []),
             show.note(show.WARN, "To be deleted", f"On {show.day(issue.deletes_on, '%d %B %Y')}, unless it is edited.") if issue.deletes_on else None,

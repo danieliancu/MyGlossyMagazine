@@ -60,6 +60,7 @@ def team():
     return [{"role": r, "head": HEADS[r], "duties": DUTIES[r]} for r in ROLES]
 
 
+from apps.access import budget
 from apps.access.money import exact as money       # in pounds, as everywhere in admin: the AI is billed in dollars
 STATUS = {"queued": "Waiting", "running": "Making", "done": "Ready", "failed": "Stopped", "cancelled": "Cancelled"}
 
@@ -129,7 +130,8 @@ def roles(issue, cost=None, state=None, pages=None):
         one("Proofreader", LOOK if to_review else GOOD if pages else IDLE,
             (f"{to_review} texts to check" if to_review else "Nothing to check") + (", every text knows its photos" if any(p["sources"] for p in pages) else "")),
         one("Budget Manager", OVER if cost is not None and cost > target else GOOD if cost else IDLE,
-            f"{money(cost)} of {money(target)}" if cost else "No AI cost yet"),
+            (f"{money(cost)} of {money(target)}" + (", nothing held back: " + ", ".join(f"{who} {money(n)}" for who, n in budget.by_role(issue))
+                                                    if cost > target else "")) if cost else "No AI cost yet"),
     ]
     return found
 

@@ -354,19 +354,25 @@ def small_limit(monkeypatch):
         monkeypatch.setattr(product, "max_photos", 8)
 
 
-def test_6_a_magazine_has_up_to_a_hundred_photos_and_needs_premium_above_forty(client):
+def test_6_a_magazine_has_up_to_a_hundred_photos_and_needs_premium_from_fifty(client):
+    """Premium starts at 50 photographs: with fewer its pages were mostly words (Nunta de vis, 38 photographs in 40 pages)."""
     import re
 
-    assert [p.max_photos for p in catalogue().products] == [40, 100]
+    assert [(p.min_photos, p.max_photos) for p in catalogue().products] == [(1, 49), (50, 100)]
     words = lambda url: " ".join(re.sub(r"<[^>]*>", " ", client.get(url).content.decode()).split())
     compared, form = words("/standard-or-premium/"), words("/new/")
     assert "you need Premium" in compared and "newsstand" in compared and "because more photos need more pages" in compared
+    assert "Premium starts at 50 photos" in compared and "50 to 100" in compared
     assert "Next you choose the edition, who writes the words and the cover." in form
     pk = start(client)
-    for i in range(41):
+    for i in range(45):
+        send(client, pk, tiny(i), f"p{i:02d}.jpg")
+    page = client.get(f"/magazine/{pk}/make/").content.decode()
+    assert 'name="product" value="standard" checked' in page and 'value="premium" disabled' in page   # 45: Standard only
+    for i in range(45, 50):
         send(client, pk, tiny(i), f"p{i:02d}.jpg")
     made = words(f"/magazine/{pk}/make/")
-    assert "You have chosen 41 photos. Standard holds up to 40: choose Premium, or fewer photos" in made
+    assert "You have chosen 50 photos. Standard holds up to 49: choose Premium, or fewer photos" in made
     assert "nlock" not in compared + form + made and "/standard-or-premium/" in client.get(f"/magazine/{pk}/make/").content.decode()
 
 
@@ -1353,11 +1359,11 @@ def test_after_the_photos_one_screen_makes_it_theirs(client, settings):
 
 def test_above_standard_the_choice_is_theirs_and_fewer_photos_come_back_here(client):
     pk = start(client)
-    for i in range(41):
+    for i in range(50):
         send(client, pk, tiny(i), f"p{i:02d}.jpg")
     page = client.get(f"/magazine/{pk}/make/").content.decode()
     assert " checked" not in page[page.index('class="products"'):page.index("</fieldset>")] and 'value="standard" disabled' in page
-    photos = [str(p.pk) for p in Photo.objects.order_by("original_name")][:40]
+    photos = [str(p.pk) for p in Photo.objects.order_by("original_name")][:49]
     assert client.post(f"/magazine/{pk}/choose/", {"photo": photos, "then": "make"})["Location"] == f"/magazine/{pk}/make/"
     assert 'name="product" value="standard" checked' in client.get(f"/magazine/{pk}/make/").content.decode() and not work()
 

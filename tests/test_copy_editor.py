@@ -8,9 +8,11 @@ def test_two_texts_that_begin_alike_send_back_only_the_later_one():
     assert list(found) == ["b"] and "begins like" in found["b"]
 
 
-def test_paragraphs_of_one_article_may_read_on_from_each_other():
+def test_paragraphs_of_one_article_may_read_on_from_each_other_but_never_open_alike():
     assert not echoes([("a:0", "2:body", "body, paragraph 1 of 2", "Morning light falls across the long table today."),
-                       ("a:1", "2:body", "body, paragraph 2 of 2", "Morning light falls across the long table again.")])
+                       ("a:1", "2:body", "body, paragraph 2 of 2", "By noon the long table today had room for everyone.")])
+    assert echoes([("a:0", "2:body", "body, paragraph 1 of 2", "Morning light falls across the long table today."),
+                   ("a:1", "2:body", "body, paragraph 2 of 2", "Morning light falls across the long table again.")]) == {"a:1": "begins like another text"}
 
 
 def test_the_same_headline_on_two_pages():

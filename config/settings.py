@@ -186,7 +186,7 @@ AI = {
     "api_key": os.environ.get("OPENAI_API_KEY", ""),
     "model": os.environ.get("AI_MODEL") or "gpt-6-luna",
     "reasoning": os.environ.get("AI_REASONING", "none"),              # for looking at photographs
-    "reasoning_text": os.environ.get("AI_REASONING_TEXT", "medium"),  # for writing: fewer texts missed, for a little more (Traveller)
+    "reasoning_text": os.environ.get("AI_REASONING_TEXT", "low"),     # for writing: "medium" missed fewer texts but wrote colder, like an inventory (Christmas Vibes3)
     "price_input": env_float("AI_PRICE_INPUT", 0.10),     # USD per million tokens, for the model above
     "price_output": env_float("AI_PRICE_OUTPUT", 0.50),
     "price_cached": env_float("AI_PRICE_CACHED", 0.01),   # input the service kept from an earlier request (prompt caching)

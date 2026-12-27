@@ -23,7 +23,7 @@ from apps.rendering.text import HEAD, split_to_fit
 
 from . import binding, copy_editor, looks, proofreader
 from .brief import pillars
-from .composer import against_blind, bare_places, caption_key, fill, keeps_cover_shape, no_more_than_blind, own_words, trimmed
+from .composer import against_blind, stays_inside, bare_places, caption_key, fill, keeps_cover_shape, no_more_than_blind, own_words, trimmed
 from .placeholder import Filler
 
 KEPT = 900          # texts remembered per magazine, enough for several templates and sizes
@@ -32,7 +32,6 @@ PARAGRAPH = 360     # characters. Articles are written in paragraphs, whose leng
 ATTEMPTS = 5        # only what does not take the room of the blind text is asked for again
 NEARLY = 0.85      # of the sample text's length: short words as long as that fill their place, whatever their line breaks
 SHORTER = 0.6       # of the sample's length: the title of a page that comes again in the magazine (the Layout Designer's)
-AT_TARGET = 3       # notes the Budget Manager lets through once the newsroom's target is passed: only what can be seen
 PLANNED = 2         # pages still to be written before the Editor-in-Chief plans the story
 CALL = 11000         # characters written in one request, so that a long magazine does not run into the time limit
 
@@ -77,9 +76,14 @@ def places(pages, design, pics, spoken, language, tone="drama"):
                 size -= sum(len(line) + 1 for line in heads)
                 parts = max(round(size / PARAGRAPH), 1)
                 seen = common["pictures"]           # each paragraph has its own picture, so they do not circle around one
-                requests = [{"pictures": seen[i * len(seen) // parts:][:1],
-                             "_photos": [p.id for p, _ in described[i * len(seen) // parts:][:1]]} | {"key": f"{key}:{i}", "kind": f"{kind}, paragraph {i + 1} of {parts}",
-                                      "shortest": round(size / parts), "longest": round(size / parts * 1.15)} for i in range(parts)]
+                # fewer pictures than paragraphs: only the first paragraph of each picture sees it; the others tell the day
+                # around them, so that one photograph is not described in four paragraphs (Luxury's, its dance)
+                at = lambda i: i * len(seen) // parts
+                own_ = lambda i: bool(seen) and (i == 0 or at(i) != at(i - 1))
+                requests = [{"pictures": seen[at(i):][:1] if own_(i) else [],
+                             "_photos": [p.id for p, _ in described[at(i):][:1]]} | {
+                    "key": f"{key}:{i}", "kind": f"{kind}, paragraph {i + 1} of {parts}" + ("" if own_(i) or not seen else ", the day around it"),
+                    "shortest": round(size / parts), "longest": round(size / parts * 1.15)} for i in range(parts)]
                 for n in range(min(len(heads), parts - 1), 0, -1):       # a subhead before every other paragraph, not the first
                     at = round(n * parts / (min(len(heads), parts - 1) + 1))
                     requests.insert(at, {"key": f"{key}:h{n}", "kind": f"{kind}, subhead before part {at + 1}", "head": True,
@@ -90,6 +94,27 @@ def places(pages, design, pics, spoken, language, tone="drama"):
                 requests = [common | {"key": key, "kind": kind, "shortest": round(size * 0.9), "longest": max(round(size * 1.1), 12)}]
             found.append((page, e, requests))
     return found
+
+
+LITTLE = 3          # letters: a title does not end on a word this short ("and", "of", "în", "cu")
+
+
+def cut_title(text):
+    """Shorter forms of a title, longest first: up to its first pause (a comma, a colon, a dash), then a word fewer at a
+    time, never ending on a little word and never shorter than two words."""
+    text = " ".join(text.split()).strip(" .")
+    found = []
+    first = re.split(r"\s*[,:;–—]\s*|\s+-\s+", text)[0]
+    if first != text and len(first.split()) >= 2:
+        found.append(first)
+    words = text.split()
+    for n in range(len(words) - 1, 1, -1):
+        cut = words[:n]
+        while len(cut) > 2 and len(cut[-1].strip(",;:")) <= LITTLE:
+            cut = cut[:-1]
+        found.append(" ".join(cut).rstrip(",;:–—-"))
+    ends_well = lambda t: t == first or len(t.split()[-1].strip(",;:")) > LITTLE      # a whole clause may end as it does
+    return list(dict.fromkeys(t for t in found if t and t != text and ends_well(t)))
 
 
 def glanced(text):
@@ -190,6 +215,9 @@ def tell(issue, pages, design, pics, setting, captions, again=False, progress=No
                           for r in requests if known.get(r["key"]))
         place = page.content, setting, page.first_page, e.slot
         text = no_more_than_blind(*place, trimmed(registry.get_template(page.content.template_id), page.content, setting, page.first_page, e, whole))
+        if not text and whole and (e.style in TITLE_STYLES or base(e.slot) == "headline"):
+            # a title never stays empty in print: the longest beginning of it that takes the place (cut_title)
+            text = next((t for t in cut_title(whole) if no_more_than_blind(*place, t)), "")
         if text:
             page.content.texts[e.slot] = text
             # what it was written from: the photographs its requests were written for (a paragraph, its own), the owner's facts
@@ -267,6 +295,11 @@ def tell(issue, pages, design, pics, setting, captions, again=False, progress=No
         written = list(state["known"].values())
 
         def one(requests):
+            asked_by = sorted({n["from"] for r in requests if (n := state["notes"].get(r["key"]))})
+            with budget.charged_to(" + ".join(asked_by) or "Writer"):      # a note answered is the cost of who sent it
+                return _one(requests)
+
+        def _one(requests):
             portion = [r | ({"angle": a} if (a := angles.get(page_of.get(r["key"])) or angles.get(str(page_of.get(r["key"])))) else {})
                        for r in requests]
             words = writer.write_story(issue, portion, everything, written, summary(pics), plan_.get("thread", ""))
@@ -339,8 +372,8 @@ def tell(issue, pages, design, pics, setting, captions, again=False, progress=No
     def desk(state):
         """Where the newsroom works together. The Copy Editor reads the whole story (texts that begin alike, repeat a
         headline or a turn of phrase) and the Art Director every page (a text too close to another or over a face, with no
-        room for a discreet step). What they ask of the Writer goes as a note with its reason, past the Budget Manager,
-        and is answered once; whatever is left after that is noted for us."""
+        room for a discreet step). What they ask of the Writer goes as a note with its reason and is answered once,
+        whatever the magazine has cost (the Budget Manager only tells admin who spent it); whatever is left after that is noted for us."""
         say(team.CHECKING, 0.9)
         fresh, known_ = set(state["fresh"]), state["known"]
         seen_ = []                                      # [pages, slot, why, key or None] of every page the Art Director looked at
@@ -364,20 +397,12 @@ def tell(issue, pages, design, pics, setting, captions, again=False, progress=No
         copy_notes = {k: {"from": "Copy Editor", "why": f"It {why}." if ":" in why else f"It {why}: write it otherwise.", "at": where.get(k, ["", ""])}
                       for k, why in copy_editor.echoes(texts, owned, issue.language).items() if k in fresh and k not in art_notes}
         notes = art_notes | copy_notes
-        if notes and budget.over_target(spent()):        # the Budget Manager: past the target only what can be seen, and few
-            notes = dict(list(art_notes.items())[:AT_TARGET])
-            left += [[n["at"][0], n["at"][1], n["why"].split(":")[0].removeprefix("It was ").capitalize() + ", with no room for a "
-                      "discreet step (past the newsroom's target)"] for k, n in art_notes.items() if k not in notes]
+        # the Budget Manager holds nothing back: every note is answered, and what it cost is charged to who asked for it
         if notes:
             say(team.CHECKING, 0.92, f"{len(notes)} text{'s' if len(notes) != 1 else ''} to write again")
         return {"rounds": 1, "notes": notes, "returned": {k: known_[k] for k in notes}, "crowded": left,
                 "known": {k: v for k, v in known_.items() if k not in notes},
                 "desk": [[n["from"], *n["at"], n["why"]] for n in notes.values()]}
-
-    def spent():
-        from django.db.models import Sum
-        from apps.access.models import AICost
-        return AICost.objects.filter(issue=issue).exclude(state=AICost.RELEASED).aggregate(n=Sum("micro_usd"))["n"] or 0
 
     graph = StateGraph(Writing)
     for node in (plan, ask, write, place, desk):
@@ -437,11 +462,13 @@ def kind_of(slot):
     return "cover subtitle" if slot.startswith("subtitle") else f"cover {slot.replace('_', ' ')}"
 
 
-def cover_lines(issue, content, setting, page, pics, spoken, lines, chapters=()):
+def cover_lines(issue, content, setting, page, pics, spoken, lines, chapters=(), any_room=False):
     """Edit > Write the cover. `chapters`: the titles of the magazine's chapters, which its section titles announce. `lines`: {slot: the line that stands there now}, whose room each new line has to take:
     the same type size and the same lines, or a line nearly as long; a line that sizes itself to its words may also be set
     smaller, while it stays large, or larger within the height it has now. Returns {slot: text} for those that did; the others
-    keep their line. Raises writer.ProviderError or BudgetExhausted when nothing could be asked."""
+    keep their line. `any_room`: the look's lines are in another language than the magazine, so a line that never took the
+    room exactly is still better in the magazine's language than left as it was, when it is not too long for its place.
+    Raises writer.ProviderError or BudgetExhausted when nothing could be asked."""
     by_id = {p.id: p for p in pics}
     shown = [by_id[p.asset_id] for p in content.photos.values() if p.asset_id in by_id]
     everything = [n for p in pics if (n := note(p, spoken, p.caption))]
@@ -453,7 +480,7 @@ def cover_lines(issue, content, setting, page, pics, spoken, lines, chapters=())
         room = against_blind(trial, setting, page, slot, text)
         return room == 0 or (room < 0 and len(text) >= NEARLY * len(lines[slot])) or keeps_cover_shape(trial, setting, page, slot, text)
 
-    found, missing = {}, dict(lines)
+    found, missing, closest, tried = {}, dict(lines), {}, {}
     for _ in range(COVER_TRIES):
         asked = [{"key": slot, "kind": kind_of(slot), "shortest": round(len(line) * 0.9), "longest": max(round(len(line) * 1.1), 12),
                   "pictures": [n for p in shown if (n := note(p, spoken, p.description))],
@@ -461,9 +488,19 @@ def cover_lines(issue, content, setting, page, pics, spoken, lines, chapters=())
                  for slot, line in missing.items()]
         written = writer.write_story(issue, asked, everything, [*found.values(), *content.texts.values()], summary(pics))
         for slot, text in written.items():
-            if slot in missing and text.strip().lower() != issue.title.strip().lower() and fits(slot, text):
-                found[slot] = text
-                del missing[slot]
+            if slot in missing and text.strip().lower() != issue.title.strip().lower():
+                tried[slot] = text
+                if fits(slot, text):
+                    found[slot] = text
+                    del missing[slot]
+                elif any_room and text.strip() and against_blind(trial, setting, page, slot, text) <= 0:
+                    closest[slot] = text
         if not missing:
             break
-    return found
+    if any_room:                # never left in the look's language: a line too long is cut as a title is (cut_title)
+        for slot in [s for s in missing if s not in closest and s in tried]:
+            cuts = cut_title(tried[slot])
+            if cut := next((t for t in cuts if fits(slot, t) or against_blind(trial, setting, page, slot, t) <= 0), "") or \
+                    next((t for t in reversed(cuts) if stays_inside(trial, setting, page, slot, t)), ""):   # smaller, but ours
+                closest[slot] = cut
+    return found | {slot: text for slot, text in closest.items() if slot in missing}

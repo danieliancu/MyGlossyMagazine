@@ -17,11 +17,50 @@ def test_input_the_service_kept_is_billed_at_its_lower_price(settings):
 def test_the_editors_rules_follow_the_switches(settings):
     settings.AI = settings.AI | {"lean": False, "native_examples": False}
     full = writer.editor("ro")
-    assert writer.EDITOR in full and "Flat and better" in full and "Plat și mai bun" not in full
+    assert writer.EDITOR in full and "Not so, but so" in full and "Așa nu, așa da" not in full
     settings.AI = settings.AI | {"lean": True, "native_examples": True}
     lean = writer.editor("ro")
-    assert writer.EDITOR_LEAN in lean and "Plat și mai bun" in lean and len(lean) < len(full)
-    assert "Flat and better" in writer.editor("de")              # a language without its own examples has the English ones
+    assert writer.EDITOR_LEAN in lean and "Așa nu, așa da" in lean and len(lean) < len(full)
+    assert "Not so, but so" in writer.editor("de")              # a language without its own examples has the English ones
+    assert all(writer.HUMAN in writer.editor(language) for language in ("en", "ro", "de"))     # in every way of writing
+
+
+def test_we_write_warmly_and_naturally_by_default_whatever_the_tone(settings):
+    """Christmas Vibes2 against Vibes3: the shorter thinking and examples made of people, not of things, wrote warmer."""
+    from pathlib import Path
+    assert '"AI_REASONING_TEXT", "low"' in (Path(__file__).parents[1] / "config" / "settings.py").read_text(encoding="utf-8")
+    for language in ("en", "ro"):
+        examples = writer.FLAT[language]
+        assert "people" in examples or "oameni" in examples
+    for voice in ("editorial", "warm", "playful"):
+        prompt = writer.write_prompt(voice, "ro")
+        assert "sound human" in prompt and "never a list of what is in the room" in prompt
+    assert "what they are doing" in writer.plan_prompt("editorial") and "never a list of things" in writer.plan_prompt("editorial")
+    assert "human" in writer.TONES["editorial"] and "Cool" not in writer.TONES["editorial"]
+
+
+def test_a_text_that_reads_in_jolts_or_says_a_stiff_formula_goes_back_to_the_writer():
+    from apps.magazines import copy_editor
+    texts = [("a", "1:body", "story body", "Masa e plină. Hârtia e aurie. Foarfeca e roz. Globul e roșu lângă brad, unde se strâng toți."),
+             ("b", "2:body", "story body", "Cine stă la plită nu măsoară nimic, și totuși aluatul iese de fiecare dată, iar ceilalți așteaptă."),
+             ("c", "3:body", "story body", "Globul roșu completează masa din sufragerie, iar copiii au lăsat hârtia aurie peste tot.")]
+    found = copy_editor.echoes(texts, "", "ro")
+    assert "jolts" in found["a"] and "b" not in found and "completează" in found["c"]
+    # a warm run of actions is never sent back as a list
+    assert not copy_editor.stiff("Degetele desfac, adulții așteaptă, bradul veghează, iar seara trece fără grabă peste toți.")
+
+
+def test_the_budget_manager_charges_every_request_to_who_asked_and_holds_nothing_back(db, issue, settings):
+    from apps.access.models import AICost
+    entry = budget.reserve(issue, AICost.TEXT, 1000, 100)
+    with budget.charged_to("Copy Editor"):
+        note = budget.reserve(issue, AICost.TEXT, 1000, 100)
+    with budget.charged_to("Owner"):
+        asked = budget.reserve(issue, AICost.TEXT, 3000, 100)
+    photo = budget.reserve(issue, AICost.PHOTO, 1000, 100)
+    assert [e.role for e in (entry, note, asked, photo)] == ["Writer", "Copy Editor", "Owner", "Photo Editor"]
+    spent = [n for _, n in budget.by_role(issue)]
+    assert spent == sorted(spent, reverse=True) and {who for who, _ in budget.by_role(issue)} == {"Writer", "Copy Editor", "Owner", "Photo Editor"}
 
 
 def test_the_line_editor_keeps_only_better_texts_that_take_their_room(monkeypatch, db, issue):
@@ -50,3 +89,81 @@ def test_every_title_and_standfirst_of_every_layout_has_blind_text_so_the_story_
             and not filler.words_for(e.slot, "story", e.subheads, e.style)]
     assert not bare, bare
     assert filler.words_for("title_2", "story", 0, "chapter_title")
+
+
+def test_the_turns_a_machine_leans_on_are_counted_over_the_whole_magazine_and_sent_back_once_past_their_number():
+    from apps.magazines import copy_editor
+    said = ["Bunica a copt toată dimineața fără să se plângă", "Copiii au alergat prin curte fără să obosească", "Unchiul a cântat la chitară fără să știe versurile",
+            "Mireasa a dansat cu tatăl ei fără să privească podeaua", "Prietenii au rămas până târziu fără să se uite la ceas",
+            "Fotograful a urcat pe un scaun fără să ceară voie", "Câinele a dormit sub masă fără să latre deloc"]
+    texts = [(f"{n}:body", f"{n}:body", "story body", f"{line} în ziua aceea de vară.") if n == 1 else (f"{n}:body", f"{n}:body", "story body", f"{line}.") for n, line in enumerate(said, 1)]
+    found = copy_editor.echoes(texts, "", "ro")
+    assert set(found) == {"5:body", "6:body", "7:body"} and all("fără să" in why for why in found.values()), found
+    many = copy_editor.echoes([("1:body", "1:body", "story body", "E firesc, cum e firesc, ca seara să vină și ca toți să rămână la masă.")], "", "ro")
+    assert "more than a writer would" in many["1:body"]
+
+
+def test_a_headline_said_again_inside_another_is_sent_back():
+    from apps.magazines import copy_editor
+    texts = [("4:headline", "4:headline", "story headline", "Cu ai lor, în ziua lor"), ("8:headline", "8:headline", "story headline", "Cu ai lor")]
+    assert "says again the headline" in copy_editor.echoes(texts, "", "ro")["8:headline"]
+
+
+def test_paragraphs_of_one_article_never_open_alike():
+    from apps.magazines import copy_editor
+    texts = [("a", "8:body", "story body, paragraph 1 of 2", "Teodora ridică florile, iar Carlos o ține aproape de el în grădină."),
+             ("b", "8:body", "story body, paragraph 2 of 2", "Teodora ridică florile spre cer și toată lumea râde la masa lungă.")]
+    assert copy_editor.echoes(texts, "", "ro")["b"] == "begins like another text"
+
+
+def test_the_writer_is_told_the_habits_that_give_a_machine_away_and_no_example_primes_a_word():
+    prompt = writer.write_prompt("warm", "ro")
+    for habit in ("not this, but that", "without ...", "iar", "moral", "by their clothes", "portraits", "greeting-card"):
+        assert habit in prompt
+    assert "firesc" not in writer.FLAT["ro"] and "while" not in writer.HUMAN.split("The habits")[0]
+    assert "makes every page the same page" in writer.plan_prompt("warm")
+
+
+def test_a_long_magazine_may_use_each_turn_more_often():
+    from apps.magazines import copy_editor
+    word = lambda n, at: "".join(chr(97 + (n * 7 + at * 3 + k * 5) % 26) for k in range(3)) + "ezo" + chr(97 + n % 26) + chr(97 + at)
+    filler = " ".join(word(i % 26, i // 26 % 26) + "a" * (i // 676) for i in range(4000))
+    texts = [("0:body", "0:body", "story body", filler)] + [
+        (f"{n}:body", f"{n}:body", "story body", f"{word(n, 1)} {word(n, 2)}, iar {word(n, 3)} {word(n, 4)} {word(n, 5)}.") for n in range(1, 25)]
+    found = copy_editor.echoes(texts, "", "ro")
+    assert not any("iar" in why for why in found.values())        # 24 in about 4,200 words: past 10, but the length allows 28
+    short = copy_editor.echoes(texts[1:], "", "ro")
+    assert any("iar" in why for why in short.values())
+
+
+def test_a_badge_that_speaks_to_the_reader_anywhere_goes_back():
+    from apps.magazines import copy_editor
+    found = copy_editor.echoes([("3:tip", "3:tip", "letter tip", "Teodora și Carlos, ziua voastră îi ține pe toți aproape, cu drag")], "", "ro")
+    assert "speaks to the reader" in found["3:tip"]
+
+
+def test_a_title_never_stays_empty_it_is_cut_at_its_first_pause_or_a_word_at_a_time():
+    from apps.magazines.story import cut_title
+    assert cut_title("Cu ai lor, în ziua lor cea mai frumoasă")[0] == "Cu ai lor"
+    assert cut_title("Teodora și Carlos pornesc pe alee împreună") == ["Teodora și Carlos pornesc pe alee", "Teodora și Carlos pornesc", "Teodora și Carlos"]
+
+
+def test_we_never_write_about_what_is_not_known():
+    from apps.magazines import copy_editor
+    assert "we do not know whether" in writer.HUMAN
+    found = copy_editor.echoes([("1:body", "1:body", "story body", "Nu aflăm dintr-un braț dacă apropierea lor vine dintr-o rudenie veche.")], "", "ro")
+    assert "nu aflăm" in found["1:body"]
+
+
+def test_the_copy_editor_sends_back_first_what_a_reader_minds_most():
+    """Luxury's: twelve repeated phrases filled every place, and the turns a machine leans on never came to be written again."""
+    from apps.magazines import copy_editor
+    texts = [(f"{n}:body", f"{n}:body", "story body", "Buchetul alb rămâne lângă scaunul vechi din grădina mare.") for n in range(1, 16)]
+    texts.append(("16:body", "16:body", "story body", "Femeia de lângă ea zâmbește, iar femeia de lângă ușă așteaptă la masă."))
+    found = copy_editor.echoes(texts, "", "ro")
+    assert len(found) == copy_editor.AT_MOST and "femeia de lângă" in found["16:body"]
+
+
+def test_a_paragraph_without_a_picture_of_its_own_tells_the_day_around_it():
+    assert "the day around it" in writer.write_prompt("warm", "ro") and "never describe those pictures again" in writer.write_prompt("warm", "ro")
+    assert "the woman beside her" in writer.HUMAN

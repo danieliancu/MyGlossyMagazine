@@ -151,6 +151,22 @@ def test_the_desk_sends_the_writer_a_note_with_its_reason_once_and_keeps_what_is
     assert any("even after the Writer's shorter version" in f["reason"] for f in issue.writing_failures)
 
 
+def test_past_the_target_every_note_is_still_answered_and_charged_to_who_sent_it(client, monkeypatch, settings):
+    """The Budget Manager holds nothing back: it only tells admin who spent the money."""
+    from apps.access.models import AICost
+    settings.AI_BUDGET = settings.AI_BUDGET | {"newsroom_target": 0}
+    real_resolve, sent = story.resolve, []
+
+    def crowded(content, *a, **k):
+        drawn = real_resolve(content, *a, **k)
+        return drawn.model_copy(update={"crowded": ["headline"]}) if "headline" in content.texts else drawn
+    monkeypatch.setattr(story, "resolve", crowded)
+    issue = made(client, story="1")
+    roles = set(AICost.objects.filter(issue=issue).values_list("role", flat=True))
+    assert any("Art Director" in r for r in roles) and "Writer" in roles and "Editor-in-Chief" in roles
+    assert not any("past the newsroom's target" in f["reason"] for f in issue.writing_failures)
+
+
 def test_the_plan_is_kept_in_the_magazine_and_every_rewrite_writes_from_it(client, monkeypatch):
     from apps.magazines.models import Issue
     issue = Issue.objects.get(pk=made(client, story="1").pk)

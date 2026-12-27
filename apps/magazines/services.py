@@ -472,7 +472,8 @@ def renew_words(issue, unit):
                        "pictures": [p for p in pictures if p], **({"angle": angle} if angle else {})})
     others = [t for u in issue.units.exclude(pk=unit.pk) for t in (u.content.get("texts") or {}).values() if t]
     try:
-        found = writer.write_story(issue, places, [p for p in pictures if p], others)
+        with writer.budget.charged_to("Owner"):            # a photo the owner moved: written again for them
+            found = writer.write_story(issue, places, [p for p in pictures if p], others)
     except (writer.budget.BudgetExhausted, writer.ProviderError) as exc:
         raise EditError("We couldn't update the words just now.") from exc
     with transaction.atomic():
@@ -879,7 +880,7 @@ def write_cover_lines(issue, unit, label="Cover lines written"):
     setting = setting_for(issue, [(u.first_page, Content.model_validate(u.content)) for u in issue.units.all()])
     try:
         chapters = [t for u in issue.units.exclude(pk=unit.pk).order_by("first_page") if (t := u.content.get("texts", {}).get("headline"))]
-        found = story.cover_lines(issue, content, setting, unit.first_page, pics, spoken, lines, chapters)
+        found = story.cover_lines(issue, content, setting, unit.first_page, pics, spoken, lines, chapters, any_room=label is None)
     except (writer.budget.BudgetExhausted, writer.ProviderError) as exc:
         raise EditError("We can't write just now. Please try again later.") from exc
     if not found:

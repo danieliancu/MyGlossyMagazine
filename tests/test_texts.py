@@ -296,6 +296,28 @@ def test_a_magazine_in_another_language_has_its_cover_written_in_that_language(c
     assert not any("headline" in keys for keys in asked)
 
 
+def test_a_cover_line_in_the_magazines_language_that_is_a_little_short_still_takes_the_place_of_the_english_one(client, db, monkeypatch):
+    """Teo&Carlos: "The party" stayed in English on a Romanian cover because "Petrecerea" never took its room exactly."""
+    from apps.magazines import looks
+    monkeypatch.setattr(writer, "write_story", lambda issue, places, *a, **k: {p["key"]: "Da" for p in places})
+    issue = made(client, look="wedding", language="ro", story="1")
+    _, content = cover(issue)
+    english = looks.cover_words("wedding")
+    assert all(content.texts.get(s) == "Da" for s in issue.edits["cover_lines"]) and issue.edits["cover_lines"]
+    assert not [s for s, t in english.items() if s.startswith("teaser") and content.texts.get(s) == t]
+
+
+def test_a_cover_line_in_the_magazines_language_that_is_too_long_is_cut_never_left_in_english(client, db, monkeypatch):
+    """Luxury's: "The big day" stayed on a Romanian cover because every line written was too long for its place."""
+    from apps.magazines import looks
+    monkeypatch.setattr(writer, "write_story", lambda issue, places, *a, **k: {
+        p["key"]: "Ziua cea mare a Teodorei și a lui Carlos, cu toți cei dragi lângă ei până seara târziu" for p in places})
+    issue = made(client, look="wedding", language="ro", story="1")
+    _, content = cover(issue)
+    english = looks.cover_words("wedding")
+    assert content.texts["headline"] != english["headline"] and content.texts["headline"].startswith("Ziua cea mare")
+
+
 def test_a_badge_states_a_fact_and_never_speaks_to_the_reader():
     assert "never advice" in writer.ROLES and "for you" in writer.ROLES and "one short sentence" in writer.ROLES
 

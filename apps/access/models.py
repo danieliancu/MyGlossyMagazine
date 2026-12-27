@@ -13,6 +13,7 @@ class AICost(models.Model):
     issue = models.ForeignKey("magazines.Issue", null=True, on_delete=models.SET_NULL, related_name="ai_costs")
     job = models.ForeignKey("jobs.Job", null=True, blank=True, on_delete=models.SET_NULL, related_name="ai_costs")     # none: words rewritten one at a time
     purpose = models.CharField(max_length=8)
+    role = models.CharField(max_length=40, blank=True, default="")     # who in the newsroom spent it, or "Owner" when the customer asked
     campaign = models.CharField(max_length=80, blank=True, default="")      # of the magazine, kept when a guest's magazine is deleted
     paid = models.BooleanField(default=False)          # for an unlocked magazine: outside the free budget
     state = models.CharField(max_length=10, default=RESERVED)

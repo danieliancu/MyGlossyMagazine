@@ -12,7 +12,7 @@ from django.urls import reverse
 from django.utils import timezone
 from django.views.decorators.http import require_POST
 
-from apps.access import limits
+from apps.access import budget, limits
 from apps.access.owners import get_issue, is_local, own_issues, session_token
 from apps.analysis import writer
 from apps.analysis.photos import document
@@ -272,7 +272,7 @@ def editions(request):
     products = catalogue().products
     return render(request, "editions.html", {
         "standard": products[0], "premium": products[-1],
-        "editions": [(p, min(fewest_photos(registry.get_design(d), p.pages) for d in registry.designs())) for p in products]})
+        "editions": [(p, max(min(fewest_photos(registry.get_design(d), p.pages) for d in registry.designs()), p.min_photos)) for p in products]})
 
 
 def help_page(request):
@@ -438,7 +438,7 @@ def _editions(issue, count):
 
     design, rows = registry.get_design(issue.style_id), []
     for product in catalogue().products:
-        fewest = look_fewest(design, issue.look, product.pages)
+        fewest = max(look_fewest(design, issue.look, product.pages), product.min_photos)
         when = (f"For up to {product.max_photos} photos" if count > product.max_photos else
                 f"Available from {fewest} photos" if count < fewest else "")
         rows.append({"product": product, "fewest": fewest, "fits": not when and makeable(product.id), "when": when})
@@ -845,7 +845,8 @@ def cover_lines(request, pk, unit_pk):
         limits.check(request, "rewrite")
         if not enabled():
             raise services.EditError("We can't write just now. Please try again later.")
-        changed, note = services.write_cover_lines(issue, unit)
+        with budget.charged_to("Owner"):
+            changed, note = services.write_cover_lines(issue, unit)
     except limits.Refused as exc:
         return refusal(exc)
     except services.EditError as exc:
@@ -900,7 +901,8 @@ def _rewrite(request, issue, unit, slot, value, shorter):
         if shorter and not enabled():
             return JsonResponse({"text": services.shortened(issue, unit, slot, value)})
         blind = None if shorter else services.blind_place(issue, unit, slot)
-        found = writer.rewrite(issue, kind, value, room, seen, shorter, spoken, blind, unit.content.get("role"))
+        with budget.charged_to("Owner"):
+            found = writer.rewrite(issue, kind, value, room, seen, shorter, spoken, blind, unit.content.get("role"))
         return JsonResponse({"text": found and services.shortened(issue, unit, slot, found)})
     except limits.Refused as exc:
         return refusal(exc)
