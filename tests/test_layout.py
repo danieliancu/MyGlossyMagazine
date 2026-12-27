@@ -2,6 +2,7 @@ import copy
 import io
 import json
 import shutil
+import unicodedata
 
 import numpy as np
 import pytest
@@ -636,3 +637,40 @@ def test_a_place_too_small_for_any_of_its_blind_words_still_gets_some(monkeypatc
     monkeypatch.setattr(composer, "resolve", narrow)
     composer.fill(template, content, Setting(style_id="editorial_classic"), 10, Filler({}))
     assert content.placeholder["headline"] in composer.SHORTEST_BLIND
+
+
+ACCENTED = ("Înainte de seară, Ștefan își așază mâna pe umărul Ilincăi. Încă râd, Țuca aduce flori. ") * 80
+
+
+def _bare(text):
+    return "".join(c for c in unicodedata.normalize("NFD", text) if not unicodedata.combining(c))
+
+
+@pytest.mark.parametrize("template", TEMPLATES)
+def test_a_title_with_accented_capitals_fits_where_the_same_without_accents_does(template):
+    """Â, Ș or Î rise above the capitals: the place grows upwards by as much, never a "text doesn't fit" of its own."""
+    t = registry.get_template(template)
+    design = next(d for d in registry.designs() if template.startswith(d + "_"))
+    usual = {e.slot: ACCENTED[:e.capacity].strip() for e in t.texts if e.capacity}
+
+    def problems(texts):
+        content = Content(template_id=t.id, photos={e.slot: PhotoPlacement(asset_id="a") for e in t.images}, texts=texts)
+        return {f.message for f in check(resolve(content, Setting(design, title="Țărm", contents=[("First", 4)]), 4), ASSET, 4)}
+
+    for e in t.texts:
+        if e.capacity and e.style != "body":
+            title = ACCENTED[:e.capacity].strip().upper()
+            assert problems(usual | {e.slot: title}) <= problems(usual | {e.slot: _bare(title)}), e.slot
+
+
+def test_accents_rise_into_the_room_above_and_the_capitals_stay_where_they_were():
+    def headline(words):
+        content = Content(template_id="editorial_classic_wedding_text", photos={"hero": PhotoPlacement(asset_id="a")},
+                          texts={"headline": words, "standfirst": "Seara începe."})
+        drawn = {e.slot: e for e in resolve(content, Setting("editorial_classic", title="x"), 8).elements if e.type == "text"}
+        return drawn["headline"], drawn["standfirst"]
+    accented, under = headline("Când se pornește")
+    bare, under_bare = headline("Cand se porneste")
+    assert not accented.overflow and not bare.overflow
+    assert accented.frame_mm.y < bare.frame_mm.y              # the accents above
+    assert abs(under.frame_mm.y - under_bare.frame_mm.y) < 0.5   # the words beneath where they were

@@ -59,10 +59,14 @@ def places(pages, design, pics, spoken, language, tone="drama"):
     for page in pages:
         content = page.content
         shown = [by_id[p.asset_id] for p in content.photos.values() if p.asset_id in by_id]
-        for e in registry.get_template(content.template_id).texts:
+        wanted = [e for e in registry.get_template(content.template_id).texts if (filler := content.placeholder.get(e.slot))
+                  and not e.slot.startswith("caption_") and e.slot not in content.edited and not content.texts.get(e.slot)]
+        # the paragraphs of all the running texts of a page or spread are counted together: a photograph is told once
+        # on it, not again at the top of the next column (Teo&Carlos, pages 6, 8 and 12)
+        total = sum(_parts(content.placeholder[e.slot])[2] for e in wanted if base(e.slot) == "body")
+        before = 0
+        for e in wanted:
             filler = content.placeholder.get(e.slot)
-            if not filler or e.slot.startswith("caption_") or e.slot in content.edited or content.texts.get(e.slot):
-                continue
             name = re.sub(r"^title", "headline", e.slot) if e.style in TITLE_STYLES else e.slot     # a "title" set as one is a headline
             size, kind = len(filler), f"{content.role.split('_')[-1]} {name.replace('_', ' ')}"
             if e.slot == "headline" and content.variation % 2:   # a page that came before: a shorter title, set larger
@@ -72,14 +76,13 @@ def places(pages, design, pics, spoken, language, tone="drama"):
             described = [(p, n) for p in shown if (n := note(p, spoken, p.description))]
             common = {"pictures": [n for _, n in described], "_photos": [p.id for p in shown]}     # _photos: for the Proofreader only
             if base(e.slot) == "body":
-                heads = [line for line in filler.split("\n") if line.startswith(HEAD)]
-                size -= sum(len(line) + 1 for line in heads)
-                parts = max(round(size / PARAGRAPH), 1)
+                heads, size, parts = _parts(filler)
                 seen = common["pictures"]           # each paragraph has its own picture, so they do not circle around one
                 # fewer pictures than paragraphs: only the first paragraph of each picture sees it; the others tell the day
                 # around them, so that one photograph is not described in four paragraphs (Luxury's, its dance)
-                at = lambda i: i * len(seen) // parts
-                own_ = lambda i: bool(seen) and (i == 0 or at(i) != at(i - 1))
+                at = lambda i, b=before: (b + i) * len(seen) // total
+                own_ = lambda i, b=before: bool(seen) and (b + i == 0 or at(i) != at(i - 1))
+                before += parts
                 requests = [{"pictures": seen[at(i):][:1] if own_(i) else [],
                              "_photos": [p.id for p, _ in described[at(i):][:1]]} | {
                     "key": f"{key}:{i}", "kind": f"{kind}, paragraph {i + 1} of {parts}" + ("" if own_(i) or not seen else ", the day around it"),
@@ -94,6 +97,13 @@ def places(pages, design, pics, spoken, language, tone="drama"):
                 requests = [common | {"key": key, "kind": kind, "shortest": round(size * 0.9), "longest": max(round(size * 1.1), 12)}]
             found.append((page, e, requests))
     return found
+
+
+def _parts(filler):
+    """The subheads of an article's sample, the room left for its words, and in how many paragraphs they are written."""
+    heads = [line for line in filler.split("\n") if line.startswith(HEAD)]
+    size = len(filler) - sum(len(line) + 1 for line in heads)
+    return heads, size, max(round(size / PARAGRAPH), 1)
 
 
 LITTLE = 3          # letters: a title does not end on a word this short ("and", "of", "în", "cu")

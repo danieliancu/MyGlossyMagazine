@@ -461,7 +461,7 @@ def test_edit_cover_shows_each_colour_and_layout_as_a_small_picture_of_this_cove
     unit, content = cover(issue)
     side = client.get(f"/magazine/{issue.pk}/").content.decode().split('id="cover-panel"')[1].split("</aside>")[0]
     pictures = re.findall(r'<img src="([^"?]+)\?v=', side)
-    assert len(pictures) == side.count('type="radio"') and len(pictures) >= 8
+    assert len(pictures) == side.count('type="radio"') - side.count('name="cover-view"') and len(pictures) >= 8
     for address in (pictures[0], pictures[-1]):
         reply = client.get(address)
         assert reply.status_code == 200 and reply["Content-Type"] == "image/jpeg" and b"".join(reply).startswith(b"\xff\xd8")

@@ -167,3 +167,26 @@ def test_the_copy_editor_sends_back_first_what_a_reader_minds_most():
 def test_a_paragraph_without_a_picture_of_its_own_tells_the_day_around_it():
     assert "the day around it" in writer.write_prompt("warm", "ro") and "never describe those pictures again" in writer.write_prompt("warm", "ro")
     assert "the woman beside her" in writer.HUMAN
+
+
+def test_a_photograph_is_told_once_on_a_spread_not_again_at_the_top_of_the_next_column():
+    from types import SimpleNamespace
+    from apps.layouts.schema import Content, PhotoPlacement
+    from apps.magazines import story
+    sample = ("Lorem ipsum dolor sit amet, consectetur adipiscing elit. " * 6 + "\n") * 5
+    content = Content(template_id="editorial_classic_wedding_text", role="story", photos={"hero": PhotoPlacement(asset_id="p")},
+                      placeholder={"body": sample, "body_2": sample})
+    pic = SimpleNamespace(id="p", sha="s", description="Carlos holds Teodora as she leans back.", details=[])
+    found = story.places([SimpleNamespace(content=content)], "editorial_classic", [pic], {}, "en", "warm")
+    paragraphs = [r for _, e, requests in found if e.slot in ("body", "body_2") for r in requests if not r.get("head")]
+    assert len(paragraphs) > 4 and sum(bool(r["pictures"]) for r in paragraphs) == 1
+    assert all("the day around it" in r["kind"] for r in paragraphs if not r["pictures"])
+
+
+def test_the_page_spoken_of_and_a_day_told_as_weddings_in_general_are_formulas():
+    from apps.magazines import copy_editor
+    assert copy_editor.flat("On this page, Teodora has room to stand.") == "on this page"
+    assert copy_editor.flat("A wedding can hold both.") == "a wedding can"
+    assert copy_editor.flat("Nunțile aduc oamenii împreună.", "ro") == "nunțile aduc"
+    assert copy_editor.flat("Teodora leans back, and Carlos holds her.") == ""
+    assert "on this page" in writer.HUMAN and "weddings bring people together" in writer.HUMAN

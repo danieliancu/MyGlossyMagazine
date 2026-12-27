@@ -38,4 +38,5 @@ class NewsroomAdmin(show.OnlyShown, ModelAdmin):
         issue = get_object_or_404(with_costs(Issue.objects.all()), pk=pk)
         pages = dashboard._pages(issue)
         return TemplateResponse(request, "admin/newsroom.html", self._context(request, f"Newsroom: {issue.title}") | {
-            "one": dashboard.row(issue) | {"roles": dashboard.roles(issue, issue.ai_all or 0, pages=pages)}, "pages": pages})
+            "one": dashboard.row(issue) | {"roles": dashboard.roles(issue, issue.ai_all or 0, pages=pages)}, "pages": pages,
+            "spreads": dashboard.spreads(pages), "production": dashboard.production(issue, pages)})

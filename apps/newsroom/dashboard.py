@@ -107,7 +107,8 @@ def roles(issue, cost=None, state=None, pages=None):
 
     def one(role, kind, said):
         first, second = HEADS[role]
-        return {"role": role, "state": kind, "said": said, "head": HEADS[role],
+        items = [x for x in (said if isinstance(said, list) else [said]) if x]      # each its own line, with a bullet
+        return {"role": role, "state": kind, "said": "; ".join(items), "items": items, "head": HEADS[role], "money": [], "verdict": None,
                 "name": f"{first}{'' if first.endswith('-') else ' '}{second}"}
     notes = state.get("desk", [])
     by = lambda who: sum(n[0] == who for n in notes)
@@ -116,30 +117,73 @@ def roles(issue, cost=None, state=None, pages=None):
         one("Photo Editor", GOOD if photos else IDLE, f"{photos} photos looked at" if photos else "No photos yet"),
         one("Layout Designer", GOOD if pages else IDLE, f"{sum(p['span'] for p in pages)} pages laid out" if pages else "Not laid out yet"),
         one("Editor-in-Chief", GOOD if plan else IDLE,
-            f"A thread, {len(plan.get('angles', {}))} page angles, {len(state.get('fresh', []))} texts given out" if plan
+            ["A thread", f"{len(plan.get('angles', {}))} page angles", f"{len(state.get('fresh', []))} texts given out"] if plan
             else f"{len(state.get('fresh', []))} texts given out, without a plan" if wrote else "Nothing given out"),
         one("Writer", (LOOK if failures else GOOD) if wrote or renewed or ours else IDLE,
-            ", ".join(filter(None, [f"{len(failures)} places not written well" if failures else f"{len(state.get('known', {}))} texts written" if wrote
-                                    else f"{ours} texts of ours in the pages" if ours else "",
-                                    f"{renewed} spreads written again for a new photo" if renewed else ""])) or "Nothing written"),
+            [f"{len(failures)} places not written well" if failures else f"{len(state.get('known', {}))} texts written" if wrote
+             else f"{ours} texts of ours in the pages" if ours else "",
+             f"{renewed} {'spread' if renewed == 1 else 'spreads'} written again for a new photo" if renewed else ""] if wrote or renewed or ours else "Nothing written"),
         one("Copy Editor", (LOOK if poor else GOOD) if wrote else IDLE,
-            (f"{poor} texts do not take their room" if poor else "Every text fits") + (f", {by('Copy Editor')} sent back for repeats" if by("Copy Editor") else "")
-            if wrote else "Nothing to read"),
+            [f"{poor} texts do not take their room" if poor else "Every text fits",
+             f"{by('Copy Editor')} sent back for repeats" if by("Copy Editor") else ""] if wrote else "Nothing to read"),
         one("Art Director", (LOOK if crowded else GOOD) if pages else IDLE,
-            (f"{crowded} texts too close or over a face" if crowded else "Every page clear") + (f", {by('Art Director')} sent back shorter" if by("Art Director") else "")),
+            [f"{crowded} texts too close or over a face" if crowded else "Every page clear",
+             f"{by('Art Director')} sent back shorter" if by("Art Director") else ""]),
         one("Proofreader", LOOK if to_review else GOOD if pages else IDLE,
-            (f"{to_review} texts to check" if to_review else "Nothing to check") + (", every text knows its photos" if any(p["sources"] for p in pages) else "")),
+            [f"{to_review} texts to check" if to_review else "Nothing to check",
+             "Every text knows its photos" if any(p["sources"] for p in pages) else ""]),
+        # past the target nobody is stopped: every role still does its work, and here is who spent what
         one("Budget Manager", OVER if cost is not None and cost > target else GOOD if cost else IDLE,
-            (f"{money(cost)} of {money(target)}" + (", nothing held back: " + ", ".join(f"{who} {money(n)}" for who, n in budget.by_role(issue))
-                                                    if cost > target else "")) if cost else "No AI cost yet"),
+            [f"{money(cost)} of {money(target)}", "Over the target: no work was stopped" if cost > target else "",
+             *(f"{who} {money(n)}" for who, n in budget.by_role(issue))] if cost else "No AI cost yet"),
     ]
+    if cost:            # the Budget Manager as a small table: what was spent against the target, then who spent it
+        found[-1] |= {"verdict": ("Over the target", OVER) if cost > target else ("Within the target", GOOD),
+                      "money": [("Spent", money(cost)), ("Target", money(target)), *((who, money(n)) for who, n in budget.by_role(issue))]}
     return found
+
+
+def production(issue, pages):
+    """Small cards above the newsroom of one magazine: how long it took, what it asked of the AI and what that cost."""
+    from django.db.models import Count, Sum
+    from apps.access.models import AICost
+    from apps.magazines.services import issue_photos
+    job = issue.jobs.filter(kind="build", finished_at__isnull=False).order_by("-created_at").first()
+    took = round((job.finished_at - job.created_at).total_seconds()) if job else None
+    used = AICost.objects.filter(issue=issue).aggregate(calls=Count("id"), given=Sum("input_tokens"), back=Sum("output_tokens"))
+    cost, target = issue.ai_all or 0, settings.AI_BUDGET["newsroom_target"] * 1_000_000
+    tokens = lambda n: f"{(n or 0) / 1000:.1f}k"
+    return [
+        ("Made in", f"{took // 60} min {took % 60} s" if took and took >= 60 else f"{took} s" if took is not None else "—", ""),
+        ("Photos", issue_photos(issue).count(), ""), ("Pages", sum(p["span"] for p in pages), ""),
+        ("AI requests", used["calls"], ""), ("Tokens in", tokens(used["given"]), ""), ("Tokens out", tokens(used["back"]), ""),
+        ("AI cost", money(cost), ""), ("Target", money(target), ""),
+        ("Over the target by", money(cost - target), OVER) if cost > target else ("Under the target by", money(target - cost), GOOD),
+    ]
+
+
+def spreads(pages):
+    """The pages as the reader sees them: the cover alone, then two by two, the back alone."""
+    flat = [{"unit": p["unit"], "half": h, "number": p["unit"].first_page + h, "state": p["state"], "review": p["review"],
+             "crowded": p["crowded"]} for p in pages for h in range(p["span"])]
+    if len(flat) < 3:
+        groups = [[f] for f in flat]
+    else:
+        middle = flat[1:-1]
+        groups = [flat[:1], *(middle[i:i + 2] for i in range(0, len(middle), 2)), flat[-1:]]
+    worst = lambda g: LOOK if any(f["state"] == LOOK for f in g) else GOOD
+    units = lambda g: {f["unit"].pk: f for f in g}.values()        # a spread of one unit counts its words once
+    return [{"pages": g, "state": worst(g), "label": f"{g[0]['number']}" + (f"–{g[-1]['number']}" if len(g) > 1 else ""),
+             "review": sum(f["review"] for f in units(g)), "crowded": sum(f["crowded"] for f in units(g))} for g in groups]
 
 
 def row(issue):
     """One magazine of the dashboard: its roles as dots, a status word and its cost against the target."""
     job = issue.jobs.order_by("-created_at").first()
     cost, target = issue.ai_all or 0, settings.AI_BUDGET["newsroom_target"] * 1_000_000
-    return {"issue": issue, "roles": roles(issue, cost), "status": STATUS.get(job.status, job.status) if job else "Not made",
-            "stage": job.stage if job and job.status == "running" else "", "cost": money(cost), "target": money(target),
+    from apps.magazines.collections import find
+    found = find(issue.look) if issue.look else None
+    return {"issue": issue, "look": found[1]["name"] if found else "", "roles": roles(issue, cost), "status": STATUS.get(job.status, job.status) if job else "Not made",
+            "stage": " ".join(filter(None, [f"{job.stage}...", job.message])) if job and job.status == "running" else "",
+            "left": job.left if job else "", "pill": job.status if job else "none", "cost": money(cost), "target": money(target),
             "share": min(round(100 * cost / target), 100) if target else 0, "over": cost > target}

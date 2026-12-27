@@ -2093,9 +2093,9 @@ def test_a_magazine_is_changed_from_the_edit_list(client, issue):
         side = page.split('id="cover-panel"')[1].split("</aside>")[0]  # Cover: its own panel, beside the pages and made like it
         assert '<aside class="spreads cover-panel"' in page and page.index('id="cover-panel"') < page.index('id="spreads"')
         heads = side.split('class="cover-heads"')[1].split('class="cover-choices"')[0]   # the three lines, always at the top
-        assert heads.index("Cover colours") < heads.index("Cover barcode") and heads.index('type="checkbox"') > heads.index("Cover barcode")
-        assert heads.count('class="fold" aria-expanded="false"') == 1 + heads.count("Cover layout")       # folded, opened by its arrow
-        assert 'id="colour-list"' in side and side.count('" hidden>') >= 1
+        assert heads.index("Cover colours") < heads.index("Cover barcode") and heads.index('type="checkbox"') < heads.index("Cover barcode")
+        assert heads.count('name="cover-view"') == 1 + heads.count("Cover layout")       # one of the two, chosen as a radio
+        assert 'value="colour-list" checked' in heads and 'id="colour-list"' in side and 'aria-label="Cover colours">' in side
         assert 'id="barcode-on"' in side and 'type="checkbox"' in side and "<select" not in side and 'id="cover-lines"' not in side
         assert re.search(r'<input type="radio" name="colours" value="[^"]*" checked><span>Automatic</span>', side)   # the chosen one ticked
     issue.units.all().delete()                              # nothing to change yet: photos can still be added

@@ -112,7 +112,9 @@ def test_the_newsroom_dashboard_shows_every_magazine_as_dots_a_word_and_a_bar(cl
     assert issue.title in page and "Editor-in-Chief" in page and "Budget Manager" in page and "nr-bar" in page
     assert 'title="Staff Writer: ' in page and 'nr-dot good" title="Layout Designer' in page
     one = admin_client.get(f"/newsroom/checkpoint/magazine/{issue.pk}/", HTTP_HOST="admin.localhost").content.decode()
-    assert "A thread, " in one and "texts given out" in one and "every text knows its photos" in one and one.count('class="nr-page"') == issue.units.count()
+    assert "<li>A thread</li>" in one and "texts given out" in one and "<li>Every text knows its photos</li>" in one
+    pages = sum(u.span for u in issue.units.all())
+    assert one.count('class="nr-page"') == pages and one.count('class="nr-spread two"') == (pages - 2) // 2      # cover and back alone
 
 
 def test_the_copy_editor_sends_back_what_repeats_once_and_keeps_the_old_words_if_no_new_ones_come(client, monkeypatch):

@@ -17,20 +17,26 @@ FLAT = {
            "in the same measure", "at the same time", "it is worth", "stands as", "a variety of", "a range of",
            "adds a touch", "a festive note", "completes the", "creates an atmosphere", "create a warm", "for ever",
            "forever", "for the rest of their lives", "a day to remember", "we do not know", "we don't know",
-           "no need to know", "nobody can tell"),
+           "no need to know", "nobody can tell",
+           # the page spoken of, and a day told as weddings in general (Teo&Carlos: "On this page", "A wedding can hold")
+           "on this page", "on these pages", "in this photo", "in this picture", "a wedding can", "a wedding takes",
+           "a wedding asks", "a wedding day has", "a wedding day can", "weddings bring", "weddings are", "weddings have",
+           "weddings can"),
     "ro": ("face parte din", "fac parte din", "joacă un rol", "oferă o", "oferă un", "își are", "își au", "în aceeași măsură",
            "în același timp", "păstrează legătura cu", "se desfășoară", "un sentiment de", "o varietate de", "merită să",
            "completează", "o notă festivă", "adaugă o notă", "creează o atmosferă", "aduc o notă", "aduce o notă",
            "pentru totdeauna", "pentru tot restul vieții", "o zi de neuitat", "le va fi lumină", "nu aflăm", "nu știm dacă",
-           "nu știm ce", "nu e nevoie să știm", "nimeni nu poate spune"),
+           "nu știm ce", "nu e nevoie să știm", "nimeni nu poate spune",
+           "pe această pagină", "pe pagina aceasta", "în această fotografie", "în fotografia aceasta", "o nuntă poate",
+           "o nuntă are", "o nuntă cere", "nunțile aduc", "nunțile sunt", "nunțile au"),
     "fr": ("fait partie de", "font partie de", "joue un rôle", "offre un", "offre une", "un sentiment de", "à la fois",
-           "dans la même mesure", "une variété de"),
+           "dans la même mesure", "une variété de", "sur cette page", "un mariage peut", "les mariages"),
     "de": ("ist teil", "sind teil", "spielt eine rolle", "bietet eine", "bietet einen", "ein gefühl von", "zugleich",
-           "eine vielzahl von"),
+           "eine vielzahl von", "auf dieser seite", "eine hochzeit kann", "hochzeiten sind"),
     "es": ("forma parte de", "forman parte de", "juega un papel", "ofrece un", "ofrece una", "una sensación de",
-           "al mismo tiempo", "una variedad de"),
+           "al mismo tiempo", "una variedad de", "en esta página", "una boda puede", "las bodas"),
     "it": ("fa parte di", "fanno parte di", "gioca un ruolo", "offre un", "offre una", "un senso di", "allo stesso tempo",
-           "una varietà di"),
+           "una varietà di", "in questa pagina", "un matrimonio può", "i matrimoni"),
 }
 # the long little words of each language, that come back on every page without being an image
 PLAIN = set("""
@@ -88,7 +94,7 @@ def stem(word):
 
 def flat(text, language="en"):
     """The first formula of a report in this text, or ""."""
-    low = " ".join(text.lower().split())
+    low = " ".join(re.sub(r"[^\w'’]+", " ", text.lower()).split())      # "On this page, Teodora": the comma is no word
     return next((f for f in FLAT.get(language, ()) + (FLAT["en"] if language != "en" else ()) if f" {f} " in f" {low} "), "")
 
 

@@ -129,8 +129,10 @@ class JobAdmin(Costs, show.OnlyShown, ModelAdmin):
 
     @admin.display(description="Progress", ordering="progress")
     def how_far(self, job):
-        return format_html('<div class="mgs-far" title="{}"><div class="mgs-track"><span class="is-{}" style="width:{}%"></span></div>{}%</div>',
-                           job.stage, show.STATES[job.status][0], job.percent, job.percent)
+        left = job.left             # "About 2 min left", while it runs
+        return format_html('<div class="mgs-far" title="{}"><div class="mgs-track"><span class="is-{}" style="width:{}%"></span></div>{}%{}</div>',
+                           job.stage, show.STATES[job.status][0], job.percent, job.percent,
+                           format_html(' <span style="color:var(--color-base-500);white-space:nowrap">· {}</span>', left) if left else "")
 
     def panels(self, job):
         issue, result = job.issue, job.result or {}

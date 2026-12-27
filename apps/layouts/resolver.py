@@ -707,6 +707,11 @@ def resolve(content: Content, setting: Setting, first_page: int, template=None) 
                 ascent = cap_height(spec.font)
             elif e.lines_up == "bottom":    # the last line on the edge, in line with the photograph's
                 descent, valign = 0, "bottom"
+            elif ascent > spec.ascent and e.slot != "masthead" and not (e.below or e.above):
+                # the accents rise above the capitals: the place grows upwards by as much, so the capitals stand where
+                # the example has them and the words beneath keep their place ("ÎN ȘI CÂND" fits as "IN SI CAND" does)
+                lift = min(mm((ascent - spec.ascent) * max(sizes)), max(frame.y - template.safe_margin_mm, 0))   # never into the margin
+                frame = Frame(x=frame.x, y=frame.y - lift, w=frame.w, h=frame.h + lift)
             options = dict(ascent=ascent, descent=descent, columns=e.columns, gap_mm=e.column_gap_mm, max_lines=e.max_lines, even=even)
             head = _subhead(e, value, style)
             if head:

@@ -122,21 +122,19 @@ function editing() {
     const plural = (n, one, more) => `${n} ${n === 1 ? one : more}`;
     // what there is to check, by kind: [{kind, words, spots}], what stops the print first
     function found() {
-      const photos = { stop: [], soft: [], low: [] }, seen = new Set(), busy = coming && !coming.hidden;
+      const photos = { stop: [], soft: [] }, seen = new Set(), busy = coming && !coming.hidden;
       for (const spot of pages.querySelectorAll(".spot.photo")) {
         const key = `${spot.closest(".unit")?.id}:${spot.dataset.slot}`;
         if (seen.has(key)) continue;                // once for a photo across the fold
         seen.add(key);
         if (spot.dataset.missing) { if (!busy) photos.stop.push(spot); }
-        else if (spot.classList.contains("serious")) photos.soft.push(spot);
-        else if (spot.classList.contains("warning")) photos.low.push(spot);
+        else if (spot.classList.contains("serious")) photos.soft.push(spot);     // under 150 PPI; from 150 it prints well
       }
       const words = [...pages.querySelectorAll(".spot.words.sample")], groups = [];
       const long = [...pages.querySelectorAll(".spot.words.bad")], review = [...pages.querySelectorAll(".spot.words.review:not(.bad)")], close = [...pages.querySelectorAll(".spot.words.crowded:not(.bad)")], faces = [...pages.querySelectorAll(".spot.words.covering:not(.bad)")];
       if (busy && pages.querySelector(".spot.photo[data-missing]")) groups.push({ kind: "busy", words: coming.textContent.trim(), spots: [] });
       if (photos.stop.length) groups.push({ kind: "stop", words: `${plural(photos.stop.length, "original is", "originals are")} missing. We cannot print without them.`, spots: photos.stop });
       if (photos.soft.length) groups.push({ kind: "heed", words: `${plural(photos.soft.length, "photo", "photos")} may look soft in print.`, spots: photos.soft });
-      if (photos.low.length) groups.push({ kind: "heed", words: `${plural(photos.low.length, "photo is", "photos are")} below the ${pages.dataset.ppi} PPI recommended.`, spots: photos.low });
       if (long.length) groups.push({ kind: "heed", words: `${plural(long.length, "text doesn't", "texts don't")} fit ${long.length === 1 ? "its" : "their"} place.`, spots: long });
       if (faces.length) groups.push({ kind: "heed", words: `${plural(faces.length, "text covers", "texts cover")} a face. Move the photo a little, or shorten the words.`, spots: faces });
       if (close.length) groups.push({ kind: "heed", words: `${plural(close.length, "text stands", "texts stand")} too close to another. Shorten ${close.length === 1 ? "it" : "them"} a little.`, spots: close });
@@ -330,11 +328,12 @@ function editing() {
       let note = $("renewed");
       if (!note) {
         note = document.createElement("div"); note.id = "renewed";
-        note.innerHTML = `<div><p></p><p class="ways" hidden><button type="button">Undo</button></p></div><button type="button" class="shut" title="Close" aria-label="Close">×</button>`;
+        note.innerHTML = `<div><p></p><p class="ways" hidden><button type="button">Undo</button></p></div><span class="mark" aria-hidden="true"></span><button type="button" class="shut" title="Close" aria-label="Close">×</button>`;
         note.querySelector(".ways button").addEventListener("click", () => { note.remove(); $("undo").click(); });
         $("toasts").append(note);
       }
       note.className = undo === undefined ? "toast stay" : "toast";       // it stays while the work goes on, and goes when it is done
+      note.querySelector(".mark").className = undo === undefined ? "mark work" : "mark done";     // a spinner, then a green tick
       note.querySelector("p").textContent = text;
       note.querySelector(".ways").hidden = !undo;
     };
@@ -980,11 +979,9 @@ function editing() {
     redraw(reply.text);
     renew();
   });
-  // Cover colours and Cover layout: their lines stay at the top, each opens or folds its pictures beneath
-  document.querySelectorAll("#cover-panel .fold").forEach(fold => fold.addEventListener("click", () => {
-    const on = fold.getAttribute("aria-expanded") !== "true";
-    fold.setAttribute("aria-expanded", on);
-    $(fold.getAttribute("aria-controls")).hidden = !on;
+  // Cover colours or Cover layout: one of the two, chosen at the top, shows its pictures beneath, never both
+  document.querySelectorAll("#cover-panel [name=cover-view]").forEach(view => view.addEventListener("change", () => {
+    document.querySelectorAll("#cover-panel [name=cover-view]").forEach(v => { if ($(v.value)) $(v.value).hidden = !v.checked; });
   }));
   choose($("colour-list"), "colours", $("colour-list")?.dataset.colours);
   choose($("arrangement-list"), "arrangement", $("arrangement-list")?.dataset.arrangement);

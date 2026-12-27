@@ -37,3 +37,9 @@ class Job(models.Model):
     @property
     def percent(self):
         return round(self.progress * 100)
+
+    @property
+    def left(self):
+        """"About 2 min left": apps.jobs.estimate."""
+        from .estimate import left
+        return left(self)
