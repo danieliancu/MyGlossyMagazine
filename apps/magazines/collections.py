@@ -1,13 +1,29 @@
-"""The magazines by occasion, theme and style: the menu, and a page of its own for each, from config/collections.json."""
+"""The magazines by occasion, theme and style: the menu, and a page of its own for each, from config/collections.json,
+each with the settings of its look from editorial_templates/looks/<look>/look.json."""
 import json
 from functools import lru_cache
 
 from django.conf import settings
 
 
+# what makes a look's magazine, kept in its own folder (editorial_templates/looks/<look>/look.json): how it is read, its
+# design, the name on its cover and its colours, its own covers and pages, the subjects and moments of its photographs and
+# the words of its sample cover. config/collections.json keeps what the site says about it.
+LOOK_KEYS = ("reading", "design", "masthead", "accents", "cover", "more_covers", "layouts", "cover_words", "themes", "moments")
+
+
+def look_file(slug):
+    return settings.TEMPLATE_LIBRARY / "looks" / slug / "look.json"
+
+
 @lru_cache(maxsize=1)
 def collections():
-    return json.loads((settings.BASE_DIR / "config" / "collections.json").read_text("utf-8"))
+    groups = json.loads((settings.BASE_DIR / "config" / "collections.json").read_text("utf-8"))
+    for page in (page for group in groups for page in group["pages"]):
+        path = look_file(page["slug"])
+        if path.is_file():
+            page.update(json.loads(path.read_text("utf-8")))
+    return groups
 
 
 @lru_cache(maxsize=1)

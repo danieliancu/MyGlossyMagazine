@@ -1,0 +1,41 @@
+{
+  "reading": "day",
+  "design": "modern_visual",
+  "masthead": {
+    "even": true,
+    "font": "DMSerifDisplay-Italic",
+    "color": "#FFFFFF"
+  },
+  "cover_words": {
+    "headline": "Spring is here",
+    "subtitle": "Family, sunshine and a long weekend together",
+    "teaser_one": "Easter in pictures",
+    "teaser_two": "Fresh starts"
+  },
+  "moments": [
+    [
+      "dyeing eggs",
+      "painting eggs",
+      "decorating",
+      "basket",
+      "baking"
+    ],
+    [
+      "church",
+      "service",
+      "mass",
+      "blessing"
+    ],
+    [
+      "egg hunt",
+      "hunt",
+      "bunny"
+    ],
+    [
+      "lunch",
+      "dinner",
+      "lamb",
+      "feast"
+    ]
+  ]
+}

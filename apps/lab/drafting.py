@@ -41,7 +41,11 @@ class LabError(ValueError):
     pass
 
 
-def drafts_folder(design):
+def drafts_folder(design, look=""):
+    """A look's drafts in its own folder (editorial_templates/looks/<look>/drafts), so they touch no other look; those of
+    no look with the design's."""
+    if look and NAME.match(look.replace("-", "_")):
+        return settings.TEMPLATE_LIBRARY / "looks" / look / "drafts"
     return settings.TEMPLATE_LIBRARY / design / "drafts"
 
 
@@ -373,7 +377,7 @@ def boxes_from(raw):
 
 def layout_file(template_id):
     """The JSON file of a layout of the library."""
-    for path in settings.TEMPLATE_LIBRARY.glob("*/layouts/*.json"):
+    for path in (p for pattern in registry.LAYOUTS for p in settings.TEMPLATE_LIBRARY.glob(pattern)):
         if json.loads(path.read_text("utf-8")).get("id") == template_id:
             return path
     return None
@@ -553,7 +557,7 @@ def save(spec):
     The library reads only layouts/, so a draft is in no magazine until it is finished."""
     raw = template_from(spec)
     parsed(raw)
-    folder = drafts_folder(spec["design"])
+    folder = drafts_folder(spec["design"], spec.get("look", ""))
     folder.mkdir(parents=True, exist_ok=True)
     name = spec["name"]
     (folder / f"{name}.json").write_text(json.dumps(raw, indent=2, ensure_ascii=False) + "\n", "utf-8")
@@ -566,14 +570,17 @@ def save(spec):
 def drafts():
     """The drafts saved, with the collection and the example each was drawn over (from its notes), and whether its layout
     (<name>.json) is there: the list of examples ticks those already made."""
+    from apps.magazines import looks
     found = []
-    for path in sorted(settings.TEMPLATE_LIBRARY.glob("*/drafts/*.lab.json")):
+    for path in sorted([*settings.TEMPLATE_LIBRARY.glob("*/drafts/*.lab.json"), *settings.TEMPLATE_LIBRARY.glob("looks/*/drafts/*.lab.json")]):
         name = path.name.removesuffix(".lab.json")
         try:
             note = json.loads(path.read_text("utf-8"))
         except (OSError, ValueError):
             note = {}
-        found.append({"design": path.parent.parent.name, "name": name, "collection": note.get("collection", ""),
+        own = path.parent.parent.parent.name == "looks"         # in a look's folder: its design is the look's
+        design = (looks.looks().get(path.parent.parent.name) or {}).get("design", "") if own else path.parent.parent.name
+        found.append({"design": design, "name": name, "collection": note.get("collection", ""),
                       "example": note.get("example", ""), "made": (path.parent / f"{name}.json").is_file()})
     return found
 
@@ -581,8 +588,10 @@ def drafts():
 def open_draft(design, name):
     if design not in registry.designs() or not NAME.match(name):
         raise LabError("No such draft.")
-    path = drafts_folder(design) / f"{name}.lab.json"
-    if not path.exists():
+    from apps.magazines import looks
+    folders = [drafts_folder(design), *(drafts_folder(design, look) for look, page in looks.looks().items() if page.get("design") == design)]
+    path = next((f / f"{name}.lab.json" for f in folders if (f / f"{name}.lab.json").exists()), None)
+    if path is None:
         raise LabError("No such draft.")
     return json.loads(path.read_text("utf-8"))
 

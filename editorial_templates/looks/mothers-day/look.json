@@ -1,0 +1,15 @@
+{
+  "reading": "subject",
+  "design": "editorial_classic",
+  "masthead": {
+    "even": true,
+    "font": "DMSerifDisplay-Italic",
+    "color": "#FFFFFF"
+  },
+  "cover_words": {
+    "headline": "All about Mum",
+    "subtitle": "The moments, the hugs and the love she gives every day",
+    "teaser_one": "Mum, in pictures",
+    "teaser_two": "Thank you, for everything"
+  }
+}

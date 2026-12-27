@@ -1,0 +1,15 @@
+{
+  "reading": "time",
+  "design": "editorial_classic",
+  "masthead": {
+    "even": true,
+    "font": "AlegreyaSans-Bold",
+    "color": "#FFD166"
+  },
+  "cover_words": {
+    "headline": "Our first year",
+    "subtitle": "Twelve months of firsts, smiles and growing up",
+    "teaser_one": "Month by month",
+    "teaser_two": "So many firsts"
+  }
+}

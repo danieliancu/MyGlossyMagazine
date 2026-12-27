@@ -23,7 +23,7 @@ Reguli ale revistei, aceleași în toate revistele și neinfluențate niciodată
 - Laboratorul nu le propune din exemplu: biblioteca le pune singură (`running()` în `apps/layouts/registry.py`).
 - **Textul principal** al paginii (locul `body`) începe întotdeauna cu letrină. Excepție: când începe cu ghilimele sau cu o cifră.
 - **Semnele mari singure** de lângă un titlu (ghilimelele) nu intră în calcule: nici ca poză, nici ca text, nici la aliniere.
-- **Culoarea de accent** e a look-ului, nu a exemplului. Fiecare look are o culoare și cel mult două alternative (`accents` în `config/collections.json`). În ea se pun letrina, subtitlurile, badge-ul „Top tip” și tot ce designul pune în accent. Wedding: rozul măsurat din exemple, #C75990. Alte culori dintr-o sursă nu schimbă nimic.
+- **Culoarea de accent** e a look-ului, nu a exemplului. Fiecare look are o culoare și cel mult două alternative (`accents` în `editorial_templates/looks/<colecție>/look.json`). În ea se pun letrina, subtitlurile, badge-ul „Top tip” și tot ce designul pune în accent. Wedding: rozul măsurat din exemple, #C75990. Alte culori dintr-o sursă nu schimbă nimic.
 - **Un text centrat** se centrează pe spațiul dintre liniile de lucru ale paginii lui (marginea de siguranță și cei 12 mm lângă cotor), nu pe caseta sugerată de exemplu. Caseta lui se întinde de la o linie la alta, mai puțin ce stă lângă ea.
 - **Spațiile și alinierea** sunt ale noastre: o poză care ajunge spre cotor se oprește la el, golurile dintre poze sunt golul designului, iar textul stă la 5 mm de poză. Marginile se așază pe liniile de lucru.
 - **O poză iese până la tăietură** doar dacă în exemplu ajunge la cel mult 3 mm de ea. Dacă între ea și tăietură e hârtie, poza se așază pe marginea de siguranță. Un text care intră puțin într-o poză se oprește la 5 mm de ea.
@@ -129,9 +129,9 @@ Adresa este `/lab/`, deschisă doar conturilor de staff, și numai local sau pe 
    - textul care nu încape în casetă e marcat cu roșu;
    - rezultatul se pune peste exemplu, cu același glisor de transparență.
 7. **Salvare**
-   - scrie o ciornă în `editorial_templates/<design>/drafts/<nume>.json`, cu schema templateurilor;
+   - scrie o ciornă în folderul colecției, `editorial_templates/looks/<colecție>/drafts/<nume>.json`, cu schema templateurilor;
    - în ciornă se trec doar numele exemplului din `docs/exemple/<colectie>/` și o notă scurtă: colecția, poziția, ce contează. Imaginea exemplului nu se copiază lângă ciornă, ca să nu ajungă în repo sau pe server;
-   - ciornele nu intră în reviste până nu le finalizează Claude. Registry citește doar `*/layouts/*.json`, deci `drafts/` nu se încarcă.
+   - ciornele nu intră în reviste până nu le finalizează Claude. Registry citește doar `*/layouts/*.json` și `looks/*/layouts/*.json`, deci `drafts/` nu se încarcă.
 8. **Deschidere**: se poate deschide și un layout existent, ca punct de plecare sau pentru ajustări.
 
 ## După salvare (Claude)
@@ -139,13 +139,13 @@ Adresa este `/lab/`, deschisă doar conturilor de staff, și numai local sau pe 
 Lista completă e în memoria „look-layouts-checklist”. Pe scurt:
 1. Capacitățile textelor, măsurate cu fonturile reale. Scriptul de măsurare se mută în `tools/`.
 2. Varianta fără text (`_v`) pentru fiecare număr de poze nou din poziție.
-3. Înregistrarea în `design.json` și în `layouts` din `config/collections.json`, cu textele poziției și etichetele în toate limbile din `config/languages.json`.
+3. Mutarea în `editorial_templates/looks/<colecție>/layouts/`, înregistrarea în `design.json` și în `layouts` din `looks/<colecție>/look.json`, cu textele poziției și etichetele în toate limbile din `config/languages.json`.
 4. Sloturile noi primesc text de probă (`placeholder.py`), indicații pentru scris (`writer.py`) și etichete în editor (`views.py`).
 5. Verificarea planului de poze: revista primește într-adevăr pagina, la 7–40 de poze și cu mai multe titluri.
 6. Pagina în revista exemplu, cu poze și accesorii cu licență liberă, fiecare cu sursa notată:
    - Unsplash: căutare din Chrome, pentru că terminalul e refuzat;
    - Pexels: https://www.pexels.com/search/?q=wedding%20accesories%20on%20white
-7. Comparația cu exemplul, apoi testele și publicarea în `examples/<colectie>/`.
+7. Comparația cu exemplul, apoi testele și publicarea în `editorial_templates/looks/<colecție>/examples/`.
 
 ## Cum se construiește
 

@@ -1,0 +1,15 @@
+{
+  "reading": "time",
+  "design": "editorial_classic",
+  "masthead": {
+    "even": true,
+    "font": "DMSerifDisplay-Regular",
+    "color": "#8C1C13"
+  },
+  "cover_words": {
+    "headline": "Still us, still here",
+    "subtitle": "The years together, and the moments that made them",
+    "teaser_one": "Side by side",
+    "teaser_two": "The little things"
+  }
+}

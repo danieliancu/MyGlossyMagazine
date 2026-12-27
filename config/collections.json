@@ -6,91 +6,13 @@
     "pages": [
       {
         "slug": "wedding",
-        "reading": "day",
         "name": "Wedding",
-        "design": "editorial_classic",
         "title": "Personalised Wedding Magazine from Your Photos",
         "description": "Turn your wedding photos into a personalised wedding magazine: getting ready, the vows, the first dance and the speeches, in print. The preview is free.",
         "intro": "A wedding magazine made from your own photos, from the quiet hour before the ceremony to the last dance.",
         "text": [
           "A wedding passes quickly, and most of it happens while you are looking the other way. A magazine puts the day back in order: the dress on its hanger, the faces in the front row, the first dance, the table nobody wanted to leave.",
           "Add the photos from your photographer and the ones your guests took. Give the cover the picture you would frame, and write a few words where a photo needs its story."
-        ],
-        "masthead": {
-          "even": true,
-          "font": "VidaRo-Regular",
-          "tracking": -0.06,
-          "color": "#C20255",
-          "color_name": "Pink"
-        },
-        "accents": ["#C75990"],
-        "cover": "editorial_classic_cover_bridal",
-        "more_covers": ["editorial_classic_cover_bridal_right", "editorial_classic_cover_bridal_low", "editorial_classic_cover_bridal_high", "editorial_classic_cover_bridal_centred"],
-        "layouts": [
-          "editorial_classic_wedding_aisle",
-          "editorial_classic_wedding_passion",
-          "editorial_classic_wedding_ceremony",
-          "editorial_classic_wedding_aisle_v",
-          "editorial_classic_wedding_passion_v",
-          "editorial_classic_wedding_charm",
-          "editorial_classic_wedding_details",
-          "editorial_classic_wedding_details_v",
-          "editorial_classic_wedding_nature",
-          "editorial_classic_wedding_nature_v",
-          "editorial_classic_wedding_clean",
-          "editorial_classic_wedding_peach",
-          "editorial_classic_wedding_peach_v",
-          "editorial_classic_wedding_city",
-          "editorial_classic_wedding_city_v",
-          "editorial_classic_wedding_full",
-          "editorial_classic_wedding_column",
-          "editorial_classic_wedding_date",
-          "editorial_classic_wedding_frame",
-          "editorial_classic_wedding_single",
-          "editorial_classic_wedding_text",
-          "editorial_classic_wedding_full_text",
-          "editorial_classic_wedding_place",
-          "editorial_classic_wedding_contents",
-          "editorial_classic_wedding_back"
-        ],
-        "cover_words": {
-          "issue_label": "Personal edition • {date}",
-          "number": "01",
-          "headline": "The big day",
-          "subtitle": "Every moment,",
-          "subtitle_more": "kept for good",
-          "teaser_three": "The vows",
-          "teaser_three_note": "The words we said",
-          "teaser_four": "Our\nwedding",
-          "teaser_four_note": "The whole story,\nevery detail",
-          "teaser_one": "The place",
-          "teaser_one_note": "Where it all happened",
-          "teaser_two": "The\nlook",
-          "teaser_two_note": "What we wore, and how it felt",
-          "teaser_five": "The party",
-          "teaser_five_note": "Friends, family\nand a night\nto remember"
-        },
-        "themes": {
-          "editorial_classic_wedding_place": ["venue", "castle", "villa", "manor", "vineyard", "beach", "skyline", "landscape", "estate", "chateau", "barn exterior"],
-          "editorial_classic_wedding_aisle": ["aisle", "procession", "processional", "walking down", "bridesmaids walking", "entrance", "flower girl", "page boy"],
-          "editorial_classic_wedding_nature": ["trees", "forest", "meadow", "garden", "lake", "field", "woods", "orchard", "river", "outdoors"],
-          "editorial_classic_wedding_charm": ["long table", "dinner", "menu", "place setting", "banquet", "reception table", "wedding breakfast", "tablescape"],
-          "editorial_classic_wedding_clean": ["vows", "rings", "ring exchange", "altar", "officiant", "first kiss", "ceremony", "church", "chapel", "registrar"],
-          "editorial_classic_wedding_passion": ["sunset", "golden hour", "dusk", "evening light", "backlit", "couple portrait"],
-          "editorial_classic_wedding_peach": ["getting ready", "make-up", "makeup", "hairdresser", "hair", "mirror", "veil", "dress on a hanger", "buttons", "cufflinks", "tie", "bridal party"],
-          "editorial_classic_wedding_ceremony": ["invitation", "shoes", "bouquet", "place card", "ring box", "stationery", "boutonniere", "buttonhole"],
-          "editorial_classic_wedding_city": ["dance floor", "dancing", "first dance", "party", "confetti", "sparklers", "night", "disco"],
-          "editorial_classic_wedding_column": ["flowers", "centrepiece", "centerpiece", "decor", "decoration", "favours", "favors", "table styling", "candles", "lanterns"],
-          "editorial_classic_wedding_frame": ["cake", "wedding cake", "dessert", "desserts", "cupcake", "cupcakes", "macaron", "macarons", "sweets", "pastry", "pastries", "cookies", "candy bar"],
-          "editorial_classic_wedding_text": ["band", "musician", "musicians", "guitar", "violin", "piano", "singer", "dj", "saxophone", "quartet"],
-          "editorial_classic_wedding_full_text": ["speech", "speeches", "toast", "microphone", "raised glass", "best man", "maid of honour", "father of the bride"]
-        },
-        "moments": [
-          ["getting ready", "make-up", "makeup", "hairdresser", "hair", "mirror", "veil", "dress on a hanger", "buttons", "cufflinks", "invitation", "shoes", "bouquet", "ring box", "boutonniere", "buttonhole"],
-          ["aisle", "procession", "processional", "walking down", "vows", "rings", "ring exchange", "altar", "officiant", "first kiss", "ceremony", "church", "chapel", "registrar"],
-          ["couple portrait", "portrait", "golden hour", "sunset", "dusk", "group photo", "family photo"],
-          ["long table", "dinner", "menu", "place setting", "banquet", "reception", "speech", "speeches", "toast", "microphone", "cake", "wedding cake", "dessert"],
-          ["first dance", "dance floor", "dancing", "party", "sparklers", "night", "band", "dj", "disco", "musicians"]
         ],
         "inside": [
           [
@@ -165,20 +87,12 @@
       },
       {
         "slug": "birthday",
-        "reading": "day",
-        "moments": [["decorations", "balloons", "banner", "getting ready", "invitation"], ["guests", "arrival", "welcome", "hug"], ["cake", "candles", "blowing out", "singing"], ["presents", "gifts", "unwrapping", "card"], ["games", "party", "dancing", "music", "night"]],
         "name": "Birthday",
-        "design": "modern_visual",
         "intro": "A birthday magazine with the candles, the cake and everyone who came, ready to give or to keep.",
         "text": [
           "One evening is enough for a whole issue. Open with the person it is all about, follow with the guests, the presents and the moment the lights went out, and close with the last ones standing in the kitchen.",
           "For a round birthday, go further back. Photos from every decade, side by side, say more than a speech, and the cover line can be the joke the whole family knows."
         ],
-        "masthead": {
-          "even": true,
-          "font": "AlegreyaSans-Bold",
-          "color": "#FFD166"
-        },
         "inside": [
           [
             "Opening page",
@@ -208,29 +122,16 @@
             "Last ones standing",
             "The joke of the evening as a quotation, and two pictures from the end of the night."
           ]
-        ],
-        "cover_words": {
-          "headline": "Another year, beautifully",
-          "subtitle": "The people, the laughter and the moments worth keeping",
-          "teaser_one": "A year in pictures",
-          "teaser_two": "The faces we love"
-        }
+        ]
       },
       {
         "slug": "new-baby",
-        "reading": "time",
         "name": "New Baby",
-        "design": "modern_visual",
         "intro": "A magazine for the first weeks, from the hospital bag to the first walk outside.",
         "text": [
           "The first weeks pass in a blur of nights and visitors, and the photos pile up faster than anyone can look at them. A magazine slows it down: the tiny hands, the first bath, the faces of the grandparents meeting someone new.",
           "Add the photos from every phone in the family. Write the time of birth, the weight and the name on the opening page, and the issue becomes the first thing on a long shelf."
         ],
-        "masthead": {
-          "even": true,
-          "font": "AlegreyaSans-Bold",
-          "color": "#FFFFFF"
-        },
         "inside": [
           [
             "Opening page",
@@ -260,29 +161,16 @@
             "Looking ahead",
             "A wish for the years to come, with two last photos from the first weeks."
           ]
-        ],
-        "cover_words": {
-          "headline": "Hello, little one",
-          "subtitle": "The first days, the first smiles, the first everything",
-          "teaser_one": "Tiny hands, big love",
-          "teaser_two": "Welcome to the family"
-        }
+        ]
       },
       {
         "slug": "anniversary",
-        "reading": "time",
         "name": "Anniversary",
-        "design": "editorial_classic",
         "intro": "An anniversary magazine that tells the years together, from the first photo of the two of you to this one.",
         "text": [
           "Start with the oldest picture you can find. Then let the years follow: the first home, the holidays, the children, the ordinary Sundays that turned out to matter most.",
           "It makes a present that cannot be bought ready made. Ask the family for photos you have never seen, and leave room for a letter on the opening pages."
         ],
-        "masthead": {
-          "even": true,
-          "font": "DMSerifDisplay-Regular",
-          "color": "#8C1C13"
-        },
         "inside": [
           [
             "Opening page",
@@ -312,30 +200,16 @@
             "Today",
             "Something you always say to each other as a quotation, and the two of you now."
           ]
-        ],
-        "cover_words": {
-          "headline": "Still us, still here",
-          "subtitle": "The years together, and the moments that made them",
-          "teaser_one": "Side by side",
-          "teaser_two": "The little things"
-        }
+        ]
       },
       {
         "slug": "christmas",
-        "reading": "day",
-        "moments": [["decorating", "tree", "ornaments", "lights", "wreath", "advent"], ["christmas eve", "carols", "church", "midnight", "stockings"], ["presents", "gifts", "unwrapping", "christmas morning", "pyjamas", "pajamas"], ["dinner", "turkey", "roast", "pudding", "toast"], ["games", "walk", "snow", "sledge", "evening", "fireplace"]],
         "name": "Christmas",
-        "design": "editorial_classic",
         "intro": "A Christmas magazine with the tree, the table and the people around it, one issue for every year.",
         "text": [
           "The same decorations come out of the same box, and still every Christmas is different. Keep the small things: flour on the worktop, paper all over the floor, the child who could not wait.",
           "Make one each winter and put them on the same shelf. After a few years you have a series, and a reason to open last year’s issue before this year’s presents."
         ],
-        "masthead": {
-          "even": true,
-          "font": "DMSerifDisplay-Regular",
-          "color": "#E9C46A"
-        },
         "inside": [
           [
             "Opening page",
@@ -365,30 +239,16 @@
             "Until next year",
             "The line of the day as a quotation, and the last candle burning."
           ]
-        ],
-        "cover_words": {
-          "headline": "Home for the holidays",
-          "subtitle": "Lights, family and the days we'll talk about all year",
-          "teaser_one": "Around the table",
-          "teaser_two": "The season in pictures"
-        }
+        ]
       },
       {
         "slug": "graduation",
-        "reading": "day",
-        "moments": [["getting ready", "gown", "cap", "mortarboard", "hood"], ["ceremony", "procession", "hall", "stage", "speech"], ["diploma", "certificate", "handshake", "degree"], ["group photo", "portrait", "throwing caps", "cap toss"], ["celebration", "dinner", "party", "toast", "champagne"]],
         "name": "Graduation",
-        "design": "modern_visual",
         "intro": "A graduation magazine for the gown, the cap in the air and the proud faces in the crowd.",
         "text": [
           "The ceremony is the last page of a longer story. Put the first day next to the final one, and between them the friends, the late nights and the places that became home.",
           "Share the preview with the people who were there, or print one for grandparents who could not come. A short text about what comes next makes a good closing page."
         ],
-        "masthead": {
-          "even": true,
-          "font": "DMSerifDisplay-Regular",
-          "color": "#0E5A47"
-        },
         "inside": [
           [
             "Opening page",
@@ -418,30 +278,17 @@
             "What comes next",
             "Advice from a favourite teacher as a quotation, and two pictures of the road ahead."
           ]
-        ],
-        "cover_words": {
-          "headline": "The next chapter",
-          "subtitle": "The day it all paid off, and the people who were there",
-          "teaser_one": "Proud moments",
-          "teaser_two": "What comes next"
-        }
+        ]
       },
       {
         "slug": "mothers-day",
-        "reading": "subject",
         "kin": "mum",
         "name": "Mother's Day",
-        "design": "editorial_classic",
         "intro": "A magazine for her, made from the photos she was too busy taking to be in.",
         "text": [
           "Mothers are behind the camera more often than in front of it. Look through every phone in the family and find the photos where she is there: laughing, cooking, asleep on the sofa with a child on her chest.",
           "Write a few lines where they matter most. A magazine like this is a thank-you that can be read again every year."
         ],
-        "masthead": {
-          "even": true,
-          "font": "DMSerifDisplay-Italic",
-          "color": "#FFFFFF"
-        },
         "inside": [
           [
             "Opening page",
@@ -471,32 +318,17 @@
             "Thank you, Mum",
             "The sentence she says most often as a quotation, and everyone around her."
           ]
-        ],
-        "cover_words": {
-          "headline": "All about Mum",
-          "subtitle": "The moments, the hugs and the love she gives every day",
-          "teaser_one": "Mum, in pictures",
-          "teaser_two": "Thank you, for everything"
-        }
+        ]
       },
       {
         "slug": "fathers-day",
-        "reading": "subject",
         "kin": "dad",
         "name": "Father's Day",
-        "design": "modern_visual",
         "intro": "A magazine for him: the games, the trips, the shoulders everyone rode on.",
         "text": [
           "Every family has its father stories: the day the tent fell down, the bike lessons, the jokes repeated at every dinner. A magazine puts them in order, with the photos to prove them.",
           "Mix the old prints with the new ones and let the children add their own lines. It is a present that does not end up in a drawer."
         ],
-        "masthead": {
-          "even": true,
-          "font": "BarlowCondensed-ExtraBold",
-          "uppercase": true,
-          "tracking": 0.02,
-          "color": "#FFFFFF"
-        },
         "inside": [
           [
             "Opening page",
@@ -526,29 +358,16 @@
             "The last word",
             "His best joke as a quotation, and two photos of the people who laughed at it."
           ]
-        ],
-        "cover_words": {
-          "headline": "All about Dad",
-          "subtitle": "The laughs, the lessons and the love he gives every day",
-          "teaser_one": "Dad, in pictures",
-          "teaser_two": "Thank you, for everything"
-        }
+        ]
       },
       {
         "slug": "valentines",
-        "reading": "time",
         "name": "Valentine's Day",
-        "design": "editorial_classic",
         "intro": "A magazine about the two of you, from the first date to the last photo on your phone.",
         "text": [
           "Every couple has a story that only the two of you know in full. Tell it in photos: where you met, the first trip, the ordinary evenings that turned into a life together.",
           "Add the words you never say out loud. On the last page, leave room for the year still to come."
         ],
-        "masthead": {
-          "even": true,
-          "font": "DMSerifDisplay-Italic",
-          "color": "#F4A6A6"
-        },
         "inside": [
           [
             "Opening page",
@@ -578,29 +397,16 @@
             "To be continued",
             "A line from a message as a quotation, and the latest photo of you both."
           ]
-        ],
-        "cover_words": {
-          "headline": "You and me",
-          "subtitle": "A love story told in the moments we keep",
-          "teaser_one": "Just the two of us",
-          "teaser_two": "Reasons to smile"
-        }
+        ]
       },
       {
         "slug": "first-year",
-        "reading": "time",
         "name": "Baby's First Year",
-        "design": "editorial_classic",
         "intro": "Twelve months in one magazine: the first smile, the first food, the first steps.",
         "text": [
           "A first year changes every month, and the photos from January already look like someone else. Give each month a page or two and let the reader watch the baby grow as they turn them.",
           "Keep the small things too: the first taste of lemon, the favourite toy, the day the hair finally grew. On the last page, the first birthday cake."
         ],
-        "masthead": {
-          "even": true,
-          "font": "AlegreyaSans-Bold",
-          "color": "#FFD166"
-        },
         "inside": [
           [
             "Opening page",
@@ -630,30 +436,16 @@
             "One today",
             "The first birthday cake, and a wish for the second year."
           ]
-        ],
-        "cover_words": {
-          "headline": "Our first year",
-          "subtitle": "Twelve months of firsts, smiles and growing up",
-          "teaser_one": "Month by month",
-          "teaser_two": "So many firsts"
-        }
+        ]
       },
       {
         "slug": "easter",
-        "reading": "day",
-        "moments": [["dyeing eggs", "painting eggs", "decorating", "basket", "baking"], ["church", "service", "mass", "blessing"], ["egg hunt", "hunt", "bunny"], ["lunch", "dinner", "lamb", "feast"]],
         "name": "Easter",
-        "design": "modern_visual",
         "intro": "An Easter magazine from your own spring: the table, the egg hunt and the family around it.",
         "text": [
           "Easter comes with its own colours: the painted eggs, the first flowers, the long lunch with everyone at one table. A magazine keeps them together long after the decorations are put away.",
           "Start with the preparations, follow with the hunt in the garden, and close with the faces around the table. Add the recipe that is made only once a year."
         ],
-        "masthead": {
-          "even": true,
-          "font": "DMSerifDisplay-Italic",
-          "color": "#FFFFFF"
-        },
         "inside": [
           [
             "Opening page",
@@ -683,31 +475,16 @@
             "After lunch",
             "A remark from the youngest as a quotation, and the family around the table."
           ]
-        ],
-        "cover_words": {
-          "headline": "Spring is here",
-          "subtitle": "Family, sunshine and a long weekend together",
-          "teaser_one": "Easter in pictures",
-          "teaser_two": "Fresh starts"
-        }
+        ]
       },
       {
         "slug": "retirement",
-        "reading": "time",
         "name": "Retirement",
-        "design": "editorial_classic",
         "intro": "A magazine for a working life well lived, and for everything that comes after it.",
         "text": [
           "Forty years of work leave more than a desk to clear. Gather the photos of colleagues, the old offices, the parties nobody remembers leaving, and the family that waited at home.",
           "Ask the people who worked alongside for a line each. Close with the plans: the garden, the trips, the grandchildren, the books still unread."
         ],
-        "masthead": {
-          "even": true,
-          "font": "IBMPlexSerif-Regular",
-          "uppercase": true,
-          "tracking": 0.04,
-          "color": "#FFFFFF"
-        },
         "inside": [
           [
             "Opening page",
@@ -737,13 +514,7 @@
             "Good luck",
             "The best line from the cards as a quotation, and a photo from the farewell."
           ]
-        ],
-        "cover_words": {
-          "headline": "The next adventure",
-          "subtitle": "A career celebrated, and the freedom that comes after",
-          "teaser_one": "Well deserved",
-          "teaser_two": "What comes next"
-        }
+        ]
       }
     ],
     "also": []
@@ -755,19 +526,12 @@
     "pages": [
       {
         "slug": "family",
-        "reading": "time",
         "name": "Family",
-        "design": "editorial_classic",
         "intro": "A family magazine for everyday moments, the ones that are easy to take and hard to find again.",
         "text": [
           "Not every picture needs an occasion. Breakfast, the garden, a drawing on the fridge, three generations on one sofa: together they show how you live now.",
           "Collect a season or a whole year, and let everyone choose a photo. Children like to see their own words in print, so ask them for the captions."
         ],
-        "masthead": {
-          "even": true,
-          "font": "AlegreyaSans-Bold",
-          "color": "#C42E1C"
-        },
         "inside": [
           [
             "Opening page",
@@ -797,31 +561,16 @@
             "Said at home",
             "The sentence everyone in the family can repeat, and one last photo together."
           ]
-        ],
-        "cover_words": {
-          "headline": "All of us",
-          "subtitle": "The people we love and the days we share",
-          "teaser_one": "Family in pictures",
-          "teaser_two": "Moments to keep"
-        }
+        ]
       },
       {
         "slug": "travel",
-        "reading": "time",
         "name": "Travel",
-        "design": "editorial_classic",
         "intro": "A travel magazine from your own journey, with the places, the roads and the people you met.",
         "text": [
           "A trip has a natural order, and a magazine keeps it. Open with the view that made you stop, then let the days follow: the road, the market, the meal you still talk about, the weather that changed the plan.",
           "Wide landscapes can run across two pages. Add a line about where a photo was taken, and the issue becomes a guide you can lend to the next person who goes."
         ],
-        "masthead": {
-          "even": true,
-          "font": "BarlowCondensed-ExtraBold",
-          "uppercase": true,
-          "tracking": 0.02,
-          "color": "#FFFFFF"
-        },
         "inside": [
           [
             "Opening page",
@@ -851,31 +600,16 @@
             "The way home",
             "A thought from your notebook as a quotation, and the last view before the airport."
           ]
-        ],
-        "cover_words": {
-          "headline": "The journey",
-          "subtitle": "The places, the people and the stories we brought home",
-          "teaser_one": "Postcards from the road",
-          "teaser_two": "Where we wandered"
-        }
+        ]
       },
       {
         "slug": "pets",
-        "reading": "subject",
         "name": "Pets",
-        "design": "modern_visual",
         "intro": "A magazine about the one who runs to the door first: your dog, your cat, your best friend.",
         "text": [
           "Pets are the most photographed members of any family, and their photos are the hardest to delete. Give them a magazine of their own: the first day home, the walks, the stolen socks, the naps in the sun.",
           "Write it in their voice if you like. Everybody who has loved an animal will read it to the end."
         ],
-        "masthead": {
-          "even": true,
-          "font": "BarlowCondensed-ExtraBold",
-          "uppercase": true,
-          "tracking": 0.02,
-          "color": "#FFFFFF"
-        },
         "inside": [
           [
             "Opening page",
@@ -905,31 +639,16 @@
             "Good dog, good cat",
             "What you say to them every day as a quotation, and two last pictures."
           ]
-        ],
-        "cover_words": {
-          "headline": "Best friend",
-          "subtitle": "All the reasons we love them, in pictures",
-          "teaser_one": "A day in the life",
-          "teaser_two": "Pure joy"
-        }
+        ]
       },
       {
         "slug": "sports",
-        "reading": "subject",
         "name": "Sports",
-        "design": "modern_visual",
         "intro": "A sports magazine for your team, your season or the race you trained for all year.",
         "text": [
           "Action needs space. Large pictures carry the decisive second, and smaller ones tell what happened around it: the warm-up, the bench, the mud, the handshake at the end.",
           "Make one for a club at the close of the season, with every player in it, or for a single event, with the result on the cover."
         ],
-        "masthead": {
-          "even": true,
-          "font": "BarlowCondensed-ExtraBold",
-          "uppercase": true,
-          "tracking": -0.01,
-          "color": "#FFFFFF"
-        },
         "inside": [
           [
             "Opening page",
@@ -959,29 +678,16 @@
             "Next season",
             "The coach's favourite sentence as a quotation, and two pictures with the medal."
           ]
-        ],
-        "cover_words": {
-          "headline": "Game on",
-          "subtitle": "The effort, the team and the moments that counted",
-          "teaser_one": "In action",
-          "teaser_two": "Every point counts"
-        }
+        ]
       },
       {
         "slug": "food-and-friends",
-        "reading": "subject",
         "name": "Food and Friends",
-        "design": "editorial_classic",
         "intro": "A magazine for the dinners that went on too long and the people who stayed for them.",
         "text": [
           "The best evenings start at a table. Collect the photos of the dishes, the full glasses and the faces lit by candles, and the stories that were told over dessert.",
           "Add the recipes that everyone asked for. A magazine like this is the invitation to the next dinner."
         ],
-        "masthead": {
-          "even": true,
-          "font": "Spectral-Italic",
-          "color": "#FFFFFF"
-        },
         "inside": [
           [
             "Opening page",
@@ -1011,31 +717,16 @@
             "Who cooks next?",
             "The best line of the night as a quotation, and the last guests at the door."
           ]
-        ],
-        "cover_words": {
-          "headline": "Good food, good friends",
-          "subtitle": "The table, the laughter and the long evenings together",
-          "teaser_one": "Around the table",
-          "teaser_two": "Second helpings"
-        }
+        ]
       },
       {
         "slug": "fashion",
-        "reading": "subject",
         "name": "Fashion",
-        "design": "modern_visual",
         "intro": "A fashion magazine with your own looks on the cover, laid out like an editorial.",
         "text": [
           "Full pages for the strongest pictures, smaller frames for details, and white space so that fabric and line can be seen. Your photos set the tone and the layout stays out of their way.",
           "Use it for a shoot, a collection, a portfolio or a season of outfits. Short captions work best: who, what and where."
         ],
-        "masthead": {
-          "even": true,
-          "font": "Spectral-ExtraLight",
-          "uppercase": true,
-          "tracking": 0.12,
-          "color": "#FFFFFF"
-        },
         "inside": [
           [
             "Opening page",
@@ -1065,29 +756,16 @@
             "Credits",
             "A short remark from the shoot as a quotation, with two last frames."
           ]
-        ],
-        "cover_words": {
-          "headline": "The style issue",
-          "subtitle": "The looks, the details and the attitude behind them",
-          "teaser_one": "Street style",
-          "teaser_two": "Details that matter"
-        }
+        ]
       },
       {
         "slug": "lifestyle",
-        "reading": "subject",
         "name": "Lifestyle",
-        "design": "modern_visual",
         "intro": "A lifestyle magazine about the way you live: your home, your table, your weekends.",
         "text": [
           "Think of the pages you would stop at in a shop: a corner with good light, a recipe that always works, a walk you take every week. Yours can look the same, because the layout does that part.",
           "Mix close details with wide rooms, keep the texts short, and let one colour or one season hold the issue together."
         ],
-        "masthead": {
-          "even": true,
-          "font": "Spectral-Italic",
-          "color": "#FFFFFF"
-        },
         "inside": [
           [
             "Opening page",
@@ -1117,13 +795,7 @@
             "Keep this",
             "A sentence you live by as a quotation, with two pictures of the things that stay."
           ]
-        ],
-        "cover_words": {
-          "headline": "Life, beautifully",
-          "subtitle": "The everyday moments that make life feel like ours",
-          "teaser_one": "Slow days",
-          "teaser_two": "Little rituals"
-        }
+        ]
       }
     ],
     "also": [
@@ -1138,21 +810,12 @@
     "pages": [
       {
         "slug": "luxury",
-        "reading": "subject",
         "name": "Luxury",
-        "design": "editorial_classic",
         "intro": "A luxury magazine look: generous margins, fine serif titles and one strong picture at a time.",
         "text": [
           "Luxury on paper is mostly restraint. Fewer photos on a page, more air around them, and titles that do not raise their voice.",
           "Choose sharp, calm pictures with simple backgrounds. The Premium edition, with its heavier paper, glued spine and laminated cover, suits this style best."
         ],
-        "masthead": {
-          "even": true,
-          "font": "DMSerifDisplay-Regular",
-          "uppercase": true,
-          "tracking": 0.06,
-          "color": "#FFFFFF"
-        },
         "inside": [
           [
             "Opening page",
@@ -1182,30 +845,16 @@
             "A quiet ending",
             "One sentence in large italics on a dark ground, then the closing pages."
           ]
-        ],
-        "cover_words": {
-          "headline": "The fine things",
-          "subtitle": "Moments of quiet elegance, captured in every detail",
-          "teaser_one": "Pure elegance",
-          "teaser_two": "The art of living"
-        }
+        ]
       },
       {
         "slug": "minimalist",
-        "reading": "subject",
         "name": "Minimalist",
-        "design": "modern_visual",
         "intro": "A minimalist magazine with large photos, plenty of white space and very few words.",
         "text": [
           "Everything that is not needed is left out. A single photo may have a page to itself, and a caption is enough text for a spread.",
           "It works with architecture, landscapes, portraits and any picture with a clear subject. Upload fewer photos than you planned and the result will be stronger."
         ],
-        "masthead": {
-          "even": true,
-          "font": "FiraSans-Light",
-          "tracking": -0.01,
-          "color": "#12212B"
-        },
         "inside": [
           [
             "Opening page",
@@ -1235,29 +884,16 @@
             "The end",
             "One line of light italics under a photo, and two last pictures."
           ]
-        ],
-        "cover_words": {
-          "headline": "Less, but better",
-          "subtitle": "A quiet collection of the moments that matter",
-          "teaser_one": "Simple things",
-          "teaser_two": "In the light"
-        }
+        ]
       },
       {
         "slug": "glamour",
-        "reading": "subject",
         "name": "Glamour",
-        "design": "editorial_classic",
         "intro": "A glamour magazine with a cover-star portrait, bold titles and a little drama.",
         "text": [
           "This is the style for evening light, good clothes and a direct look into the camera. Give the cover one face and one confident line.",
           "It suits a party, a hen weekend, a birthday shoot or a portrait session. Inside, alternate full-page portraits with smaller moments from behind the scenes."
         ],
-        "masthead": {
-          "even": true,
-          "font": "DMSerifDisplay-Italic",
-          "color": "#FFFFFF"
-        },
         "inside": [
           [
             "Opening page",
@@ -1287,31 +923,16 @@
             "Exit",
             "A bold remark as a quotation on a dark page, and the last look back."
           ]
-        ],
-        "cover_words": {
-          "headline": "Pure glamour",
-          "subtitle": "Sparkle, style and the nights we won't forget",
-          "teaser_one": "All eyes on us",
-          "teaser_two": "After dark"
-        }
+        ]
       },
       {
         "slug": "modern",
-        "reading": "subject",
         "name": "Modern",
-        "design": "modern_visual",
         "intro": "A modern magazine with clean type, large pictures and a clear rhythm from page to page.",
         "text": [
           "Photos lead and text follows. Big images alternate with calm pages, so the eye always knows where to go next.",
           "It is an easy choice when your photos are varied, because simple typography holds together pictures from different days, places and cameras."
         ],
-        "masthead": {
-          "even": true,
-          "font": "FiraSans-Medium",
-          "uppercase": true,
-          "tracking": 0.08,
-          "color": "#FFFFFF"
-        },
         "inside": [
           [
             "Opening page",
@@ -1341,31 +962,16 @@
             "Last pages",
             "A quotation in italics, then two pictures and a closing title."
           ]
-        ],
-        "cover_words": {
-          "headline": "Right now",
-          "subtitle": "The people, places and moments shaping our story",
-          "teaser_one": "Now and next",
-          "teaser_two": "Fresh perspective"
-        }
+        ]
       },
       {
         "slug": "classic",
-        "reading": "subject",
         "name": "Classic",
-        "design": "editorial_classic",
         "intro": "A classic magazine with serif headlines, articles and photographs in many sizes.",
         "text": [
           "The look of a magazine you would keep: a strong cover, a contents page, stories with a beginning and an end, and pictures that change size as the story needs.",
           "Choose it when you have something to tell. A few sentences under your photos are enough to turn them into captions, quotes and short articles."
         ],
-        "masthead": {
-          "even": true,
-          "font": "IBMPlexSerif-Regular",
-          "uppercase": true,
-          "tracking": 0.04,
-          "color": "#FFFFFF"
-        },
         "inside": [
           [
             "Opening page",
@@ -1395,29 +1001,16 @@
             "Closing pages",
             "A quotation set large, and a last article under two photographs."
           ]
-        ],
-        "cover_words": {
-          "headline": "Timeless",
-          "subtitle": "Moments worth keeping, the way they deserve to be kept",
-          "teaser_one": "A story in pictures",
-          "teaser_two": "Made to last"
-        }
+        ]
       },
       {
         "slug": "vintage",
-        "reading": "subject",
         "name": "Vintage",
-        "design": "editorial_classic",
         "intro": "A vintage magazine for old prints, faded colours and stories worth telling again.",
         "text": [
           "Scanned family albums, black and white portraits, a street as it looked fifty years ago. Set in print with a date and a name, old pictures come back to life.",
           "Scan at a high resolution, because small prints are enlarged on the page. Write down who is in each photo while someone still remembers."
         ],
-        "masthead": {
-          "even": true,
-          "font": "IBMPlexSerif-Italic",
-          "color": "#F2E8D5"
-        },
         "inside": [
           [
             "Opening page",
@@ -1447,31 +1040,16 @@
             "Remembered",
             "Something a grandparent used to say as a quotation, and the last photo of the roll."
           ]
-        ],
-        "cover_words": {
-          "headline": "Golden days",
-          "subtitle": "Memories with the warmth of an old photograph",
-          "teaser_one": "Back in the day",
-          "teaser_two": "Moments to treasure"
-        }
+        ]
       },
       {
         "slug": "bold",
-        "reading": "subject",
         "name": "Bold",
-        "design": "editorial_classic",
         "intro": "A bold magazine with oversized titles, strong contrast and pictures that fill the page.",
         "text": [
           "Nothing here is shy. Large letters meet large photos, and a short title can take up half the cover.",
           "Pick pictures with strong colours and one obvious subject. Keep the magazine title to one or two words, so that it can be printed as large as possible."
         ],
-        "masthead": {
-          "even": true,
-          "font": "BarlowCondensed-ExtraBold",
-          "uppercase": true,
-          "tracking": -0.015,
-          "color": "#FFE14D"
-        },
         "inside": [
           [
             "Opening page",
@@ -1501,29 +1079,16 @@
             "The last line",
             "A single sentence in large type on a dark page, above one last photo."
           ]
-        ],
-        "cover_words": {
-          "headline": "Loud and proud",
-          "subtitle": "Big moments, bright colours and no half measures",
-          "teaser_one": "Make it count",
-          "teaser_two": "Turn it up"
-        }
+        ]
       },
       {
         "slug": "playful",
-        "reading": "subject",
         "name": "Playful",
-        "design": "modern_visual",
         "intro": "A playful magazine for children, pets, parties and everyone who refuses to pose.",
         "text": [
           "The best photos are often the ones that went wrong: a blurred jump, a tongue out, a dog in the wrong place. Here they belong on the cover.",
           "Let the captions be funny and the order a little surprising. It is a good first magazine to make together with children."
         ],
-        "masthead": {
-          "even": true,
-          "font": "AlegreyaSans-Bold",
-          "color": "#FF5A36"
-        },
         "inside": [
           [
             "Opening page",
@@ -1553,13 +1118,7 @@
             "Who said that?",
             "The strangest sentence of the year as a quotation, with two suspects."
           ]
-        ],
-        "cover_words": {
-          "headline": "Just for fun",
-          "subtitle": "Silly faces, big laughs and the best kind of chaos",
-          "teaser_one": "Good times only",
-          "teaser_two": "Laugh out loud"
-        }
+        ]
       }
     ],
     "also": [

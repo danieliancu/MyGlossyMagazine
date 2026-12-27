@@ -1,0 +1,15 @@
+{
+  "reading": "time",
+  "design": "modern_visual",
+  "masthead": {
+    "even": true,
+    "font": "AlegreyaSans-Bold",
+    "color": "#FFFFFF"
+  },
+  "cover_words": {
+    "headline": "Hello, little one",
+    "subtitle": "The first days, the first smiles, the first everything",
+    "teaser_one": "Tiny hands, big love",
+    "teaser_two": "Welcome to the family"
+  }
+}

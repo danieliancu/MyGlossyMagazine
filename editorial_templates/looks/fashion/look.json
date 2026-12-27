@@ -1,0 +1,17 @@
+{
+  "reading": "subject",
+  "design": "modern_visual",
+  "masthead": {
+    "even": true,
+    "font": "Spectral-ExtraLight",
+    "uppercase": true,
+    "tracking": 0.12,
+    "color": "#FFFFFF"
+  },
+  "cover_words": {
+    "headline": "The style issue",
+    "subtitle": "The looks, the details and the attitude behind them",
+    "teaser_one": "Street style",
+    "teaser_two": "Details that matter"
+  }
+}

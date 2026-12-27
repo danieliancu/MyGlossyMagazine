@@ -1,0 +1,50 @@
+{
+  "reading": "day",
+  "design": "modern_visual",
+  "masthead": {
+    "even": true,
+    "font": "DMSerifDisplay-Regular",
+    "color": "#0E5A47"
+  },
+  "cover_words": {
+    "headline": "The next chapter",
+    "subtitle": "The day it all paid off, and the people who were there",
+    "teaser_one": "Proud moments",
+    "teaser_two": "What comes next"
+  },
+  "moments": [
+    [
+      "getting ready",
+      "gown",
+      "cap",
+      "mortarboard",
+      "hood"
+    ],
+    [
+      "ceremony",
+      "procession",
+      "hall",
+      "stage",
+      "speech"
+    ],
+    [
+      "diploma",
+      "certificate",
+      "handshake",
+      "degree"
+    ],
+    [
+      "group photo",
+      "portrait",
+      "throwing caps",
+      "cap toss"
+    ],
+    [
+      "celebration",
+      "dinner",
+      "party",
+      "toast",
+      "champagne"
+    ]
+  ]
+}

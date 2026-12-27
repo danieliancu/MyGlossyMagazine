@@ -1,0 +1,15 @@
+{
+  "reading": "subject",
+  "design": "editorial_classic",
+  "masthead": {
+    "even": true,
+    "font": "Spectral-Italic",
+    "color": "#FFFFFF"
+  },
+  "cover_words": {
+    "headline": "Good food, good friends",
+    "subtitle": "The table, the laughter and the long evenings together",
+    "teaser_one": "Around the table",
+    "teaser_two": "Second helpings"
+  }
+}

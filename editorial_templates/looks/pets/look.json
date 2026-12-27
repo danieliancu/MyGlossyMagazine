@@ -1,0 +1,17 @@
+{
+  "reading": "subject",
+  "design": "modern_visual",
+  "masthead": {
+    "even": true,
+    "font": "BarlowCondensed-ExtraBold",
+    "uppercase": true,
+    "tracking": 0.02,
+    "color": "#FFFFFF"
+  },
+  "cover_words": {
+    "headline": "Best friend",
+    "subtitle": "All the reasons we love them, in pictures",
+    "teaser_one": "A day in the life",
+    "teaser_two": "Pure joy"
+  }
+}

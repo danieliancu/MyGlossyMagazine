@@ -1,0 +1,15 @@
+{
+  "reading": "time",
+  "design": "editorial_classic",
+  "masthead": {
+    "even": true,
+    "font": "AlegreyaSans-Bold",
+    "color": "#C42E1C"
+  },
+  "cover_words": {
+    "headline": "All of us",
+    "subtitle": "The people we love and the days we share",
+    "teaser_one": "Family in pictures",
+    "teaser_two": "Moments to keep"
+  }
+}

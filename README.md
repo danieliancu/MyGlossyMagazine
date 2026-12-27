@@ -52,7 +52,7 @@ Merge și cu foldere: pune un folder de poze în `data/input` și revista apare 
 
 Se schimbă în `config/products.json`, împreună cu hârtia, legarea și prețurile. Limbile și etichetele lor sunt în `config/languages.json`.
 
-Meniul și paginile „By Occasion”, „By Theme” și „By Style” sunt în `config/collections.json`: nume, text și template-ul arătat.
+Meniul și paginile „By Occasion”, „By Theme” și „By Style” sunt în `config/collections.json`: nume și text. Setările fiecărei colecții (design, copertă, pagini) sunt în `editorial_templates/looks/<colecție>/look.json`.
 
 ## De unde vin pozele
 
@@ -97,6 +97,19 @@ Un folder în `editorial_templates/`, fără cod:
 | `examples/*.jpg` | Paginile exemplului, în ordine; prima este coperta de pe raft |
 
 Schema este în `apps/layouts/schema.py`. Testele verifică fiecare layout: suprapuneri, bleed, cât text încape.
+
+### Paginile proprii ale unei colecții
+
+O colecție cu pagini proprii (acum Wedding) le ține în folderul ei, `editorial_templates/looks/<colecție>/`:
+
+| Fișier | Conținut |
+|---|---|
+| `look.json` | Cum se citește revista, designul, numele de pe copertă și culorile, copertele și paginile proprii, temele și momentele pozelor, cuvintele copertei de probă |
+| `layouts/*.json` | Paginile ei, cu id-urile designului (`editorial_classic_wedding_*`), deci revistele salvate le găsesc |
+| `drafts/` | Ciornele din laborator ale colecției |
+| `examples/*.jpg` | Revista exemplu a colecției |
+
+`config/collections.json` păstrează doar ce spune site-ul despre colecție. Ilustrațiile paginilor (`art/`) rămân în folderul designului: revistele salvate le țin minte după adresă.
 
 ## Unde se află lucrurile
 

@@ -1,0 +1,15 @@
+{
+  "reading": "subject",
+  "design": "modern_visual",
+  "masthead": {
+    "even": true,
+    "font": "AlegreyaSans-Bold",
+    "color": "#FF5A36"
+  },
+  "cover_words": {
+    "headline": "Just for fun",
+    "subtitle": "Silly faces, big laughs and the best kind of chaos",
+    "teaser_one": "Good times only",
+    "teaser_two": "Laugh out loud"
+  }
+}

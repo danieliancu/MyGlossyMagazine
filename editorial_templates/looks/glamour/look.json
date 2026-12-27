@@ -1,0 +1,15 @@
+{
+  "reading": "subject",
+  "design": "editorial_classic",
+  "masthead": {
+    "even": true,
+    "font": "DMSerifDisplay-Italic",
+    "color": "#FFFFFF"
+  },
+  "cover_words": {
+    "headline": "Pure glamour",
+    "subtitle": "Sparkle, style and the nights we won't forget",
+    "teaser_one": "All eyes on us",
+    "teaser_two": "After dark"
+  }
+}

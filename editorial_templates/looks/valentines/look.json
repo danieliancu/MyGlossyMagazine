@@ -1,0 +1,15 @@
+{
+  "reading": "time",
+  "design": "editorial_classic",
+  "masthead": {
+    "even": true,
+    "font": "DMSerifDisplay-Italic",
+    "color": "#F4A6A6"
+  },
+  "cover_words": {
+    "headline": "You and me",
+    "subtitle": "A love story told in the moments we keep",
+    "teaser_one": "Just the two of us",
+    "teaser_two": "Reasons to smile"
+  }
+}

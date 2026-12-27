@@ -1,0 +1,17 @@
+{
+  "reading": "time",
+  "design": "editorial_classic",
+  "masthead": {
+    "even": true,
+    "font": "IBMPlexSerif-Regular",
+    "uppercase": true,
+    "tracking": 0.04,
+    "color": "#FFFFFF"
+  },
+  "cover_words": {
+    "headline": "The next adventure",
+    "subtitle": "A career celebrated, and the freedom that comes after",
+    "teaser_one": "Well deserved",
+    "teaser_two": "What comes next"
+  }
+}

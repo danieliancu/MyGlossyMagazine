@@ -1,0 +1,16 @@
+{
+  "reading": "subject",
+  "design": "modern_visual",
+  "masthead": {
+    "even": true,
+    "font": "FiraSans-Light",
+    "tracking": -0.01,
+    "color": "#12212B"
+  },
+  "cover_words": {
+    "headline": "Less, but better",
+    "subtitle": "A quiet collection of the moments that matter",
+    "teaser_one": "Simple things",
+    "teaser_two": "In the light"
+  }
+}

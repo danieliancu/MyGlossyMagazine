@@ -1,0 +1,15 @@
+{
+  "reading": "subject",
+  "design": "editorial_classic",
+  "masthead": {
+    "even": true,
+    "font": "IBMPlexSerif-Italic",
+    "color": "#F2E8D5"
+  },
+  "cover_words": {
+    "headline": "Golden days",
+    "subtitle": "Memories with the warmth of an old photograph",
+    "teaser_one": "Back in the day",
+    "teaser_two": "Moments to treasure"
+  }
+}

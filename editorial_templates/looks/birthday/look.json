@@ -1,0 +1,49 @@
+{
+  "reading": "day",
+  "design": "modern_visual",
+  "masthead": {
+    "even": true,
+    "font": "AlegreyaSans-Bold",
+    "color": "#FFD166"
+  },
+  "cover_words": {
+    "headline": "Another year, beautifully",
+    "subtitle": "The people, the laughter and the moments worth keeping",
+    "teaser_one": "A year in pictures",
+    "teaser_two": "The faces we love"
+  },
+  "moments": [
+    [
+      "decorations",
+      "balloons",
+      "banner",
+      "getting ready",
+      "invitation"
+    ],
+    [
+      "guests",
+      "arrival",
+      "welcome",
+      "hug"
+    ],
+    [
+      "cake",
+      "candles",
+      "blowing out",
+      "singing"
+    ],
+    [
+      "presents",
+      "gifts",
+      "unwrapping",
+      "card"
+    ],
+    [
+      "games",
+      "party",
+      "dancing",
+      "music",
+      "night"
+    ]
+  ]
+}

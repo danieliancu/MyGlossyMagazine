@@ -118,13 +118,13 @@ def test_a_draft_is_saved_beside_the_layouts_and_in_no_magazine(staff, library):
     spec["note"] = "the badge above the photographs"
     answer = staff.post("/lab/save/", json.dumps(spec), content_type="application/json", **ADMIN)
     assert answer.status_code == 200, answer.content
-    folder = library / "editorial_classic" / "drafts"
+    folder = library / "looks" / "wedding" / "drafts"        # in the look's own folder: it touches no other look
     assert json.loads((folder / "passion_again.json").read_text("utf-8"))["id"] == "editorial_classic_passion_again"
     assert "editorial_classic_passion_again" not in registry.templates()
     again = staff.get("/lab/draft/editorial_classic/passion_again.json", **ADMIN).json()
     assert again["note"] == "the badge above the photographs" and len(again["boxes"]) == len(spec["boxes"])
     listed = next(d for d in drafting.drafts() if d["name"] == "passion_again")          # its example is ticked in the lab
-    assert (listed["collection"], listed["made"]) == ("wedding", True)
+    assert (listed["collection"], listed["made"], listed["design"]) == ("wedding", True, "editorial_classic")
     assert staff.post("/lab/save/", json.dumps(spec | {"name": "../evil"}), content_type="application/json", **ADMIN).status_code == 400
 
 
@@ -294,7 +294,7 @@ def test_a_page_without_words_leaves_no_white_hole_where_its_running_text_was():
     was (a page arranged again on purpose, its air kept, moved its other boxes)."""
     from django.conf import settings
     holes = []
-    for path in sorted(settings.TEMPLATE_LIBRARY.glob("*/layouts/*_v.json")):
+    for path in sorted(p for pattern in registry.LAYOUTS for p in settings.TEMPLATE_LIBRARY.glob(pattern) if p.name.endswith("_v.json")):
         base = path.with_name(path.name.removesuffix("_v.json") + ".json")
         if not base.exists():
             continue

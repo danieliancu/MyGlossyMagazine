@@ -1,0 +1,15 @@
+{
+  "reading": "subject",
+  "design": "modern_visual",
+  "masthead": {
+    "even": true,
+    "font": "Spectral-Italic",
+    "color": "#FFFFFF"
+  },
+  "cover_words": {
+    "headline": "Life, beautifully",
+    "subtitle": "The everyday moments that make life feel like ours",
+    "teaser_one": "Slow days",
+    "teaser_two": "Little rituals"
+  }
+}

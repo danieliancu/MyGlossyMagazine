@@ -30,7 +30,7 @@ Punct de plecare pentru data viitoare. Regulile complete, planul și etapele sun
 | Regula | Pe scurt |
 |---|---|
 | Titlul revistei și numerele de pagină | Titlul în colțul de sus, numerele în colțul de jos. Albe peste poze închise. Niciodată luate din exemplu |
-| Culoarea revistei | O culoare și cel mult două alternative pe look (`accents` în `config/collections.json`). Wedding = roz #C75990 |
+| Culoarea revistei | O culoare și cel mult două alternative pe look (`accents` în `editorial_templates/looks/<colecție>/look.json`). Wedding = roz #C75990 |
 | Letrina | Una singură pe pagină, iar la un spread una pe tot spreadul, la textul cu serif (textul principal). Celelalte texte curente de pe pagină sau spread sunt fără serif și fără letrină |
 | Centrare | Pe spațiul dintre liniile de lucru ale paginii, nu pe caseta din exemplu |
 | Spații | Ale noastre: poza se oprește la cotor, între poze e distanța designului, iar textul stă la 5 mm de poză |

@@ -674,3 +674,19 @@ def test_accents_rise_into_the_room_above_and_the_capitals_stay_where_they_were(
     assert not accented.overflow and not bare.overflow
     assert accented.frame_mm.y < bare.frame_mm.y              # the accents above
     assert abs(under.frame_mm.y - under_bare.frame_mm.y) < 0.5   # the words beneath where they were
+
+
+def test_a_look_keeps_its_own_pages_and_settings_in_its_own_folder():
+    """Wedding's pages, drafts and example in editorial_templates/looks/wedding/, with their ids as ever; every look's
+    settings in its look.json, and config/collections.json only what the site says about it."""
+    from apps.magazines import collections, looks
+    folder = settings.TEMPLATE_LIBRARY / "looks" / "wedding"
+    own = {json.loads(p.read_text("utf-8"))["id"] for p in (folder / "layouts").glob("*.json")}
+    assert set(looks.own_layouts("wedding")) <= own and set(looks.own_covers("wedding")) <= own
+    assert own <= set(registry.templates()) and not list((settings.TEMPLATE_LIBRARY / "editorial_classic" / "layouts").glob("wedding_*"))
+    assert registry.examples("editorial_classic", "wedding")[0].parent == folder / "examples"
+    site = json.loads((settings.BASE_DIR / "config" / "collections.json").read_text("utf-8"))
+    pages = [page for group in site for page in group["pages"]]
+    assert not any(key in page for page in pages for key in collections.LOOK_KEYS)
+    assert all(collections.look_file(page["slug"]).is_file() for page in pages)
+    assert looks.looks()["wedding"]["design"] == "editorial_classic" and looks.reading("wedding") == "day"

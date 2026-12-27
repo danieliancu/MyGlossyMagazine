@@ -1,0 +1,17 @@
+{
+  "reading": "subject",
+  "design": "modern_visual",
+  "masthead": {
+    "even": true,
+    "font": "FiraSans-Medium",
+    "uppercase": true,
+    "tracking": 0.08,
+    "color": "#FFFFFF"
+  },
+  "cover_words": {
+    "headline": "Right now",
+    "subtitle": "The people, places and moments shaping our story",
+    "teaser_one": "Now and next",
+    "teaser_two": "Fresh perspective"
+  }
+}

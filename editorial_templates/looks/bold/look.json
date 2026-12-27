@@ -1,0 +1,17 @@
+{
+  "reading": "subject",
+  "design": "editorial_classic",
+  "masthead": {
+    "even": true,
+    "font": "BarlowCondensed-ExtraBold",
+    "uppercase": true,
+    "tracking": -0.015,
+    "color": "#FFE14D"
+  },
+  "cover_words": {
+    "headline": "Loud and proud",
+    "subtitle": "Big moments, bright colours and no half measures",
+    "teaser_one": "Make it count",
+    "teaser_two": "Turn it up"
+  }
+}

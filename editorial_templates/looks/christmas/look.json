@@ -1,0 +1,55 @@
+{
+  "reading": "day",
+  "design": "editorial_classic",
+  "masthead": {
+    "even": true,
+    "font": "DMSerifDisplay-Regular",
+    "color": "#E9C46A"
+  },
+  "cover_words": {
+    "headline": "Home for the holidays",
+    "subtitle": "Lights, family and the days we'll talk about all year",
+    "teaser_one": "Around the table",
+    "teaser_two": "The season in pictures"
+  },
+  "moments": [
+    [
+      "decorating",
+      "tree",
+      "ornaments",
+      "lights",
+      "wreath",
+      "advent"
+    ],
+    [
+      "christmas eve",
+      "carols",
+      "church",
+      "midnight",
+      "stockings"
+    ],
+    [
+      "presents",
+      "gifts",
+      "unwrapping",
+      "christmas morning",
+      "pyjamas",
+      "pajamas"
+    ],
+    [
+      "dinner",
+      "turkey",
+      "roast",
+      "pudding",
+      "toast"
+    ],
+    [
+      "games",
+      "walk",
+      "snow",
+      "sledge",
+      "evening",
+      "fireplace"
+    ]
+  ]
+}

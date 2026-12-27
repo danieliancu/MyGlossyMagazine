@@ -1,4 +1,5 @@
-"""Loads the magazine designs from JSON: editorial_templates/<design>/{design,style}.json and layouts/*.json."""
+"""Loads the magazine designs from JSON: editorial_templates/<design>/{design,style}.json and layouts/*.json, and the
+layouts a look keeps for itself in editorial_templates/looks/<look>/layouts/*.json."""
 import time
 
 from django.conf import settings
@@ -15,8 +16,14 @@ class TemplateError(ValueError):
     pass
 
 
-def _signature(pattern):
-    return tuple((str(p), p.stat().st_mtime_ns) for p in sorted(settings.TEMPLATE_LIBRARY.glob(pattern)))
+def _signature(patterns):
+    patterns = (patterns,) if isinstance(patterns, str) else patterns
+    return tuple((str(p), p.stat().st_mtime_ns) for p in sorted(p for pattern in patterns for p in settings.TEMPLATE_LIBRARY.glob(pattern)))
+
+
+# the layouts of a design, shared by every look without pages of its own, and those a look keeps in its own folder
+# (editorial_templates/looks/<look>/layouts: Wedding's), with their ids as ever, so a magazine saved before finds them
+LAYOUTS = ("*/layouts/*.json", "looks/*/layouts/*.json")
 
 
 _cache = {}
@@ -218,7 +225,7 @@ def styles():
 
 
 def templates():
-    return _load("templates", "*/layouts/*.json", parse_template)
+    return _load("templates", LAYOUTS, parse_template)
 
 
 def designs():
@@ -227,11 +234,11 @@ def designs():
 
 def examples(design_id, look=""):
     """Pictures of a finished magazine in this design: editorial_templates/<design>/examples/*.jpg, cover first. A look with
-    pages of its own (Wedding) has its own example beside them, in examples/<look>/."""
+    pages of its own (Wedding) has its own example beside them, in editorial_templates/looks/<look>/examples/."""
     if design_id not in designs():
         return []
     folder = settings.TEMPLATE_LIBRARY / design_id / "examples"
-    own = sorted((folder / look).glob("*.jpg")) if look and look.replace("-", "").isalnum() else []
+    own = sorted((settings.TEMPLATE_LIBRARY / "looks" / look / "examples").glob("*.jpg")) if look and look.replace("-", "").isalnum() else []
     return own or sorted(folder.glob("*.jpg"))
 
 

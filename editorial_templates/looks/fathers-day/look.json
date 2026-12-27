@@ -1,0 +1,17 @@
+{
+  "reading": "subject",
+  "design": "modern_visual",
+  "masthead": {
+    "even": true,
+    "font": "BarlowCondensed-ExtraBold",
+    "uppercase": true,
+    "tracking": 0.02,
+    "color": "#FFFFFF"
+  },
+  "cover_words": {
+    "headline": "All about Dad",
+    "subtitle": "The laughs, the lessons and the love he gives every day",
+    "teaser_one": "Dad, in pictures",
+    "teaser_two": "Thank you, for everything"
+  }
+}
