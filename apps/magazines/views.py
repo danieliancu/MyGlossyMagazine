@@ -586,6 +586,7 @@ def _prepare(issue, units, draw=True):
     for unit in units:
         unit.key = services.previews(unit, draw)[0]
         unit.pages = _spots(unit, assets, hints)
+        unit.layouts = bool(services.layouts_for(issue, unit))       # Page layout offers others for it
     return units
 
 
@@ -602,6 +603,7 @@ def opened(request, pk):
 
 
 def magazine(request, pk):
+    from . import story as told
     issue = get_issue(request, pk)
     active = issue.jobs.filter(kind="build", status__in=[Job.QUEUED, Job.RUNNING]).first()
     units = list(issue.units.all())
@@ -642,7 +644,8 @@ def magazine(request, pk):
                    "barcode_on": (issue.edits or {}).get("barcode", True) is not False, "choices": [
             {"value": v, "name": name, "on": v == now, "address": v or "auto"}
             for v, name in services.COLOURS.items() if v != "accent" or own]}
-    return render(request, "magazine.html", _controls(request, issue) | {"colours": colours,
+    return render(request, "magazine.html", _controls(request, issue) | {"colours": colours, "page_layouts": any(u.layouts for u in units),
+        "unwritten": not issue.story or told.STOPPED in (issue.notes or []),      # Write the inside pages: none yet, or it failed
         "issue": issue, "units": units, "asks": brief.questions(issue.look, issue.brief), "voices": brief.VOICES, "record": record, "can_undo": bool(latest and latest.undo_to),
         "used": len(used), "left_out": left_out, "notes": notes, "accent": looks.accent(issue.look), "active": active, "originals": originals, "missing_ids": {p["id"] for p in originals["missing"]}, "target": round(settings.PPI_TARGET), "soft": round(settings.PPI_SERIOUS)})
 
@@ -1088,3 +1091,48 @@ def pdf_file(request, pk):
     if not may_print(issue) or not path.exists():
         raise Http404
     return FileResponse(open(path, "rb"), as_attachment=True, filename=record.download_name, content_type="application/pdf")
+
+
+def layouts(request, pk, unit_pk):
+    """Page layout: the look's other pages for this spread, each with a small picture of it so laid out."""
+    issue = get_issue(request, pk)
+    unit = get_object_or_404(Unit, pk=unit_pk, issue=issue)
+    key = getattr(unit, "key", "") or services.previews(unit, False)[0]
+    return JsonResponse({"label": f"{'Page' if unit.span == 1 else 'Pages'} {unit.label}", "address": reverse("layout", args=[issue.pk, unit.pk]),
+                         "choices": [c | {"img": f"{reverse('layout_choice', args=[issue.pk, unit.pk, c['value']])}?v={key}"}
+                                     for c in services.layouts_for(issue, unit)]})
+
+
+def layout_choice(request, pk, unit_pk, value):
+    """This spread, small, in another of the look's pages."""
+    issue = get_issue(request, pk)
+    unit = get_object_or_404(Unit, pk=unit_pk, issue=issue)
+    path = services.layout_choice(issue, unit, value)
+    if path is None:
+        raise Http404
+    return _picture(path)
+
+
+@require_POST
+def layout(request, pk, unit_pk):
+    """Another of the look's pages for this spread, made whole before it is shown: the places it gains are written for its
+    photos in the same request, so the owner never sees blind text or a warning in between. One step for Undo."""
+    issue = get_issue(request, pk)
+    unit = _unit(issue, unit_pk)
+    if unit is None:
+        return HttpResponse(GONE, status=409)
+    try:
+        changed, wanting = services.set_layout(issue, unit, request.POST.get("layout", ""), record=False)
+    except services.EditError as exc:
+        return HttpResponse(str(exc), status=422)
+    unit.refresh_from_db()
+    written, note = [], ""
+    if wanting and enabled():
+        try:
+            limits.check(request, "rewrite")
+            written, _ = services.write_new_places(issue, unit, services.layout_label(unit))
+        except (limits.Refused, services.EditError):
+            note = "We couldn't write the new places just now. Tap one to write it, or try again later."
+    if not written:
+        services.snapshot(issue, services.layout_label(unit))
+    return _changed(request, issue, unit, [*changed, *written], note)

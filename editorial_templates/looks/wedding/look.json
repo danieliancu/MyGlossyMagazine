@@ -40,8 +40,13 @@
     "editorial_classic_wedding_frame",
     "editorial_classic_wedding_single",
     "editorial_classic_wedding_text",
+    "editorial_classic_wedding_music",
     "editorial_classic_wedding_full_text",
     "editorial_classic_wedding_place",
+    "editorial_classic_wedding_keepsake",
+    "editorial_classic_wedding_keepsake_left",
+    "editorial_classic_wedding_still",
+    "editorial_classic_wedding_vista",
     "editorial_classic_wedding_contents",
     "editorial_classic_wedding_back"
   ],
@@ -189,7 +194,17 @@
       "cookies",
       "candy bar"
     ],
-    "editorial_classic_wedding_text": [
+    "editorial_classic_wedding_full_text": [
+      "speech",
+      "speeches",
+      "toast",
+      "microphone",
+      "raised glass",
+      "best man",
+      "maid of honour",
+      "father of the bride"
+    ],
+    "editorial_classic_wedding_music": [
       "band",
       "musician",
       "musicians",
@@ -200,18 +215,11 @@
       "dj",
       "saxophone",
       "quartet"
-    ],
-    "editorial_classic_wedding_full_text": [
-      "speech",
-      "speeches",
-      "toast",
-      "microphone",
-      "raised glass",
-      "best man",
-      "maid of honour",
-      "father of the bride"
     ]
   },
+  "only_with_subject": [
+    "editorial_classic_wedding_music"
+  ],
   "moments": [
     [
       "getting ready",
@@ -283,5 +291,13 @@
       "disco",
       "musicians"
     ]
+  ],
+  "accessories": [
+    "wedding_tulips.png",
+    "wedding_bouquet.png",
+    "wedding_petals.png",
+    "wedding_place_card.png",
+    "wedding_pearls.png",
+    "wedding_bow.png"
   ]
 }

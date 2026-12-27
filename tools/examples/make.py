@@ -2,7 +2,7 @@
 every place and the words, all written by hand. Nothing is composed, analysed or written by the AI, and no database is used.
 
     .venv\\Scripts\\python tools\\examples\\make.py wedding            # into data\\working\\examples\\wedding, to look at
-    .venv\\Scripts\\python tools\\examples\\make.py wedding --publish  # into editorial_templates\\<design>\\examples\\wedding
+    .venv\\Scripts\\python tools\\examples\\make.py wedding --publish  # into editorial_templates\\looks\\wedding\\examples
 
 The plan is tools/examples/<look>.json; its photos are in tools/examples/<look>/ (only photos one may show in public).
 """
@@ -74,7 +74,7 @@ def main(look, publish):
     for page in plan["pages"]:
         template = registry.get_template(page["template"])
         texts = {slot: dated(words, today) for slot, words in page.get("texts", {}).items()}     # {date}: this month
-        content = Content(template_id=template.id, texts=texts, role=page.get("role", ""),
+        content = Content(template_id=template.id, texts=texts, role=page.get("role", ""), art=page.get("art", {}),
                           photos={slot: PhotoPlacement(asset_id=name, mirror=slot in page.get("mirror", ())) for slot, name in page.get("photos", {}).items()})
         instance = resolve(content, setting, number)
         problems += [f"page {number}: {e.id} does not fit" for e in instance.elements if getattr(e, "overflow", False)]
@@ -87,7 +87,7 @@ def main(look, publish):
     for problem in problems:
         print("  ", problem)
     if publish:
-        target = ROOT / "editorial_templates" / design / "examples" / look
+        target = ROOT / "editorial_templates" / "looks" / look / "examples"     # each look's own folder
         shutil.rmtree(target, ignore_errors=True)
         shutil.copytree(out, target)
         print(f"published in {target}")

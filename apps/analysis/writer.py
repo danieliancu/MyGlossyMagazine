@@ -373,13 +373,19 @@ def plan_story(issue, pages):
     data = {"language": get_language(issue.language).write_in, "title": issue.title, **_context(issue), "reading": reading(issue.look),
             "pages": [p | {"pictures": [{k: (v[:4] if k == "details" else short(str(v), 160)) for k, v in n.items()} for n in p["pictures"][:PLANNED]]}
                       for p in pages]}
-    with budget.charged_to("Editor-in-Chief"):
-        answer = _ask(issue, plan_prompt(issue.voice), data, Plan, 400 + 60 * len(pages))
     sources = " ".join([*_sources(issue), *(str(v) for p in pages for n in p["pictures"] for v in n.values())])
     keep = lambda text: short(verified(" ".join(text.split()), sources, issue.language), THREAD)
     wanted = {p["page"] for p in pages}
-    angles = {a.page: angle for a in answer.angles if a.page in wanted and (angle := keep(a.angle))}
-    thread = keep(answer.thread)
+    angles, thread = {}, ""
+    for attempt in range(2):            # a thread that stated what nobody supplied is gone: asked once more, of what is seen
+        with budget.charged_to("Editor-in-Chief"):
+            answer = _ask(issue, plan_prompt(issue.voice), data, Plan, 400 + 60 * len(pages))
+        angles = angles or {a.page: angle for a in answer.angles if a.page in wanted and (angle := keep(a.angle))}
+        thread = keep(answer.thread)
+        if thread:
+            break
+        data = data | {"note": (f"Your red thread “{short(answer.thread, THREAD)}” said what no picture and no note shows. "
+                                "Give one built only from what the pictures show these people doing.")}
     return {**({"thread": thread} if thread else {}), **({"angles": angles} if angles else {})}
 
 

@@ -1,4 +1,5 @@
 import copy
+import re
 import io
 import json
 import shutil
@@ -690,3 +691,99 @@ def test_a_look_keeps_its_own_pages_and_settings_in_its_own_folder():
     assert not any(key in page for page in pages for key in collections.LOOK_KEYS)
     assert all(collections.look_file(page["slug"]).is_file() for page in pages)
     assert looks.looks()["wedding"]["design"] == "editorial_classic" and looks.reading("wedding") == "day"
+
+
+def test_wedding_has_spreads_of_one_photograph_with_few_words_and_an_accessory():
+    """Christmas Day: nine photographs alike, four spreads of two columns each told the same scene. These pages hold a
+    title, a few lines, one short block of running text with its large first letter and one of the look's accessories
+    instead."""
+    from apps.magazines import looks
+    light = [f"editorial_classic_wedding_{n}" for n in ("keepsake", "keepsake_left", "still", "vista")]
+    assert set(light) <= set(looks.own_layouts("wedding"))
+    for i in light:
+        t = registry.get_template(i)
+        assert t.photo_slots == 1 and not t.needs and {e.slot for e in t.texts if e.capacity and not e.slot.startswith("caption")} == {"headline", "standfirst", "body"}
+        # an accessory of the look's, each once in a magazine; the wide view keeps its own necklace beside its words
+        assert [e.pool for e in t.elements if e.type == "art"] == [not i.endswith("_vista")]
+        assert sum(e.capacity for e in t.texts if e.slot in ("headline", "standfirst")) < 320
+        body = next(e for e in t.texts if e.slot == "body")
+        assert 400 < body.capacity < 1000      # a block of text on every spread, never a long story (and no text it needs:
+                                               # the pages for thin material are dealt as before, the Writer fills it)
+    assert looks.accessories("wedding") and all((settings.TEMPLATE_LIBRARY / "editorial_classic" / "art" / a).is_file()
+                                                for a in looks.accessories("wedding"))
+
+
+def test_each_accessory_comes_once_in_a_magazine_while_there_are_others(monkeypatch):
+    from types import SimpleNamespace
+    from apps.layouts.schema import Content
+    from apps.magazines import looks
+    monkeypatch.setattr(looks, "accessories", lambda slug: ["wedding_ring.png", "wedding_bouquet.png", "wedding_petals.png"])
+    pages = [SimpleNamespace(content=Content(template_id=i)) for i in (
+        "editorial_classic_wedding_contents", "editorial_classic_wedding_keepsake", "editorial_classic_wedding_still",
+        "editorial_classic_wedding_keepsake_left")]
+    looks.dress_accessories(pages, "wedding")
+    chosen = [p.content.art.get("accessory") for p in pages[1:]]
+    assert chosen == ["wedding_bouquet.png", "wedding_petals.png", "wedding_ring.png"]     # the contents shows the rings already
+    pages[2].content.art = {}
+    looks.dress_accessories(pages, "wedding")                   # made again: the others keep theirs
+    assert [p.content.art.get("accessory") for p in pages[1:]] == chosen
+
+
+def test_a_calmer_page_is_never_the_one_just_before_while_another_will_do(monkeypatch):
+    """Christmas Day: the words of the full page would have stood on a busy photograph, and the page beside the photograph
+    came on two spreads in a row."""
+    from apps.magazines import composer
+    get = registry.get_template
+    full, text, keep = get("editorial_classic_wedding_full"), get("editorial_classic_wedding_text"), get("editorial_classic_wedding_keepsake")
+    monkeypatch.setattr(composer, "too_busy", lambda template, pics: template.id == full.id)
+    monkeypatch.setattr(composer, "slot_cost", lambda pic, e: 0)
+    pic = object()
+    assert composer.steady(full, [pic], [text.id, keep.id], used={keep.id}, before="editorial_classic_wedding_text").id == keep.id
+    assert composer.steady(full, [pic], [text.id], used=set(), before="editorial_classic_wedding_text").id == text.id
+
+
+def test_a_pages_title_is_called_headline_on_every_layout_so_its_words_follow_it_to_another():
+    """Page layout: a title keeps its words when the spread takes another page, so no layout calls it otherwise."""
+    assert not [(t.id, e.slot) for t in registry.templates().values() for e in t.texts if re.sub(r"_\d+$", "", e.slot) == "title"]
+
+
+def test_an_accessory_the_photograph_cut_lies_with_that_side_on_the_page_edge(monkeypatch):
+    """A bow tie whose strap runs out of its photograph is mirrored on a page whose outer edge is on the other side, never
+    left with a straight cut facing the words."""
+    from apps.layouts import resolver
+    monkeypatch.setattr(resolver, "_cut_sides", lambda style: {"wedding_bow.png": ["left"]})
+    assert resolver._mirrored_art("editorial_classic", "wedding_bow.png", ["right", "bottom"], False)
+    assert not resolver._mirrored_art("editorial_classic", "wedding_bow.png", ["left", "bottom"], False)
+    assert not resolver._mirrored_art("editorial_classic", "wedding_bow.png", ["right", "bottom"], True)   # a mirrored layout
+    assert not resolver._mirrored_art("editorial_classic", "wedding_petals.png", ["right", "bottom"], False)
+    assert (settings.TEMPLATE_LIBRARY / "editorial_classic" / "art" / "edges.json").is_file()
+
+
+def test_the_music_page_with_its_violin_comes_only_when_a_photograph_shows_the_music():
+    """A violin across a spread of the dinner would tell the wrong story: the page drawn for one subject is dealt only
+    where the Photo Editor found it in the photographs, and never swapped in for a calmer page."""
+    from apps.magazines import composer, looks
+    music = "editorial_classic_wedding_music"
+    assert music in looks.own_layouts("wedding") and music in looks.only_with_subject("wedding")
+    t = registry.get_template(music)
+    assert t.photo_slots == 3 and [e.src for e in t.elements if e.type == "art"] == ["wedding_violin.png"]
+    assert {"body", "body_2"} <= {e.slot for e in t.texts}
+    design = registry.get_design("editorial_classic")
+    dealt = lambda standing: {i for p in composer.for_look(design, "wedding", "x", strict=True, standing=standing).modules
+                              for q in p for i in q.layouts}
+    assert music not in dealt({})
+    assert music in dealt({music: 0})
+
+
+def test_a_spread_is_offered_only_layouts_with_about_as_many_words():
+    """Christmas: a spread of two photographs and a few lines was offered the ceremony, a long story the photographs do not
+    hold. Another layout arranges the words anew; it never asks for many more, or far fewer."""
+    from types import SimpleNamespace
+    from apps.layouts.schema import Content
+    from apps.magazines import services
+    def offered(layout):
+        unit = SimpleNamespace(content=Content(template_id=f"editorial_classic_wedding_{layout}", role="story").model_dump())
+        return {c["value"].removeprefix("editorial_classic_wedding_") for c in services.layouts_for(SimpleNamespace(look="wedding"), unit)}
+    assert offered("single") == set()                       # the ceremony holds thirteen times its words
+    assert {"keepsake", "keepsake_left", "still", "vista"} <= offered("keepsake") and "text" not in offered("keepsake")
+    assert "keepsake" not in offered("text")

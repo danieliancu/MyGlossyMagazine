@@ -2053,14 +2053,14 @@ def test_each_magazine_says_something_of_its_own_beside_its_pages(client):
 
     pages = [p for g in collections() for p in g["pages"]]
     texts = [text for p in pages for _, text in p["inside"]]
-    assert len(texts) == len(set(texts)) and all(5 <= len(p["inside"]) <= (17 if p["slug"] == "wedding" else 7) for p in pages)    # Wedding: every spread of its own
+    assert len(texts) == len(set(texts)) and all(5 <= len(p["inside"]) <= (21 if p["slug"] == "wedding" else 7) for p in pages)    # Wedding: every spread of its own, its light pages too
     for page in pages:
         shown = client.get(f"/magazines/{page['slug']}/").content.decode()
         assert "Look inside" not in shown and '<dialog class="look"' not in shown and shown.count(f'look={page["slug"]}">Make your {page["name"]} magazine'.replace("'", "&#x27;")) == 2 and "Free to start." in shown and "pages, up to" not in shown
         assert '<a class="button" href="#inside">Inside the magazine</a>' in shown and 'id="inside"' in shown
         name = page["name"].replace("'", "&#x27;")
         assert f'{name} · Example cover.' in shown and "Example magazine" not in shown          # the example said once, at the cover
-        assert shown.count('class="inside"') == len(page["inside"]) and "Lorem" not in shown and "Maecenas" not in shown
+        assert shown.count('class="inside') == len(page["inside"]) and "Lorem" not in shown and "Maecenas" not in shown
 
 
 def test_my_magazines_are_listed_in_the_menu_from_the_first_one(client, settings):
@@ -2079,24 +2079,25 @@ def test_my_magazines_are_listed_in_the_menu_from_the_first_one(client, settings
 
 
 def test_a_magazine_is_changed_from_the_edit_list(client, issue):
+    """More photos straight from their button (the words are changed on the pages, and soon in a spread's chat); writing the
+    inside pages only while there is no story; the cover's lines in the Cover panel."""
     from apps.magazines.models import Issue
 
-    for story, words in ((False, "Write the inside pages"), (True, "Rewrite the inside pages")):
+    for story in (False, True):
         Issue.objects.filter(pk=issue.pk).update(story=story)
         page = client.get(f"/magazine/{issue.pk}/").content.decode()
-        pages = page.split('id="edit-list"')[1].split("</ul>")[0]
-        assert words in pages and "Add more photos" in pages and 'id="tell"' in page and page.count(f'action="/magazine/{issue.pk}/story/"') == 1
-        assert page.count('id="add"') == page.count('id="adding"') == 1 and 'aria-controls="edit-list"' in page
-        assert pages.index('id="tell"') < pages.index('id="cover-lines"') < pages.index('id="add"')     # inside pages, cover, photos
+        assert "edit-list" not in page and "Words &amp; photos" not in page
+        assert '<button type="button" class="cover-open" id="add"><span class="wide">Add more photos</span><span class="narrow">Photos</span></button>' in page
+        assert ('id="tell"' in page) is (not story) and page.count(f'action="/magazine/{issue.pk}/story/"') == 1
+        assert page.count('id="add"') == page.count('id="adding"') == 1
         assert '<span class="wide">Cover style</span><span class="narrow">Cover</span></button>' in page and 'aria-controls="cover-panel"' in page
-        assert '<span class="wide">Words &amp; photos</span><span class="narrow">Edit</span>' in page    # shorter on a phone
         side = page.split('id="cover-panel"')[1].split("</aside>")[0]  # Cover: its own panel, beside the pages and made like it
         assert '<aside class="spreads cover-panel"' in page and page.index('id="cover-panel"') < page.index('id="spreads"')
         heads = side.split('class="cover-heads"')[1].split('class="cover-choices"')[0]   # the three lines, always at the top
         assert heads.index("Cover colours") < heads.index("Cover barcode") and heads.index('type="checkbox"') < heads.index("Cover barcode")
         assert heads.count('name="cover-view"') == 1 + heads.count("Cover layout")       # one of the two, chosen as a radio
         assert 'value="colour-list" checked' in heads and 'id="colour-list"' in side and 'aria-label="Cover colours">' in side
-        assert 'id="barcode-on"' in side and 'type="checkbox"' in side and "<select" not in side and 'id="cover-lines"' not in side
+        assert 'id="barcode-on"' in side and 'type="checkbox"' in side and "<select" not in side and 'id="cover-lines"' in heads
         assert re.search(r'<input type="radio" name="colours" value="[^"]*" checked><span>Automatic</span>', side)   # the chosen one ticked
     issue.units.all().delete()                              # nothing to change yet: photos can still be added
     page = client.get(f"/magazine/{issue.pk}/").content.decode()

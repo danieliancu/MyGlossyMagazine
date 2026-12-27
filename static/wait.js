@@ -28,11 +28,25 @@ export function end() {
   if (count > 0 && --count === 0) over();
 }
 
+let held = 0;          // waits that keep the spinner however long they take (hold)
+
 export function over() {
   count = 0;
   clearTimeout(coming);
   clearTimeout(gone);
-  if (holder) holder.hidden = true;
+  if (holder && !held) holder.hidden = true;
+}
+
+// The spinner at once, with these words, for as long as the promise takes, even past LONGEST: a change that is shown only
+// once it is whole (another layout, its new words written), so nothing half made is ever seen.
+export async function hold(promise, words = "Loading") {
+  const card = spinner();
+  held++;
+  card.querySelector(".waiting-words").textContent = words;
+  card.hidden = false;
+  try { return await promise; } finally {
+    if (--held === 0) { card.querySelector(".waiting-words").textContent = "Loading"; if (!count) card.hidden = true; }
+  }
 }
 
 // The spinner for as long as the promise is not settled; gives back what it gives.

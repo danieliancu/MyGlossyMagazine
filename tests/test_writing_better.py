@@ -220,3 +220,37 @@ def test_a_shortened_title_never_leaves_its_noun_without_what_follows():
 def test_a_paragraph_of_the_day_around_never_tells_the_moment_again():
     assert "nor the one the page's angle names" in writer.write_prompt("warm", "ro")
     assert "„iar” cel mult o dată" in writer.FLAT["ro"]
+
+
+def test_a_joining_iar_is_kept_once_in_a_paragraph_and_mended_by_us_in_romanian_only():
+    """Christmas Day: “iar” 34 times. Past the first in a paragraph, the thought starts a sentence of its own."""
+    from apps.magazines import copy_editor
+    text = "Ana râde, iar Mihai tace, iar copiii fug prin curte, iar câinele latră.\nBunica gătește, iar mama ajută."
+    mended = copy_editor.unjoined(text, "ro")
+    assert mended == "Ana râde, iar Mihai tace. Copiii fug prin curte. Câinele latră.\nBunica gătește, iar mama ajută."
+    assert copy_editor.unjoined("Se uită iar la ea, iar el zâmbește, iar ea râde.", "ro") == "Se uită iar la ea, iar el zâmbește. Ea râde."
+    assert copy_editor.unjoined(text, "en") == text
+
+
+def test_titles_built_alike_and_a_leaned_on_word_go_back_and_the_note_reads_as_a_sentence():
+    """Christmas Day: “Toți aproape”, “Copiii aproape”, “Toate aproape”; “sprijin” 16 times; “It the same headline”."""
+    from apps.magazines import copy_editor
+    texts = [("3:headline", "3", "headline", "Toți aproape"), ("6:headline", "6", "headline", "Copiii aproape"),
+             ("8:headline", "8", "headline", "Ana și Mihai"), ("10:headline", "10", "headline", "Mihai și Ana"),
+             ("12:headline", "12", "headline", "Toți aproape")]
+    found = copy_editor.echoes(texts, "Ana și Mihai", "ro")
+    assert "built like the headline “toți aproape”" in found["6:headline"]
+    assert found["12:headline"].startswith("repeats the headline") and "8:headline" not in found and "10:headline" not in found
+    assert any(name == "sprijin" for name, *_ in copy_editor.TICS["ro"])
+
+
+def test_a_red_thread_that_stated_what_nobody_supplied_is_asked_for_once_more(monkeypatch, db, issue):
+    from apps.analysis.schema import Angle, Plan
+    answers = [Plan(thread="Unchiul Mircea vine mereu din Paris cu daruri", angles=[Angle(page=4, angle="Copiii se strâng lângă brad")]),
+               Plan(thread="Copiii se strâng mereu lângă cei mari", angles=[])]
+    asked = []
+    monkeypatch.setattr(writer, "_ask", lambda issue_, system, data, *a: asked.append(data) or answers[len(asked) - 1])
+    monkeypatch.setattr(writer, "verified", lambda text, sources, language="en": "" if "Paris" in text else text)
+    plan = writer.plan_story(issue, [{"page": 4, "texts": ["headline"], "pictures": [{"seen": "children by a tree"}]}])
+    assert len(asked) == 2 and "said what no picture" in asked[1]["note"]
+    assert plan == {"thread": "Copiii se strâng mereu lângă cei mari", "angles": {4: "Copiii se strâng lângă brad"}}

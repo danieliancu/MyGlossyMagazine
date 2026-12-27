@@ -182,9 +182,9 @@
       "capacity": 991
     },
     {
-      "id": "title",
+      "id": "headline",
       "type": "text",
-      "slot": "title",
+      "slot": "headline",
       "style": "chapter_title",
       "max_lines": 3,
       "align": "left",

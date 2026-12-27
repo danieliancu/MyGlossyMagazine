@@ -1,0 +1,115 @@
+{
+  "schema_version": 1,
+  "id": "editorial_classic_wedding_still",
+  "name": "Wedding: a still life",
+  "kind": "spread",
+  "background": "paper",
+  "elements": [
+    {
+      "id": "hero",
+      "type": "image",
+      "slot": "hero",
+      "weight": 3,
+      "aspect_range": [
+        0.55,
+        0.9
+      ],
+      "frame_mm": {
+        "x": 236,
+        "y": 30,
+        "w": 160,
+        "h": 230
+      }
+    },
+    {
+      "id": "headline",
+      "type": "text",
+      "slot": "headline",
+      "style": "feature_headline",
+      "max_lines": 2,
+      "align": "left",
+      "color": "dark",
+      "font": "PlayfairDisplay-Italic",
+      "size_pt": [
+        40.0,
+        44.0
+      ],
+      "frame_mm": {
+        "x": 24,
+        "y": 40,
+        "w": 170,
+        "h": 40
+      },
+      "uppercase": true,
+      "capacity": 29
+    },
+    {
+      "id": "standfirst",
+      "type": "text",
+      "slot": "standfirst",
+      "style": "standfirst",
+      "max_lines": 3,
+      "align": "left",
+      "color": "muted",
+      "size_pt": [
+        13.5,
+        15.5
+      ],
+      "below": {
+        "id": "headline",
+        "gap_mm": 5.0
+      },
+      "frame_mm": {
+        "x": 24,
+        "y": 86,
+        "w": 140,
+        "h": 26
+      },
+      "capacity": 188
+    },
+    {
+      "id": "accessory",
+      "type": "art",
+      "src": "wedding_place_card.png",
+      "pool": true,
+      "frame_mm": {
+        "x": 0,
+        "y": 182,
+        "w": 200,
+        "h": 115
+      },
+      "fit": "cover",
+      "anchor": {
+        "x": 1,
+        "y": 0
+      },
+      "bleed_edges": [
+        "left",
+        "bottom"
+      ],
+      "zoom": 1.2
+    },
+    {
+      "id": "body",
+      "type": "text",
+      "slot": "body",
+      "style": "body",
+      "max_lines": 20,
+      "align": "left",
+      "frame_mm": {
+        "x": 24,
+        "y": 118,
+        "w": 162,
+        "h": 58
+      },
+      "columns": 2,
+      "column_gap_mm": 8,
+      "below": {
+        "id": "standfirst",
+        "gap_mm": 7
+      },
+      "capacity": 924
+    }
+  ],
+  "photo_captions": true
+}

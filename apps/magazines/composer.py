@@ -126,8 +126,10 @@ def for_look(design, look, seed="", strict=False, limit=None, target=None, stand
     magazine at that average, so that a magazine of many photographs is not dealt pages of one and then the same larger page
     many times over. `standing`: the Photo Editor's order of the look's pages (photo_editor.standing): a page whose subject
     the photographs show comes before the others, one whose subject none shows after them."""
-    mine, kept = looks.own_layouts(look), looks.kept_layouts()
     rank = lambda i: (standing or {}).get(i, 1)
+    themed = looks.only_with_subject(look)      # a page drawn for one subject (a violin) only where a photograph shows it
+    mine = [i for i in looks.own_layouts(look) if i not in themed or rank(i) == 0]
+    kept = looks.kept_layouts()
     if not kept:
         return design
     get = registry.get_template
@@ -884,6 +886,8 @@ def compose(design, pics, order, progress=lambda fraction: None):
     for e in edits.get("texts", []):
         if e["design"] == design.id:
             role_texts.setdefault(e["role"], {})[e["slot"]] = e["value"]
+    chosen_layouts = edits.get("layouts", {})        # role -> the page the owner chose for that spread (services.set_layout)
+
     def layouts(shares):
         """The layouts to choose from for each position."""
         options, quote, used, last = [], True, set(), {}      # one quotation for the whole magazine; where each page came last
@@ -894,6 +898,12 @@ def compose(design, pics, order, progress=lambda fraction: None):
             if own.get("quote") or ("quote" not in own and quote):
                 available.add("quote")
             group = variants(position, n, available, used)
+            if (want := chosen_layouts.get(role)) and want in position.layouts and registry.get_template(want).photo_slots == n:
+                # the owner chose this page for this spread in the editor: it stays, whatever the rhythm would deal
+                options.append([registry.get_template(want)])
+                used.add(re.sub(r"_v$", "", want))
+                last[re.sub(r"_v$", "", want)] = len(options) - 1
+                continue
             if role == "cover":                 # a look may keep a cover of its own, first; the others never get it
                 mine, kept = looks.own_covers(order.look), looks.kept_covers()
                 # a look's own covers, the one shown on "Make it yours" first: another arrangement of it only where the
@@ -1014,8 +1024,10 @@ def compose(design, pics, order, progress=lambda fraction: None):
     for i, ((role, position), group) in enumerate(zip(rows, options)):
         progress(i / len(rows))
         template, photos = group[0], {}
-        if role not in FIXED and template.id in looks.kept_layouts():     # a look's title or text only on a photograph calm enough
-            steadier = steady(template, list(placed[i].values()), [*position.layouts, *looks.own_layouts(order.look)], used)
+        if role not in FIXED and template.id in looks.kept_layouts() and chosen_layouts.get(role) != template.id:
+            # a look's title or text only on a photograph calm enough (never instead of what the owner chose)
+            steadier = steady(template, list(placed[i].values()), [*position.layouts, *(
+                l for l in looks.own_layouts(order.look) if l not in looks.only_with_subject(order.look))], used, before)
             if steadier is not template:
                 placed[i], group, template = dict(zip((e.slot for e in steadier.images), placed[i].values())), [steadier], steadier
                 used.add(steadier.id)
@@ -1056,6 +1068,7 @@ def compose(design, pics, order, progress=lambda fraction: None):
             before = base
         pages.append(Page(page, template.span, content))
         page += template.span
+    looks.dress_accessories(pages, order.look)      # the look's accessories, each once in the magazine
     return pages, notes
 
 
@@ -1192,15 +1205,17 @@ def too_busy(template, pics):
 # cover arrangement, and of layouts for the same photographs the one that prints sharply and reads well, contrast
 # included (clearest). The Layout Designer keeps the last word on order: never the page just before.
 
-def steady(template, pics, layouts, used=()):
+def steady(template, pics, layouts, used=(), before=None):
     """The layout, or, when its words would stand on a photograph too busy for them, another for the same photographs
-    whose words stand beside them: of `layouts`, one with as many places, as wide and asking no other words, a page not yet
-    in the magazine first. None is better than a title across faces: then it stays."""
+    whose words stand beside them: of `layouts`, one with as many places, as wide and asking no other words, never the page
+    just before (`before`, without its _v) while another will do, then a page not yet in the magazine. None is better than
+    a title across faces: then it stays."""
     if not too_busy(template, pics):
         return template
     calm = [t for t in map(registry.get_template, dict.fromkeys(layouts)) if t.id != template.id and t.photo_slots == template.photo_slots
             and t.span == template.span and t.needs <= template.needs and not too_busy(t, pics)]
-    return min(calm, key=lambda t: (t.id in used, sum(slot_cost(p, e) for e, p in zip(t.images, pics))), default=template)
+    return min(calm, key=lambda t: (re.sub(r"_v$", "", t.id) == before, t.id in used,
+                                    sum(slot_cost(p, e) for e, p in zip(t.images, pics))), default=template)
 
 
 def calmest_cover(group, content, pics):

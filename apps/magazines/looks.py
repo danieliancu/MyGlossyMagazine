@@ -83,6 +83,42 @@ def own_layouts(slug):
     return list(looks().get(slug or "", {}).get("layouts", []))
 
 
+def only_with_subject(slug):
+    """A look's pages drawn for one subject (Wedding: the music, with its violin), dealt only when a photograph shows it."""
+    return set(looks().get(slug or "", {}).get("only_with_subject", []))
+
+
+def accessories(slug):
+    """The cut-out things of a look's table (Wedding: shoes, earrings...), in editorial_templates/<design>/art/: the pages
+    with a place for one take them in turn."""
+    return list(looks().get(slug or "", {}).get("accessories", []))
+
+
+def dress_accessories(pages, slug):
+    """Every place for an accessory in the magazine (`pages`: [Page]) gets one of the look's, each once while there are others:
+    never one the magazine already shows (the rings of the contents), the first ones first. A page already given one keeps
+    it, so a page made again elsewhere does not change the others."""
+    from apps.layouts import registry
+    pool = accessories(slug)
+    shown, wanting = [], []
+    for page in pages:
+        for e in registry.get_template(page.content.template_id).elements:
+            if e.type != "art":
+                continue
+            if not e.pool:
+                shown.append(e.src)
+            elif page.content.art.get(e.id) in pool:
+                shown.append(page.content.art[e.id])
+            else:
+                wanting.append((page, e))
+    for page, e in wanting:
+        if not pool:
+            continue
+        pick = min(pool, key=lambda a: (shown.count(a), pool.index(a)))
+        page.content.art = {**page.content.art, e.id: pick}
+        shown.append(pick)
+
+
 def kept_layouts():
     """Inside layouts that belong to one look: no other magazine gets them."""
     return {i for page in looks().values() for i in page.get("layouts", [])}

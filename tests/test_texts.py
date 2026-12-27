@@ -328,7 +328,7 @@ def test_write_my_cover_lines_changes_only_lines_that_take_their_room_and_undo_b
     issue = made(client, look="travel")
     unit, before = cover(issue)
     page = client.get(f"/magazine/{issue.pk}/").content.decode()
-    assert ">Write the cover</button>" in page.split('id="edit-list"')[1].split("</ul>")[0]
+    assert 'id="cover-lines"' in page and "Write the cover lines</button>" in page.split('id="cover-panel"')[1]   # in the Cover panel
     chapter = issue.units.get(first_page=6)                 # a chapter the inside pages were written with
     chapter.content["texts"]["headline"] = "Our road north"
     chapter.save(update_fields=["content"])
@@ -345,7 +345,7 @@ def test_write_my_cover_lines_changes_only_lines_that_take_their_room_and_undo_b
     assert all(p["kind"].startswith("cover") for p in asked)
     assert next(p for p in asked if p["key"] == "teaser_one")["inside"] == ["Our road north"]   # they announce what is inside
     assert written and all(after.texts[s] == t for s, t in written.items()) and set(written) <= offered
-    assert ">Rewrite the cover</button>" in client.get(f"/magazine/{issue.pk}/").content.decode()
+    assert ">Rewrite the cover lines</button>" in client.get(f"/magazine/{issue.pk}/").content.decode()
     client.post(f"/magazine/{issue.pk}/undo/")
     issue.refresh_from_db()
     unit, content = cover(issue)                             # undo draws the pages anew
@@ -526,3 +526,64 @@ def test_a_caption_on_the_contents_belongs_to_the_photo_shown_under_its_number(c
     assert issue.edits["photos"][shown[slot]]["caption"] == "" and kept[slot] not in issue.edits["photos"]
     assert not any(e["type"] == "text" and e["slot"] == f"caption_{slot}" and e["text"] for e in unit.instance["elements"])
 
+
+
+def test_a_spread_takes_another_of_the_looks_pages_in_the_editor_its_new_places_written_and_the_choice_kept(client, db, monkeypatch):
+    """Page layout: the open spread in the look's other pages for as many photos, each a small picture of it; the words that
+    fit stay, the places the new page gains are written for its photos, the choice stays when the magazine is made again,
+    and Undo brings the earlier page back."""
+    from apps.layouts import registry
+    from apps.layouts.schema import Content
+    from apps.magazines import services
+
+    issue = made(client, look="wedding")
+    units = list(issue.units.order_by("first_page"))
+    offered = [u for u in units if services.layouts_for(issue, u)]
+    unit = next((u for u in offered if any(c["value"].endswith("_keepsake") for c in services.layouts_for(issue, u))), offered[0])
+    assert not services.layouts_for(issue, units[0])                          # the cover has its own arrangements
+    content = Content.model_validate(unit.content)
+    page = client.get(f"/magazine/{issue.pk}/").content.decode()
+    assert 'id="layout-open"' in page and f'data-layouts="/magazine/{issue.pk}/layouts/{unit.pk}/"' in page
+    listed = client.get(f"/magazine/{issue.pk}/layouts/{unit.pk}/").json()
+    values = [c["value"] for c in listed["choices"]]
+    now = registry.get_template(content.template_id)
+    assert content.template_id.removesuffix("_v") in values and all(registry.get_template(v).photo_slots == now.photo_slots for v in values)
+    reply = client.get(listed["choices"][-1]["img"])
+    assert reply.status_code == 200 and b"".join(reply).startswith(b"\xff\xd8")
+    url = f"/magazine/{issue.pk}/layout/{unit.pk}/"
+    assert client.post(url, {"layout": "editorial_classic_cover_bridal"}).status_code == 422
+    asked = []
+    monkeypatch.setattr("apps.magazines.views.enabled", lambda: True)
+    monkeypatch.setattr(writer, "write_story", lambda issue, places, *a, **k: asked.append([p["key"] for p in places])
+                        or {p["key"]: "Ana laughed when the music started." for p in places})
+    get = registry.get_template
+    wordy = lambda i: {e.slot for e in get(i).texts if e.capacity and not e.slot.startswith("caption")}
+    now_id = content.template_id.removesuffix("_v")
+    # one with more places than this one, so that some are written; and one with fewer, to go and come back
+    other = max((v for v in values if v != now_id), key=lambda v: len(wordy(v) - wordy(now_id)))
+    lighter = "editorial_classic_wedding_keepsake" if "editorial_classic_wedding_keepsake" in values else None
+    reply = client.post(url, {"layout": other})
+    assert reply.status_code == 200
+    unit.refresh_from_db()
+    relaid = Content.model_validate(unit.content)
+    assert relaid.template_id == other and sorted(p.asset_id for p in relaid.photos.values()) == sorted(p.asset_id for p in content.photos.values())
+    assert not services.to_write(relaid)            # its new places were written before the page came back: nothing half made
+    if lighter and lighter != other:
+        written = dict(relaid.texts)
+        assert client.post(url, {"layout": lighter}).status_code == 200
+        calls = len(asked)                          # what the lighter page gained was written for it, once
+        unit.refresh_from_db()
+        aside = Content.model_validate(unit.content).stashed
+        assert set(aside) and all(aside[s].text == written[s] for s in aside)       # the words of the places it lacks, kept
+        assert client.post(url, {"layout": other}).status_code == 200
+        unit.refresh_from_db()
+        back = Content.model_validate(unit.content)
+        assert all(back.texts.get(s) == written[s] for s in aside) and len(asked) == calls     # back, never written again
+    client.post(f"/magazine/{issue.pk}/build/")
+    work()
+    assert Content.model_validate(issue.units.get(first_page=unit.first_page).content).template_id == other    # made again: it stays
+    for _ in range(6):
+        if Content.model_validate(issue.units.get(first_page=unit.first_page).content).template_id == content.template_id:
+            break
+        client.post(f"/magazine/{issue.pk}/undo/")
+    assert Content.model_validate(issue.units.get(first_page=unit.first_page).content).template_id == content.template_id

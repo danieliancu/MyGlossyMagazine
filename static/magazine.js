@@ -3,7 +3,7 @@ import { Flip } from "./flip.js";
 import { Picker } from "./picker.js";
 import { Sending } from "./sending.js";
 import { Spreads } from "./spreads.js";
-import { wait } from "./wait.js";
+import { hold, wait } from "./wait.js";
 
 const $ = id => document.getElementById(id);
 
@@ -48,7 +48,7 @@ if (adding) {
 
 const asking = $("asking");                  // the details and the voice before the story is written
 if (asking) {
-  $("tell").addEventListener("click", () => asking.showModal());
+  $("tell")?.addEventListener("click", () => asking.showModal());
   $("asking-close").addEventListener("click", () => asking.close());
   const tick = asking.querySelector("[name=captions]"), only = $("only-captions");      // the captions alone, without writing again
   if (only) tick.addEventListener("change", () => { only.hidden = tick.checked === tick.defaultChecked; });
@@ -994,7 +994,7 @@ function editing() {
     redraw(reply.text);
     renew();
     if (reply.note) refused(reply.note);
-    if (!reply.note || reply.note.includes("a few")) lines.textContent = "Rewrite the cover";
+    if (!reply.note || reply.note.includes("a few")) lines.textContent = "Rewrite the cover lines";
   });
   const barcodeOn = $("barcode-on");
   barcodeOn?.addEventListener("change", async () => {
@@ -1004,6 +1004,98 @@ function editing() {
     if (reply.ok) { redraw(reply.text); renew(); }
     else barcodeOn.checked = !barcodeOn.checked;
   });
+  // More layouts: the open spread in the look's other pages, each a small picture of it so laid out, as the cover's panel. The
+  // words that fit stay, ours too long are shortened, those of a place it lacks are kept for a layout that has it again, and
+  // the places the new page gains are written for its photos in the same request: "Changing the layout..." holds the page until
+  // all of it is there, so nothing half made is seen. The choice stays when the magazine is made again; Undo brings the earlier page back.
+  const layout = $("layout-panel"), layoutOpen = $("layout-open");
+  if (layout) {
+    const list = $("layout-list"), where = $("layout-where");
+    const on = () => layout.classList.contains("unfolded");
+    let showing = "";
+    const unitNow = () => [...pages.querySelectorAll(".sheet.shown")].map(s => s.closest(".unit")).find(u => u?.dataset.layouts);
+    const fill = async () => {
+      const unit = unitNow(), sign = unit ? unit.id + unit.querySelector("img")?.getAttribute("src") : "";
+      if (sign === showing) return;
+      showing = sign;
+      if (!unit) { where.textContent = "These pages keep their layout. Turn to another spread to change its layout."; list.replaceChildren(); return; }
+      const reply = await (await fetch(unit.dataset.layouts, { headers: { Accept: "application/json" } })).json();
+      if (showing !== sign) return;
+      where.textContent = reply.label;
+      list.dataset.address = reply.address; list.dataset.unit = unit.id;
+      list.replaceChildren(...reply.choices.map(c => {
+        const label = document.createElement("label"), img = new Image(), input = document.createElement("input"), name = document.createElement("span");
+        label.className = "choice";
+        Object.assign(img, { src: c.img, alt: "", width: 200, height: 141, loading: "lazy" });
+        Object.assign(input, { type: "radio", name: "layout", value: c.value, checked: c.on, defaultChecked: c.on });
+        name.textContent = c.name;
+        label.append(img, input, name);
+        return label;
+      }));
+    };
+    const show = yes => {
+      if (yes) { layout.hidden = false; void layout.offsetWidth; }
+      layout.classList.toggle("unfolded", yes);
+      layoutOpen.setAttribute("aria-expanded", yes);
+      if (yes) fill();
+      if (!yes) setTimeout(() => { if (!on()) layout.hidden = true; }, matchMedia("(max-width: 1000px)").matches ? 250 : 0);
+    };
+    layoutOpen.addEventListener("click", () => {
+      const yes = !on();
+      if (yes && cover && coverOn()) showCover(false);                 // one panel beside the pages at a time
+      if (yes && matchMedia("(max-width: 1000px)").matches) spreads.fold();
+      show(yes);
+    });
+    coverOpen?.addEventListener("click", () => { if (on()) show(false); });
+    layout.querySelector(".shut").addEventListener("click", () => { show(false); layoutOpen.focus(); });
+    document.addEventListener("keydown", e => { if (e.key === "Escape" && on()) show(false); });
+    // More layouts is grey while the pages in view have no other layout, and its panel closes when the owner turns to them.
+    // Turning to a spread that has others, a few fine gold sparks rise around its name and fade (desktop, when motion is welcome)
+    let sparkled = "";
+    const sparkle = () => {
+      if (!matchMedia("(min-width: 1001px)").matches || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+      layoutOpen.querySelectorAll(".spark").forEach(s => s.remove());
+      layoutOpen.classList.remove("sparkling"); void layoutOpen.offsetWidth; layoutOpen.classList.add("sparkling");
+      for (let i = 0; i < 14; i++) {
+        const spark = document.createElement("i"), turn = (i / 14) * Math.PI * 2 + Math.random() * .4;
+        spark.className = "spark";
+        spark.setAttribute("aria-hidden", "true");
+        spark.style.setProperty("--x", `${Math.cos(turn) * (46 + Math.random() * 30)}px`);
+        spark.style.setProperty("--y", `${Math.sin(turn) * (18 + Math.random() * 14)}px`);
+        spark.style.setProperty("--d", `${Math.random() * 200}ms`);
+        spark.style.setProperty("--s", (0.7 + Math.random() * 0.8).toFixed(2));
+        spark.addEventListener("animationend", () => spark.remove());
+        layoutOpen.append(spark);
+      }
+    };
+    const sync = () => {
+      const unit = unitNow(), has = Boolean(unit);
+      layoutOpen.disabled = !has;
+      if (has && unit.id !== sparkled && !on()) sparkle();
+      sparkled = unit ? unit.id : "";
+      if (!has && on()) show(false);
+      else if (on()) fill();
+    };
+    new MutationObserver(sync).observe(pages, { attributes: true, attributeFilter: ["class", "src"], subtree: true, childList: true });
+    sync();
+    list.addEventListener("change", async e => {
+      const input = e.target.closest('input[name="layout"]');
+      if (!input) return;
+      const before = [...list.querySelectorAll("input")].find(i => i.defaultChecked);
+      const undo = () => { if (before) before.checked = true; };
+      if (changed() && !await keep()) { undo(); return; }
+      close();
+      // shown only once it is whole: the new layout and the words of its new places, written in the same request
+      const reply = await hold(queue(async () => {
+        const answer = await post(list.dataset.address, { layout: input.value });
+        if (answer.ok) await redraw(answer.text);           // the new pages are drawn and in their place before the spinner goes
+        return answer;
+      }), "Changing the layout...");
+      if (!reply?.ok) { undo(); refused(reply?.error || "Something went wrong. Please try again."); return; }
+      list.querySelectorAll("input").forEach(i => { i.defaultChecked = i === input; });
+      if (reply.note) refused(reply.note);
+    });
+  }
   $("cancel").addEventListener("click", close);
   document.addEventListener("keydown", e => {
     if (!open) return;

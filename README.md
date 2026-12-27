@@ -111,6 +111,23 @@ O colecție cu pagini proprii (acum Wedding) le ține în folderul ei, `editoria
 
 `config/collections.json` păstrează doar ce spune site-ul despre colecție. Ilustrațiile paginilor (`art/`) rămân în folderul designului: revistele salvate le țin minte după adresă.
 
+**Accesoriile colecției.** O pagină poate avea un loc de accesoriu (`"type": "art", "pool": true`), de exemplu paginile Wedding cu o singură poză și puțin text (`wedding_keepsake`, `wedding_keepsake_left`, `wedding_still`, `wedding_vista`). Locul primește unul dintre accesoriile din `look.json` → `"accessories"`, fiecare o singură dată pe revistă cât timp mai sunt altele (nici cel pe care revista îl arată deja, de pildă verighetele din cuprins). Un accesoriu nou se face dintr-o poză a unui obiect pe fundal alb:
+
+```
+.venv\Scripts\python tools\cutout.py poza.jpg wedding_ribbon --source "https://... (licența)"
+```
+
+Unealta decupează albul de la margini și salvează `editorial_templates/editorial_classic/art/wedding_ribbon.png` (cel mult 1600 px), cu sursa în `credits.json`. Apoi numele se adaugă în `"accessories"`. Opțiuni:
+- `--whiten` albește un fundal crem sau gri deschis;
+- `--key` scoate culoarea fundalului, pentru un obiect alb pe gri (un card);
+- `--shadow` pune o umbră fină, ca un obiect alb să se vadă pe pagina albă.
+
+Accesoriul stă mare în pagină, tăiat de marginile ei (`"fit": "cover"`, `anchor`, `zoom`, `bleed_edges`). Dacă fotografia însăși a tăiat obiectul (cureaua unui papion), unealta notează latura în `art/edges.json`, iar pagina întoarce accesoriul în oglindă ca latura tăiată să cadă pe marginea paginii. Accesoriile Wedding: petale de lalea, buchet, petale, card de așezare, perle, papion. Un loc de accesoriu fără accesoriu nu desenează nimic. Fiecare dintre aceste pagini are și un bloc scurt de text (`body`, cu letrină); la `wedding_vista` textul stă pe un panou alb (`"type": "rect"`) care taie din accesoriu.
+
+**Pagini pentru un singur subiect.** `wedding_music` (o vioară decupată pe tot spread-ul, trei poze în golful ei, textul pe o coloană) e trecută în `look.json` → `"only_with_subject"`: revista o primește doar când Photo Editor găsește subiectul ei (`"themes"`) în poze și nu o pune niciodată în locul unei pagini mai liniștite. Clientul o poate alege oricând din layouturile alternative ale unui spread cu trei poze.
+
+**Clientul poate alege alt layout** pentru un spread (în editor, *More layouts*): paginile colecției cu același număr de poze. Alegerea se păstrează în `edits["layouts"]` (rol → layout) și la refacerea revistei.
+
 ## Unde se află lucrurile
 
 | Folder | Conținut |

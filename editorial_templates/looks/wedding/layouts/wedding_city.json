@@ -86,9 +86,9 @@
       }
     },
     {
-      "id": "title",
+      "id": "headline",
       "type": "text",
-      "slot": "title",
+      "slot": "headline",
       "style": "chapter_title",
       "max_lines": 3,
       "font": "VidaRo-Regular",
@@ -144,7 +144,7 @@
       },
       "align": "left",
       "below": {
-        "id": "title",
+        "id": "headline",
         "gap_mm": 1.5
       },
       "capacity": 149

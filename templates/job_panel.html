@@ -9,7 +9,7 @@
   {% elif job.active %}
   <h1>{% if job.kind == "export" %}Making the print PDF...{% else %}Making “{{ issue.title }}”{% endif %}</h1>
   <progress max="100" value="{{ job.percent }}" aria-label="Progress">{{ job.percent }}%</progress>
-  {% with left=job.left %}<p role="status" class="job-now"><span>{{ job.stage|default:"Starting" }}...{% if job.message %} {{ job.message }}{% endif %}</span>{% if left %}<span class="job-left">{{ left }}</span>{% endif %}</p>{% endwith %}
+  {% with left=job.left %}<p role="status" class="job-now"><span>{{ job.stage|default:"Starting" }}...{% if job.message %} {{ job.message }}{% endif %}</span>{% if left %}<b class="job-left"><svg class="job-clock" viewBox="0 0 16 16" width="15" height="15" aria-hidden="true" focusable="false"><circle cx="8" cy="8" r="6.6" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M8 4.4V8l2.6 1.6" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg><span>{{ left }}</span></b>{% endif %}</p>{% endwith %}
   {% if job.kind != "export" %}<p class="small">You can leave this page. We carry on, and you will find it in <a href="{{ my_place }}">My Magazines</a>.</p>{% endif %}
   {% elif job.status == "done" %}{# ready: static/job.js opens it in place of this page; meanwhile it says so, never "not finished" #}
   <h1>{% if job.kind == "export" %}The print PDF is ready{% else %}“{{ issue.title }}” is ready{% endif %}</h1>

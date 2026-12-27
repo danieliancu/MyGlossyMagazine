@@ -9,7 +9,7 @@ from django.conf import settings
 # what makes a look's magazine, kept in its own folder (editorial_templates/looks/<look>/look.json): how it is read, its
 # design, the name on its cover and its colours, its own covers and pages, the subjects and moments of its photographs and
 # the words of its sample cover. config/collections.json keeps what the site says about it.
-LOOK_KEYS = ("reading", "design", "masthead", "accents", "cover", "more_covers", "layouts", "cover_words", "themes", "moments")
+LOOK_KEYS = ("reading", "design", "masthead", "accents", "cover", "more_covers", "layouts", "cover_words", "themes", "moments", "accessories")
 
 
 def look_file(slug):

@@ -1,0 +1,108 @@
+{
+  "schema_version": 1,
+  "id": "editorial_classic_wedding_keepsake",
+  "name": "Wedding: a keepsake",
+  "kind": "spread",
+  "background": "paper",
+  "elements": [
+    {
+      "id": "hero",
+      "type": "image",
+      "slot": "hero",
+      "weight": 3,
+      "aspect_range": [
+        0.5,
+        1.0
+      ],
+      "bleed_edges": [
+        "top",
+        "right",
+        "bottom"
+      ],
+      "frame_mm": {
+        "x": 210,
+        "y": 0,
+        "w": 210,
+        "h": 297
+      }
+    },
+    {
+      "id": "accessory",
+      "type": "art",
+      "src": "wedding_tulips.png",
+      "pool": true,
+      "frame_mm": {
+        "x": 14,
+        "y": 180,
+        "w": 182,
+        "h": 106
+      },
+      "fit": "contain"
+    },
+    {
+      "id": "headline",
+      "type": "text",
+      "slot": "headline",
+      "style": "feature_headline",
+      "max_lines": 2,
+      "align": "center",
+      "color": "dark",
+      "font": "PlayfairDisplay-Italic",
+      "size_pt": [
+        40.0,
+        46.0
+      ],
+      "frame_mm": {
+        "x": 25,
+        "y": 30,
+        "w": 160,
+        "h": 42
+      },
+      "capacity": 49
+    },
+    {
+      "id": "standfirst",
+      "type": "text",
+      "slot": "standfirst",
+      "style": "standfirst",
+      "max_lines": 3,
+      "align": "center",
+      "color": "muted",
+      "size_pt": [
+        13.5,
+        15.5
+      ],
+      "below": {
+        "id": "headline",
+        "gap_mm": 5.0
+      },
+      "frame_mm": {
+        "x": 40,
+        "y": 77,
+        "w": 130,
+        "h": 30
+      },
+      "capacity": 182
+    },
+    {
+      "id": "body",
+      "type": "text",
+      "slot": "body",
+      "style": "body",
+      "max_lines": 11,
+      "align": "left",
+      "frame_mm": {
+        "x": 55,
+        "y": 114,
+        "w": 100,
+        "h": 60
+      },
+      "below": {
+        "id": "standfirst",
+        "gap_mm": 7
+      },
+      "capacity": 626
+    }
+  ],
+  "photo_captions": true
+}

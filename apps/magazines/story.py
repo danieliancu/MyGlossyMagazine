@@ -201,7 +201,7 @@ class Writing(TypedDict):
     desk: list            # every note of this run, [from, pages, slot, why], for the dashboard
 
 
-STOPPED = "We couldn't write your story just now. Try Pages > Rewrite my story again in a few minutes."
+STOPPED = "We couldn't write your story just now. Try Write the inside pages again in a few minutes."
 
 
 TITLE_STYLES = ("chapter_title", "feature_headline")
@@ -363,8 +363,9 @@ def tell(issue, pages, design, pics, setting, captions, again=False, progress=No
                 known[key] = text
         for key, text in state["returned"].items():     # sent back from the desk and not written again
             known.setdefault(key, text)
-        for key in fresh & set(known):                  # the Proofreader: the owner's names spelled as they spell them
-            known[key] = proofreader.spelled(known[key], owner_names)
+        for key in fresh & set(known):                  # the Proofreader: the owner's names spelled as they spell them,
+            # and a joining “, iar” once at most in a paragraph (copy_editor.unjoined): ours to mend, never the Writer's again
+            known[key] = copy_editor.unjoined(proofreader.spelled(known[key], owner_names), issue.language)
         for _, e, requests in wanted:
             if base(e.slot) == "body":
                 without_echoes(known, requests)

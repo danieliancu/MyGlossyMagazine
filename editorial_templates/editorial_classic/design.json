@@ -93,8 +93,13 @@
         "editorial_classic_wedding_frame",
         "editorial_classic_wedding_single",
         "editorial_classic_wedding_text",
+        "editorial_classic_wedding_music",
         "editorial_classic_wedding_full_text",
-        "editorial_classic_wedding_place"
+        "editorial_classic_wedding_place",
+        "editorial_classic_wedding_keepsake",
+        "editorial_classic_wedding_keepsake_left",
+        "editorial_classic_wedding_still",
+        "editorial_classic_wedding_vista"
       ],
       "photos": 2,
       "chapter": true,

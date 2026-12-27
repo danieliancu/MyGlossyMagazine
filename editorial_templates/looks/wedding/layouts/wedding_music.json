@@ -1,0 +1,159 @@
+{
+  "schema_version": 1,
+  "id": "editorial_classic_wedding_music",
+  "name": "Wedding: the music",
+  "kind": "spread",
+  "background": "paper",
+  "elements": [
+    {
+      "id": "violin",
+      "type": "art",
+      "src": "wedding_violin.png",
+      "frame_mm": {
+        "x": 0,
+        "y": 0,
+        "w": 420,
+        "h": 297
+      },
+      "fit": "cover",
+      "anchor": {
+        "x": 1,
+        "y": 0.5
+      },
+      "bleed_edges": [
+        "top",
+        "left",
+        "right",
+        "bottom"
+      ],
+      "zoom": 1.164
+    },
+    {
+      "id": "a",
+      "type": "image",
+      "slot": "a",
+      "weight": 1,
+      "aspect_range": [
+        0.6,
+        1.2
+      ],
+      "frame_mm": {
+        "x": 14,
+        "y": 122,
+        "w": 54,
+        "h": 60
+      }
+    },
+    {
+      "id": "hero",
+      "type": "image",
+      "slot": "hero",
+      "weight": 3,
+      "aspect_range": [
+        0.6,
+        1.2
+      ],
+      "frame_mm": {
+        "x": 72,
+        "y": 122,
+        "w": 54,
+        "h": 60
+      }
+    },
+    {
+      "id": "b",
+      "type": "image",
+      "slot": "b",
+      "weight": 1,
+      "aspect_range": [
+        0.6,
+        1.2
+      ],
+      "frame_mm": {
+        "x": 130,
+        "y": 122,
+        "w": 54,
+        "h": 60
+      }
+    },
+    {
+      "id": "headline",
+      "type": "text",
+      "slot": "headline",
+      "style": "feature_headline",
+      "max_lines": 2,
+      "align": "left",
+      "font": "PlayfairDisplay-Italic",
+      "uppercase": true,
+      "size_pt": [
+        34.0,
+        40.0
+      ],
+      "frame_mm": {
+        "x": 14,
+        "y": 20,
+        "w": 106,
+        "h": 34
+      },
+      "capacity": 23
+    },
+    {
+      "id": "standfirst",
+      "type": "text",
+      "slot": "standfirst",
+      "style": "standfirst",
+      "max_lines": 3,
+      "align": "left",
+      "color": "muted",
+      "size_pt": [
+        13.5,
+        15.5
+      ],
+      "below": {
+        "id": "headline",
+        "gap_mm": 3.0
+      },
+      "frame_mm": {
+        "x": 14,
+        "y": 57,
+        "w": 106,
+        "h": 24
+      },
+      "capacity": 149
+    },
+    {
+      "id": "body",
+      "type": "text",
+      "slot": "body",
+      "style": "body",
+      "max_lines": 200,
+      "align": "left",
+      "optional": false,
+      "frame_mm": {
+        "x": 14,
+        "y": 84,
+        "w": 74,
+        "h": 33
+      },
+      "capacity": 307
+    },
+    {
+      "id": "body_2",
+      "type": "text",
+      "slot": "body_2",
+      "style": "body",
+      "max_lines": 200,
+      "align": "left",
+      "subheads_upper": true,
+      "subheads": 2,
+      "frame_mm": {
+        "x": 14,
+        "y": 190,
+        "w": 74,
+        "h": 92
+      },
+      "capacity": 914
+    }
+  ],
+  "photo_captions": false
+}

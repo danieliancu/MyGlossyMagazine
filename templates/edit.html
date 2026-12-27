@@ -5,12 +5,11 @@
 {# the cover: Cover opens its colours, its layout and its bar code in a panel beside the pages (magazine.html) #}{% if colours %}
 <div class="edit cover"><button type="button" class="cover-open" id="cover-open" aria-controls="cover-panel" aria-expanded="false"><span class="wide">Cover style</span><span class="narrow">Cover</span></button>
   <p class="cover-hint" id="cover-hint" data-key="cover-hint:{{ issue.pk }}" role="status" hidden>Your cover's colours and layout are here<button type="button" aria-label="Close">×</button></p></div>{% endif %}
-{# Edit: the words of the pages and of the cover, and more photos #}
-<div class="edit unrolls"><button type="button" class="unroll" aria-expanded="false" aria-controls="edit-list"><span class="wide">Words &amp; photos</span><span class="narrow">Edit</span><svg viewBox="0 0 12 8" aria-hidden="true"><path d="M1.500 1.500L6 6l4.500-4.500"/></svg></button>
-  <div class="my-list" id="edit-list"><ul>{% if not issue.problem %}
-    <li><button type="button" id="tell"{% if not ai %} title="Needs a key in .env." disabled{% endif %}>{% if issue.story %}Rewrite the inside pages{% else %}Write the inside pages{% endif %}</button></li>{% endif %}{% if colours %}
-    <li><button type="button" id="cover-lines" data-lines="{{ colours.lines }}"{% if not ai %} title="Needs a key in .env." disabled{% endif %}>{% if colours.written %}Rewrite the cover{% else %}Write the cover{% endif %}</button></li>{% endif %}
-    <li><button type="button" id="add">Add more photos</button></li>{% if issue.origin == "folder" and issue.selection is not None %}
-    <li><a href="{% url 'choose' issue.pk %}">Choose photos</a></li>{% endif %}</ul></div></div>
+{# the open spread: another of the look's pages for it, in a panel beside the pages as the cover's (magazine.html) #}{% if page_layouts %}
+<div class="edit cover"><button type="button" class="cover-open" id="layout-open" aria-controls="layout-panel" aria-expanded="false" disabled title="Other layouts for the pages you are looking at"><span class="wide">More layouts</span><span class="narrow">More</span></button></div>{% endif %}
+{# more photos, straight from its button: the words are changed on the pages themselves (and, soon, in the chat of a spread) #}
+<div class="edit cover"><button type="button" class="cover-open" id="add"><span class="wide">Add more photos</span><span class="narrow">Photos</span></button></div>{% if not issue.problem and unwritten %}
+<div class="edit cover"><button type="button" class="cover-open" id="tell"{% if not ai %} title="Needs a key in .env." disabled{% endif %}><span class="wide">Write the inside pages</span><span class="narrow">Write</span></button></div>{% endif %}{% if issue.origin == "folder" and issue.selection is not None %}
+<div class="edit cover"><a class="cover-open" href="{% url 'choose' issue.pk %}">Choose photos</a></div>{% endif %}
 {% include "adding.html" %}
 {% if ai and not issue.problem %}{% include "telling.html" %}{% endif %}

@@ -28,11 +28,13 @@ WORDS = " ".join(STANDFIRSTS * 8 + HEADLINES * 4 + TIPS * 4)
 
 
 def plain_names(boxes):
-    """A text alone of its kind loses its number: standfirst_3 is standfirst. The kinds that repeat keep theirs, from 2 on."""
+    """A text alone of its kind loses its number: standfirst_3 is standfirst. The kinds that repeat keep theirs, from 2 on.
+    A page's title is "headline" on every page, whatever the draft called it, so that its words follow it to another layout."""
     texts = [b for b in boxes if b["kind"] == "text" and not b["slot"].startswith(("caption_", "tip"))]
     kinds = {}
     for b in texts:
-        kinds.setdefault(re.sub(r"_\d+$", "", b["slot"]), []).append(b)
+        kind = re.sub(r"_\d+$", "", b["slot"])
+        kinds.setdefault("headline" if kind == "title" else kind, []).append(b)
     for kind, group in kinds.items():
         for n, b in enumerate(group):
             b["slot"] = kind if n == 0 else f"{kind}_{n + 1}"

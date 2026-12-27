@@ -1,0 +1,132 @@
+{
+  "schema_version": 1,
+  "id": "editorial_classic_wedding_vista",
+  "name": "Wedding: the wide view",
+  "kind": "spread",
+  "background": "paper",
+  "elements": [
+    {
+      "id": "hero",
+      "type": "image",
+      "slot": "hero",
+      "weight": 3,
+      "aspect_range": [
+        1.5,
+        2.6
+      ],
+      "bleed_edges": [
+        "top",
+        "left",
+        "right"
+      ],
+      "frame_mm": {
+        "x": 0,
+        "y": 0,
+        "w": 420,
+        "h": 196
+      }
+    },
+    {
+      "id": "headline",
+      "type": "text",
+      "slot": "headline",
+      "style": "feature_headline",
+      "max_lines": 2,
+      "align": "left",
+      "color": "dark",
+      "font": "PlayfairDisplay-Italic",
+      "size_pt": [
+        40.0,
+        46.0
+      ],
+      "frame_mm": {
+        "x": 24,
+        "y": 208,
+        "w": 170,
+        "h": 36
+      },
+      "capacity": 49,
+      "lines_up": "top"
+    },
+    {
+      "id": "standfirst",
+      "type": "text",
+      "slot": "standfirst",
+      "style": "standfirst",
+      "max_lines": 3,
+      "align": "left",
+      "color": "muted",
+      "size_pt": [
+        16.0,
+        18.5
+      ],
+      "below": {
+        "id": "headline",
+        "gap_mm": 5.0
+      },
+      "frame_mm": {
+        "x": 24,
+        "y": 250,
+        "w": 168,
+        "h": 30
+      },
+      "capacity": 195
+    },
+    {
+      "id": "accessory",
+      "type": "art",
+      "src": "wedding_necklace.png",
+      "frame_mm": {
+        "x": 236,
+        "y": 199,
+        "w": 184,
+        "h": 98
+      },
+      "fit": "cover",
+      "anchor": {
+        "x": 1,
+        "y": 0.3
+      },
+      "bleed_edges": [
+        "right",
+        "bottom"
+      ],
+      "zoom": 1
+    },
+    {
+      "id": "panel",
+      "type": "rect",
+      "color": "paper",
+      "overlaps": [
+        "accessory"
+      ],
+      "frame_mm": {
+        "x": 226,
+        "y": 202,
+        "w": 86,
+        "h": 95
+      }
+    },
+    {
+      "id": "body",
+      "type": "text",
+      "slot": "body",
+      "style": "body",
+      "max_lines": 200,
+      "align": "left",
+      "frame_mm": {
+        "x": 233,
+        "y": 208,
+        "w": 72,
+        "h": 77
+      },
+      "overlaps": [
+        "panel",
+        "accessory"
+      ],
+      "capacity": 674,
+      "lines_up": "top"
+    }
+  ],
+  "photo_captions": true
+}

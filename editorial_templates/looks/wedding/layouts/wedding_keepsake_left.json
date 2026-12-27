@@ -1,0 +1,115 @@
+{
+  "schema_version": 1,
+  "id": "editorial_classic_wedding_keepsake_left",
+  "name": "Wedding: a keepsake, the picture first",
+  "kind": "spread",
+  "background": "paper",
+  "elements": [
+    {
+      "id": "hero",
+      "type": "image",
+      "slot": "hero",
+      "weight": 3,
+      "aspect_range": [
+        0.5,
+        1.0
+      ],
+      "bleed_edges": [
+        "top",
+        "left",
+        "bottom"
+      ],
+      "frame_mm": {
+        "x": 0,
+        "y": 0,
+        "w": 210,
+        "h": 297
+      }
+    },
+    {
+      "id": "accessory",
+      "type": "art",
+      "src": "wedding_bow.png",
+      "pool": true,
+      "frame_mm": {
+        "x": 226,
+        "y": 118,
+        "w": 194,
+        "h": 167
+      },
+      "fit": "cover",
+      "anchor": {
+        "x": 0,
+        "y": 1
+      },
+      "bleed_edges": [
+        "right"
+      ]
+    },
+    {
+      "id": "headline",
+      "type": "text",
+      "slot": "headline",
+      "style": "feature_headline",
+      "max_lines": 2,
+      "align": "center",
+      "color": "dark",
+      "font": "PlayfairDisplay-Italic",
+      "size_pt": [
+        40.0,
+        46.0
+      ],
+      "frame_mm": {
+        "x": 235,
+        "y": 30,
+        "w": 160,
+        "h": 42
+      },
+      "capacity": 49
+    },
+    {
+      "id": "standfirst",
+      "type": "text",
+      "slot": "standfirst",
+      "style": "standfirst",
+      "max_lines": 3,
+      "align": "center",
+      "color": "muted",
+      "size_pt": [
+        13.5,
+        15.5
+      ],
+      "below": {
+        "id": "headline",
+        "gap_mm": 5.0
+      },
+      "frame_mm": {
+        "x": 250,
+        "y": 77,
+        "w": 130,
+        "h": 30
+      },
+      "capacity": 182
+    },
+    {
+      "id": "body",
+      "type": "text",
+      "slot": "body",
+      "style": "body",
+      "max_lines": 11,
+      "align": "left",
+      "frame_mm": {
+        "x": 265,
+        "y": 114,
+        "w": 100,
+        "h": 60
+      },
+      "below": {
+        "id": "standfirst",
+        "gap_mm": 7
+      },
+      "capacity": 626
+    }
+  ],
+  "photo_captions": true
+}

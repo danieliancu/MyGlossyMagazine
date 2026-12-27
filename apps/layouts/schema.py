@@ -171,6 +171,12 @@ class ArtElement(Element):
     editorial_templates/<design>/art/, drawn whole inside its frame with its own transparent background."""
     type: Literal["art"]
     src: Annotated[str, Field(pattern=r"^[a-z0-9_]{1,60}\.png$")]
+    pool: bool = False      # one of the look's accessories (look.json "accessories") in its place, each once in a magazine
+                            # while there are others: the magazine chooses it (Content.art), `src` only stands in
+    fit: Literal["contain", "cover"] = "contain"    # cover: as large as the place, cut by its edges (and the page's, bleeding)
+    anchor: Anchor = Anchor()        # cover: the side kept in view (x 1: its right; y 0: its top), cut by the others
+    zoom: Annotated[float, Field(ge=1, le=2)] = 1     # cover: larger still, so that it runs past both edges it is cut by
+    bleed_edges: list[Edge] = []
 
 
 class RepeatElement(Element):
@@ -393,6 +399,14 @@ class TextSource(Strict):
     inferred: bool = False            # made up for a text written before sources were kept: a starting point, not a check
 
 
+class Stashed(Strict):
+    """The words of a place the page's layout no longer has, kept for when it has it again (the owner chose another layout
+    and then came back): never written, nor paid for, twice."""
+    text: Annotated[str, Field(max_length=20000)]
+    edited: bool = False              # the owner's own words
+    source: TextSource | None = None
+
+
 class Content(Strict):
     template_id: Id
     photos: dict[Id, PhotoPlacement] = {}
@@ -405,6 +419,8 @@ class Content(Strict):
     placeholder: dict[Id, str] = {}   # lorem ipsum, shown in the preview while a text is missing; never printed
     sources: dict[Id, TextSource] = {}    # slot -> what its words come from (binding.py)
     variation: Annotated[int, Field(ge=0, le=50)] = 0     # how many times this layout came before in the magazine: a repeat looks otherwise
+    art: dict[Id, Annotated[str, Field(pattern=r"^[a-z0-9_]{1,60}\.png$")]] = {}    # an accessory's place -> the one chosen
+    stashed: dict[Id, Stashed] = {}   # slot -> words of a place this layout lacks, back when a layout has it again
 
 
 # --- Instance ----------------------------------------------------------------
@@ -497,6 +513,10 @@ class DrawnCircle(Drawn):
 class DrawnArt(Drawn):
     type: Literal["art"]
     src: str                         # design/art/name.png, under the template library
+    fit: Literal["contain", "cover"] = "contain"
+    anchor: Anchor = Anchor()
+    zoom: float = 1
+    mirror: bool = False             # drawn mirrored: the side the photograph cut the thing on lies on the page's edge
 
 
 class DrawnGradient(Drawn):

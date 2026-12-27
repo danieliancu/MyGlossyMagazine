@@ -17,7 +17,7 @@ from apps.layouts import registry
 from apps.layouts.constraints import check, check_sequence
 from apps.layouts.resolver import inside_photos, resolve
 from apps.rendering.text import plain, tidy
-from apps.layouts.schema import Anchor, Content, DrawnRect, Frame, Instance, PhotoPlacement
+from apps.layouts.schema import Anchor, Content, DrawnRect, Frame, Instance, PhotoPlacement, Stashed
 from apps.library.models import Photo
 from apps.library.uploads import admit, limit_message, waiting
 from apps.rendering.images import LibrarySource, effective_ppi, load_assets, oriented
@@ -908,3 +908,180 @@ def write_cover_lines(issue, unit, label="Cover lines written"):
             last.data = _state(issue)
             last.save(update_fields=["data"])
     return changed, "" if len(found) == len(lines) else KEPT_SOME
+
+
+# --- another layout for a spread ---------------------------------------------------------------------------------------
+
+FIXED_ROLES = ("cover", "plate", "letter", "back")     # their own pages: the cover has its arrangements, the contents is ours
+
+
+AKIN = 2     # another layout is offered for a spread when it holds between half and twice its words
+
+
+def text_room(template):
+    """The characters of words we write on a page: its titles, standfirsts and running text, not its captions, its automatic
+    lines (running heads, folios) or the places only the owner fills."""
+    return sum(e.capacity or 0 for e in template.texts
+               if not e.own_only and not e.slot.startswith(("caption_", "running", "folio")))
+
+
+def layouts_for(issue, unit):
+    """[{value, name, on}]: the look's own pages this spread may take instead of its own, all for as many photographs and
+    about as many words (AKIN), the one it has ticked; [] where there is no other (the cover, the contents, a look without pages of its own)."""
+    content = Content.model_validate(unit.content)
+    now = registry.get_template(content.template_id)
+    own = looks.own_layouts(issue.look)
+    base = now.id.removesuffix("_v")
+    if content.role in FIXED_ROLES or base not in own:
+        return []
+    words = text_room(now)
+    # only pages with about as many words as this one: the words were sized once by what the photographs and the notes
+    # can tell, so another page arranges them anew instead of asking for a story the material does not hold
+    same = [i for i in own if not i.endswith("_v") and (t := registry.get_template(i)).kind == now.kind
+            and t.span == now.span and t.photo_slots == now.photo_slots
+            and (i == base or words / AKIN <= text_room(t) <= words * AKIN)]
+    if len(same) < 2:
+        return []
+    return [{"value": i, "name": registry.get_template(i).name.split(": ", 1)[-1].capitalize(), "on": i == base} for i in same]
+
+
+def _relaid(issue, unit, template_id):
+    """This spread's content in another layout, not saved: its photographs in the new places in the order of their weight
+    (the largest stays the largest), framed as they were; the words of every place both layouts have; the words of the
+    photographs placed again, blind text where a new place takes words (written next, write_new_places), and the words
+    we wrote shortened where the new place is smaller. The owner's own words stay as they are: what no longer fits is shown."""
+    content = Content.model_validate(unit.content)
+    old, new = registry.get_template(content.template_id), registry.get_template(template_id)
+    by_weight = lambda t: sorted(t.images, key=lambda e: -(e.weight or 1))
+    photos = {n.slot: content.photos[o.slot] for o, n in zip(by_weight(old), by_weight(new)) if o.slot in content.photos}
+    slots = new.text_slots
+    keep = lambda s: s in slots and not s.startswith("caption_")
+    # the words of a place the new layout lacks are kept aside, and those kept from before come back where it has the place
+    gone = {s: Stashed(text=v, edited=s in content.edited, source=content.sources.get(s)) for s, v in content.texts.items()
+            if v and not keep(s) and not s.startswith("caption_") and s not in AUTOMATIC and s not in content.said}
+    back = {s: v for s, v in content.stashed.items() if keep(s) and not content.texts.get(s)}
+    relaid = content.model_copy(update={
+        "template_id": new.id, "photos": photos, "art": {},
+        "texts": {**{s: v for s, v in content.texts.items() if keep(s)}, **{s: v.text for s, v in back.items()}},
+        "edited": [s for s in content.edited if keep(s)] + [s for s, v in back.items() if v.edited],
+        "applied": {s: v for s, v in content.applied.items() if keep(s)},
+        "said": [], "placeholder": {},
+        "sources": {**{s: v for s, v in content.sources.items() if keep(s)}, **{s: v.source for s, v in back.items() if v.source}},
+        "stashed": {**{s: v for s, v in content.stashed.items() if s not in back}, **gone}}, deep=True)
+    _retell(issue, unit, relaid)
+    setting = setting_for(issue, [(unit.first_page, relaid)])
+    drawn = resolve(relaid, setting, unit.first_page)
+    for d in drawn.elements:                   # ours, too long for the smaller place: cut at a sentence, else a word
+        if d.type == "text" and d.overflow and d.slot in relaid.texts and d.slot not in relaid.edited and d.slot not in relaid.said:
+            trial = SimpleNamespace(content=relaid.model_dump(mode="json"), first_page=unit.first_page)
+            relaid.texts[d.slot] = shortened(issue, trial, d.slot, relaid.texts[d.slot])
+    return relaid
+
+
+def to_write(content):
+    """The places of this page where blind text stands and our words are to be written."""
+    template = registry.get_template(content.template_id)
+    return [e.slot for e in template.texts if e.slot in content.placeholder and e.slot not in content.edited
+            and not e.slot.startswith("caption_") and e.slot not in AUTOMATIC]
+
+
+@transaction.atomic
+def set_layout(issue, unit, template_id, record=True):
+    """Another of the look's pages for this spread, chosen by the owner: kept when the magazine is made again (the Layout
+    Designer's rhythm gives way to it), Undo brings the earlier one back. Returns (units that look different, how many
+    places are to be written for it)."""
+    issue = lock_issue(issue)
+    unit = Unit.objects.select_for_update().get(pk=unit.pk)
+    if template_id not in {c["value"] for c in layouts_for(issue, unit)}:
+        raise EditError("This layout is not offered for these pages.")
+    content = _relaid(issue, unit, template_id)
+    others = [SimpleNamespace(content=Content.model_validate(u.content)) for u in issue.units.exclude(pk=unit.pk)]
+    page = SimpleNamespace(content=content)
+    looks.dress_accessories([*others, page], issue.look)        # a new accessory, never one the magazine shows already
+    unit.content = page.content.model_dump(mode="json")
+    unit.save(update_fields=["content"])
+    issue.edits = {**(issue.edits or {}), "layouts": {**(issue.edits or {}).get("layouts", {}), content.role: template_id}}
+    issue.save(update_fields=["edits"])
+    changed = refresh(issue)
+    if record:                                  # else recorded once its new places are written too (views.layout)
+        snapshot(issue, layout_label(unit))
+    return changed, len(to_write(page.content))
+
+
+def layout_label(unit):
+    return f"Layout changed on {'page' if unit.span == 1 else 'pages'} {unit.label}"
+
+
+def layout_choice(issue, unit, template_id):
+    """The path of this spread, small, in another of the look's pages: drawn by the same renderer and kept. None for what is
+    not offered."""
+    if template_id not in {c["value"] for c in layouts_for(issue, unit)}:
+        return None
+    content = _relaid(issue, unit, template_id)
+    others = [SimpleNamespace(content=Content.model_validate(u.content)) for u in issue.units.exclude(pk=unit.pk)]
+    looks.dress_accessories([*others, SimpleNamespace(content=content)], issue.look)
+    setting = setting_for(issue, [(unit.first_page, content)])
+    instance = glued(issue, unit.first_page, _resolved(content, setting, unit.first_page))
+    assets = load_assets(e.asset_id for e in instance.elements if e.type == "image")
+    stamp = instance.model_dump_json() + "".join(sorted(a.sha256 for a in assets.values())) + RENDERER_VERSION
+    path = settings.WORKING_DIR / "previews" / "choices" / f"{hashlib.sha256(stamp.encode()).hexdigest()[:24]}.jpg"
+    if not path.exists():
+        pdf = render_bytes([instance], LibrarySource("proxy"), assets)
+        sides = [rasterise(pdf, side, CHOICE_DPI).convert("RGB") for side in range(unit.span)]
+        whole = Image.new("RGB", (sum(s.width for s in sides), max(s.height for s in sides)), "white")
+        for i, side in enumerate(sides):
+            whole.paste(side, (sum(s.width for s in sides[:i]), 0))
+        buffer = io.BytesIO()
+        whole.save(buffer, "JPEG", quality=82)
+        write_atomic(path, buffer.getvalue())
+    return path
+
+
+def write_new_places(issue, unit, label=""):
+    """The Writer, after the owner chose another layout: the places of this spread that take words and hold only blind text
+    are written for its photographs, in one call, from the plan kept in the magazine. Never the owner's words, nothing while
+    the magazine is being made. Returns (units that look different, how many texts were written)."""
+    from apps.analysis import writer
+    from apps.jobs.models import Job
+    content = Content.model_validate(unit.content)
+    slots = to_write(content)
+    if not slots or issue.jobs.filter(status__in=[Job.QUEUED, Job.RUNNING]).exists():
+        return [], 0
+    template = registry.get_template(content.template_id)
+    reports = ai_reports(issue)
+    photos = list(Photo.objects.filter(pk__in=[p.asset_id for p in content.photos.values()]))
+    spoken = own_words({str(p.pk): p.caption for p in photos if p.caption}, issue.edits)
+    pictures = [p for p in ({k: v for k, v in (("owner_says", spoken.get(str(p.pk), "")), ("seen", reports.get(p.sha256, {}).get("description", ""))) if v}
+                            for p in photos) if p]
+    angle = writer.plan_of(issue, content.role)[1]
+    places = []
+    for slot in slots:
+        room = (template.element(slot).capacity if template.element(slot) else 0) or 200
+        kind = f"{content.role.split('_')[-1]} {slot.replace('_', ' ')}" + (", paragraph 1 of 1" if slot.startswith("body") else "")
+        places.append({"key": slot, "kind": kind, "shortest": round(room * 0.6), "longest": round(room * 0.9), "pictures": pictures,
+                       **({"angle": angle} if angle else {})})
+    others = [t for u in issue.units.exclude(pk=unit.pk) for t in (u.content.get("texts") or {}).values() if t]
+    try:
+        with writer.budget.charged_to("Owner"):             # a layout the owner chose: written for them
+            found = writer.write_story(issue, places, pictures, others)
+    except (writer.budget.BudgetExhausted, writer.ProviderError) as exc:
+        raise EditError("We couldn't write the words just now.") from exc
+    with transaction.atomic():
+        issue = lock_issue(issue)
+        unit = Unit.objects.select_for_update().get(pk=unit.pk)
+        content = Content.model_validate(unit.content)
+        done = 0
+        for slot, text in found.items():
+            if slot not in to_write(content):
+                continue                                    # written or changed in between: what is there now stays
+            content.texts[slot] = shortened(issue, unit, slot, text) or text
+            content.placeholder.pop(slot, None)
+            binding.record(content, slot, "ours")
+            done += 1
+        if not done:
+            return [], 0
+        unit.content = content.model_dump(mode="json")
+        unit.save(update_fields=["content"])
+        changed = refresh(issue)
+        snapshot(issue, label or f"We wrote {done} text{'s' if done > 1 else ''} on {'page' if unit.span == 1 else 'pages'} {unit.label}")
+        return [*changed, unit], done

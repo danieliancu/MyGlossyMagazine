@@ -270,7 +270,26 @@ class PdfRenderer:
         path = (settings.TEMPLATE_LIBRARY / e.src).resolve()
         if not path.is_relative_to(settings.TEMPLATE_LIBRARY.resolve()) or not path.exists():
             return
-        canvas.drawImage(ImageReader(str(path)), *space.rect(e.frame_mm), mask="auto", preserveAspectRatio=True, anchor="c")
+        if e.fit != "cover":
+            canvas.drawImage(ImageReader(str(path)), *space.rect(e.frame_mm), mask="auto", preserveAspectRatio=True, anchor="c")
+            return
+        # as large as the place, cut by its edges: the picture scaled to cover it, its anchor kept in view
+        picture = ImageReader(str(path))
+        iw, ih = picture.getSize()
+        x, y, w, h = space.rect(e.frame_mm)
+        scale = max(w / iw, h / ih) * e.zoom
+        dw, dh = iw * scale, ih * scale
+        canvas.saveState()
+        clip = canvas.beginPath()
+        clip.rect(x, y, w, h)
+        canvas.clipPath(clip, stroke=0, fill=0)
+        left, bottom = x - (dw - w) * e.anchor.x, y - (dh - h) * (1 - e.anchor.y)
+        if e.mirror:                                    # the side the photograph cut it on, on the page's edge
+            canvas.translate(left + dw, bottom)
+            canvas.scale(-1, 1)
+            left, bottom = 0, 0
+        canvas.drawImage(picture, left, bottom, dw, dh, mask="auto")
+        canvas.restoreState()
 
     def _circle(self, canvas, space, e):
         canvas.setFillColor(HexColor(e.color))

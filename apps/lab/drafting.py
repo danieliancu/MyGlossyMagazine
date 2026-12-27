@@ -155,6 +155,8 @@ def template_from(spec):
                     e[field] = b[field] if field == "numbers" else int(b[field])
         elif k == "art":
             e.update(type="art", src=b.get("src") or "")
+            if b.get("bleed_edges"):
+                e["bleed_edges"] = list(b["bleed_edges"])     # an accessory cut by the page's edges, as the layout has it
         elif k == "rule":
             e.update(type="rule", color=b.get("color") or "ink")
         elif k == "rect":

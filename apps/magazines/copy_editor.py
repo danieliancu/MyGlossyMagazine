@@ -123,7 +123,7 @@ TICS = {
     "en": (("not … but", r"\bnot\b[^.;:]{1,80}?\bbut\b", 2), ("without", r"\bwithout\b", 4), ("natural", r"\bnatural(ly)?\b", 1),
            ("close", r"\bclose\b", 5), ("the woman beside", r"\bthe (woman|man|girl|boy|lady) (beside|next to)\b", 1)),
     "ro": (("nu … ci", r"\bnu\b[^.;:]{1,80}?\bci\b", 2), ("fără să", r"\bfără să\b", 4), ("iar", r"\biar\b", 10),
-           ("firesc", r"\bfiresc\w*", 1), ("aproape", r"\baproape\b", 6),
+           ("firesc", r"\bfiresc\w*", 1), ("aproape", r"\baproape\b", 6), ("sprijin", r"\bsprijin\w*", 3),
            ("femeia de lângă", r"\b(femeia|bărbatul|fata|băiatul|doamna|domnul) de lângă\b", 1)),
     "fr": (("ne … pas … mais", r"\bpas\b[^.;:]{1,80}?\bmais\b", 2), ("sans", r"\bsans\b", 4)),
     "de": (("nicht … sondern", r"\bnicht\b[^.;:]{1,80}?\bsondern\b", 2), ("ohne", r"\bohne\b", 4)),
@@ -159,6 +159,39 @@ def motifs(text, owned):
     return found
 
 
+ALIKE_TITLE = 5     # words: two titles this short that share a word of meaning are read as one title said again
+
+
+def alike_headline(w, own, others):
+    """The other headline this one is built like, or "": both short, and sharing a word that carries meaning (“Toți
+    aproape”, “Copiii aproape”), the owner's names apart."""
+    if len(w) > ALIKE_TITLE:
+        return ""
+    mine = {stem(x) for x in w if len(x) >= LONG and x not in own and x not in COMMON and x not in PLAIN}
+    return next((h for h, _ in others if len(h.split()) <= ALIKE_TITLE and mine & {
+        stem(x) for x in h.split() if len(x) >= LONG and x not in own and x not in COMMON and x not in PLAIN}), "")
+
+
+def unjoined(text, language="ro", keep=1):
+    """The text with the joining “, iar” kept `keep` times at most in each paragraph: past that the thought starts a sentence
+    of its own (“…, iar copiii râd” → “…. Copiii râd”). Certain in Romanian grammar, and done by us, never asked of the
+    Writer again. Other languages are left as they are."""
+    if language != "ro":
+        return text
+
+    def one(paragraph):
+        seen = [0]
+
+        def cut(m):
+            seen[0] += 1
+            if seen[0] <= keep:
+                return m.group(0)
+            after = m.group(2)
+            return f". {after[:1].upper()}{after[1:]}"
+        return re.sub(r",\s+(iar)\s+(\w)", cut, paragraph, flags=re.I)
+    return "\n".join(one(p) for p in text.split("\n"))
+
+
 def echoes(texts, owned="", language="en"):
     """`texts`: [(key, article, kind, text)] in the order of the magazine, `article` the same for paragraphs of one
     article (they are one piece and read on from each other). `owned`: the owner's words (title, brief), which are free
@@ -180,10 +213,12 @@ def echoes(texts, owned="", language="en"):
         if "headline" in kind or "subhead" in kind:
             plain = " ".join(w)
             if plain in headlines and headlines[plain] != article:
-                reasons.append((0, "the same headline as another page"))
+                reasons.append((0, "repeats the headline of another page"))
             elif len(w) >= 3 and (other := next((h for h, a in headlines.items() if a != article and len(h.split()) >= 3
                                                 and (f" {h} " in f" {plain} " or f" {plain} " in f" {h} ")), "")):
                 reasons.append((0, f"says again the headline “{other}” of another page"))
+            elif short_ := alike_headline(w, own, [(h, a) for h, a in headlines.items() if a != article]):
+                reasons.append((0, f"is built like the headline “{short_}” of another page: find a title of its own"))
             headlines.setdefault(plain, article)
         if re.search(r"\btip( \d+)?$", kind) and (SPOKEN.search(text) or SPOKEN_ANYWHERE.search(text)):     # a badge's words
             reasons.append((0, "speaks to the reader: state the small fact itself, as a magazine does"))

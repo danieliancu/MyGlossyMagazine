@@ -76,9 +76,9 @@
       }
     },
     {
-      "id": "title",
+      "id": "headline",
       "type": "text",
-      "slot": "title",
+      "slot": "headline",
       "style": "chapter_title",
       "max_lines": 2,
       "align": "left",
@@ -118,9 +118,9 @@
       "capacity": 182
     },
     {
-      "id": "title_2",
+      "id": "headline_2",
       "type": "text",
-      "slot": "title_2",
+      "slot": "headline_2",
       "style": "chapter_title",
       "max_lines": 4,
       "align": "center",

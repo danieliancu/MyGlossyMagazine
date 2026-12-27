@@ -1,4 +1,5 @@
 """Template + style pack + content -> Instance. All adaptive geometry happens here."""
+import json
 from functools import lru_cache
 import re
 import unicodedata
@@ -47,6 +48,22 @@ class Setting:
     day: str = ""                                  # the day most photographs were taken ("14 June"); "" when the cameras do not say
     accents: tuple = ()                            # the look's accent and its alternatives, for titles that follow a photograph
     horizon: object = None                         # asset id -> height of its horizon (0..1), or None; None: not known
+
+
+@lru_cache(maxsize=64)
+def _cut_sides(style_id):
+    """{art: [sides]}: where the photograph itself cut an accessory (art/edges.json, written by tools/cutout.py)."""
+    from django.conf import settings
+    path = settings.TEMPLATE_LIBRARY / style_id / "art" / "edges.json"
+    return json.loads(path.read_text(encoding="utf-8")) if path.exists() else {}
+
+
+def _mirrored_art(style_id, src, edges, flip):
+    """A large accessory is mirrored when a side the photograph cut it on would face the page instead of its edge."""
+    outer = {{"left": "right", "right": "left"}.get(edge, edge) if flip else edge for edge in edges}
+    cut = set(_cut_sides(style_id).get(src, [])) & {"left", "right"}
+    turned = {{"left": "right", "right": "left"}[side] for side in cut}
+    return bool(cut - outer) and turned <= outer
 
 
 def bled(frame, edges, amount, flip=False):
@@ -427,6 +444,20 @@ def _coloured(drawn, template, setting, accent):
         if update:
             shadowed[e.id] = update
     return [e.model_copy(update=shadowed[e.id]) if e.id in shadowed else e for e in drawn]
+
+
+ON_ACCESSORY = 0.9    # the glow of the paper round a page number or running head over a large accessory, so it reads on any
+
+
+def _over_accessories(drawn, paper):
+    """A page number or running head standing on a large accessory cut by the page's edge (art set to cover) keeps a soft
+    glow of the paper round its letters: it reads on silver, pearls or petals alike."""
+    large = [e.frame_mm for e in drawn if e.type == "art" and e.fit == "cover"]
+    if not large:
+        return drawn
+    meets = lambda a, b: a.x < b.right and b.x < a.right and a.y < b.bottom and b.y < a.bottom
+    return [e.model_copy(update={"shadow": paper, "shadow_strength": ON_ACCESSORY})
+            if e.type == "text" and e.slot in RUNNING and not e.shadow and any(meets(e.frame_mm, f) for f in large) else e for e in drawn]
 
 
 def _shadow_for(colour, seen, box):
@@ -819,7 +850,12 @@ def resolve(content: Content, setting: Setting, first_page: int, template=None) 
                 numbers="only", number_color=colour, number_pt=number.h / 0.75 * 72 / 25.4,
                 frame_mm=number, overlaps=[e.id]))
         elif e.type == "art":
-            drawn.append(DrawnArt(type="art", src=f"{setting.style_id}/art/{e.src}", frame_mm=frame, **base))
+            src = content.art.get(e.id) if e.pool else e.src
+            if not src:                                         # a place for one of the look's accessories, none given
+                continue
+            drawn.append(DrawnArt(type="art", src=f"{setting.style_id}/art/{src}", fit=e.fit, anchor=e.anchor, zoom=e.zoom,
+                                  mirror=e.fit == "cover" and _mirrored_art(setting.style_id, src, e.bleed_edges, flip),
+                                  frame_mm=bled(frame, e.bleed_edges, setting.bleed_mm, flip), **base))
         elif e.type == "circle":
             drawn.append(DrawnCircle(type="circle", color=style.colour(e.color), opacity=e.opacity, frame_mm=frame, **base))
         elif e.type == "gradient":
@@ -860,6 +896,7 @@ def resolve(content: Content, setting: Setting, first_page: int, template=None) 
         drawn = _coloured(drawn, template, setting, accent)
     if shaded:
         drawn = _shaded(drawn, next(e for e in drawn if e.id == shaded), template, setting)
+    drawn = _over_accessories(drawn, style.colour(template.background))
     return Instance(
         template_id=template.id, template_version=template.version, style_id=style.id, kind=template.kind,
         trim_mm=template.trim_mm, bleed_mm=setting.bleed_mm, safe_margin_mm=template.safe_margin_mm,
