@@ -56,3 +56,18 @@ def test_a_badge_that_speaks_to_the_reader_is_sent_back_even_when_short():
                     ("u", "10:tip", "closing tip", "Dalele în carouri au fost puse de mână, una câte una"),
                     ("h", "3:tip_title", "letter tip title", "Pentru voi")], "", "ro")
     assert list(found) == ["t"] and "speaks to the reader" in found["t"]
+
+
+def test_a_word_said_a_third_time_on_one_spread_and_an_empty_formula_are_sent_back_once():
+    """My Wedding, pages 4-5: "grija" three times across the standfirst and the article, and a list that tells nobody."""
+    from apps.magazines import copy_editor
+    standfirst = "Mama și tata i-au pregătit părul după tradiție; de acolo, grija trece în mâinile celor doi"
+    body = ("Mai întâi, părinții îi potrivesc părul și voalul, iar grija lor se vede în fiecare gest. Apoi grija trece mai "
+            "departe. În jur, cineva aranjează, cineva așteaptă, cineva privește.")
+    sent = copy_editor.echoes([("a", "4:standfirst", "opener standfirst", standfirst), ("b", "4:body", "opener body", body)], "My Wedding", "ro")
+    assert set(sent) == {"b"} and "“grija” a third time" in sent["b"]
+    assert copy_editor.flat(body, "ro").startswith("cineva aranjează")
+    assert copy_editor.flat("Nu e nevoie de multe ca să vezi asta.", "ro") == "nu e nevoie de multe"
+    # the same word on three different spreads is not this note
+    apart = copy_editor.echoes([(k, f"{k}:body", "story body", "Grija părinților se vede de aproape, la fiecare pas.") for k in "123"], "", "ro")
+    assert not any("third time" in why for why in apart.values())

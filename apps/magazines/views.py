@@ -30,7 +30,7 @@ from apps.marketing.sources import of as came_from
 from apps.rendering.images import load_assets, oriented
 from apps.rendering.text import clean, font_files, missing_glyphs, placed, plain
 
-from . import brief, problems, services, sharing
+from . import brief, chat, problems, services, sharing
 from .collections import collections, everyone, find, someone
 from .composer import fewest_photos, left_out_words, look_fewest
 from . import looks
@@ -197,7 +197,7 @@ def _name_on(look, design, cover, title):
 def _inside(design, names, look):
     """The pages after the cover of the example in this design: the look's own, when it has them."""
     own = registry.examples(design.id, look["slug"]) if look["design"] == design.id else []
-    if not own or own[0].parent.name != look["slug"]:
+    if not own or own[0].parent.parent.name != look["slug"]:      # looks/<look>/examples/
         return [reverse("example", args=[design.id, name]) for name in names[1:]]
     # the day the page was drawn in its address: a page drawn again is fetched again, not taken from the browser's copy
     return [reverse("example", args=[design.id, p.name]) + f"?look={look['slug']}&v={p.stat().st_mtime_ns // 10**9}" for p in own[1:]]
@@ -410,7 +410,8 @@ def story(request, pk):
     from . import story as told
     before = told.stamp(issue)
     if request.POST.get("asked"):
-        Issue.objects.filter(pk=issue.pk).update(brief=brief.answers(request.POST), voice=brief.voice(request.POST))
+        # the facts are told in the chat of each spread now: answers given before stay as they were
+        Issue.objects.filter(pk=issue.pk).update(brief=brief.kept(request.POST, issue.brief), voice=brief.voice(request.POST))
         issue.refresh_from_db()
         Issue.objects.filter(pk=issue.pk).update(edits={**(issue.edits or {}), "captions": request.POST.get("captions") == "1"})
         issue.refresh_from_db()
@@ -468,7 +469,7 @@ def make(request, pk):
             return redirect("make", pk=pk)
         story = request.POST.get("story") == "1" and ai
         Issue.objects.filter(pk=issue.pk).update(
-            product=product, cover=cover, story=story, brief=brief.answers(request.POST) if story else {}, voice=brief.voice(request.POST),
+            product=product, cover=cover, story=story, brief=brief.kept(request.POST, issue.brief) if story else {}, voice=brief.voice(request.POST),
             edits={**(issue.edits or {}), "captions": story and request.POST.get("captions") == "1"}, updated_at=timezone.now())
         return redirect("job", pk=enqueue("build", Issue.objects.get(pk=issue.pk)).pk)
     standard = rows[0] if rows and rows[0]["product"].id == catalogue().standard.id else None
@@ -587,6 +588,11 @@ def _prepare(issue, units, draw=True):
         unit.key = services.previews(unit, draw)[0]
         unit.pages = _spots(unit, assets, hints)
         unit.layouts = bool(services.layouts_for(issue, unit))       # Page layout offers others for it
+        if enabled() and chat.chats(unit):                           # its chat: what the owner told us about it (only where we write)
+            content = Content.model_validate(unit.content)
+            unit.chat, unit.told = True, len(brief.facts(issue.edits, content.role))       # its own, not those for the whole magazine
+            unit.stale = sum(chat.stale(m, content) for m in chat.messages(issue, content.role))     # told beside photos now gone
+            unit.ours = any(content.texts.get(e.slot) and getattr(content.sources.get(e.slot), "origin", "") == "ours" for e in chat.ours(content))
     return units
 
 
@@ -644,7 +650,7 @@ def magazine(request, pk):
                    "barcode_on": (issue.edits or {}).get("barcode", True) is not False, "choices": [
             {"value": v, "name": name, "on": v == now, "address": v or "auto"}
             for v, name in services.COLOURS.items() if v != "accent" or own]}
-    return render(request, "magazine.html", _controls(request, issue) | {"colours": colours, "page_layouts": any(u.layouts for u in units),
+    return render(request, "magazine.html", _controls(request, issue) | {"colours": colours, "page_layouts": any(u.layouts for u in units), "chats": any(getattr(u, "chat", False) for u in units),
         "unwritten": not issue.story or told.STOPPED in (issue.notes or []),      # Write the inside pages: none yet, or it failed
         "issue": issue, "units": units, "asks": brief.questions(issue.look, issue.brief), "voices": brief.VOICES, "record": record, "can_undo": bool(latest and latest.undo_to),
         "used": len(used), "left_out": left_out, "notes": notes, "accent": looks.accent(issue.look), "active": active, "originals": originals, "missing_ids": {p["id"] for p in originals["missing"]}, "target": round(settings.PPI_TARGET), "soft": round(settings.PPI_SERIOUS)})
@@ -825,6 +831,54 @@ def renew(request, pk, unit_pk):
         return HttpResponse(status=204)
     where = f"page {unit.label}" if unit.span == 1 else f"pages {unit.first_page} and {unit.first_page + unit.span - 1}"
     return _changed(request, issue, unit, changed, f"We updated {done} text{'s' if done > 1 else ''} on {where} to match the new photos.")
+
+
+def told(request, pk, unit_pk):
+    """The chat of a spread: GET shows it; POST keeps a message ("text") or takes one back ("forget") and answers it,
+    by code. Nothing is written until the owner asks (told_write)."""
+    issue = get_issue(request, pk)
+    unit = _unit(issue, unit_pk)
+    if unit is None:
+        return HttpResponse(GONE, status=409)
+    if not chat.chats(unit):
+        raise Http404
+    reply = ""
+    if request.method == "POST":
+        try:
+            if request.POST.get("forget"):
+                chat.forget(issue, unit, request.POST["forget"])
+            elif request.POST.get("keep"):
+                chat.keep(issue, unit, request.POST["keep"])
+            else:
+                reply = chat.tell(issue, unit, request.POST.get("text", ""))
+        except services.EditError as exc:
+            return HttpResponse(str(exc), status=422)
+        issue.refresh_from_db()
+    role = Content.model_validate(unit.content).role
+    shown = chat.shown(issue, unit)
+    return render(request, "spread_chat.html", {"issue": issue, "unit": unit, "messages_": shown, "reply": reply, "own": any(not m["whole"] for m in shown),
+                                                "left": chat.rewrites_left(issue, role), "ai": enabled(),
+                                                "spread": f"{'page' if unit.span == 1 else 'pages'} {unit.label}"})
+
+
+@require_POST
+def told_write(request, pk, unit_pk):
+    """Write it with this: the spread written again from its chat, its pages drawn again."""
+    issue = get_issue(request, pk)
+    unit = _unit(issue, unit_pk)
+    if unit is None:
+        return HttpResponse(GONE, status=409)
+    if not enabled():
+        return HttpResponse("Story writing is switched off here: no key is set in .env.", status=422)
+    try:
+        limits.check(request, "rewrite")
+        changed, done = chat.write(issue, unit)
+    except limits.Refused as exc:
+        return refusal(exc)
+    except services.EditError as exc:
+        return HttpResponse(str(exc), status=422)
+    where = f"page {unit.label}" if unit.span == 1 else f"pages {unit.first_page} and {unit.first_page + unit.span - 1}"
+    return _changed(request, issue, unit, changed, f"We wrote {where} again with what you told us.")
 
 
 @require_POST

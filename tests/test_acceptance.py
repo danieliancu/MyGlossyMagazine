@@ -1189,7 +1189,7 @@ def test_the_story_is_written_by_an_editor_and_does_not_describe_pictures():
     notes = ["Two adults stand on grass."]
     text = "We stood on the grass. The scene keeps to soft daylight. The adults look down. Two adults stand on grass."
     assert writer.own_voice(text, notes) == "We stood on the grass."
-    for voice in ("editorial", "warm", "playful"):
+    for voice in ("editorial", "warm"):
         assert "editor of a personal printed magazine" in writer.write_prompt(voice) and "not in the owner's first person" in writer.rewrite_prompt(voice)
     assert writer.verified("We laughed, and I’ve kept it.", "") == "We laughed, and I’ve kept it."
 
@@ -1276,7 +1276,8 @@ def test_the_photos_left_out_are_shown_small_in_their_message_until_it_is_closed
     box = told[told.index('class="toast stay left-out"'):told.index("</div></div>", told.index("left-out"))]
     assert f"<p>{left_out_words(len(out))}</p>" in box and 'data-shut-once="' in box and 'class="shut"' in told
     assert box.count('loading="lazy"') == len(out) and '<div class="left-row">' in box and "hidden" not in box
-    assert box.index('class="shut"') < box.index(left_out_words(len(out)))
+    toast = told[told.index('class="toast stay left-out"'):]
+    assert toast.index(left_out_words(len(out))) < toast.index('class="shut"')       # the × at the top right, after the words
     assert all(i in box for i in out) and not any(i in box for i in placed)
     assert told.count(left_out_words(len(out) + 2)) == 0 and "<p>Another note.</p>" in told     # the saved words are not told twice
     Issue.objects.filter(pk=pk).update(left_out=placed, notes=[left_out_words(2)])
@@ -1321,20 +1322,21 @@ def test_the_story_asks_first_and_again_later(client, issue, monkeypatch):
     assert page.count('id="asking"') == 1 and 'name="photo_' not in page and 'name="voice" value="editorial" checked' in page
     asked, systems, real = [], [], SimulatedProvider.complete
     monkeypatch.setattr(SimulatedProvider, "complete", lambda self, system, text, *a, **k: asked.append(text) or systems.append(system) or real(self, system, text, *a, **k))
-    client.post(f"{url}story/", {"asked": "1", "about": "Anna and  her friends", "happened": "", "voice": "warm"})
+    client.post(f"{url}story/", {"asked": "1", "details": "Anna and  her friends, Brașov", "voice": "warm"})
     assert work()[0].status == "done"
     issue.refresh_from_db()
-    assert issue.story and issue.brief == {"about": "Anna and her friends"} and issue.voice == "warm"
+    assert issue.story and issue.brief == {"details": "Anna and her friends, Brașov"} and issue.voice == "warm"
     assert any("Anna and her friends" in t for t in asked) and all("Tone: warm" in s for s in systems if "magazine" in s)
     page = client.get(url).content.decode()
-    assert 'name="about" value="Anna and her friends"' in page and 'name="voice" value="warm" checked' in page
+    # one field is still asked: names, place and date; the rest is told in each spread's chat
+    assert 'name="details" value="Anna and her friends, Brașov"' in page and 'name="about"' not in page and 'name="voice" value="warm" checked' in page
     client.post(f"{url}story/")                                                  # without the details nothing is forgotten
     issue.refresh_from_db()
-    assert issue.brief == {"about": "Anna and her friends"} and issue.voice == "warm"
+    assert issue.brief == {"details": "Anna and her friends, Brașov"} and issue.voice == "warm"
 
 
 def test_after_the_photos_one_screen_makes_it_theirs(client, settings):
-    """Standard is chosen when the photos fit it, the story is offered but off, the cover is optional, and the button comes last."""
+    """Standard is chosen when the photos fit it, the story is offered but not ticked, the cover is optional, and the button comes last."""
     pk = start(client)
     for i in range(14):
         send(client, pk, tiny(i), f"p{i:02d}.jpg")

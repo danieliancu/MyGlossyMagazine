@@ -3,6 +3,8 @@
 We never invent names, places, dates or occasions, so what is told here is the only way they get into the texts.
 Nothing here is ever required: an empty answer simply leaves the story to the photographs.
 """
+import re
+
 from .collections import find
 
 LONGEST = 300
@@ -61,7 +63,6 @@ OLD = {"about": ("occasion", "people"), "happened": ("must_tell",), "details": (
 VOICES = [
     {"id": "editorial", "name": "Editorial", "line": "Precise observation, the rhythm of a magazine."},
     {"id": "warm", "name": "Warm", "line": "Close and tender, never sugary."},
-    {"id": "playful", "name": "Playful", "line": "A light, observant smile, never at anyone’s expense."},
 ]
 VOICE = "editorial"
 
@@ -87,6 +88,16 @@ def pillars(brief):
 def answers(post):
     """{pillar: answer} from the form, without the empty ones."""
     return {q["id"]: text for q in QUESTIONS if (text := " ".join(post.get(q["id"], "").split())[:LONGEST])}
+
+
+def kept(post, brief):
+    """What was told before, with the one field we still ask ("details": names, place and date, or anything written
+    there) as the form now has it; the other answers of old magazines stay as they were."""
+    found = dict(pillars(brief))
+    if "details" in post:
+        text = " ".join(post.get("details", "").split())[:LONGEST]
+        found = {k: v for k, v in found.items() if k != "details"} | ({"details": text} if text else {})
+    return found
 
 
 def questions(look="", brief=None):
@@ -117,3 +128,32 @@ def own_words(brief):
         if more:
             found.append(more)
     return found
+
+
+# --- what the owner tells us about a spread, in its chat -----------------------------------------------------------
+# The only place, besides the words under the photographs, where the owner gives us facts. Kept in issue.edits["told"]
+# by the spread's role, so they stay with its pages when the magazine is made again; "*" holds what is for the whole
+# magazine. Nothing here is required.
+
+WHOLE = "*"
+SAID = 500          # characters of one message
+
+
+def facts(edits, role=None):
+    """The owner's messages for one spread (its role), or with role None for every spread and the whole magazine."""
+    told = (edits or {}).get("told") or {}
+    if role is not None:
+        return [m["text"] for m in told.get(role, []) if m.get("text")]
+    return [m["text"] for messages in told.values() for m in messages if m.get("text")]
+
+
+def names(edits):
+    """The names the owner gave in the chats, found without a model: capitalised words that do not start a sentence.
+    Written exactly so wherever they come back in the magazine."""
+    found = []
+    for text in facts(edits):
+        for sentence in re.split(r"(?<=[.!?…:;])\s+", text.strip()):
+            for word in re.findall(r"[^\W\d_][\w’'-]*", sentence)[1:]:
+                if word[:1].isupper() and word not in found:
+                    found.append(word)
+    return found[:40]

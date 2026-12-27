@@ -1,8 +1,4 @@
-{# The four pillars and the voice, after the photos and in the Pages menu. Every field is optional. #}
-<h3>Add a few details <span class="small">optional</span></h3>
-<p>We only use names, places and dates that you give us. Leave any of it empty.</p>
-<div class="pillars">{% for q in questions %}
-  <label class="pillar"><b>{{ q.ask }}</b><input type="text" name="{{ q.id }}" value="{{ q.told }}" maxlength="300" placeholder="{{ q.more }}" autocomplete="off"></label>{% endfor %}</div>
-<h3>Choose a writing style <span class="small">optional</span></h3>
+{# After the photos and in the Pages menu, set as "Add a caption to every photo" is: one optional field for names, place and date (anything written there is used), then the voice. The rest is told later, in the chat of each spread. #}
+{% for q in questions %}{% if q.id == "details" %}<label class="captions details"><span><b>Names, place and date</b> Optional. We use them wherever they fit; what happened on a page you can tell us later, on that page.</span><input type="text" name="details" value="{{ q.told }}" maxlength="300" placeholder="{{ q.more }}" autocomplete="off"></label>{% endif %}{% endfor %}
 <div class="voices" role="radiogroup" aria-label="Writing style">{% for v in voices %}
-  <label class="voice"><input type="radio" name="voice" value="{{ v.id }}"{% if v.id == voice %} checked{% endif %}><span><b>{{ v.name }}</b>{{ v.line }}</span></label>{% endfor %}</div>
+  <label class="captions voice"><input type="radio" name="voice" value="{{ v.id }}"{% if v.id == voice or not voice and forloop.first %} checked{% endif %}><span><b>{{ v.name }}</b> {{ v.line }}</span></label>{% endfor %}</div>

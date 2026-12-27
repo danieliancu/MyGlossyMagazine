@@ -85,14 +85,14 @@ def test_without_an_analysis_the_story_is_still_written(client, db, monkeypatch)
 
 def test_each_voice_reaches_the_writer_and_changes_the_texts_key(client, db, monkeypatch):
     asked = capture(monkeypatch)
-    for voice in ("editorial", "warm", "playful"):
+    for voice in ("editorial", "warm"):
         asked.clear()
         issue = made(client, story="1", voice=voice)
         assert issue.voice == voice and asked
         assert all(f"Tone: {voice}" in system for system, _ in asked)
     keys = [set(Issue.objects.get(pk=pk).copy) for pk in Issue.objects.values_list("pk", flat=True)]
     stories = [{k for k in ks if not k.startswith("caption:")} for ks in keys]
-    assert not stories[0] & stories[1] and not stories[1] & stories[2]
+    assert not stories[0] & stories[1]
 
 
 def test_every_role_has_its_instruction_and_a_photo_page_has_no_text(client, db, monkeypatch):
@@ -137,7 +137,7 @@ def test_text_written_by_hand_is_kept_when_the_story_is_written_again(client, db
     issue = made(client, story="1")
     unit = next(u for u in issue.units.all() if "headline" in u.content["texts"])
     client.post(f"/magazine/{issue.pk}/text/{unit.pk}/", {"slot": "headline", "value": "Ours, by hand"})
-    client.post(f"/magazine/{issue.pk}/story/", {"asked": "1", "voice": "playful"})
+    client.post(f"/magazine/{issue.pk}/story/", {"asked": "1", "voice": "warm"})
     assert work()[0].status == "done"
     unit = Issue.objects.get(pk=issue.pk).units.get(first_page=unit.first_page)
     assert unit.content["texts"]["headline"] == "Ours, by hand"
@@ -163,7 +163,7 @@ def test_answers_from_before_the_pillars_are_read_as_pillars(client, db, monkeyp
     assert work()[0].status == "done"
     assert asked and all(d["owner"]["happened"] == "The ferry was late" for _, d in asked)
     page = client.get(f"/magazine/{issue.pk}/").content.decode()
-    assert 'name="happened" value="The ferry was late"' in page
+    assert 'name="happened"' not in page                    # read, never asked again: the facts are told in each spread's chat
 
 
 def test_the_details_never_hold_up_the_magazine(client, db):
@@ -171,14 +171,14 @@ def test_the_details_never_hold_up_the_magazine(client, db):
     for i in range(14):
         send(client, pk, tiny(i), f"p{i:02d}.jpg")
     page = client.get(f"/magazine/{pk}/make/").content.decode()
-    assert "data-next" not in page and "data-skip" not in page and "Add a few details" in page and "Choose a writing style" in page
+    assert "data-next" not in page and "data-skip" not in page and "Add a few details" not in page and 'name="voice" value="editorial" checked' in page
     bar = page[page.index('class="go making held"'):]
     assert bar.index('data-stage="edition"') < bar.index('data-stage="texts"') < bar.index('data-stage="cover"') < bar.index('id="go"')
     assert " AI" not in page
-    assert client.post(f"/magazine/{pk}/make/", {"product": "standard", "story": "1", "voice": "playful"}).status_code == 302
+    assert client.post(f"/magazine/{pk}/make/", {"product": "standard", "story": "1", "voice": "warm"}).status_code == 302
     assert work()[0].status == "done"
     issue = Issue.objects.get(pk=pk)
-    assert issue.story and issue.brief == {} and issue.voice == "playful"
+    assert issue.story and issue.brief == {} and issue.voice == "warm"
 
 
 def test_the_sample_label_is_in_english_and_the_bar_code_has_no_cross(client, db, without_ai):
@@ -209,8 +209,8 @@ def test_a_headline_in_title_case_comes_back_in_sentence_case():
 
 
 def test_the_voices_are_told_apart_in_the_prompt():
-    prompts = {v: writer.write_prompt(v) for v in ("editorial", "warm", "playful")}
-    assert "no jokes" in prompts["editorial"] and '"you"' in prompts["warm"] and "wry observation" in prompts["playful"]
+    prompts = {v: writer.write_prompt(v) for v in ("editorial", "warm")}
+    assert "no jokes" in prompts["editorial"] and '"you"' in prompts["warm"] and "wry observation" not in writer.write_prompt("playful")     # a voice from before: Editorial
     assert all('"happened" is told once in the' in p and '"contrast"' in p for p in prompts.values())
 
 
@@ -431,7 +431,7 @@ def test_a_magazine_left_before_it_was_made_goes_back_to_make_it_yours_with_what
     reply = client.get(f"/magazine/{pk}/")
     assert reply.status_code == 302 and reply["Location"] == f"/magazine/{pk}/make/"      # never built straight from here
     page = client.get(reply["Location"]).content.decode()
-    assert "These photos do not make a magazine yet." in page and 'value="Our week by the sea"' in page
+    assert "These photos do not make a magazine yet." in page and Issue.objects.get(pk=pk).brief == {"about": "Our week by the sea"}
 
 
 def test_the_wedding_cover_arrangement_is_chosen_in_the_editor_and_kept(client, db):

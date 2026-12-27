@@ -783,7 +783,7 @@ def test_a_spread_is_offered_only_layouts_with_about_as_many_words():
     from apps.magazines import services
     def offered(layout):
         unit = SimpleNamespace(content=Content(template_id=f"editorial_classic_wedding_{layout}", role="story").model_dump())
-        return {c["value"].removeprefix("editorial_classic_wedding_") for c in services.layouts_for(SimpleNamespace(look="wedding"), unit)}
+        return {c["value"].removeprefix("editorial_classic_wedding_") for c in services.layouts_for(SimpleNamespace(look="wedding", edits={}), unit)}
     assert offered("single") == set()                       # the ceremony holds thirteen times its words
     assert {"keepsake", "keepsake_left", "still", "vista"} <= offered("keepsake") and "text" not in offered("keepsake")
     assert "keepsake" not in offered("text")

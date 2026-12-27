@@ -558,7 +558,7 @@ label.captions { display: flex; gap: 12px; align-items: start; max-width: 720px;
 .front-pick span { display: grid; place-items: center; height: 100%; padding: 6px; text-align: center; font-size: 13px; line-height: 1.25; }
 .front-pick:has(input:checked) { outline: 3px solid var(--accent); outline-offset: -1px; } .front-pick:has(input:focus-visible) { outline: 3px solid var(--ink); }
 @media (max-width: 800px) { .make-it .fronts { grid-template-columns: repeat(auto-fill, minmax(72px, 1fr)); } }
-.make-it .brief .captions + h3 { margin-top: 36px; }
+.make-it .brief .captions + .voices { margin-top: 0; }
 @media (max-width: 560px) { .go.making #go { width: 100%; } }
 @media (max-width: 560px) { .go.made button { width: 100%; } }
 .toggle-note { margin: 0 0 0 58px; max-width: none; }
@@ -584,9 +584,11 @@ body #toasts:has(.consent) { bottom: 0; z-index: 200; }
 /* on a phone the upload progress is as wide as the button above it */
 @media (max-width: 560px) { .go.making .sending progress { flex: 1 0 100%; width: 100%; height: 10px; margin: 0; } }
 .pillars { display: grid; gap: 16px; max-width: 720px; } .pillar { display: grid; gap: 6px; } .pillar b { font-weight: 500; } .pillar input { width: 100%; height: 48px; }
-.voices { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; max-width: 720px; } .voice { position: relative; cursor: pointer; } .voice input { position: absolute; opacity: 0; inset: 0; } .voice span { display: grid; gap: 4px; height: 100%; padding: 14px 16px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel); color: var(--quiet); } .voice b { color: var(--ink); } .voice input:checked + span { border-color: var(--ink); box-shadow: inset 0 0 0 1px var(--ink); } .voice input:focus-visible + span { outline: 2px solid var(--ink); outline-offset: 2px; }
+.voices { display: grid; max-width: 720px; } .voices label.captions { margin-top: 20px; }
+label.captions.details { flex-direction: column; align-items: stretch; gap: 8px; cursor: text; } label.captions.details b { display: block; }
+label.captions.details input { width: 100%; height: 44px; margin: 0; box-sizing: border-box; }
+/* the two writing styles as "Add a caption to every photo": round radio buttons of its size (20px, label.captions input) and colour (--accent) */
 #asking .pillars + h3, .make-it .brief .pillars + h3 { margin-top: 24px; } #asking h3 { font-size: 19px; margin: 18px 0 0; }
-@media (max-width: 680px) { .voices { grid-template-columns: minmax(0, 1fr); } }
 .make-it .either { margin-top: 4px; } .make-it #cover-said { margin: 8px 0 0; }
 @media (min-width: 681px) { .make-it .stages { gap: 10px; max-width: none; } .make-it .stages i { flex: 0 0 28px; } }
 #go:disabled { opacity: .45; cursor: not-allowed; }
@@ -659,7 +661,7 @@ body #toasts:has(.consent) { bottom: 0; z-index: 200; }
 .issues .n { position: absolute; top: 0; right: 0; min-width: 16px; height: 16px; padding: 0 4px; border-radius: 99px; background: var(--ink); color: #fff; font: 600 10px/16px Jost, sans-serif; }
 .issues .my-list { left: var(--issues-shift, 0); right: auto; } .issues .my-list ul { width: min(580px, 90vw); max-width: none; max-height: 60vh; overflow: hidden auto; }
 .reading .bar .issues .my-list button { display: flex; align-items: center; gap: 10px; padding: 8px 16px; font-size: 14px; line-height: 1.4; white-space: normal; }
-.issues .pill { flex: none; width: 58px; padding: 0; border-radius: 99px; background: #e07b00; color: #fff; font: 400 11px/22px Jost, sans-serif; text-transform: uppercase; letter-spacing: .04em; text-align: center; } .issues .stop .pill { background: #d62828; } .issues .busy .pill { background: #8a9099; }
+.issues .pill { flex: none; width: 58px; padding: 0; border-radius: 99px; background: #e07b00; color: #fff; font: 400 11px/22px Jost, sans-serif; text-transform: uppercase; letter-spacing: .04em; text-align: center; } .issues .stop .pill { background: #d62828; } .issues .tell .pill { background: #8a9099; } .issues .busy .pill { background: #8a9099; }
 .issues .my-list button:disabled { color: var(--quiet); }
 .spot.photo .heed-mark { position: absolute; right: 8px; bottom: 8px; width: 26px; height: 26px; cursor: pointer; background: no-repeat center / 24px 21px url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 21'%3E%3Cpath d='M12 1L23 20H1z' fill='%23e07b00' stroke='%23fff' stroke-width='1.5' stroke-linejoin='round'/%3E%3Cpath d='M12 8v5M12 16v.5' stroke='%23fff' stroke-width='2.2' stroke-linecap='round'/%3E%3C/svg%3E"); }
 .spot.photo[data-missing] { outline: 3px solid #d62828; outline-offset: -3px; }

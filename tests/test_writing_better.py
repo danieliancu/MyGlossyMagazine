@@ -32,7 +32,7 @@ def test_we_write_warmly_and_naturally_by_default_whatever_the_tone(settings):
     for language in ("en", "ro"):
         examples = writer.FLAT[language]
         assert "people" in examples or "oameni" in examples
-    for voice in ("editorial", "warm", "playful"):
+    for voice in ("editorial", "warm"):
         prompt = writer.write_prompt(voice, "ro")
         assert "sound human" in prompt and "never a list of what is in the room" in prompt
     assert "what they are doing" in writer.plan_prompt("editorial") and "never a list of things" in writer.plan_prompt("editorial")

@@ -25,6 +25,7 @@ from apps.rendering.pdf import RENDERER_VERSION, rasterise, render_bytes, write_
 from apps.rendering.text import split_to_fit
 
 from . import binding, looks, state
+from .brief import facts
 from .composer import AUTOMATIC, SHORT, against_blind, bare_places, fill, no_more_than_blind, own_words, pics_from, framed, say, setting_from
 from .languages import get_language
 from .models import TITLE_LENGTH, Issue, Revision, Unit
@@ -33,6 +34,7 @@ from .placeholder import Filler
 ISSUE_FIELDS = ("title", "style_id", "bleed_mm", "page_count", "product", "edits", "story", "language")
 PREVIEW_DPI = 110            # for the screen only; the print file is made from the originals
 KEPT_REVISIONS = 60
+TALK = ("told", "told_writes")       # issue.edits kept through Undo
 
 
 class EditError(Exception):
@@ -282,8 +284,11 @@ def undo(issue):
     target = issue.revisions.filter(number=latest.undo_to).first() if latest and latest.undo_to else None
     if target is None:
         raise EditError("There is nothing left to undo.")
+    talk = {k: v for k, v in (issue.edits or {}).items() if k in TALK}
     for name, value in target.data["issue"].items():
         setattr(issue, name, value)
+    # what the owner told us in the chats is a conversation, not a state of the pages: Undo leaves it as it is
+    issue.edits = {**{k: v for k, v in (issue.edits or {}).items() if k not in TALK}, **talk}
     issue.save()
     issue.units.all().delete()
     Unit.objects.bulk_create([Unit(issue=issue, **u) for u in target.data["units"]])
@@ -469,7 +474,8 @@ def renew_words(issue, unit):
         kind = f"{content.role.split('_')[-1]} {slot.replace('_', ' ')}" + (", paragraph 1 of 1" if slot.startswith("body") else "")
         angle = writer.plan_of(issue, content.role)[1]          # the Writer rewrites from the plan kept in the magazine
         places.append({"key": slot, "kind": kind, "shortest": round(size * 0.9), "longest": max(round(size * RENEWED), 12),
-                       "pictures": [p for p in pictures if p], **({"angle": angle} if angle else {})})
+                       "pictures": [p for p in pictures if p], **({"angle": angle} if angle else {}),
+                       **({"told": said} if (said := facts(issue.edits, content.role)) else {})})
     others = [t for u in issue.units.exclude(pk=unit.pk) for t in (u.content.get("texts") or {}).values() if t]
     try:
         with writer.budget.charged_to("Owner"):            # a photo the owner moved: written again for them
@@ -626,7 +632,7 @@ def about_text(issue, unit, slot):
     spoken = own_words({str(p.pk): p.caption for p in photos if p.caption}, issue.edits)
     return ("photo caption" if slot.startswith("caption_") else slot.replace("_", " "), element.capacity or 200,
             [reports[p.sha256]["description"] for p in photos if p.sha256 in reports],
-            [spoken[str(p.pk)] for p in photos if str(p.pk) in spoken])
+            [*(spoken[str(p.pk)] for p in photos if str(p.pk) in spoken), *facts(issue.edits, content.role)])
 
 
 def blind_place(issue, unit, slot):
@@ -915,6 +921,7 @@ def write_cover_lines(issue, unit, label="Cover lines written"):
 FIXED_ROLES = ("cover", "plate", "letter", "back")     # their own pages: the cover has its arrangements, the contents is ours
 
 
+TOLD_ROOM = 2    # characters of room for each character told in a spread's chat
 AKIN = 2     # another layout is offered for a spread when it holds between half and twice its words
 
 
@@ -934,12 +941,15 @@ def layouts_for(issue, unit):
     base = now.id.removesuffix("_v")
     if content.role in FIXED_ROLES or base not in own:
         return []
+    # what the owner told us in its chat makes room for more words: a page that holds more, up to TOLD_ROOM characters
+    # of words for each one told
+    told = sum(len(f) for f in facts(issue.edits, content.role))
     words = text_room(now)
     # only pages with about as many words as this one: the words were sized once by what the photographs and the notes
     # can tell, so another page arranges them anew instead of asking for a story the material does not hold
     same = [i for i in own if not i.endswith("_v") and (t := registry.get_template(i)).kind == now.kind
             and t.span == now.span and t.photo_slots == now.photo_slots
-            and (i == base or words / AKIN <= text_room(t) <= words * AKIN)]
+            and (i == base or words / AKIN <= text_room(t) <= words * AKIN + told * TOLD_ROOM)]
     if len(same) < 2:
         return []
     return [{"value": i, "name": registry.get_template(i).name.split(": ", 1)[-1].capitalize(), "on": i == base} for i in same]
@@ -1059,7 +1069,7 @@ def write_new_places(issue, unit, label=""):
         room = (template.element(slot).capacity if template.element(slot) else 0) or 200
         kind = f"{content.role.split('_')[-1]} {slot.replace('_', ' ')}" + (", paragraph 1 of 1" if slot.startswith("body") else "")
         places.append({"key": slot, "kind": kind, "shortest": round(room * 0.6), "longest": round(room * 0.9), "pictures": pictures,
-                       **({"angle": angle} if angle else {})})
+                       **({"angle": angle} if angle else {}), **({"told": said} if (said := facts(issue.edits, content.role)) else {})})
     others = [t for u in issue.units.exclude(pk=unit.pk) for t in (u.content.get("texts") or {}).values() if t]
     try:
         with writer.budget.charged_to("Owner"):             # a layout the owner chose: written for them

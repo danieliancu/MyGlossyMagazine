@@ -1,0 +1,9 @@
+{# The chat of a spread: what the owner told us about it, each message with its ×, the box to tell more, and Write it with this. Answered by our code, never written to by a model. #}
+<p class="told-where">Tell us about {{ spread }}</p>
+<div class="told-log" role="log" aria-live="polite">
+  {% for m in messages_ %}<div class="said{% if m.whole %} whole{% endif %}{% if m.stale %} stale{% endif %}"><p>{{ m.text }}{% if m.whole %} <span class="for-all">For the whole magazine</span>{% endif %}</p>{% if m.stale %}<p class="stale-note">The photos here changed since you told us this. <button type="button" class="keep-told" data-keep="{{ m.id }}">Keep it</button></p>{% endif %}<button type="button" class="forget" data-forget="{{ m.id }}" aria-label="Take this back" title="Take this back">×</button></div>{% endfor %}
+  {% if reply %}<p class="reply">{{ reply }}</p>{% endif %}
+</div>
+<form class="told-form" data-address="{% url 'told' issue.pk unit.pk %}"><div class="told-box"><textarea name="text" maxlength="500" rows="1" aria-label="Tell us about {{ spread }}" placeholder="Who is here, what happened…"></textarea><button class="send" aria-label="Send" title="Send"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5M5.5 11.5L12 5l6.5 6.5"/></svg></button></div></form>
+{% if ai %}<div class="told-go"><button type="button" class="told-write" data-address="{% url 'told_write' issue.pk unit.pk %}"{% if not left or not own %} disabled{% endif %}>Write it with this</button>
+  <span class="small">{{ left }} of 3 left</span></div>{% endif %}

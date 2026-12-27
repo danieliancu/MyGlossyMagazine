@@ -21,7 +21,7 @@
   <fieldset id="texts"><legend>Words</legend>
     <p>What you wrote under a photo is always used.</p>
     <div class="either">
-      <label><input type="radio" name="story" value="1"{% if not ai %} disabled{% endif %}><span class="box"><svg class="tick" viewBox="0 0 16 16" aria-hidden="true"><path d="M2 8.500l4 4 8-9"/></svg></span><span><b>Write my story for me</b> {% if ai %}We write the headlines, articles and captions from what the photos show and from what you tell us. You can change every text afterwards.{% else %}Story writing is switched off here, so this is not available yet.{% endif %}</span></label>
+      <label><input type="radio" name="story" value="1"{% if not ai %} disabled{% endif %}><span class="box"><svg class="tick" viewBox="0 0 16 16" aria-hidden="true"><path d="M2 8.500l4 4 8-9"/></svg></span><span><b>Write my story for me</b> {% if ai %}We write the headlines, articles and captions from what the photos show and what you wrote under them. Then, on any spread, you can tell us what the photos can’t show, and change every text.{% else %}Story writing is switched off here, so this is not available yet.{% endif %}</span></label>
       <label><input type="radio" name="story" value=""><span class="box"><svg class="tick" viewBox="0 0 16 16" aria-hidden="true"><path d="M2 8.500l4 4 8-9"/></svg></span><span><b>I’ll write it myself</b> The pages show faded sample text where your words go; sample text is never printed.</span></label></div>
     {% if ai %}<div class="brief" id="brief" hidden>
       <label class="captions"><input type="checkbox" name="captions" value="1"><span><b>Add a caption to every photo</b> A short line is also printed over the large photos, except on the cover. Your own words always come first.</span></label>

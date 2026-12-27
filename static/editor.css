@@ -61,7 +61,7 @@
 /* More layouts: grey and still while the pages in view have no other layout */
 .reading .bar .edit > .cover-open:disabled { color: var(--quiet); opacity: .5; cursor: default; text-decoration: none; }
 
-/* More layouts: fine gold sparks that rise around its name and fade, when the spread in view has other layouts (desktop) */
+/* More layouts: fine gold sparks that rise around its name and fade, when the spread in view has other layouts ("More" on a phone) */
 .reading .bar .edit > #layout-open { position: relative; overflow: visible; }
 #layout-open .spark { position: absolute; left: 50%; top: 50%; width: 12px; height: 12px; margin: -6px 0 0 -6px; pointer-events: none;
   background: radial-gradient(circle, #fffbe8 0 14%, #f2cf63 32%, #d4a12f 52%, #d4a12f00 72%);
@@ -75,3 +75,57 @@
   25% { opacity: 1; }
   100% { opacity: 0; transform: translate(var(--x), var(--y)) scale(var(--s, 1)) rotate(90deg); }
 }
+/* the chat of a spread: a discreet button at the bottom left (on a phone, beside All pages), and its panel beside the
+   pages like More layouts; on a phone a half sheet from below */
+.paging .talk { display: inline-flex; align-items: center; gap: 8px; position: relative; }
+.paging .talk svg { width: 18px; height: 18px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linejoin: round; }
+.paging .talk.invite::after { content: ""; position: absolute; top: 5px; right: 6px; width: 7px; height: 7px; border-radius: 50%; background: var(--accent); }
+.paging .talk:disabled { opacity: .45; }
+@media (min-width: 1001px) {
+  .reading .paging:has(.talk) { display: flex; position: fixed; left: 20px; bottom: 16px; z-index: 5; }
+  .reading .paging > :not(.talk) { display: none; }
+  .paging .talk { min-height: 48px; padding: 12px 22px; border: 0; border-radius: 6px; background: var(--accent); color: #fff; font-size: 16px; font-weight: 600; box-shadow: 0 4px 14px #c42e1c55; }
+  .paging .talk:hover { background: #a82515; } .paging .talk svg { width: 20px; height: 20px; stroke-width: 1.9; }
+  .paging .talk.invite::after { top: 7px; right: 7px; background: #fff; }
+  /* its chat stands at the left over the button, which it covers while it is open (its × closes it) */
+  .spreads.told-panel { position: fixed; left: 20px; right: auto; top: auto; bottom: 16px; width: 320px; height: min(600px, calc(100vh - 110px)); margin: 0; z-index: 12; }
+}
+@media (max-width: 1000px) { .paging .talk span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); } .paging .talk { padding: 8px 12px; border: 0; background: var(--accent); color: #fff; } .paging .talk.invite::after { top: 4px; right: 4px; background: #fff; } }
+.spreads.told-panel { width: 300px; }
+.told-body { flex: 1 1 0; min-height: 0; display: flex; flex-direction: column; font-size: 14px; }
+.told-where { flex: none; margin: 0; padding: 10px 14px 8px; border-bottom: 1px solid var(--line, #0001); color: var(--ink); font-size: 15px; font-weight: 600; }
+.told-log { flex: 1 1 0; min-height: 60px; overflow-y: auto; scrollbar-width: thin; display: grid; gap: 8px; align-content: start; padding: 12px 14px; }
+.told-hint { margin: 0; color: var(--quiet); line-height: 1.45; }
+.told-log .said { position: relative; justify-self: end; max-width: 88%; padding: 8px 30px 8px 12px; border-radius: 12px 12px 3px 12px; background: var(--desk, #f1efeb); color: var(--ink); line-height: 1.4; }
+.told-log .said p { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+.told-log .for-all { display: block; margin-top: 3px; color: var(--quiet); font-size: 12px; }
+.told-log .forget { position: absolute; top: 3px; right: 3px; width: 24px; height: 24px; min-height: 0; padding: 0; border: 0; border-radius: 50%; background: none; color: var(--quiet); font-size: 17px; line-height: 1; cursor: pointer; }
+.told-log .forget:hover { background: #0001; color: var(--ink); }
+.told-log .reply { justify-self: start; max-width: 88%; margin: 0; padding: 8px 12px; border-radius: 12px 12px 12px 3px; background: #fff; box-shadow: 0 1px 3px #0002; color: var(--ink); line-height: 1.4; }
+.told-form { flex: none; padding: 10px 14px; border-top: 1px solid var(--line, #0001); }
+/* one line that grows with what is written; the round arrow stays in the middle of its height, the words never under it */
+.told-box { position: relative; }
+.told-box textarea { display: block; width: 100%; box-sizing: border-box; height: 42px; min-height: 42px; max-height: 180px; resize: none; overflow-y: hidden; padding: 10px 50px 10px 12px; border: 1px solid var(--line); border-radius: 6px; font: inherit; line-height: 1.4; }
+.told-box .send { position: absolute; right: 5px; top: 50%; translate: 0 -50%; display: grid; place-items: center; width: 32px; height: 32px; min-height: 0; padding: 0; border: 0; border-radius: 50%; background: var(--accent); color: #fff; cursor: pointer; }
+.told-box .send:hover { background: #a82515; } .told-box .send:disabled { opacity: .5; }
+.told-box .send svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+.told-go { flex: none; display: grid; gap: 6px; padding: 0 14px 12px; }
+.told-go .told-write { width: 100%; box-sizing: border-box; height: 42px; min-height: 42px; padding: 0 14px; border: 1px solid var(--accent); border-radius: 6px; background: var(--accent); color: #fff; font-weight: 600; cursor: pointer; }
+.told-go .told-write:hover { border-color: #a82515; background: #a82515; }
+.told-go .told-write:disabled { border-color: var(--line); background: none; color: var(--quiet); cursor: default; }
+.told-go .small { color: var(--quiet); line-height: 1.4; }
+@media (max-width: 1000px) { .spreads.told-panel { width: min(320px, 100vw); } }
+@media (max-width: 700px) {
+  .spreads.told-panel { top: auto; left: 0; right: 0; bottom: 0; width: auto; height: min(60vh, 520px); border-radius: 12px 12px 0 0; transform: translateY(100%); }
+  .spreads.told-panel.unfolded { transform: none; }
+}
+/* its title ("Tell us about pages 6–7") and a red × on one line, on a phone and on a desktop alike */
+.spreads.told-panel header { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 6px 6px 6px 14px; border-bottom: 1px solid var(--line, #0001); }
+.told-panel header b { color: var(--ink); font-size: 15px; font-weight: 600; line-height: 1.3; }
+.told-panel header .shut { flex: none; display: grid; place-items: center; width: 36px; height: 36px; min-height: 0; padding: 0; border: 0; background: none; color: var(--accent); font-size: 26px; line-height: 1; cursor: pointer; }
+.told-panel header .shut:hover { color: #a82515; }
+.told-body .told-where { display: none; }
+/* something told beside photos that have since left the spread */
+.told-log .said.stale { box-shadow: inset 3px 0 0 #e07b00; }
+.told-log .stale-note { margin-top: 4px !important; color: var(--quiet); font-size: 12px; }
+.told-log .keep-told { min-height: 0; margin-left: 4px; padding: 1px 8px; border: 1px solid var(--line); border-radius: 4px; background: #fff; color: var(--ink); font-size: 12px; cursor: pointer; }

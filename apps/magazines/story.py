@@ -48,16 +48,18 @@ def base(slot):
 
 def stamp(issue):
     """What every text of this magazine depends on besides its place: the prompts, the voice and what was told."""
-    told = json.dumps(writer.told.pillars(issue.brief), sort_keys=True, ensure_ascii=False)
+    told = json.dumps([writer.told.pillars(issue.brief), *writer.told.facts(issue.edits, writer.told.WHOLE)], sort_keys=True, ensure_ascii=False)
     return f"v{writer.PROMPT_VERSION}|{issue.voice}|{issue.look}|{hashlib.sha256(told.encode()).hexdigest()[:12]}"
 
 
-def places(pages, design, pics, spoken, language, tone="drama"):
+def places(pages, design, pics, spoken, language, tone="drama", edits=None):
     """[(page, text element, requests)] for every lorem ipsum on these pages, apart from captions. An article is several
-    requests, one for each paragraph."""
+    requests, one for each paragraph. What the owner told us in a spread's chat goes with every text of it ("told")."""
     by_id, found = {p.id: p for p in pics}, []
     for page in pages:
         content = page.content
+        said = writer.told.facts(edits, content.role)
+        heard = {"told": said} if said else {}
         shown = [by_id[p.asset_id] for p in content.photos.values() if p.asset_id in by_id]
         wanted = [e for e in registry.get_template(content.template_id).texts if (filler := content.placeholder.get(e.slot))
                   and not e.slot.startswith("caption_") and e.slot not in content.edited and not content.texts.get(e.slot)]
@@ -71,7 +73,7 @@ def places(pages, design, pics, spoken, language, tone="drama"):
             size, kind = len(filler), f"{content.role.split('_')[-1]} {name.replace('_', ' ')}"
             if e.slot == "headline" and content.variation % 2:   # a page that came before: a shorter title, set larger
                 size = max(round(size * SHORTER), 8)
-            key = hashlib.sha256("|".join([design, content.role, e.slot, str(size), tone, language, *(
+            key = hashlib.sha256("|".join([design, content.role, e.slot, str(size), tone, language, *said, *(
                 f"{p.sha}{spoken.get(p.id, '')}" for p in shown)]).encode()).hexdigest()[:24]
             described = [(p, n) for p in shown if (n := note(p, spoken, p.description))]
             common = {"pictures": [n for _, n in described], "_photos": [p.id for p in shown]}     # _photos: for the Proofreader only
@@ -83,7 +85,7 @@ def places(pages, design, pics, spoken, language, tone="drama"):
                 at = lambda i, b=before: (b + i) * len(seen) // total
                 own_ = lambda i, b=before: bool(seen) and (b + i == 0 or at(i) != at(i - 1))
                 before += parts
-                requests = [{"pictures": seen[at(i):][:1] if own_(i) else [],
+                requests = [heard | {"pictures": seen[at(i):][:1] if own_(i) else [],
                              "_photos": [p.id for p, _ in described[at(i):][:1]]} | {
                     "key": f"{key}:{i}", "kind": f"{kind}, paragraph {i + 1} of {parts}" + ("" if own_(i) or not seen else ", the day around it"),
                     "shortest": round(size / parts), "longest": round(size / parts * 1.15)} for i in range(parts)]
@@ -92,9 +94,9 @@ def places(pages, design, pics, spoken, language, tone="drama"):
                     requests.insert(at, {"key": f"{key}:h{n}", "kind": f"{kind}, subhead before part {at + 1}", "head": True,
                                          "shortest": 8, "longest": 26, "pictures": [], "_photos": []})
             elif base(e.slot) == "tip_title":        # its sample is one of the design's titles: ours names the badge's detail
-                requests = [common | {"key": key, "kind": kind, "shortest": 6, "longest": max(min(e.capacity or 20, 26), size)}]
+                requests = [common | heard | {"key": key, "kind": kind, "shortest": 6, "longest": max(min(e.capacity or 20, 26), size)}]
             else:
-                requests = [common | {"key": key, "kind": kind, "shortest": round(size * 0.9), "longest": max(round(size * 1.1), 12)}]
+                requests = [common | heard | {"key": key, "kind": kind, "shortest": round(size * 0.9), "longest": max(round(size * 1.1), 12)}]
             found.append((page, e, requests))
     return found
 
@@ -223,7 +225,7 @@ def tell(issue, pages, design, pics, setting, captions, again=False, progress=No
     filler = Filler(looks.cover_words(issue.look))
     for page in pages:              # the story goes where blind text stands: no place of the page is left without it
         fill(registry.get_template(page.content.template_id), page.content, setting, page.first_page, filler)
-    wanted, lines = places(pages, design, pics, spoken, issue.language, stamp(issue)), captions_for(pics, spoken, issue.language)
+    wanted, lines = places(pages, design, pics, spoken, issue.language, stamp(issue), issue.edits), captions_for(pics, spoken, issue.language)
     asked = [r for _, _, requests in wanted for r in requests] + lines
     known = {} if again else {r["key"]: issue.copy[r["key"]] for r in asked if r["key"] in issue.copy}
     everything = [n for p in pics if (n := note(p, spoken, p.caption))]

@@ -11,6 +11,7 @@ OPENING = 3         # words: two texts that begin with the same three words begi
 LONG = 4            # letters: a word that carries meaning, as against "the", "and", "with"
 AT_MOST = 12        # texts written again in one story, in its one second pass: a bound on what that pass may cost
 MOTIF = 4           # pages: a word on a fourth page is the magazine leaning on one image
+THRICE = 3          # times: a word of meaning said three times on one page or spread ("grija", My Wedding pages 4-5)
 # the formulas of a report, by language: a magazine says what is there instead ("the tiles were painted by hand")
 FLAT = {
     "en": ("is part of", "are part of", "plays a role", "offers a", "offers an", "provides a", "serves as", "a sense of",
@@ -21,14 +22,20 @@ FLAT = {
            # the page spoken of, and a day told as weddings in general (Teo&Carlos: "On this page", "A wedding can hold")
            "on this page", "on these pages", "in this photo", "in this picture", "a wedding can", "a wedding takes",
            "a wedding asks", "a wedding day has", "a wedding day can", "weddings bring", "weddings are", "weddings have",
-           "weddings can"),
+           "weddings can",
+           # empty formulas that could close any page: say what these people did instead
+           "it doesn't take much", "it does not take much", "finds its place", "find their place", "the day opens",
+           "set off together", "walk off together", "everyone finds", "each finds"),
     "ro": ("face parte din", "fac parte din", "joacă un rol", "oferă o", "oferă un", "își are", "își au", "în aceeași măsură",
            "în același timp", "păstrează legătura cu", "se desfășoară", "un sentiment de", "o varietate de", "merită să",
            "completează", "o notă festivă", "adaugă o notă", "creează o atmosferă", "aduc o notă", "aduce o notă",
            "pentru totdeauna", "pentru tot restul vieții", "o zi de neuitat", "le va fi lumină", "nu aflăm", "nu știm dacă",
            "nu știm ce", "nu e nevoie să știm", "nimeni nu poate spune",
            "pe această pagină", "pe pagina aceasta", "în această fotografie", "în fotografia aceasta", "o nuntă poate",
-           "o nuntă are", "o nuntă cere", "nunțile aduc", "nunțile sunt", "nunțile au"),
+           "o nuntă are", "o nuntă cere", "nunțile aduc", "nunțile sunt", "nunțile au",
+           "nu e nevoie de multe", "nu este nevoie de multe", "nu trebuie mult", "își găsește rostul", "își găsesc rostul",
+           "își găsește locul", "fiecare își găsește", "ziua se deschide", "pornesc împreună", "pornesc mai departe împreună",
+           "se schimbă grija"),
     "fr": ("fait partie de", "font partie de", "joue un rôle", "offre un", "offre une", "un sentiment de", "à la fois",
            "dans la même mesure", "une variété de", "sur cette page", "un mariage peut", "les mariages"),
     "de": ("ist teil", "sind teil", "spielt eine rolle", "bietet eine", "bietet einen", "ein gefühl von", "zugleich",
@@ -110,9 +117,15 @@ def in_general(text, language="en"):
     return found.group(0) if found else ""
 
 
+# a list that tells nobody: "cineva aranjează, cineva așteaptă, cineva privește"
+NOBODY = re.compile(r"\b(someone|somebody|cineva|quelqu'un|jemand|alguien|qualcuno)\b(?:[^.;:]{0,40}\b\1\b){2}", re.I)
+
+
 def flat(text, language="en"):
-    """The first formula of a report in this text, or ""."""
+    """The first formula of a report, or of a page that could be any page, in this text, or ""."""
     low = " ".join(re.sub(r"[^\w'’]+", " ", text.lower()).split())      # "On this page, Teodora": the comma is no word
+    if found := NOBODY.search(text):
+        return found.group(0)
     return next((f for f in FLAT.get(language, ()) + (FLAT["en"] if language != "en" else ()) if f" {f} " in f" {low} "), "")
 
 
@@ -201,6 +214,7 @@ def echoes(texts, owned="", language="en"):
     whatever else it is sent back for, so the numbers hold for the whole magazine."""
     own = set(words(owned))
     openings, headlines, used, images, leaned = {}, {}, {}, {}, set()
+    on_page, thrice = {}, set()                         # how often each word of meaning comes on each page or spread
     length = max(1.0, sum(len(words(t)) for *_, t in texts) / PER)       # a longer magazine may use each turn more often
     tics = [(name, re.compile(rx, re.I), round(most * length)) for name, rx, most in TICS.get(language, TICS["en"])]
     counted = {name: 0 for name, _, _ in tics}
@@ -226,6 +240,17 @@ def echoes(texts, owned="", language="en"):
             reasons.append((1, f"says “{formula}”, the words of a report: say what is there instead"))
         elif len(w) > OPENING and (told := in_general(text, language)):
             reasons.append((1, f"tells the day as weddings in general (“{told}”): tell what these people did instead"))
+        spread = str(article).split(":")[0]
+        counted_here = on_page.setdefault(spread, {})
+        for i, x in enumerate(WORD.findall(text)):
+            low_ = x.lower()
+            if i and x[0].isupper() or len(low_) < 5 or low_ in COMMON or low_ in PLAIN or low_ in own:
+                continue
+            st = stem(low_)
+            counted_here[st] = counted_here.get(st, 0) + 1
+            if counted_here[st] == THRICE and (spread, st) not in thrice:
+                thrice.add((spread, st))
+                reasons.append((1, f"says “{low_}” a third time on these pages: say it once, and the rest another way"))
         heavy = 0                                       # how many of the turns over the limit this text holds
         for name, pattern, most in tics:
             mine = len(pattern.findall(text))

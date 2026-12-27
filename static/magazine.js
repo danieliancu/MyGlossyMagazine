@@ -139,6 +139,14 @@ function editing() {
       if (faces.length) groups.push({ kind: "heed", words: `${plural(faces.length, "text covers", "texts cover")} a face. Move the photo a little, or shorten the words.`, spots: faces });
       if (close.length) groups.push({ kind: "heed", words: `${plural(close.length, "text stands", "texts stand")} too close to another. Shorten ${close.length === 1 ? "it" : "them"} a little.`, spots: close });
       if (review.length) groups.push({ kind: "heed", words: `${plural(review.length, "text", "texts")} may no longer match ${review.length === 1 ? "its" : "their"} photos.`, spots: review });
+      // what the owner told us beside photographs that have since left the spread: to keep or take back in its chat
+      const changed_ = [...pages.querySelectorAll(".unit[data-chat][data-stale]")];
+      if (changed_.length && $("told-open")) groups.push({ kind: "heed", story: true, chat: true, check: true, spots: changed_,
+        words: `On ${plural(changed_.length, "spread", "spreads")}, what you told us may no longer match the photos` });
+      // a reminder, never a must: spreads whose words we wrote from the photographs alone, which the owner may tell us about
+      const alone = [...pages.querySelectorAll(".unit[data-chat][data-written]:not([data-heard])")];
+      if (alone.length && $("told-open")) groups.push({ kind: "tell", story: true, chat: true, spots: alone,
+        words: `${plural(alone.length, "spread was", "spreads were")} written from the photos alone. Tell us about ${alone.length === 1 ? "it" : "them"}` });
       if (words.length) groups.push({ kind: "heed", spots: words, story: !issues.dataset.story,
         words: issues.dataset.story ? `${plural(words.length, "place has", "places have")} no words yet.` : `No story yet: ${plural(words.length, "place shows", "places show")} sample text.` });
       return groups;
@@ -170,7 +178,17 @@ function editing() {
           head.addEventListener("click", () => { inner.hidden = !inner.hidden; head.setAttribute("aria-expanded", String(!inner.hidden)); open[inner.hidden ? "delete" : "add"](key); });
           inner.append(...group.spots.map(spot => {
             const row = document.createElement("li"), button = document.createElement("button"), at = document.createElement("span"), what = document.createElement("span");
-            at.className = "pill"; at.textContent = `Page ${page(spot)}`;
+            at.className = "pill";
+            if (group.chat) {                       // a spread: its pages, and its chat opened
+              at.textContent = `${spot.dataset.label.includes("–") || spot.dataset.label.includes("-") ? "Pages" : "Page"} ${spot.dataset.label}`;
+              what.textContent = group.check ? "Check what you told us" : "Tell us about them";
+              button.type = "button"; button.className = group.kind; button.append(at, what);
+              button.dataset.key = spot.id; button.dataset.group = key;
+              button.addEventListener("click", () => { issues.classList.remove("unrolled"); document.dispatchEvent(new CustomEvent("tell", { detail: spot.id })); });
+              row.append(button);
+              return row;
+            }
+            at.textContent = `Page ${page(spot)}`;
             what.textContent = spot.classList.contains("photo") ? `${spot.dataset.name}, ${spot.dataset.ppi} PPI` : spot.dataset.label;
             button.type = "button"; button.className = group.kind; button.append(at, what);
             button.dataset.key = `${spot.closest(".unit")?.id}:${spot.dataset.slot}`; button.dataset.group = key;
@@ -206,7 +224,7 @@ function editing() {
     under();
     let soon = 0;
     const again = () => { clearTimeout(soon); soon = setTimeout(show, 150); };
-    new MutationObserver(again).observe(pages, { childList: true, subtree: true });
+    new MutationObserver(again).observe(pages, { childList: true, subtree: true, attributes: true, attributeFilter: ["data-heard", "data-stale"] });
     if (coming) new MutationObserver(again).observe(coming.closest("[data-originals]"), { attributes: true, childList: true, subtree: true, characterData: true });
     show();
   }
@@ -316,7 +334,8 @@ function editing() {
   // The owner's own words are never rewritten (the server keeps to that too, and does nothing while a magazine is printed).
   const rewriting = (() => {
     const PAUSE = 8000, waiting = new Map(), tried = new Map();
-    const spotsOf = unit => [...unit.querySelectorAll('.spot[data-review="photo_gone"][data-ours]')];
+    // a spread the owner told us about is not written again on its own: its text window offers to, with what was told
+    const spotsOf = unit => unit.dataset.heard ? [] : [...unit.querySelectorAll('.spot[data-review="photo_gone"][data-ours]')];
     const flagged = unit => spotsOf(unit).map(s => s.dataset.finding).sort().join();
     const plural = (n, one, more) => `${n} ${n === 1 ? one : more}`;
     const pagesOf = spots => [...new Set(spots.map(s => /page (\S+):/.exec(s.getAttribute("aria-label") || "")?.[1]).filter(Boolean))];
@@ -666,6 +685,13 @@ function editing() {
     $("why").textContent = open.why;
     $("why").hidden = $("keep").hidden = !open.why;
     if ($("rewrite")) $("rewrite").textContent = open.dummy ? "Let us write it" : "Let us rewrite it";
+    const unitOf = spot.closest(".unit"), ourWords = !!(spot.dataset.ours || spot.dataset.dummy);
+    if ($("rewrite")) $("rewrite").hidden = !!unitOf.dataset.chat;        // a spread with a chat is written again from it, not text by text
+    if ($("told-check")) {                                                  // what was told about these pages, or the chat to tell it
+      $("told-check").hidden = !(unitOf.dataset.chat && ourWords);
+      $("told-check").textContent = unitOf.dataset.heard ? "Check what I told you" : "Tell us about these pages";
+    }
+    if ($("told-again")) $("told-again").hidden = !(unitOf.dataset.heard && ourWords && open.why);   // a photo moved here: written again with it
     field.rows = open.slot === "body" ? 12 : spot.dataset.long ? 4 : 2;
     const bad = spot.classList.contains("bad");
     error.textContent = bad ? "This text is too long for its place." : "";
@@ -696,6 +722,18 @@ function editing() {
     if (!reply.ok) { error.textContent = reply.error; return; }
     redraw(reply.text);
     if (open === target) { $("why").hidden = $("keep").hidden = true; open.why = ""; }
+  });
+  $("told-check")?.addEventListener("click", async () => {
+    const id = open.unit;
+    if (changed() && !await keep()) return;
+    close();
+    document.dispatchEvent(new CustomEvent("tell", { detail: id }));
+  });
+  $("told-again")?.addEventListener("click", async () => {
+    const id = open.unit;
+    if (changed() && !await keep()) return;
+    close();
+    document.dispatchEvent(new CustomEvent("tell-write", { detail: id }));
   });
   $("shorten").addEventListener("click", e => propose(e.target, true));
   $("rewrite")?.addEventListener("click", e => propose(e.target, false));
@@ -1050,17 +1088,18 @@ function editing() {
     layout.querySelector(".shut").addEventListener("click", () => { show(false); layoutOpen.focus(); });
     document.addEventListener("keydown", e => { if (e.key === "Escape" && on()) show(false); });
     // More layouts is grey while the pages in view have no other layout, and its panel closes when the owner turns to them.
-    // Turning to a spread that has others, a few fine gold sparks rise around its name and fade (desktop, when motion is welcome)
+    // Turning to a spread that has others, a few fine gold sparks rise around its name and fade (on a phone too, when motion is welcome)
     let sparkled = "";
     const sparkle = () => {
-      if (!matchMedia("(min-width: 1001px)").matches || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+      if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;      // on a phone too, around "More"
+      const half = layoutOpen.offsetWidth / 2;
       layoutOpen.querySelectorAll(".spark").forEach(s => s.remove());
       layoutOpen.classList.remove("sparkling"); void layoutOpen.offsetWidth; layoutOpen.classList.add("sparkling");
       for (let i = 0; i < 14; i++) {
         const spark = document.createElement("i"), turn = (i / 14) * Math.PI * 2 + Math.random() * .4;
         spark.className = "spark";
         spark.setAttribute("aria-hidden", "true");
-        spark.style.setProperty("--x", `${Math.cos(turn) * (46 + Math.random() * 30)}px`);
+        spark.style.setProperty("--x", `${Math.cos(turn) * (half + 6 + Math.random() * 26)}px`);
         spark.style.setProperty("--y", `${Math.sin(turn) * (18 + Math.random() * 14)}px`);
         spark.style.setProperty("--d", `${Math.random() * 200}ms`);
         spark.style.setProperty("--s", (0.7 + Math.random() * 0.8).toFixed(2));
@@ -1095,6 +1134,136 @@ function editing() {
       list.querySelectorAll("input").forEach(i => { i.defaultChecked = i === input; });
       if (reply.note) refused(reply.note);
     });
+  }
+  // --- the chat of a spread: the only place, besides the words under the photos, where the owner tells us facts. Optional:
+  // a discreet button, a reminder in the list of things to check. What is told is kept and answered by our code; only
+  // Write it with this asks us to write the spread again, a few times at most, and Undo brings the earlier words back.
+  const told = $("told-panel"), toldOpen = $("told-open");
+  if (told) {
+    const body = $("told-body");
+    const on = () => told.classList.contains("unfolded");
+    const shownUnit = () => [...pages.querySelectorAll(".sheet.shown")].map(s => s.closest(".unit")).find(u => u?.dataset.chat);
+    let unitId = "";
+    const title = told.querySelector("header b");
+    const draw = html => {
+      body.innerHTML = html;
+      title.textContent = body.querySelector(".told-where")?.textContent || "Tell us about these pages";
+      const log = body.querySelector(".told-log");
+      log.scrollTop = log.scrollHeight;
+    };
+    const fill = async (force) => {
+      const unit = $(unitId) || shownUnit();
+      if (!unit) { unitId = ""; title.textContent = "Tell us about these pages"; body.innerHTML = '<p class="told-hint">These pages are ours. Turn to another spread to tell us about it.</p>'; return; }
+      if (!force && unit.id === body.dataset.unit) return;
+      unitId = unit.id; body.dataset.unit = unit.id;
+      const reply = await fetch(unit.dataset.chat, { headers: { Accept: "text/html" } });
+      if (reply.ok && unitId === unit.id) draw(await reply.text());
+    };
+    const show = yes => {
+      if (yes) { told.hidden = false; void told.offsetWidth; }
+      told.classList.toggle("unfolded", yes);
+      toldOpen.setAttribute("aria-expanded", yes);
+      if (!yes) setTimeout(() => { if (!on()) told.hidden = true; }, matchMedia("(max-width: 1000px)").matches ? 250 : 0);
+    };
+    const openFor = async id => {
+      const unit = $(id);
+      if (!unit) return;
+      const at = sheets().indexOf(unit.querySelector(".sheet"));
+      if (at >= 0 && !unit.querySelector(".sheet.shown")) flip.show(flip.wide ? Math.floor((at + 1) / 2) : at);
+      if (cover && coverOn()) showCover(false);
+      layout?.classList.contains("unfolded") && $("layout-open")?.click();
+      if (matchMedia("(max-width: 1000px)").matches) spreads.fold();
+      unitId = id;
+      show(true);
+      await fill(true);
+      body.querySelector("textarea")?.focus({ preventScroll: true });
+    };
+    toldOpen.addEventListener("click", () => {
+      if (on()) { show(false); return; }
+      const unit = shownUnit();
+      if (unit) openFor(unit.id); else { unitId = ""; show(true); fill(true); }
+    });
+    told.querySelector(".shut").addEventListener("click", () => { show(false); toldOpen.focus(); });
+    document.addEventListener("keydown", e => { if (e.key === "Escape" && on()) show(false); });
+    coverOpen?.addEventListener("click", () => { if (on()) show(false); });
+    $("layout-open")?.addEventListener("click", () => { if (on()) show(false); });
+    document.addEventListener("tell", e => openFor(e.detail));
+    // turning the page: the chat follows the spread in view; the button is grey where there is none, and carries a dot
+    // while the spread in view was written from its photos alone
+    const sync = () => {
+      const unit = shownUnit();
+      toldOpen.disabled = !unit;
+      toldOpen.classList.toggle("invite", !!unit && unit.dataset.written !== undefined && !unit.dataset.heard);
+      if (on() && unit && unit.id !== unitId) { unitId = unit.id; fill(true); }
+      else if (on() && !unit && unitId) { unitId = ""; fill(true); }
+    };
+    new MutationObserver(sync).observe(pages, { attributes: true, attributeFilter: ["class", "data-heard"], subtree: true, childList: true });
+    sync();
+    body.addEventListener("submit", async e => {
+      e.preventDefault();
+      const form = e.target, text = form.querySelector("textarea").value.trim();
+      if (!text) return;
+      form.querySelector(".send").disabled = true;
+      const reply = await post(form.dataset.address, { text });
+      form.querySelector(".send").disabled = false;
+      if (!reply.ok) { refused(reply.error); return; }
+      draw(reply.text);
+      heard();
+    });
+    body.addEventListener("keydown", e => {
+      if (e.key === "Enter" && !e.shiftKey && e.target.matches(".told-form textarea")) { e.preventDefault(); e.target.form.requestSubmit(); }
+    });
+    // the box is one line and grows as the words reach its end, up to a few lines, then it scrolls
+    body.addEventListener("input", e => {
+      const box = e.target.closest(".told-form textarea");
+      if (!box) return;
+      box.style.height = "auto";
+      box.style.height = `${box.scrollHeight + 2}px`;
+      box.style.overflowY = box.scrollHeight > 180 ? "auto" : "hidden";
+    });
+    // the spread's mark that something was told: the page keeps it without being drawn again
+    const heard = () => {
+      const unit = $(unitId), n = body.querySelectorAll(".said:not(.whole)").length;
+      if (!unit) return;
+      if (n) unit.dataset.heard = n; else delete unit.dataset.heard;
+    };
+    const write = async () => {
+      const button = body.querySelector(".told-write");
+      if (!button || button.disabled) return;
+      if (changed() && !await keep()) return;
+      close();
+      const reply = await hold(queue(async () => {
+        const answer = await post(button.dataset.address, {});
+        if (answer.ok) await redraw(answer.text);
+        return answer;
+      }), "Writing these pages with what you told us...");
+      if (!reply?.ok) { refused(reply?.error || "Something went wrong. Please try again."); return; }
+      if (reply.note) refused(reply.note);
+      fill(true);
+    };
+    body.addEventListener("click", async e => {
+      const kept = e.target.closest("[data-keep]");
+      if (kept) {                                   // it still holds for the photos now here
+        const reply = await post(body.querySelector(".told-form").dataset.address, { keep: kept.dataset.keep });
+        if (!reply.ok) { refused(reply.error); return; }
+        draw(reply.text);
+        const unit = $(unitId), n = body.querySelectorAll(".said.stale").length;
+        if (unit) { if (n) unit.dataset.stale = n; else delete unit.dataset.stale; }
+        return;
+      }
+      const gone = e.target.closest("[data-forget]");
+      if (gone) {
+        const reply = await post(body.querySelector(".told-form").dataset.address, { forget: gone.dataset.forget });
+        if (!reply.ok) { refused(reply.error); return; }
+        draw(reply.text);
+        heard();
+        const unit = $(unitId), n = body.querySelectorAll(".said.stale").length;
+        if (unit) { if (n) unit.dataset.stale = n; else delete unit.dataset.stale; }
+        return;
+      }
+      if (e.target.closest(".told-write")) write();
+    });
+    document.addEventListener("tell-write", async e => { await openFor(e.detail); write(); });
   }
   $("cancel").addEventListener("click", close);
   document.addEventListener("keydown", e => {

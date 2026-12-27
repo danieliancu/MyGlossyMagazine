@@ -79,7 +79,9 @@ class IssueAdmin(Costs, show.Shown, ModelAdmin):
             show.pictures("Pages", [{
                 "src": show.page_picture(u, 0, small=True), "src2": show.page_picture(u, 1, small=True) if u.span > 1 else None, "span": u.span > 1,
                 "title": f"Page{'s' if u.span > 1 else ''} {u.label}", "small": show.words(u.content.get("role")), "href": show.link(u)} for u in units]) if units else None,
-            show.texts("What the customer told us", [(q["ask"], pillars(issue.brief).get(q["id"])) for q in QUESTIONS], "Nothing: the details were left empty or not asked."),
+            show.texts("What the customer told us", [*((q["ask"], a) for q in QUESTIONS if (a := pillars(issue.brief).get(q["id"]))),
+                *((("The whole magazine" if role == "*" else f"In the chat of {show.words(role)}"), m.get("text", ""))
+                  for role, said in (edits.get("told") or {}).items() for m in said)], "Nothing: the chats were left empty."),
             *newsroom(issue, units),
             show.texts("Texts we could not write or fit (not shown to the customer)", [
                 (f"Pages {f.get('pages', '')} {f.get('slot', '')}".strip(), f.get("reason", "")) for f in issue.writing_failures]) if issue.writing_failures else None,
