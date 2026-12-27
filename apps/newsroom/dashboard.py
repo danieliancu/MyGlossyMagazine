@@ -12,6 +12,10 @@ ROLES = ["Photo Editor", "Layout Designer", "Editor-in-Chief", "Writer", "Copy E
 HEADS = {"Photo Editor": ("Photo", "Editor"), "Layout Designer": ("Layout", "Designer"), "Editor-in-Chief": ("Editor-in-", "Chief"),
          "Writer": ("Staff", "Writer"), "Copy Editor": ("Copy", "Editor"), "Art Director": ("Art", "Director"),
          "Proofreader": ("Senior", "Proofreader"), "Budget Manager": ("Budget", "Manager")}
+# how each of them works: asking the AI, our own code, or both (the code checks, the AI writes again what it sends back)
+HOW = {"Photo Editor": "AI + Python", "Layout Designer": "Python", "Editor-in-Chief": "AI", "Writer": "AI",
+       "Copy Editor": "AI + Python", "Art Director": "AI + Python", "Proofreader": "Python", "Budget Manager": "Python"}
+HOW_CLASS = {"AI": "ai", "Python": "py", "AI + Python": "both"}
 # what each of them does, shown when a role is pressed: every one of these is done by the code named, in this order
 DUTIES = {
     "Photo Editor": [
@@ -57,7 +61,13 @@ DUTIES = {
 
 def team():
     """[{"role", "head", "duties"}]: the newsroom in the order it works, for the heads of the dashboard."""
-    return [{"role": r, "head": HEADS[r], "duties": DUTIES[r]} for r in ROLES]
+    return [{"role": r, "head": HEADS[r], "name": _name(r), "how": HOW[r], "how_class": HOW_CLASS[HOW[r]], "duties": DUTIES[r]}
+            for r in ROLES]
+
+
+def _name(role):
+    first, second = HEADS[role]
+    return f"{first}{'' if first.endswith('-') else ' '}{second}"
 
 
 from apps.access import budget
@@ -109,6 +119,7 @@ def roles(issue, cost=None, state=None, pages=None):
         first, second = HEADS[role]
         items = [x for x in (said if isinstance(said, list) else [said]) if x]      # each its own line, with a bullet
         return {"role": role, "state": kind, "said": "; ".join(items), "items": items, "head": HEADS[role], "money": [], "verdict": None,
+                "how": HOW[role], "how_class": HOW_CLASS[HOW[role]],
                 "name": f"{first}{'' if first.endswith('-') else ' '}{second}"}
     notes = state.get("desk", [])
     by = lambda who: sum(n[0] == who for n in notes)

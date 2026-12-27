@@ -12,8 +12,11 @@
   .nr-dot.good { background: var(--good); } .nr-dot.look { background: var(--look); } .nr-dot.over { background: var(--over); }
   .nr-table { width: 100%; border-collapse: collapse; }
   .nr-table th, .nr-table td { padding: 10px 8px; border-bottom: 1px solid var(--color-base-200, #e5e7eb); text-align: left; vertical-align: middle; }
-  .nr-table th.nr-role { width: 76px; padding: 10px 2px 8px; text-align: center; vertical-align: bottom; font-weight: 500; font-size: 11px; line-height: 1.2; color: var(--color-base-600, #4b5563); }
-  .nr-who { display: block; width: 30px; height: 30px; margin: 0 auto 6px; color: var(--color-base-400, #9ca3af); }
+  .nr-table th.nr-role { padding: 10px 6px 8px; white-space: nowrap; text-align: center; vertical-align: bottom; font-weight: 500; font-size: 11px; line-height: 1.2; color: var(--color-base-600, #4b5563); }
+  .nr-who { display: block; width: 30px; height: 30px; margin: 0 auto 6px; color: #9ca3af !important; }      /* always grey */
+  .nr-name { display: block; white-space: nowrap; font-weight: 600; }
+  .nr-how { display: inline-block; margin-top: 5px; padding: 1px 8px; border-radius: 999px; font-size: 10.5px; font-weight: 600; line-height: 1.5; white-space: nowrap; text-decoration: none; }
+  .nr-how.ai { background: #f3e8ff; color: #6b21a8; } .nr-how.py { background: #dbeafe; color: #1e40af; } .nr-how.both { background: #ccfbf1; color: #115e59; }
   .nr-table td.nr-cell { text-align: center; padding: 10px 2px; } .nr-table td.nr-cell .nr-dot { display: block; margin: 0 auto; }
   .nr-table th.nr-role .nr-open { display: block; width: 100%; text-align: center; }
   .nr-title a { font-weight: 600; } .nr-look { display: block; margin-top: 2px; font-size: 11px; font-weight: 400; color: var(--color-base-400, #9ca3af); }
@@ -45,11 +48,13 @@
   .nr-crew .nr-money td { text-align: right; white-space: nowrap; padding-left: 6px; font-variant-numeric: tabular-nums; }
   .nr-crew .nr-money tr.nr-last > * { padding-bottom: 6px; border-bottom: 1px solid var(--color-base-200, #e5e7eb); } .nr-crew .nr-money tr.nr-last + tr > * { padding-top: 6px; }
   .nr-crew-wrap { overflow-x: auto; margin-bottom: 24px; }
-  .nr-crew { width: 100%; min-width: 880px; border-collapse: collapse; table-layout: fixed; }
-  .nr-crew th, .nr-crew td { width: 12.5%; padding: 12px 10px; vertical-align: top; border-right: 1px solid var(--color-base-200, #e5e7eb); }
+  .nr-crew { width: 100%; border-collapse: collapse; }        /* each column as wide as its name on one line, at least */
+  .nr-crew th, .nr-crew td { padding: 12px 10px; vertical-align: top; border-right: 1px solid var(--color-base-200, #e5e7eb); }
+  .nr-crew th { white-space: nowrap; }
   .nr-crew th:last-child, .nr-crew td:last-child { border-right: 0; } .nr-crew th { border-bottom: 1px solid var(--color-base-200, #e5e7eb); }
   .nr-crew th .nr-open { display: grid; justify-items: center; gap: 6px; width: 100%; text-align: center; }
-  .nr-crew .nr-who { margin: 0; width: 32px; height: 32px; } .nr-crew .nr-name { font-size: 13px; font-weight: 600; line-height: 1.25; text-decoration: underline dotted; text-underline-offset: 3px; }
+  .nr-crew .nr-who { margin: 0; width: 32px; height: 32px; } .nr-crew .nr-name { font-size: 13px; line-height: 1.25; text-decoration: underline dotted; text-underline-offset: 3px; }
+  .nr-crew .nr-how { margin-top: 0; }
   .nr-crew ul { margin: 0; padding-left: 16px; display: grid; gap: 4px; font-size: 13px; line-height: 1.35; list-style: disc; color: var(--color-base-600, #4b5563); }
   .nr-open { all: unset; cursor: pointer; display: block; border-radius: 6px; } .nr-open:hover { color: var(--color-primary-600, #9333ea); }
   .nr-open:focus-visible { outline: 2px solid var(--color-primary-600, #9333ea); outline-offset: 2px; }
@@ -71,7 +76,7 @@
   <div class="nr-facts"><div class="nr-fact"><span>Status</span><b><span class="nr-pill {{ one.pill }}">{{ one.status }}</span></b>{% if one.stage %}<small class="nr-stage"><span>{{ one.stage }}</span>{% if one.left %}<b>{{ one.left }}</b>{% endif %}</small>{% endif %}</div>
     {% for label, value, state in production %}<div class="nr-fact{% if state %} {{ state }}{% endif %}"><span>{{ label }}</span><b>{{ value }}</b></div>{% endfor %}</div>
   <section class="mgd-card mgd-flush nr-crew-wrap"><table class="nr-crew">
-    <thead><tr>{% for r in one.roles %}<th scope="col"><button type="button" class="nr-open" data-duties="duties-{{ forloop.counter }}" title="What the {{ r.role }} does"><svg class="nr-who" viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="10" r="6" fill="currentColor"/><path d="M4 31c0-7.2 5.4-12 12-12s12 4.8 12 12z" fill="currentColor"/></svg><span class="nr-name">{{ r.head.0 }}<br>{{ r.head.1 }}</span><i class="nr-dot {{ r.state }}"></i></button></th>{% endfor %}</tr></thead>
+    <thead><tr>{% for r in one.roles %}<th scope="col"><button type="button" class="nr-open" data-duties="duties-{{ forloop.counter }}" title="What the {{ r.role }} does"><svg class="nr-who" viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="10" r="6" fill="currentColor"/><path d="M4 31c0-7.2 5.4-12 12-12s12 4.8 12 12z" fill="currentColor"/></svg><span class="nr-name">{{ r.name }}</span><span class="nr-how {{ r.how_class }}">{{ r.how }}</span><i class="nr-dot {{ r.state }}"></i></button></th>{% endfor %}</tr></thead>
     <tbody><tr>{% for r in one.roles %}<td>{% if r.money %}<p class="nr-verdict {{ r.verdict.1 }}">{{ r.verdict.0 }}</p><table class="nr-money">{% for who, amount in r.money %}<tr{% if forloop.counter == 2 %} class="nr-last"{% endif %}><th scope="row">{{ who }}</th><td>{{ amount }}</td></tr>{% endfor %}</table>{% else %}<ul>{% for item in r.items %}<li>{{ item }}</li>{% endfor %}</ul>{% endif %}</td>{% endfor %}</tr></tbody>
   </table></section>
   <h2 class="mgd-title" style="font-size:18px">Pages</h2>
@@ -80,7 +85,7 @@
     <i class="nr-dot {{ s.state }}"></i><span>{{ s.label }}</span></div>{% endfor %}</div>
   {% else %}
   <section class="mgd-card mgd-flush"><table class="nr-table">
-    <thead><tr><th>Magazine</th>{% for role in team %}<th class="nr-role"><button type="button" class="nr-open" data-duties="duties-{{ forloop.counter }}" title="What the {{ role.role }} does"><svg class="nr-who" viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="10" r="6" fill="currentColor"/><path d="M4 31c0-7.2 5.4-12 12-12s12 4.8 12 12z" fill="currentColor"/></svg>{{ role.head.0 }}<br>{{ role.head.1 }}</button></th>{% endfor %}<th>Status</th><th>AI cost</th></tr></thead>
+    <thead><tr><th>Magazine</th>{% for role in team %}<th class="nr-role"><button type="button" class="nr-open" data-duties="duties-{{ forloop.counter }}" title="What the {{ role.role }} does"><svg class="nr-who" viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="10" r="6" fill="currentColor"/><path d="M4 31c0-7.2 5.4-12 12-12s12 4.8 12 12z" fill="currentColor"/></svg><span class="nr-name">{{ role.name }}</span><span class="nr-how {{ role.how_class }}">{{ role.how }}</span></button></th>{% endfor %}<th>Status</th><th>AI cost</th></tr></thead>
     <tbody>{% for row in rows %}<tr>
       <td class="nr-title"><a href="{% url 'admin:newsroom_magazine' row.issue.pk %}">{{ row.issue.title }}</a>{% if row.look %}<span class="nr-look">{{ row.look }}</span>{% endif %}</td>
       {% for r in row.roles %}<td class="nr-cell"><i class="nr-dot {{ r.state }}" title="{{ r.name }}: {{ r.said }}"></i></td>{% endfor %}
