@@ -1519,7 +1519,7 @@ def test_the_first_page_shows_the_templates_and_all_magazines(client):
         return client.post("/new/create/", {"title": title, "design": "editorial_classic"} | more)
 
     page = client.get("/").content.decode()
-    assert "My Magazines</h2>" in page and "only on this device" in page and 'class="shelf"' not in page and "data-source" not in page and page.count('class="cover"') == 9
+    assert "My Magazines</h2>" in page and "only on this device" in page and 'class="shelf"' not in page and "data-source" not in page and page.count('class="cover"') == 5
     assert page.index("begin\" href=\"/magazines/\"") < page.index('id="magazines"')         # the way in, on the first screen
     assert page.count('<dialog class="look"') == 2 and "/new/?design=modern_visual" in page
     assert 'name="design" value="modern_visual"' in client.get("/new/?design=modern_visual").content.decode()
@@ -1538,7 +1538,7 @@ def test_the_first_page_shows_the_templates_and_all_magazines(client):
         own = client.get(f"/magazines/{entry['slug']}/")
         assert own.status_code == 200 and f"""<h1 style="--letters: {len(entry['name'])} + 9">{escape(entry['name'])} Magazine</h1>""" in own.content.decode() and registry.examples(entry["design"])
         assert page.count(f'href="/magazines/{entry["slug"]}/"') >= 2
-    assert page.count("data-group=") == 3 and 'id="racks"' in page
+    assert page.count("data-group=") == 3 and 'id="deck"' in page and 'class="stage"' in page
     folder = settings.BASE_DIR / "static" / "covers"
     for slug in {e["slug"] for e in entries}:
         assert all((folder / d / f"{slug}.webp").exists() for d in registry.designs()), slug

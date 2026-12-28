@@ -287,3 +287,28 @@ def test_a_cover_line_left_in_the_looks_language_is_asked_for_again(client, db, 
     monkeypatch.setattr(writer, "write_story", write)
     made(client, look="wedding", language="ro", story="1")
     assert any("sample's words in another language" in n for n in notes)
+
+
+def test_a_list_of_somebody_and_somebody_else_is_found_across_sentences():
+    assert flat("Toate au trecut prin mâinile lor: cineva a ales, cineva a tăiat. Altcineva a strâns hârtia.", "ro")
+    assert not flat("Cineva a lăsat ușa deschisă. Mai târziu, Ana a închis-o și a pus masa pentru toți.", "ro")
+
+
+def test_a_thing_called_an_object_and_a_person_called_an_adult_go_back():
+    assert copy_editor.seen_by_a_machine("Raluca ține un obiect roșu în mână.", "ro") == "un obiect"
+    assert copy_editor.seen_by_a_machine("Mâna unui adult vine peste pachete.", "ro") == "unui adult"
+    assert copy_editor.seen_by_a_machine("Ana holds a red object.", "en") == "a red object"
+    assert not copy_editor.seen_by_a_machine("Raluca ține o panglică roșie.", "ro")
+    found = echoes([("k", "a", "body paragraph, paragraph 1 of 1", "Raluca ține un obiect roșu lângă brad, apoi râde.")], "", "ro")
+    assert "machine describing a picture" in found["k"]
+
+
+def test_of_two_covers_the_one_that_repeats_less():
+    assert copy_editor.cover_echoes([("a", "Cu drag, acasă"), ("b", "Cu grijă, acasă")]) == 1
+    assert copy_editor.cover_echoes([("a", "Cu drag, acasă"), ("b", "Daruri sub brad")]) == 0
+
+
+def test_the_contents_first_part_carries_the_magazines_title_never_our_wedding(client, db, monkeypatch):
+    issue = made(client, look="wedding", language="ro", title="Christmas Party")
+    contents = [u.content["texts"] for u in issue.units.all() if "section_one" in u.content.get("texts", {})]
+    assert contents and all(t["section_one"] == "Christmas Party" for t in contents), contents

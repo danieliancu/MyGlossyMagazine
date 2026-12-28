@@ -137,13 +137,16 @@ def title(size):
 
 
 def lines(draw, text, face, width):
-    rows = [""]
-    for word in text.split():
-        longer = f"{rows[-1]} {word}".strip()
-        if rows[-1] and draw.textlength(longer, font=face) > width:
-            rows.append(word)
-        else:
-            rows[-1] = longer
+    """The rows of a text as wide as the width allows; a line break in the text always starts a row."""
+    rows = []
+    for part in text.split("\n"):
+        rows.append("")
+        for word in part.split():
+            longer = f"{rows[-1]} {word}".strip()
+            if rows[-1] and draw.textlength(longer, font=face) > width:
+                rows.append(word)
+            else:
+                rows[-1] = longer
     return rows
 
 
@@ -166,10 +169,10 @@ def brand(draw, x, y):
         x += draw.textlength(half, font=face) + GAP
 
 
-def words(draw, x, width, heading, under):
-    """The name, the heading and a line under it, in the middle of the height."""
+def words(draw, x, width, heading, under, most=3):
+    """The name, the heading (in at most that many rows) and a line under it, in the middle of the height."""
     big = 76
-    while len(rows := lines(draw, heading, title(big), width)) > 3 or max(draw.textlength(r, font=title(big)) for r in rows) > width:
+    while len(rows := lines(draw, heading, title(big), width)) > most or max(draw.textlength(r, font=title(big)) for r in rows) > width:
         big -= 4
     small = font("jost/Jost.ttf", 31, 400)
     below = [row for part in under.split("\n") for row in lines(draw, part, small, width)]

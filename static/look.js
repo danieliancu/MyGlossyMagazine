@@ -19,16 +19,14 @@ document.querySelectorAll(".look").forEach(look => {
   const stage = look.querySelector(".open"), pages = stage.dataset.pages.split(" "), general = [...pages];
   const title = look.querySelector("header b"), template = title.textContent;
   const flip = new Flip(stage, pages, (shown, first, last) => {
-    const text = `${shown.length > 1 ? `Pages ${shown[0]}-${shown[1]}` : `Page ${shown[0]}`} of ${pages.length}`;
-    look.querySelector(".where").textContent = text;
-    stage.setAttribute("aria-label", text);
+    stage.setAttribute("aria-label", `${shown.length > 1 ? `Pages ${shown[0]}-${shown[1]}` : `Page ${shown[0]}`} of ${pages.length}`);   // said, not shown
     look.querySelector("[data-turn='-1']").disabled = first;
     look.querySelector("[data-turn='1']").disabled = last;
   });
   looks[look.id.slice(5)] = opener => {
     title.textContent = opener.dataset.name ? `${opener.dataset.name} · Example magazine` : template;    // the look's name, and that it is an example
     flip.finish?.();
-    const front = opener.querySelector("img").src, slug = front.match(/([^/]+)\.webp/)?.[1] ?? "";
+    const front = opener.querySelector("img").src, slug = opener.dataset.slug ?? front.match(/([^/]+)\.webp/)?.[1] ?? "";
     pages.splice(0, pages.length, ...(opener.dataset.pages ? opener.dataset.pages.split(" ") : general));     // a look's own example, or the design's
     pages[0] = front;                                          // the cover that was clicked
     const link = look.querySelector("a.primary"), to = new URL(link.href);      // what is made starts with the same cover

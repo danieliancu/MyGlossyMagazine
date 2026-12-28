@@ -1167,7 +1167,9 @@ def write(template, content, setting, page, order, position):
     for e in template.texts:
         if e.slot in content.texts or e.slot in AUTOMATIC or e.slot.startswith("caption_"):
             continue
-        value = proposed.get(e.slot, "") if e.slot == "masthead" else dated(label(proposed.get(e.slot, "")), order.date)
+        # {title}: the magazine's own name, where the design names what it is about (the contents' first part: never "Our
+        # wedding" on a Christmas party, 28 December)
+        value = proposed.get(e.slot, "") if e.slot == "masthead" else dated(label(proposed.get(e.slot, "")), order.date).replace("{title}", order.title)
         if value:
             content.texts[e.slot] = value if e.slot == "masthead" else trimmed(template, content, setting, page, e, value)
 

@@ -663,6 +663,16 @@ def cover_lines(issue, content, setting, page, pics, spoken, lines, chapters=(),
     def desk(state):
         if state["rounds"]:                             # the notes were answered, once
             found = {**{s: t for s, t in state["returned"].items() if s not in state["closest"]}, **state["found"]}
+            # read once more by us, without the Writer: a line written again that brings a word the cover has already
+            # (Christmas Party: "Cu drag, acasă", then "Cu grijă, acasă") gives way to its first words when those repeat less
+            standing = {s: t for s, t in content.texts.items() if s not in lines and s not in NOT_ON_COVER_DESK and t}
+
+            def repeats(chosen):
+                on_ = {**standing, **state["closest"], **chosen}
+                return copy_editor.cover_echoes([(s, on_[s]) for s in order if on_.get(s)], owned)
+            for s, first in state["returned"].items():
+                if s in found and found[s] != first and repeats({**found, s: first}) < repeats(found):
+                    found[s] = first
             return {"found": found, "missing": {s: l for s, l in state["missing"].items() if s not in found}, "notes": {}}
         found, on = state["found"], {**state["closest"], **state["found"]}      # every line ours that will stand there
         standing = {s: t for s, t in content.texts.items() if s not in lines and s not in NOT_ON_COVER_DESK and t}
@@ -673,6 +683,10 @@ def cover_lines(issue, content, setting, page, pics, spoken, lines, chapters=(),
                          f"own, in its language, no longer than these." for s in state["missing"] if s not in on}
         if not notes:
             return {"rounds": 1, "notes": {}}
+        # what stays on the cover, so that a line written again does not bring one of its words back
+        kept = [t for s, t in read if s not in notes]
+        if kept:
+            notes = {s: f"{why} The cover keeps “{'”, “'.join(kept)}”: use none of their words." for s, why in notes.items()}
         return {"rounds": 1, "notes": notes, "returned": {s: on[s] for s in notes if s in on},
                 "found": {s: t for s, t in found.items() if s not in notes},
                 "closest": {s: t for s, t in state["closest"].items() if s not in notes},

@@ -1,0 +1,8 @@
+{# The covers of a group, one at a time in the middle and its neighbours smaller at its sides, cut where the page ends: static/home.js. #}
+{% load static %}<div class="stage" id="templates" data-covers="{% static 'covers/' %}" aria-roledescription="carousel" aria-label="Templates">
+  {% include "arrow.html" with way="-1" %}
+  <div class="deck">{% for at in "01234" %}
+    <button type="button" class="cover" data-at="{{ forloop.counter0|add:'-2' }}" tabindex="-1" aria-hidden="true"><span class="sleeve"><img alt="" width="720" height="1018" decoding="async"></span></button>{% endfor %}
+  </div>
+  {% include "arrow.html" with way="1" %}
+</div>

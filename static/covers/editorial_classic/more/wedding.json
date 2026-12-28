@@ -1,0 +1,65 @@
+[
+ {
+  "image": "wedding-1.webp",
+  "photo": "wedding-1-photo.webp",
+  "words": "wedding-words.webp",
+  "named": "wedding-1-name.webp",
+  "name": "Wedding",
+  "band": [
+   3.05,
+   22.1
+  ],
+  "start": 4.72,
+  "edges": [
+   29.17,
+   37.5,
+   50.56,
+   62.92,
+   69.58,
+   81.25,
+   94.58
+  ]
+ },
+ {
+  "image": "wedding-2.webp",
+  "photo": "wedding-2-photo.webp",
+  "words": "wedding-words.webp",
+  "named": "wedding-2-name.webp",
+  "name": "Forever",
+  "band": [
+   3.83,
+   20.14
+  ],
+  "start": 6.25,
+  "edges": [
+   21.11,
+   33.47,
+   45.0,
+   57.22,
+   71.39,
+   81.67,
+   94.17
+  ]
+ },
+ {
+  "image": "wedding-3.webp",
+  "photo": "wedding-3-photo.webp",
+  "words": "wedding-words.webp",
+  "named": "wedding-3-name.webp",
+  "name": "Ana&Dan",
+  "band": [
+   3.44,
+   16.7
+  ],
+  "start": 5.0,
+  "edges": [
+   20.28,
+   31.25,
+   42.22,
+   57.78,
+   71.53,
+   82.36,
+   93.61
+  ]
+ }
+]

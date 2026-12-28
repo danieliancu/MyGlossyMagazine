@@ -17,7 +17,7 @@ SLOGAN = "Exquisite editions. Extraordinarily yours."
 # The address's name in config/urls.py: (title, description). The magazines, the people and the legal pages have their own.
 PUBLIC = {
     "home": ("Personalised Photo Magazine from Your Photos",
-             f"Your photos, made into a magazine. Choose a template, give it a title, add your photos and print it. {SLOGAN}"),
+             "Your life. Your cover story. Turn your photos into a real printed magazine starring you or someone you love."),
     "new": ("Make a Magazine from Your Photos",
             "Choose a cover, give your magazine a title and add your photos. We arrange the pages, and you can change any text or photo before you print."),
     "all_magazines": ("Make Your Own Magazine: Photo Magazine Templates",
@@ -54,7 +54,7 @@ def _page(name, kwargs):
         return legal["title"], legal["description"], legal["title"], "home", []
     if name in PUBLIC:
         title, description = PUBLIC[name]
-        return title, description, "Your photos, made into a magazine" if name == "home" else title, "home", []
+        return title, description, "Your life. Your cover story." if name == "home" else title, "home", []
     return None
 
 

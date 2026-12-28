@@ -22,7 +22,7 @@ class Command(BaseCommand):
         fan = fan.resize((620, round(620 * fan.height / fan.width)), Image.Resampling.LANCZOS)
         picture = Image.new("RGB", CARD, PAPER)
         picture.paste(fan, (CARD[0] - fan.width - 24, (CARD[1] - fan.height) // 2), fan)
-        words(ImageDraw.Draw(picture), 64, 480, "Your photos, made into a magazine", SLOGAN.replace(". ", ".\n"))
+        words(ImageDraw.Draw(picture), 64, 480, "Your life.\nYour cover story.", SLOGAN.replace(". ", ".\n"), most=2)
         save(picture, "home")
 
         for page in (page for group in collections() for page in group["pages"]):

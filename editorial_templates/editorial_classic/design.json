@@ -47,7 +47,7 @@
       "texts": {
         "kicker": "Editorial",
         "contents_title": "Contents",
-        "section_one": "Our wedding",
+        "section_one": "{title}",
         "section_two": "Further in",
         "issue_line": "{date}"
       }

@@ -115,15 +115,32 @@ def _reviews(local):
     return [r for r in json.loads((settings.BASE_DIR / "config" / "reviews.json").read_text("utf-8")) if local or not r.get("sample")]
 
 
+def _cover_turns(design_id, slug):
+    """A cover the first page shows with other photographs in turn, static/covers/<design>/more/<look>.json: each
+    cover whole, its photograph alone, its name alone and where its letters end, and the words that stay over them
+    all; [] when it has none."""
+    folder = settings.BASE_DIR / "static" / "covers" / design_id / "more"
+    if not (folder / f"{slug}.json").exists():
+        return []
+    url = lambda name: static(f"covers/{design_id}/more/{name}")
+    return [t | {key: url(t[key]) for key in ("image", "photo", "words", "named")} for t in json.loads((folder / f"{slug}.json").read_text("utf-8"))]
+
+
+def _deck(row):
+    """The covers of one group as the first page's carousel takes them: [design, look, name, example pages, turns]."""
+    from .templatetags.examples import own_pages
+    return [[design.id, page["slug"], page["name"], own_pages(design.id, page["slug"]), _cover_turns(design.id, page["slug"])] for page, design in row]
+
+
 def home(request):
     covers = _covers()
     local = is_local(request)
     uploaded, folders = ([], []) if request.user.is_authenticated else own_cards(request)      # with an account they are there
     return render(request, "home.html", {
         "rows": uploaded + folders, "uploaded": uploaded, "local": local, "folder_root": settings.IMPORT_ROOT,
-        "loose": loose_photos() if local else 0, "designs": _designs(), "shelves": _shelves(covers[0][1]),
+        "loose": loose_photos() if local else 0, "designs": _designs(),
         "covers": covers, "choices": len({page["slug"] for _, row in covers for page, _ in row}), "people": _people(), "questions": brief.QUESTIONS,
-        "reviews": _reviews(local), "racks": {group["id"]: [c and [c[1].id, c[0]["slug"], c[0]["name"]] for board in _shelves(row) for c in board] for group, row in covers}, "most": catalogue().most_photos, "products": catalogue().products, "ai": enabled(),
+        "reviews": _reviews(local), "deck": {group["id"]: _deck(row) for group, row in covers}, "most": catalogue().most_photos, "products": catalogue().products, "ai": enabled(),
         "max_mb": settings.MAX_PHOTO_BYTES // 2**20})
 
 

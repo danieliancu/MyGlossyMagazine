@@ -1,74 +1,144 @@
 import "./look.js";
 import "./mine.js";
 
-// --- by occasion, theme or style: the shelves show the covers that belong to it
-// The shelves stand side by side like a carousel: they move towards the group that was clicked, one shelf for every
-// group passed, and stop on its covers. Until a group is clicked they also move on by themselves, always forwards.
-const racks = JSON.parse(document.getElementById("racks").textContent);
-const rack = document.querySelector(".rack"), groups = [...document.querySelectorAll("[data-group]")];
-let moving = Promise.resolve(), picked = false, rested = 0;
+// --- by occasion, theme or style: the carousel shows the covers that belong to it
+// One cover in the middle, its neighbours smaller and fading at its sides, cut where the page ends. For now it moves only
+// with the arrows (or a neighbour clicked); a cover with other photographs (its "turns") shows them in turn, round and
+// round, each new name typed over its title, on a clock of its own: left and come back to, it is where it would have been.
+const deck = JSON.parse(document.getElementById("deck").textContent);
+const stage = document.querySelector(".stage"), groups = [...document.querySelectorAll("[data-group]")];
+const places = [...stage.querySelectorAll(".deck .cover")];      // five, at -2 … 2; the outer two hidden, ready to come in
+const still = matchMedia("(prefers-reduced-motion: reduce)");
+let covers = deck[groups[0].dataset.group], now = 0;
+const nth = i => covers[((i % covers.length) + covers.length) % covers.length];
+const SHOWN = 5000, TYPED = 110;
+
+function dress(place, cover) {                                   // a place shows this cover
+  const [design, slug, name, pages] = cover;
+  place.querySelectorAll(".swap").forEach(layer => layer.remove());
+  place._cover = cover;
+  const turns = cover[4];                                        // a cover with turns shows the photograph its clock is at
+  place.querySelector("img").src = turns.length ? turns[turns.length > 1 && !still.matches ? when(turns).i : 0].image : `${stage.dataset.covers}${design}/${slug}.webp`;
+  Object.assign(place.dataset, { look: design, name, slug });
+  if (pages) place.dataset.pages = pages; else delete place.dataset.pages;
+  place.setAttribute("aria-label", `Look inside ${name}`);
+}
+function settle() {                                              // who stands where, and who may be clicked
+  for (const place of places) {
+    const at = +place.dataset.at, middle = at === 0;
+    place.tabIndex = Math.abs(at) <= 1 ? 0 : -1;
+    place.setAttribute("aria-hidden", Math.abs(at) > 1);
+    place.classList.toggle("now", middle);
+  }
+  const middle = places.find(p => p.dataset.at === "0");
+  stage.setAttribute("aria-label", `Templates: ${nth(now)[2]}, ${(now % covers.length + covers.length) % covers.length + 1} of ${covers.length}`);
+  turnsOf();
+}
+function fill() {                                                // every place from the cover now in the middle
+  for (const place of places) dress(place, nth(now + +place.dataset.at));
+  settle();
+}
+function step(way) {
+  stopTurns();
+  now += way;
+  for (const place of places) {
+    let at = +place.dataset.at - way;
+    if (Math.abs(at) > 2) {                                      // the one that left comes back on the other side, unseen
+      at = -Math.sign(at) * 2;
+      place.classList.add("jump");
+      dress(place, nth(now + at));
+    }
+    place.dataset.at = at;
+  }
+  requestAnimationFrame(() => places.forEach(p => p.classList.remove("jump")));
+  settle();
+}
+stage.addEventListener("click", e => {
+  const arrow = e.target.closest("[data-slide]"), place = e.target.closest(".cover");
+  if (arrow) { step(+arrow.dataset.slide); return; }
+  if (place && place.dataset.at !== "0") {                       // a neighbour comes to the middle; the middle one opens (look.js)
+    e.preventDefault(); e.stopImmediatePropagation();
+    step(Math.sign(+place.dataset.at));
+  }
+}, true);
+stage.addEventListener("keydown", e => {
+  const way = { ArrowLeft: -1, ArrowRight: 1 }[e.key];
+  if (way && !e.target.closest("dialog")) { e.preventDefault(); step(way); }
+});
 document.querySelector(".groups").addEventListener("click", e => {
   const chosen = e.target.closest("[data-group]");
-  if (!chosen) return;
-  picked = true;
-  moving = moving.then(() => slide(chosen));
-});
-const REST = 12;                                             // half seconds each group stays
-setInterval(() => {
-  const box = rack.getBoundingClientRect(), middle = box.top + box.height / 2, used = [rack, document.querySelector(".groups")];
-  const wait = picked || phone.matches || still.matches || document.hidden || middle < 0 || middle > innerHeight || document.querySelector("dialog[open]")
-    || used.some(part => part.matches(":hover") || part.querySelector(":focus-visible"));      // someone is looking or choosing
-  rested = wait ? 0 : rested + 1;
-  if (rested < REST) return;
-  rested = 0;
-  moving = moving.then(() => {
-    const now = groups.findIndex(b => b.getAttribute("aria-pressed") === "true");
-    return picked ? null : slide(groups[(now + 1) % groups.length], true);
-  });
-}, 500);
-async function slide(chosen, onwards = false) {
-  const from = groups.findIndex(b => b.getAttribute("aria-pressed") === "true"), to = groups.indexOf(chosen);
-  if (from === to) return;
+  if (!chosen || chosen.getAttribute("aria-pressed") === "true") return;
   groups.forEach(b => b.setAttribute("aria-pressed", b === chosen));
-  if (matchMedia("(prefers-reduced-motion: reduce)").matches) { fillRack(rack, chosen.dataset.group); return; }
-  const way = onwards ? 1 : Math.sign(to - from), steps = onwards ? 1 : Math.abs(to - from), gap = 24;
-  // The rack stays where it is, a window onto the shelves: a strip holding this shelf, the ones passed on the way and the
-  // chosen one slides through it, and whatever is outside the window is cut off.
-  const strip = document.createElement("div");
-  strip.className = "strip";
-  for (let k = 0; k <= steps; k++) {
-    const copy = rack.cloneNode(true);
-    copy.removeAttribute("id");
-    copy.classList.add("passing");
-    copy.style.left = `calc(${-way * k} * (100% + ${gap}px))`;
-    if (k) fillRack(copy, groups[(from + way * k) % groups.length].dataset.group);
-    strip.append(copy);
+  stopTurns();
+  covers = deck[chosen.dataset.group]; now = 0;
+  stage.classList.add("changing");                               // the covers of the group fade in where the others were
+  setTimeout(() => { fill(); stage.classList.remove("changing"); }, still.matches ? 0 : 220);
+});
+
+// The photographs of a cover, one after another and round again: the photograph fades out and the next in under its words
+// and the name, which stay as they are; then the name is taken back letter by letter and the next typed in its place (each
+// letter's end as a share of the cover's width). All of it is read off one clock started with the page, so a cover that
+// comes back into view (another group, the arrows) takes up the change where it is, even halfway through.
+const FADE = 1300, ERASED = 70, PAUSE = 300, START = performance.now();
+let timers = [], run = 0;
+const later = (ms, fn) => timers.push(setTimeout(fn, ms));
+const lasts = (from, to) => FADE + from.edges.length * ERASED + PAUSE + to.edges.length * TYPED + 6 * TYPED;
+function when(turns, t = performance.now() - START) {            // the photograph held (or left), how far into its change, how long until what comes next
+  const spans = turns.map((turn, i) => [SHOWN, lasts(turn, turns[(i + 1) % turns.length])]);
+  let left = t % spans.reduce((sum, [held, change]) => sum + held + change, 0);
+  for (const [i, [held, change]] of spans.entries()) {
+    if (left < held) return { i, into: null, wait: held - left };
+    left -= held;
+    if (left < change) return { i, into: left, wait: change - left };
+    left -= change;
   }
-  await Promise.all([...strip.querySelectorAll(".place:not([hidden]) img")].map(i => i.decode().catch(() => {})));
-  rack.append(strip);
-  rack.classList.add("sliding");
-  await strip.animate([{ transform: "none" }, { transform: `translateX(calc(${way * steps} * (100% + ${gap}px)))` }],
-    { duration: 420 + 260 * steps, easing: "cubic-bezier(.45,0,.2,1)" }).finished;
-  fillRack(rack, chosen.dataset.group);
-  rack.classList.remove("sliding");
-  strip.remove();
+  return { i: 0, into: null, wait: SHOWN };
 }
-function fillRack(shelves, group) {
-  const covers = racks[group];
-  shelves.querySelectorAll(":scope > .board .cover").forEach((cover, i) => {
-    const shown = covers[i], image = cover.querySelector("img");
-    cover.closest(".place").hidden = !shown;                 // fewer covers than places: the shelf keeps them apart
-    if (!shown) return;
-    const [design, slug, name] = shown;
-    cover.removeAttribute("tabindex");
-    Object.assign(cover.dataset, { look: design, name });
-    cover.setAttribute("aria-label", `Look inside ${name}`);
-    image.src = image.src.replace(/[^/]+\/[^/]+$/, `${design}/${slug}.webp`);
+function stopTurns() { timers.forEach(clearTimeout); timers = []; run += 1; }
+function turnsOf() {
+  stopTurns();
+  if (still.matches) return;
+  for (const place of places) {
+    const turns = place._cover?.[4] || [];
+    if (turns.length < 2) continue;
+    const { i, into, wait } = when(turns);
+    if (into !== null) show(place, turns[i], turns[(i + 1) % turns.length], into);
+    later(wait + 20, turnsOf);
+  }
+}
+function show(place, from, to, into) {
+  const sheet = place.querySelector(".sleeve"), before = [...sheet.querySelectorAll(".swap")], mine = run;
+  const layer = document.createElement("span");
+  layer.className = "swap";
+  layer.innerHTML = `<img class="was" alt="" src="${from.photo}"><img class="next" alt="" src="${to.photo}"><img alt="" src="${to.words}"><img class="named" alt="" src="${from.named}"><img class="named" alt="" src="${to.named}"><i class="caret"></i>`;
+  const [, , , old, named] = layer.querySelectorAll("img"), caret = layer.querySelector(".caret");
+  const band = turn => { caret.style.top = `${turn.band[0]}%`; caret.style.height = `${turn.band[1] - turn.band[0]}%`; };
+  const at = (img, share) => { img.style.clipPath = `inset(0 ${100 - share}% 0 0)`; caret.style.left = `${share}%`; };
+  const n = from.edges.length, typing = FADE + n * ERASED + PAUSE;
+  const steps = [
+    [0, () => { band(from); at(named, to.start); at(old, 100); caret.style.left = `${from.edges.at(-1)}%`; sheet.append(layer); }],
+    [60, () => layer.classList.add("out")],                      // the photograph goes, the name stays
+    [650, () => layer.classList.add("in")],                      // and the next comes
+    [FADE, () => { before.forEach(b => b.remove()); layer.classList.add("typing"); }],
+    ...from.edges.map((_, k) => [FADE + (k + 1) * ERASED, () => at(old, k < n - 1 ? from.edges[n - 2 - k] : from.start)]),
+    [typing, () => { band(to); at(named, to.start); }],
+    ...to.edges.map((share, k) => [typing + (k + 1) * TYPED, () => at(named, share)]),
+    [typing + to.edges.length * TYPED + 6 * TYPED, () => { layer.classList.remove("typing"); sheet.querySelector("img").src = to.image; }],   // the cover opened is the one shown
+  ];
+  const begun = performance.now() - into;
+  Promise.all([...layer.querySelectorAll("img")].map(i => i.decode().catch(() => {}))).then(() => {
+    if (mine !== run) return;                                    // the cover has moved on meanwhile
+    const past = performance.now() - begun;
+    layer.classList.add("quick");                                // what is already past is set at once, without its fade
+    steps.filter(([t]) => t <= past).forEach(([, f]) => f());
+    requestAnimationFrame(() => requestAnimationFrame(() => layer.classList.remove("quick")));
+    steps.filter(([t]) => t > past).forEach(([t, f]) => later(t - past, f));
   });
 }
+fill();
 
 // --- the wide photo rises more slowly than the page; it is half as high again as its place, so no edge shows
-const wide = document.querySelector(".landscape"), photos = wide.querySelector(".photos"), still = matchMedia("(prefers-reduced-motion: reduce)");
+const wide = document.querySelector(".landscape"), photos = wide.querySelector(".photos");
 let waiting = false;
 function drift() {
   waiting = false;

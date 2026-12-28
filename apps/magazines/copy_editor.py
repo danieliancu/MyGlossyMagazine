@@ -118,8 +118,37 @@ def in_general(text, language="en"):
     return found.group(0) if found else ""
 
 
-# a list that tells nobody: "cineva aranjează, cineva așteaptă, cineva privește"
+# a list that tells nobody: "cineva aranjează, cineva așteaptă, cineva privește", also across a full stop and with its
+# "else" ("cineva a ales, cineva a tăiat. Altcineva a strâns hârtia": Christmas Party)
 NOBODY = re.compile(r"\b(someone|somebody|cineva|quelqu'un|jemand|alguien|qualcuno)\b(?:[^.;:]{0,40}\b\1\b){2}", re.I)
+SOMEBODY = re.compile(r"\b(?:someone|somebody|someone else|altcineva|cineva|quelqu'un|jemand|alguien|qualcuno)\b", re.I)
+NOBODY_SPAN = 160   # characters: three of them this close are a list of nobody
+# a machine describing a picture names a thing "an object" and a person "an adult": a magazine says what or who it is,
+# or leaves it out (Christmas Party: "un obiect roșu", "mâna unui adult")
+VISION = {
+    "en": r"\b(?:an?|the) (?:\w+ )?(?:object|item|adult|person|individual)s?\b",
+    "ro": r"\b(?:un|unui|o|unei|niște|câteva|câțiva) (?:\w+ )?(?:obiect|obiecte|obiectul|adult|adulți|adultului|persoană|persoane|persoanei|individ)\b",
+    "fr": r"\b(?:un|une|des|l') ?(?:\w+ )?(?:objet|objets|adulte|adultes|personne|individu)\b",
+    "de": r"\b(?:ein|eine|einen|einem|einer)\s(?:\w+ )?(?:objekt|gegenstand|erwachsene[rn]?|person)\b",
+    "es": r"\b(?:un|una|unos|unas) (?:\w+ )?(?:objeto|objetos|adulto|adultos|persona|individuo)\b",
+    "it": r"\b(?:un|una|uno|degli|alcuni) (?:\w+ )?(?:oggetto|oggetti|adulto|adulti|persona|individuo)\b",
+}
+
+
+def nobody(text):
+    """Three “someone” close together, whatever their form ("cineva", "altcineva"), even across sentences: the words."""
+    found = list(SOMEBODY.finditer(text))
+    for i in range(len(found) - 2):
+        if found[i + 2].end() - found[i].start() <= NOBODY_SPAN:
+            return text[found[i].start():found[i + 2].end()]
+    return ""
+
+
+def seen_by_a_machine(text, language="en"):
+    """The words that call a thing an object or a person an adult, as a machine describing a picture does, or ""."""
+    low = " ".join(re.sub(r"[^\w']+", " ", text.lower()).split())
+    found = re.search(VISION.get(language, VISION["en"]), low)
+    return found.group(0) if found else ""
 
 
 # the same empty formulas whatever form their verb takes ("nu e nevoie", "nu era nevoie", "nu cere vorbe mari"): matched
@@ -218,6 +247,8 @@ def flat(text, language="en"):
     low = " ".join(re.sub(r"[^\w'’]+", " ", text.lower()).split())      # "On this page, Teodora": the comma is no word
     if found := NOBODY.search(text):
         return found.group(0)
+    if found := nobody(text):
+        return found
     if listed := next((f for f in FLAT.get(language, ()) + (FLAT["en"] if language != "en" else ()) if f" {f} " in f" {low} "), ""):
         return listed
     found = next((m for rx in ROOTS.get(language, ()) if (m := re.search(rx, low))), None)
@@ -339,6 +370,8 @@ def echoes(texts, owned="", language="en"):
         if who := stranger(text, language):
             reasons.append((1, f"calls someone “{who}”, by how they look or where they stand: say who they are to these people "
                                "only when told, otherwise “someone dear”"))
+        elif seen := seen_by_a_machine(text, language):
+            reasons.append((1, f"says “{seen}”, as a machine describing a picture does: name what or who it is, or leave it out"))
         if len(w) > OPENING and (formula := flat(text, language)):
             reasons.append((1, f"says “{formula}”, the words of a report: say what is there instead"))
         elif len(w) > OPENING and (told := in_general(text, language)):
@@ -441,6 +474,17 @@ der die das den dem des ein eine und mit für von auf aus bei ist sind sich ihr 
 los las una con por para del que sus muy
 gli della delle dei con per che una sul nel dal
 """.split())
+
+
+def cover_echoes(lines, owned=""):
+    """How many words of meaning a cover says again, each time it does: of two covers, the one that repeats less."""
+    own, seen, again = set(words(owned)), set(), 0
+    for _, text in lines:
+        for st in {stem(x.lower()) for x in WORD.findall(text) if len(x) >= 3 and x.lower() not in COMMON
+                   and x.lower() not in COVER_FREE and x.lower() not in own}:
+            again += st in seen
+            seen.add(st)
+    return again
 
 
 def cover_repeats(lines, owned="", language="en"):
