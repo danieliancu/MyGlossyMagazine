@@ -2,6 +2,7 @@
 import hashlib
 import io
 import json
+import re
 from types import SimpleNamespace
 from dataclasses import replace
 
@@ -1081,12 +1082,21 @@ def write_new_places(issue, unit, label=""):
         unit = Unit.objects.select_for_update().get(pk=unit.pk)
         content = Content.model_validate(unit.content)
         done = 0
+        titles = {s: found.pop(s) for s in list(found) if re.fullmatch(r"tip_title(_\d+)?", s)}
         for slot, text in found.items():
             if slot not in to_write(content):
                 continue                                    # written or changed in between: what is there now stays
             content.texts[slot] = shortened(issue, unit, slot, text) or text
             content.placeholder.pop(slot, None)
             binding.record(content, slot, "ours")
+            done += 1
+        # a badge with words never stands without its title: the one written when it fits, or a shorter one, or one from its words
+        from . import story
+        setting = setting_for(issue, [(unit.first_page, content)])
+        for slot in story.badge_titles(content, setting, unit.first_page, issue.style_id, issue.language,
+                                       {s: t for s, t in titles.items() if s in to_write(content) or not content.texts.get(s)}):
+            if content.texts.get(slot):
+                binding.record(content, slot, "ours")
             done += 1
         if not done:
             return [], 0

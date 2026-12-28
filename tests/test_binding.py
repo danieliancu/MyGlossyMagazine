@@ -52,7 +52,12 @@ def test_every_place_has_one_meaning_for_every_collection_and_a_title_belongs_to
 def test_our_story_knows_the_photos_and_the_facts_it_was_written_from(wedding):
     unit, content = written(wedding)[0]
     ours = [s for s in content.sources.values() if s.origin == "ours"]
-    assert ours and all(set(s.photos) == {p.asset_id for p in content.photos.values()} and s.scope == "spread" for s in ours)
+    spread = {p.asset_id for p in content.photos.values()}
+    # every text from all the photographs of the spread, an article's columns each from its own, together all of them
+    columns = [s for slot, s in content.sources.items() if s.origin == "ours" and slot.startswith("body")]
+    assert ours and all(s.scope == "spread" and set(s.photos) <= spread for s in ours)
+    assert all(set(s.photos) == spread for slot, s in content.sources.items() if s.origin == "ours" and not slot.startswith("body"))
+    assert not columns or set().union(*(s.photos for s in columns)) == spread
     assert all("brief:about" in s.facts for s in ours) and not any(s.inferred for s in ours)
     cover = next(c for _, c in contents(wedding) if c.role == "cover")
     assert all(s.scope in ("issue", "independent") for s in cover.sources.values())      # the cover speaks for the whole magazine
@@ -158,9 +163,11 @@ def test_the_rewrite_editor_writes_our_words_again_for_the_new_photo_never_the_o
     theirs, kept = ours[0], ours[1:]
     client.post(f"/magazine/{wedding.pk}/text/{one.pk}/", {"slot": theirs, "value": "Our own words for this page"})
     one.refresh_from_db()
+    gone = first.photos[next(iter(first.photos))].asset_id
     services.replace_photo(wedding, one, next(iter(first.photos)), Photo.objects.get(pk=next(iter(second.photos.values())).asset_id))
     flagged = reviewed(one)
-    assert theirs in flagged and set(kept) <= set(flagged)
+    from_it = [s for s in kept if gone in first.sources[s].photos]      # a column written from other photographs stays valid
+    assert theirs in flagged and set(from_it) <= set(flagged)
     before = Content.model_validate(one.content).texts
     page = client.get(f"/magazine/{wedding.pk}/").content.decode()
     assert "data-ours" in page and f"/renew/{one.pk}/" in page
@@ -169,7 +176,7 @@ def test_the_rewrite_editor_writes_our_words_again_for_the_new_photo_never_the_o
     one.refresh_from_db()
     after = Content.model_validate(one.content)
     assert after.texts[theirs] == "Our own words for this page" and theirs in reviewed(one)      # theirs: marked, never rewritten
-    assert all(after.texts[s] != before[s] and after.sources[s].status == "valid" and after.sources[s].origin == "ours" for s in kept)
+    assert all(after.texts[s] != before[s] and after.sources[s].status == "valid" and after.sources[s].origin == "ours" for s in from_it)
     assert client.post(f"/magazine/{wedding.pk}/renew/{one.pk}/").status_code == 204             # nothing more of ours to do
     client.post(f"/magazine/{wedding.pk}/undo/")
     one = Issue.objects.get(pk=wedding.pk).units.get(first_page=one.first_page)

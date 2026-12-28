@@ -561,14 +561,17 @@ def test_a_spread_takes_another_of_the_looks_pages_in_the_editor_its_new_places_
     now_id = content.template_id.removesuffix("_v")
     # one with more places than this one, so that some are written; and one with fewer, to go and come back
     other = max((v for v in values if v != now_id), key=lambda v: len(wordy(v) - wordy(now_id)))
-    lighter = "editorial_classic_wedding_keepsake" if "editorial_classic_wedding_keepsake" in values else None
     reply = client.post(url, {"layout": other})
     assert reply.status_code == 200
     unit.refresh_from_db()
     relaid = Content.model_validate(unit.content)
+    # the lighter page is one the spread offers now, in its new layout (what it offers follows the words it holds), and
+    # one that lacks some of its places, so that their words are put aside; the keepsake when it is one of them
+    fewer = [c["value"] for c in services.layouts_for(issue, unit) if c["value"] != other and wordy(other) - wordy(c["value"])]
+    lighter = next((v for v in fewer if v.endswith("_keepsake")), fewer[0] if fewer else None)
     assert relaid.template_id == other and sorted(p.asset_id for p in relaid.photos.values()) == sorted(p.asset_id for p in content.photos.values())
     assert not services.to_write(relaid)            # its new places were written before the page came back: nothing half made
-    if lighter and lighter != other:
+    if lighter:
         written = dict(relaid.texts)
         assert client.post(url, {"layout": lighter}).status_code == 200
         calls = len(asked)                          # what the lighter page gained was written for it, once

@@ -199,6 +199,71 @@ def _tips_centred(drawn, template):
     return drawn
 
 
+SETTLE_MM = 3          # room left beneath the words under the photographs: past this, the photographs grow down over it
+BAND_MM = 14           # the words of a band start at most this far beneath the photographs above them
+WITH_PHOTO_MM = 30     # a caption or a shade this near a photograph's foot goes down with it
+
+
+def _settled(drawn, template):
+    """Words set in a band beneath the photographs (a headline, its standfirst, an article) that end short of the band's
+    foot leave empty paper above the page number: the photographs above grow down by as much, and the words go down with
+    them, so the last line stands where the band ends (Christmas Home, pages 8-9: an article kept from another layout,
+    shorter than its place). A caption or a shade at a photograph's foot goes down with it. Pages that are not built so
+    (words beside the photographs, a photograph beneath the words) and words that do not fit stay as they are."""
+    planned = {e.id: e.frame_mm for e in template.elements}
+    texts = [d for d in drawn if d.type == "text" and d.slot not in RUNNING and not d.slot.startswith(("caption_", "tip"))
+             and d.id in planned]
+    images = [d for d in drawn if d.type == "image" and d.id in planned]
+    if not texts or not images:
+        return drawn
+    under = [d for d in texts if not any(intersect(planned[d.id], planned[i.id]) for i in images)]
+    if not under:
+        return drawn
+    top = min(planned[d.id].y for d in under)
+    above = [i for i in images if planned[i.id].bottom <= top + 0.5]
+    if not above:
+        return drawn
+    foot = max(planned[i.id].bottom for i in above)
+    band = [d for d in under if foot - 0.5 <= planned[d.id].y <= foot + BAND_MM]
+    if not band or len(band) != len(under) or any(d.overflow for d in band):
+        return drawn
+    left, right = min(d.frame_mm.x for d in band), max(d.frame_mm.right for d in band)
+    grown = [i for i in above if abs(planned[i.id].bottom - foot) < 1 and i.frame_mm.right > left and i.frame_mm.x < right]
+    # nothing else stands in the band: a photograph or a drawing beneath the photographs' foot is another design
+    others = [d for d in drawn if d.type in ("image", "art") and d not in grown and d.id in planned and planned[d.id].y >= foot - 0.5
+              and d.frame_mm.x < right and d.frame_mm.right > left]
+    if not grown or others:
+        return drawn
+    slack = max(planned[d.id].bottom for d in band) - max(d.frame_mm.bottom for d in band)
+    if slack <= SETTLE_MM:
+        return drawn
+    move = lambda d, dy, dh=0: d.model_copy(update={"frame_mm": Frame(x=d.frame_mm.x, y=round(d.frame_mm.y + dy, 2),
+                                                                         w=d.frame_mm.w, h=round(d.frame_mm.h + dh, 2))})
+    feet = [i.frame_mm for i in grown]
+    at_foot = lambda d: any(f.x - 0.5 <= d.frame_mm.x and d.frame_mm.right <= f.right + 0.5 and f.y <= d.frame_mm.y
+                            and f.bottom - WITH_PHOTO_MM <= d.frame_mm.bottom <= f.bottom + 0.5 for f in feet)
+    movers = [d for d in drawn if d.type in ("text", "gradient", "rect") and d not in texts and at_foot(d)
+              and not (d.type == "text" and d.slot in RUNNING)]
+    # nothing else may stand where the photographs grow: a caption set beneath its photograph, another photograph
+    for d in drawn:
+        if d in grown or d in band or d in movers or d.frame_mm.h <= 0.01:
+            continue
+        if any(d.frame_mm.x < f.right - 0.5 and d.frame_mm.right > f.x + 0.5 and d.frame_mm.bottom > f.bottom + 0.5
+               and d.frame_mm.y < f.bottom + slack for f in feet):
+            return drawn
+    out = []
+    for d in drawn:
+        if d in grown:
+            out.append(move(d, 0, slack))
+        elif d in band:
+            out.append(move(d, slack))
+        elif d in movers:
+            out.append(move(d, slack))
+        else:
+            out.append(d)
+    return out
+
+
 def _plain_face(style):
     """The face without serifs of a design, for a page's second running text: its captions'."""
     return style.text_styles["caption"].font
@@ -880,6 +945,7 @@ def resolve(content: Content, setting: Setting, first_page: int, template=None) 
             drawn.append(DrawnRule(type="rule", color=style.colour(e.color), frame_mm=frame, **base))
 
     drawn = _tips_centred(drawn, template)
+    drawn = _settled(drawn, template)
     own = {slot for slot, placed in content.photos.items() if placed.crop is not None}     # the owner's crops stay
     drawn = art.clear_fold(drawn, template, setting, own)         # the Art Director: no face in the fold,
     ours = {e.slot for e in template.texts if e.slot.startswith("caption_") and e.slot not in content.texts and e.slot not in content.edited

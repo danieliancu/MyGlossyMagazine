@@ -9,7 +9,8 @@ import unicodedata
 WORD = re.compile(r"[^\W\d_]+(?:['’][^\W\d_]+)?")
 OPENING = 3         # words: two texts that begin with the same three words begin alike
 LONG = 4            # letters: a word that carries meaning, as against "the", "and", "with"
-AT_MOST = 12        # texts written again in one story, in its one second pass: a bound on what that pass may cost
+AT_MOST = 18        # texts written again in one story, in its one second pass: a bound on what that pass may cost
+OFTEN = 5           # times in a magazine of PER words: a word of meaning said more often is the magazine leaning on it ("aproape" 20 times, Our Wedding)
 MOTIF = 4           # pages: a word on a fourth page is the magazine leaning on one image
 THRICE = 3          # times: a word of meaning said three times on one page or spread ("grija", My Wedding pages 4-5)
 # the formulas of a report, by language: a magazine says what is there instead ("the tiles were painted by hand")
@@ -121,12 +122,106 @@ def in_general(text, language="en"):
 NOBODY = re.compile(r"\b(someone|somebody|cineva|quelqu'un|jemand|alguien|qualcuno)\b(?:[^.;:]{0,40}\b\1\b){2}", re.I)
 
 
+# the same empty formulas whatever form their verb takes ("nu e nevoie", "nu era nevoie", "nu cere vorbe mari"): matched
+# on the text as flat() reads it, its punctuation turned to spaces ("dintr-o" is "dintr o")
+ROOTS = {
+    "en": (r"\b(?:there is |there was |there's )?no need (?:for|of|to)\b", r"\b(?:does not|doesn't|did not|didn't) (?:need|take|ask for) (?:much|many|words|more)\b",
+           r"\bfrom hand to hand\b", r"\b(?:finds?|found) (?:its|their|his|her) (?:place|purpose|way)\b", r"\beach (?:with|in) (?:its|their) own (?:place|purpose|way)\b",
+           # words not needed, and what speaks for itself (Christmas: "their closeness needs no words")
+           r"\b(?:needs?|needed) no (?:words|explanation|introduction)\b", r"\b(?:no|without) words? (?:is |are |were |was )?(?:needed|necessary)\b",
+           r"\b(?:do|does|did)(?: not|n't) need (?:words|to say|to be told)\b", r"\b(?:nobody|no one) (?:has|had|needs|needed) to (?:tell|ask|say|show)\b",
+           r"\bspeaks? (?:volumes|for (?:itself|themselves))\b", r"\bsays? (?:it all|everything|more than words)\b", r"\bbeyond words\b",
+           # time stopped, the fairy tale, the new chapter, the moment never forgotten
+           r"\btime (?:seems?|seemed) to (?:stop|stand still|slow)\b", r"\btime (?:stops|stopped|stood still)\b", r"\bfrozen in time\b",
+           r"\blike (?:a scene )?(?:in|from|out of) a (?:fairy ?tale|film|movie|dream|storybook)\b", r"\bstraight out of a\b",
+           r"\b(?:a|the) (?:new|next) chapter\b", r"\bhappily ever after\b", r"\bonce in a lifetime\b", r"\bunforgettable\b",
+           r"\b(?:moments?|days?|nights?) to remember\b", r"\bmemories (?:that )?(?:will )?last(?:ing)? (?:a|for a) lifetime\b", r"\bcherished memories\b",
+           # the words a machine writes by: magic, symphony, testament, tapestry, what is clear
+           r"\bthe magic of\b", r"\bpure magic\b", r"\ba (?:symphony|tapestry|celebration|feast) of\b", r"\b(?:a |is a )?testament to\b",
+           r"\btapestry\b", r"\bwithout (?:a )?doubt\b", r"\bit(?: is|'s) (?:clear|evident|obvious) that\b", r"\bone thing is (?:certain|sure)\b",
+           r"\bneedless to say\b", r"\bevery (?:single |little )?detail\b", r"\bthe (?:little|small|simple) things\b", r"\bat the (?:very )?heart of\b",
+           r"\bthe (?:very )?essence of\b", r"\bmore than just\b", r"\bin a world where\b", r"\bcomes? full circle\b", r"\blove (?:is|was) in the air\b",
+           r"\bbreathtaking\b", r"\bnestled\b", r"\bdelves?\b"),
+    "ro": (r"\bnu (?:e|este|era|a fost|mai e|mai este|mai era) nevoie\b", r"\bnu (?:cere|cer|cerea|cereau|trebuie|trebuia) (?:mult|multe|nimic|vorbe|cuvinte)\b",
+           r"\b(?:dintr o|din) mână în (?:alta|mână)\b", r"\b(?:își|și) găse(?:ște|sc|șteau|a|au|ască|sește|sesc) (?:rostul|locul|drumul)\b",
+           r"\b(?:își|și) (?:a|au) găsit (?:rostul|locul|drumul)\b", r"\bfiecare (?:cu|își are) (?:rostul|locul|rolul) (?:lui|ei|său)\b", r"\b(?:își|și) are rostul\b",
+           # nevoia care nu e (Christmas: "Apropierea lor nu are nevoie de vorbe", "Nimeni nu pare să aibă nevoie să le dea indicații")
+           r"\bnu (?:are|au|avea|aveau|a avut|au avut|mai are|mai au|pare să aibă|par să aibă|părea să aibă|păreau să aibă) nevoie\b",
+           r"\b(?:nimeni|nimic) nu (?:trebuie|trebuia|a trebuit) să (?:le |i |îi |o |îl |ne )?(?:spună|arate|ceară|explice|cheme|dea)\b",
+           r"\bfără să (?:fie|fi fost) nevoie\b", r"\bfără (?:prea multe |multe )?(?:vorbe|cuvinte)\b", r"\bdincolo de (?:vorbe|cuvinte)\b",
+           r"\b(?:vorbește|vorbesc|vorbea|vorbeau) de la sine\b", r"\b(?:spune|spun|spunea|spuneau) (?:totul|mai mult decât (?:orice|o mie de|multe))\b",
+           # timpul oprit, basmul, capitolul nou, ce nu se uită
+           r"\btimpul (?:pare|părea) să (?:stea|se oprească|încetinească)\b", r"\btimpul (?:stă|stătea|a stat) în loc\b", r"\btimpul se (?:oprește|oprea|a oprit)\b",
+           r"\bca (?:într o|într un|în) (?:poveste|basm|film|vis|povești)\b", r"\bde poveste\b",
+           r"\b(?:un nou capitol|un capitol nou|o nouă etapă|un nou început)\b", r"\b(?:momente|clipe|amintiri|o zi|zile|seară|o seară) de neuitat\b",
+           r"\bamintiri pentru (?:o viață|toată viața)\b", r"\bo zi ca nicio alta\b",
+           # cuvintele după care scrie o mașină: magia, simfonia, atmosfera, ce e clar
+           r"\b(?:magia|farmecul) (?:momentului|sărbătorilor|zilei|serii|clipei|crăciunului|unei|unui)\b",
+           r"\bo (?:simfonie|explozie|paletă|poveste|lecție) de (?:culori|emoții|arome|sentimente|lumini|iubire|dragoste|răbdare)\b",
+           r"\bo poveste de (?:iubire|dragoste)\b", r"\b(?:atmosfera|aerul|spiritul) (?:de sărbătoare|sărbătorilor|crăciunului|festiv)\b",
+           r"\bemoția (?:momentului|clipei|zilei)\b", r"\b(?:au|are|avem|aveau|a avut|au avut|vor avea) parte de\b", r"\btot ce înseamnă\b",
+           r"\bcu (?:siguranță|certitudine)\b", r"\bfără (?:nicio )?îndoială\b", r"\b(?:e|este|era) (?:clar|evident|limpede) că\b",
+           r"\bun lucru e sigur\b", r"\bnu (?:e|este) de mirare\b", r"\bnu întâmplător\b", r"\bfiecare detaliu\b",
+           r"\bdetaliile fac (?:diferența|totul)\b", r"\blucrurile (?:mărunte|simple|mici) (?:fac|contează|sunt)\b", r"\bîn toată (?:splendoarea|frumusețea)\b",
+           r"\bdin tot sufletul\b", r"\bîn inima (?:sărbătorii|zilei|familiei|poveștii)\b", r"\bde la sine înțeles\b"),
+    "fr": (r"\bpas besoin de\b", r"\bde main en main\b", r"\b(?:trouve(?:nt)?|a trouvé|ont trouvé) (?:sa|leur) place\b",
+           r"\b(?:se passe|se passent|se passaient) de (?:mots|paroles|commentaires)\b", r"\bsans (?:un mot|mots|paroles)\b", r"\bau delà des mots\b",
+           r"\bparle(?:nt)? d[ '’](?:lui|elle|eux|elles) m[eê]mes?\b", r"\b(?:dit|disent) tout\b",
+           r"\ble temps (?:semble |semblait )?(?:s[ '’]arr[eê]ter|s[ '’]arr[eê]te|s[ '’]est arr[eê]té|suspendu|figé)\b", r"\bcomme dans (?:un conte|un film|un r[eê]ve)\b",
+           r"\b(?:un )?nouveau (?:chapitre|départ)\b", r"\b(?:moments|souvenirs|instants|une journée|un jour) (?:inoubliables?|magiques?)\b",
+           r"\bla magie (?:de|du|des)\b", r"\bune (?:symphonie|explosion|palette) de\b", r"\bun (?:véritable )?témoignage de\b",
+           r"\b(?:sans|nul) doute\b", r"\bil est (?:clair|évident) que\b", r"\bchaque détail\b", r"\bles petites choses\b", r"\bau c[oœ]ur (?:de|du|des)\b",
+           r"\bune histoire d[ '’]amour\b", r"\bà couper le souffle\b"),
+    "de": (r"\bbraucht es nicht\b", r"\bvon hand zu hand\b", r"\b(?:findet|finden|fand|fanden) (?:seinen|ihren) platz\b",
+           r"\bbrauch(?:t|en|te|ten) (?:es )?keine (?:worte|erklärung)\b", r"\bohne (?:viele )?worte\b", r"\bspricht für sich\b",
+           r"\bsag(?:t|en|te|ten) (?:alles|mehr als tausend worte)\b", r"\bdie zeit (?:scheint |schien )?(?:still ?zu ?stehen|steht still|stand still|bleibt stehen|anzuhalten)\b",
+           r"\bwie (?:im|in einem) (?:märchen|film|traum)\b", r"\bein neues kapitel\b", r"\bunvergessliche[nmrs]? (?:momente|augenblicke|erinnerungen|tag|abend)\b",
+           r"\bder zauber (?:des|der)\b", r"\beine (?:symphonie|sinfonie|explosion) (?:aus|von|der)\b", r"\bzeugnis (?:von|für|davon)\b",
+           r"\bohne zweifel\b", r"\bes ist (?:klar|offensichtlich) dass\b", r"\bjedes (?:kleine )?detail\b", r"\bdie kleinen dinge\b",
+           r"\beine liebesgeschichte\b", r"\batemberaubend\b"),
+    "es": (r"\bno hace(?:n)? falta\b", r"\bde mano en mano\b", r"\b(?:encuentra(?:n)?|encontró|encontraron) su (?:lugar|sitio)\b",
+           r"\bsin (?:mediar )?palabras?\b", r"\bmás allá de las palabras\b", r"\bhabla(?:n)? por s[ií] (?:mism[oa]s?|sol[oa]s?)\b", r"\b(?:lo )?dice(?:n)? todo\b",
+           r"\bel tiempo (?:parece |parecía )?(?:detenerse|se detiene|se detuvo|se paró)\b", r"\bcomo (?:en|de) (?:un )?(?:cuento|película|sueño)\b",
+           r"\bun nuevo (?:capítulo|comienzo)\b", r"\b(?:momentos|recuerdos|instantes|un día|una noche) inolvidables?\b", r"\bla magia (?:de|del)\b",
+           r"\buna (?:sinfonía|explosión|paleta) de\b", r"\b(?:un )?(?:fiel )?testimonio de\b", r"\bsin (?:lugar a )?duda\b", r"\b(?:está|es) (?:claro|evidente) que\b",
+           r"\bcada detalle\b", r"\blas pequeñas cosas\b", r"\buna historia de amor\b", r"\bque quita el aliento\b"),
+    "it": (r"\bnon serve\b", r"\bdi mano in mano\b", r"\b(?:trova(?:no)?|ha trovato|hanno trovato) il (?:suo|loro) posto\b",
+           r"\bnon (?:servono|c[ '’]è bisogno di) parole\b", r"\bsenza (?:bisogno di )?parole\b", r"\boltre le parole\b", r"\bparla(?:no)? da s[eé]\b",
+           r"\bdice(?:no)? tutto\b", r"\bil tempo (?:sembra |sembrava )?(?:fermarsi|si ferma|si è fermato|sospeso)\b",
+           r"\bcome in (?:una favola|un film|un sogno)\b", r"\bun nuovo (?:capitolo|inizio)\b", r"\b(?:momenti|ricordi|attimi|un giorno|una serata) indimenticabil[ei]\b",
+           r"\bla magia (?:del|della|dei|di)\b", r"\buna (?:sinfonia|esplosione|tavolozza) di\b", r"\b(?:una )?testimonianza di\b",
+           r"\bsenza (?:alcun )?dubbio\b", r"\bè (?:chiaro|evidente) che\b", r"\bogni (?:piccolo )?dettaglio\b", r"\ble piccole cose\b",
+           r"\buna storia d[ '’]amore\b", r"\bmozzafiato\b"),
+}
+# people called by how they look or where they stand ("cealaltă femeie", "the woman beside her"): a magazine says who
+# they are to the people it is about, only when told ("her aunt"), or "someone dear"
+STRANGERS = {
+    "en": r"\b(?:the other|another|an? (?:older|young|elderly)?\s?)(?:woman|man|lady|gentleman)\b|\bthe (?:woman|man|lady|gentleman|girl|boy) (?:beside|next to|in|with|on|at|near)\b",
+    "ro": r"\b(?:cealaltă|celălalt|o altă|un alt|o|unei|una|un|unui) (?:femeie|femei|doamnă|doamne|bărbat|bărbați|domn)\b|"
+          r"\b(?:femeia|bărbatul|doamna|domnul|fata|băiatul) (?:de lângă|din stânga|din dreapta|cu|în|de alături)\b",
+    "fr": r"\b(?:l autre|une autre|une) femme\b|\b(?:l autre|un autre|un) homme\b|\bla femme (?:à côté|en)\b",
+    "de": r"\b(?:die andere|eine andere|eine) frau\b|\b(?:der andere|ein anderer|ein) mann\b",
+    "es": r"\b(?:la otra|otra|una) mujer\b|\b(?:el otro|otro|un) hombre\b",
+    "it": r"\b(?:l altra|un altra|una) donna\b|\b(?:l altro|un altro|un) uomo\b",
+}
+
+
+def stranger(text, language="en"):
+    """The words that call somebody by how they look or where they stand, or ""."""
+    low = " ".join(re.sub(r"[^\w]+", " ", text.lower()).split())
+    found = re.search(STRANGERS.get(language, STRANGERS["en"]), low)
+    return found.group(0) if found else ""
+
+
 def flat(text, language="en"):
     """The first formula of a report, or of a page that could be any page, in this text, or ""."""
     low = " ".join(re.sub(r"[^\w'’]+", " ", text.lower()).split())      # "On this page, Teodora": the comma is no word
     if found := NOBODY.search(text):
         return found.group(0)
-    return next((f for f in FLAT.get(language, ()) + (FLAT["en"] if language != "en" else ()) if f" {f} " in f" {low} "), "")
+    if listed := next((f for f in FLAT.get(language, ()) + (FLAT["en"] if language != "en" else ()) if f" {f} " in f" {low} "), ""):
+        return listed
+    found = next((m for rx in ROOTS.get(language, ()) if (m := re.search(rx, low))), None)
+    return found.group(0) if found else ""
 
 
 # The turns a machine leans on, counted over the whole magazine: past the number a writer would use, the next text with
@@ -134,10 +229,10 @@ def flat(text, language="en"):
 PER = 1500         # words: the numbers of TICS hold for a magazine this long, and grow with a longer one
 TICS = {
     "en": (("not … but", r"\bnot\b[^.;:]{1,80}?\bbut\b", 2), ("without", r"\bwithout\b", 4), ("natural", r"\bnatural(ly)?\b", 1),
-           ("close", r"\bclose\b", 5), ("the woman beside", r"\bthe (woman|man|girl|boy|lady) (beside|next to)\b", 1)),
+           ("close", r"\bclose\b", 5)),
     "ro": (("nu … ci", r"\bnu\b[^.;:]{1,80}?\bci\b", 2), ("fără să", r"\bfără să\b", 4), ("iar", r"\biar\b", 10),
            ("firesc", r"\bfiresc\w*", 1), ("aproape", r"\baproape\b", 6), ("sprijin", r"\bsprijin\w*", 3),
-           ("femeia de lângă", r"\b(femeia|bărbatul|fata|băiatul|doamna|domnul) de lângă\b", 1)),
+           ("lângă", r"\blângă\b", 8), ("felul în care", r"\bfelul în care\b", 2)),
     "fr": (("ne … pas … mais", r"\bpas\b[^.;:]{1,80}?\bmais\b", 2), ("sans", r"\bsans\b", 4)),
     "de": (("nicht … sondern", r"\bnicht\b[^.;:]{1,80}?\bsondern\b", 2), ("ohne", r"\bohne\b", 4)),
     "es": (("no … sino", r"\bno\b[^.;:]{1,80}?\bsino\b", 2), ("sin", r"\bsin\b", 4)),
@@ -215,9 +310,12 @@ def echoes(texts, owned="", language="en"):
     own = set(words(owned))
     openings, headlines, used, images, leaned = {}, {}, {}, {}, set()
     on_page, thrice = {}, set()                         # how often each word of meaning comes on each page or spread
+    thrice_sent = {}                                    # spread -> the one text sent back from it for a word said thrice
     length = max(1.0, sum(len(words(t)) for *_, t in texts) / PER)       # a longer magazine may use each turn more often
     tics = [(name, re.compile(rx, re.I), round(most * length)) for name, rx, most in TICS.get(language, TICS["en"])]
     counted = {name: 0 for name, _, _ in tics}
+    overall, often = {}, round(OFTEN * length)          # every word of meaning over the whole magazine
+    tic_words = {stem(name) for name, _, _ in tics if " " not in name}     # counted as a turn already ("aproape")
     candidates = []                                     # (how much a reader minds it, order, key, reason)
     for order, (key, article, kind, text) in enumerate(texts):
         w = words(text)
@@ -232,10 +330,15 @@ def echoes(texts, owned="", language="en"):
                                                 and (f" {h} " in f" {plain} " or f" {plain} " in f" {h} ")), "")):
                 reasons.append((0, f"says again the headline “{other}” of another page"))
             elif short_ := alike_headline(w, own, [(h, a) for h, a in headlines.items() if a != article]):
-                reasons.append((0, f"is built like the headline “{short_}” of another page: find a title of its own"))
+                # two subheads sharing a word ("Priviri care se caută", "Priviri numai ale lor") a reader minds less than a
+                # word said twenty times: they never take the places of the round before those (Our Wedding)
+                reasons.append((0 if "subhead" not in kind else 2, f"is built like the headline “{short_}” of another page: find a title of its own"))
             headlines.setdefault(plain, article)
         if re.search(r"\btip( \d+)?$", kind) and (SPOKEN.search(text) or SPOKEN_ANYWHERE.search(text)):     # a badge's words
             reasons.append((0, "speaks to the reader: state the small fact itself, as a magazine does"))
+        if who := stranger(text, language):
+            reasons.append((1, f"calls someone “{who}”, by how they look or where they stand: say who they are to these people "
+                               "only when told, otherwise “someone dear”"))
         if len(w) > OPENING and (formula := flat(text, language)):
             reasons.append((1, f"says “{formula}”, the words of a report: say what is there instead"))
         elif len(w) > OPENING and (told := in_general(text, language)):
@@ -250,7 +353,23 @@ def echoes(texts, owned="", language="en"):
             counted_here[st] = counted_here.get(st, 0) + 1
             if counted_here[st] == THRICE and (spread, st) not in thrice:
                 thrice.add((spread, st))
-                reasons.append((1, f"says “{low_}” a third time on these pages: say it once, and the rest another way"))
+                # one text of a spread at most is sent back for it: a page about the sisters says "surorile" more than
+                # twice, and ten of its paragraphs would take every place from an empty formula (Christmas Home, pages 4-5)
+                if spread not in thrice_sent or thrice_sent[spread] == key:
+                    thrice_sent[spread] = key
+                    reasons.append((1, f"says “{low_}” a third time on these pages: say it once, and the rest another way"))
+        worst = ""                                      # the word of meaning this text says past what a magazine may
+        for x in WORD.findall(text):
+            low_ = x.lower()
+            if x[0].isupper() and low_ != w[0] or len(low_) < 5 or low_ in COMMON or low_ in PLAIN or low_ in own:
+                continue
+            st = stem(low_)
+            overall[st] = overall.get(st, 0) + 1
+            if overall[st] > often and not worst and st not in tic_words:
+                worst = f"{low_}|{overall[st] - 1}"
+        if worst:
+            word_, times = worst.split("|")
+            reasons.append((1, f"says “{word_}”, which the magazine already has {times} times: say it another way"))
         heavy = 0                                       # how many of the turns over the limit this text holds
         for name, pattern, most in tics:
             mine = len(pattern.findall(text))
@@ -291,3 +410,102 @@ def echoes(texts, owned="", language="en"):
             candidates.append((minds, -heavy if minds == 1 else 0, order, key, reason))
     chosen = sorted(candidates)[:AT_MOST]
     return {key: reason for *_, key, reason in sorted(chosen, key=lambda c: c[2])}
+
+
+def unnamed(things, texts):
+    """Of the things the owner gave as names, place and date (brief.landmarks), those no text of the magazine names. A thing
+    with numbers is named when its numbers are there ("24 septembre" by "24 septembrie"), one of words when its longest word
+    is, whatever its ending ("Galați", "Galațiului")."""
+    said = " ".join(texts)
+    plain = lambda w: "".join(c for c in unicodedata.normalize("NFD", w.lower()) if unicodedata.category(c) != "Mn")
+    told, numbers = {plain(x) for x in WORD.findall(said)}, set(re.findall(r"\d+", said))
+    missing = []
+    for thing in things:
+        digits = re.findall(r"\d+", thing)
+        if digits:
+            if not all(d in numbers for d in digits):
+                missing.append(thing)
+        elif longest := plain(max(WORD.findall(thing), key=len, default="")):
+            root = longest[:max(4, len(longest) - 2)]          # "galat" of Galați, Galațiului, Galațiul
+            if not any(w.startswith(root) for w in told):
+                missing.append(thing)
+    return missing
+
+
+# the joining words of each language, that a cover may hold more than once without it reading as a word said again
+COVER_FREE = set("""
+the and for but not are was has had her his its our out who how why yet nor off from with into onto
+din sub cea cel cei cele sau dar mai său sale lui lor ale care cum pentru prin spre fără până după este sunt era are fie unei unui una unul
+les des une pour par avec dans sur sous mais qui que est sont son ses leur aux
+der die das den dem des ein eine und mit für von auf aus bei ist sind sich ihr ihre
+los las una con por para del que sus muy
+gli della delle dei con per che una sul nel dal
+""".split())
+
+
+def cover_repeats(lines, owned="", language="en"):
+    """`lines`: [(slot, text)] of a cover in reading order. Returns {slot: reason} for every line that says again a word of
+    meaning of an earlier line ("Sărut tandru", "Un sărut, apoi zâmbete": Our Wedding), the owner's words apart: a cover
+    is read at one glance, so each word is said once on it. Also the badly built ones a reader notices there."""
+    own, seen, found = set(words(owned)), {}, {}
+    for slot, text in lines:
+        mine = {}
+        for x in WORD.findall(text):
+            low_ = x.lower()
+            # short words of meaning ("loc") and the little words a glance still sees twice ("lângă", "toate") count here:
+            # Christmas had "Un loc", "Nina are loc", "Un nou loc" and "Lângă familie", "Lângă toate", "Lângă Nina"
+            if len(low_) >= 3 and low_ not in COMMON and low_ not in COVER_FREE and low_ not in own:
+                mine.setdefault(stem(low_), low_)
+        again, why = next((word_ for st, word_ in mine.items() if st in seen), ""), []
+        if again:
+            why.append(f"says “{again}”, which the cover already has in “{seen[stem(again)]}”: each word once on a cover")
+        if who := stranger(text, language):
+            why.append(f"calls someone “{who}”: name who they are, or leave them out")
+        if len(words(text)) > 2 and (formula := flat(text, language)):
+            why.append(f"says “{formula}”, an empty formula: say what is there instead")
+        if why:
+            found[slot] = "; ".join(why)
+        for st in mine:
+            seen.setdefault(st, text)
+    return found
+
+
+def _hits(term, text, language):
+    """How often a text says what a note named: a turn by its pattern ("iar"), a phrase as written, a word by its stem."""
+    tic = next((rx for name, rx, _ in TICS.get(language, TICS["en"]) if name == term), None)
+    if tic:
+        return len(re.findall(tic, text, re.I))
+    low = " ".join(re.sub(r"[^\w'’]+", " ", text.lower()).split())
+    if " " in term:
+        return f" {low} ".count(f" {term.lower()} ")
+    return sum(stem(w) == stem(term) for w in words(text))
+
+
+def worse(new, old, why, language="en"):
+    """Whether the words written again say more of what the note sent back (each “…” it names) than the words before:
+    then the earlier ones stay. Alike, the new ones stay (Christmas: “iar” asked away, and written again three times)."""
+    named = re.findall(r"“([^”]+)”", why)
+    if not named:
+        return False
+    return sum(_hits(t, new, language) for t in named) > sum(_hits(t, old, language) for t in named)
+
+
+def thinned(texts, language="ro"):
+    """`texts`: [(key, text)] in the order of the magazine. The joining “, iar” kept while the magazine is under the number a
+    writer would use (TICS); past it each one starts a sentence of its own (unjoined). Returns {key: text} of those changed.
+    Certain in Romanian grammar; other languages are left as they are."""
+    if language != "ro":
+        return {}
+    most = next(m for name, _, m in TICS["ro"] if name == "iar")
+    most = round(most * max(1.0, sum(len(words(t)) for _, t in texts) / PER))
+    seen, changed = 0, {}
+    for key, text in texts:
+        mine = len(re.findall(r",\s+iar\s+\w", text, re.I))
+        if mine and seen + mine > most:
+            keep = max(0, min(1, most - seen))
+            if (mended := unjoined(text, language, keep)) != text:
+                changed[key] = mended
+            seen += keep
+        else:
+            seen += mine
+    return changed

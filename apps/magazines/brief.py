@@ -4,6 +4,7 @@ We never invent names, places, dates or occasions, so what is told here is the o
 Nothing here is ever required: an empty answer simply leaves the story to the photographs.
 """
 import re
+from datetime import date
 
 from .collections import find
 
@@ -73,11 +74,26 @@ def category(look):
     return found[1]["name"] if found and found[0]["id"] in OCCASIONS else ""
 
 
+def mended(text, year=None):
+    """What the owner typed, with the slips that can only be one thing put right: a year with a digit too many, read as
+    the year it becomes without one digit nearest to this one ("Crăciun 20206" → "Crăciun 2026"). Names and words stay as
+    typed: only the Writer, which reads them in their sentence, may mend an obvious slip there."""
+    year = year or date.today().year
+
+    def one(m):
+        n = m.group(0)
+        near = {int(n[:i] + n[i + 1:]) for i in range(len(n))}
+        near = [y for y in near if 1900 <= y <= year + 10]
+        return str(min(near, key=lambda y: (abs(y - year), -y))) if near else n
+    return re.sub(r"(?<!\d)(?:19|20)\d{3}(?!\d)", one, text)
+
+
 def pillars(brief):
-    """The four pillars, whatever form the answers were saved in. Answers from before the pillars are mapped on reading."""
+    """The four pillars, whatever form the answers were saved in. Answers from before the pillars are mapped on reading.
+    The names, place and date with their certain slips mended (mended)."""
     brief = brief or {}
     if any(q["id"] in brief for q in QUESTIONS):
-        return {q["id"]: brief[q["id"]] for q in QUESTIONS if brief.get(q["id"])}
+        return {q["id"]: mended(brief[q["id"]]) if q["id"] == "details" else brief[q["id"]] for q in QUESTIONS if brief.get(q["id"])}
     found = {}
     for pillar, old in OLD.items():
         if text := "; ".join(brief[k] for k in old if brief.get(k)):
@@ -98,6 +114,13 @@ def kept(post, brief):
         text = " ".join(post.get("details", "").split())[:LONGEST]
         found = {k: v for k, v in found.items() if k != "details"} | ({"details": text} if text else {})
     return found
+
+
+def landmarks(brief):
+    """What the owner wrote in "Names, place and date", one thing at a time ("Teodora", "24 septembre", "Galați"): every
+    one is named at least once in the magazine (copy_editor.unnamed)."""
+    text = pillars(brief).get("details", "")
+    return list(dict.fromkeys(t for part in re.split(r"[,;\n]+|\s+(?:and|și|si|et|und|y|e)\s+", text) if (t := part.strip(" .")) and len(t) > 1))
 
 
 def questions(look="", brief=None):

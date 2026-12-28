@@ -6,6 +6,7 @@ twice. What cannot be written or made to fit is not told to the customer: it is 
 the whole sentences that fit, or stays empty in print.
 """
 import json
+import time
 import hashlib
 import re
 from typing import TypedDict
@@ -22,8 +23,8 @@ from apps.newsroom import team
 from apps.rendering.text import HEAD, split_to_fit
 
 from . import binding, copy_editor, looks, proofreader
-from .brief import pillars
-from .composer import against_blind, stays_inside, bare_places, caption_key, fill, keeps_cover_shape, no_more_than_blind, own_words, trimmed
+from .brief import landmarks, pillars
+from .composer import against_blind, stays_inside, bare_places, caption_key, fill, keeps_cover_shape, no_more_than_blind, own_words, trimmed, unhung
 from .placeholder import Filler
 
 KEPT = 900          # texts remembered per magazine, enough for several templates and sizes
@@ -140,6 +141,47 @@ def cut_title(text):
     return list(dict.fromkeys(t for t in found if t and t != text and ends_well(t)))
 
 
+def badge_title(content, setting, page, slot, text, design_id, language="en", words=""):
+    """A badge's title that takes its place: the one written, or the longest beginning of it that fits (cut_title), or else
+    the longest beginning of the badge's own words that does: a badge tells a true detail of this magazine and is titled by
+    it, never by the design's sample titles ("Ce am reținut", Christmas Party), which are only the editor's options. A badge
+    with words never stands without its title (Christmas Home, pages 8-9). "" if none fits."""
+    from .composer import fits_in
+    template = registry.get_template(content.template_id)
+    ok = lambda t: bool(t) and fits_in(template, content, setting, page, slot, t)
+    text = " ".join((text or "").split()).strip(" .")
+    if ok(text):
+        return text
+    if found := next((t for t in cut_title(text) if ok(t)), ""):
+        return found
+    words = " ".join((words or "").split()).strip(" .")
+    return next((t for t in cut_title(re.split(r"[,;:.]", words)[0]) if ok(t)), "")
+
+
+def badge_titles(content, setting, page, design_id, language="en", written=None):
+    """Every badge of the page whose words are printed gets a title that fits (badge_title); a badge whose words are not
+    there loses the title we gave it, which would stand alone (Christmas Party, page 3: "Titlu delicat" over nothing).
+    `written`: {slot: the title written for it}, when one was. Returns the slots changed."""
+    given = []
+    for slot in [s for s in registry.get_template(content.template_id).text_slots if re.fullmatch(r"tip_title(_\d+)?", s)]:
+        words = content.texts.get(slot.replace("tip_title", "tip"))
+        now = content.texts.get(slot)
+        if slot in content.edited and now:
+            continue                                    # the owner's own title
+        if not words:
+            if now and slot not in content.placeholder:
+                content.texts[slot] = ""
+                given.append(slot)
+            continue
+        if now and not (written and slot in written) and badge_title(content, setting, page, slot, now, design_id, language, words) == now:
+            continue
+        if title := badge_title(content, setting, page, slot, (written or {}).get(slot) or now or "", design_id, language, words):
+            content.texts[slot] = title
+            content.placeholder.pop(slot, None)
+            given.append(slot)
+    return given
+
+
 def glanced(text):
     """The list "at a glance" as written, "Date: 14 June | Place: the old mill", with the name of each line above it."""
     rows = [part.partition(":") for part in text.split("|")]
@@ -191,7 +233,8 @@ class Writing(TypedDict):
     fresh: list           # keys written in this run: only those are asked for again
     queue: list           # the portions still to be sent to the writer
     spare: dict           # key -> [words that did not fit, the length wanted]: kept if the next ones are no nearer
-    problem: str
+    problem: str          # what stopped the writing (the budget used up): nothing more is asked
+    missed: str           # a writer that did not answer, twice: the rest goes on, and its places are asked again
     attempt: int
     poor: list            # indexes of the places not filled well
     done: bool
@@ -207,15 +250,34 @@ STOPPED = "We couldn't write your story just now. Try Write the inside pages aga
 
 
 TITLE_STYLES = ("chapter_title", "feature_headline")
+RETRY_AFTER = 3     # seconds before a writer that did not answer is asked again, once
 WRITERS = 3         # portions of the story written at the same time
+
+
+NAMED_IN = ("standfirst", "subtitle")      # where the owner's names, place and date are named: the first article's opening line
+
+
+def _where_named(wanted):
+    """The request where the reader learns who, where and when: the standfirst of the first article inside the magazine,
+    or else the first paragraph of its first article. None when the story has neither."""
+    inside = [(page, e, requests) for page, e, requests in wanted if page.content.role not in ("cover", "back")]
+    first = next((requests[0] for _, e, requests in inside if base(e.slot) in NAMED_IN), None)
+    return first or next((requests[0] for _, e, requests in inside if base(e.slot) == "body"), None)
 
 
 def _outcome(work, requests):
     """(words, None), or ({}, the error) when the writer could not be asked or did not answer."""
     try:
         return work(requests), None
-    except (writer.budget.BudgetExhausted, writer.ProviderError) as exc:
+    except writer.budget.BudgetExhausted as exc:
         return {}, exc
+    except writer.ProviderError:
+        # a connection that dropped once (Christmas Party: APIConnectionError) is asked again once, after a breath
+        time.sleep(RETRY_AFTER)
+        try:
+            return work(requests), None
+        except (writer.budget.BudgetExhausted, writer.ProviderError) as exc:
+            return {}, exc
 
 
 def tell(issue, pages, design, pics, setting, captions, again=False, progress=None):
@@ -226,6 +288,10 @@ def tell(issue, pages, design, pics, setting, captions, again=False, progress=No
     for page in pages:              # the story goes where blind text stands: no place of the page is left without it
         fill(registry.get_template(page.content.template_id), page.content, setting, page.first_page, filler)
     wanted, lines = places(pages, design, pics, spoken, issue.language, stamp(issue), issue.edits), captions_for(pics, spoken, issue.language)
+    things = landmarks(issue.brief)         # names, place and date: named in the magazine at least once
+    named_at = _where_named(wanted)
+    if things and named_at:
+        named_at["name_here"] = things
     asked = [r for _, _, requests in wanted for r in requests] + lines
     known = {} if again else {r["key"]: issue.copy[r["key"]] for r in asked if r["key"] in issue.copy}
     everything = [n for p in pics if (n := note(p, spoken, p.caption))]
@@ -241,6 +307,10 @@ def tell(issue, pages, design, pics, setting, captions, again=False, progress=No
         if not text and whole and (e.style in TITLE_STYLES or base(e.slot) == "headline"):
             # a title never stays empty in print: the longest beginning of it that takes the place (cut_title)
             text = next((t for t in cut_title(whole) if no_more_than_blind(*place, t)), "")
+        if text and base(e.slot) == "body":     # an article never closes on the title of a part that is not there
+            text = unhung(text)
+        if text and base(e.slot) != "body":     # what the fitting left of a line: one sentence ends as every line does
+            text = writer.finish(text, requests[0]["kind"])
         if text:
             page.content.texts[e.slot] = text
             # what it was written from: the photographs its requests were written for (a paragraph, its own), the owner's facts
@@ -340,7 +410,7 @@ def tell(issue, pages, design, pics, setting, captions, again=False, progress=No
                 connection.close()
 
         batch = state["queue"][:WRITERS if settings.AI["workers"] > 1 else 1]
-        found, problem_ = {}, ""
+        found, problem_, missed = {}, "", ""
         if len(batch) == 1:
             outcomes = [_outcome(one, batch[0])]
         else:
@@ -349,12 +419,14 @@ def tell(issue, pages, design, pics, setting, captions, again=False, progress=No
         for words, exc in outcomes:
             if exc is None:
                 found |= words
+            elif not isinstance(exc, writer.budget.BudgetExhausted):
+                missed = missed or f"No answer from the writer: {exc}"      # the other portions go on; place() asks it again
             elif not problem_:
                 problem_ = "Our writing budget was used up" if isinstance(exc, writer.budget.BudgetExhausted) \
                     else f"No answer from the writer: {exc}"
         if problem_:
             return {"known": state["known"] | found, "queue": [], "problem": problem_}
-        return {"known": state["known"] | found, "queue": state["queue"][len(batch):]}
+        return {"known": state["known"] | found, "queue": state["queue"][len(batch):], **({"missed": missed} if missed else {})}
 
     def place(state):
         nonlocal known                              # put() reads the words from here
@@ -365,9 +437,15 @@ def tell(issue, pages, design, pics, setting, captions, again=False, progress=No
                 known[key] = text
         for key, text in state["returned"].items():     # sent back from the desk and not written again
             known.setdefault(key, text)
+            why = (state["notes"].get(key) or {}).get("why", "")
+            if known[key] != text and why and copy_editor.worse(known[key], text, why, issue.language):
+                known[key] = text                       # written again with more of what was asked away: the earlier words stay
         for key in fresh & set(known):                  # the Proofreader: the owner's names spelled as they spell them,
             # and a joining “, iar” once at most in a paragraph (copy_editor.unjoined): ours to mend, never the Writer's again
             known[key] = copy_editor.unjoined(proofreader.spelled(known[key], owner_names), issue.language)
+        # past the number a writer would use in the whole magazine, a joining “, iar” starts a sentence of its own
+        known |= copy_editor.thinned([(r["key"], known[r["key"]]) for _, _, requests in wanted for r in requests
+                                      if r["key"] in fresh and known.get(r["key"])], issue.language)
         for _, e, requests in wanted:
             if base(e.slot) == "body":
                 without_echoes(known, requests)
@@ -420,6 +498,15 @@ def tell(issue, pages, design, pics, setting, captions, again=False, progress=No
         where = {r["key"]: [str(page.first_page), e.slot] for page, e, requests in wanted for r in requests}
         copy_notes = {k: {"from": "Copy Editor", "why": f"It {why}." if ":" in why else f"It {why}: write it otherwise.", "at": where.get(k, ["", ""])}
                       for k, why in copy_editor.echoes(texts, owned, issue.language).items() if k in fresh and k not in art_notes}
+        if things and named_at and (missing := copy_editor.unnamed(things, [t for *_, t in texts])):
+            # what the owner gave as names, place and date and no text names: the Copy Editor asks it where the reader
+            # learns who, where and when (Our Wedding: "Galați" and "24 septembre" nowhere)
+            key = named_at["key"]
+            if key in fresh and key not in art_notes:
+                why = f"It does not name {', '.join(f'“{m}”' for m in missing)}, which the owner gave: name each here once in a sentence of its own, the names spelled as the owner wrote them"
+                earlier_ = copy_notes.get(key, {}).get("why", "")
+                copy_notes[key] = {"from": "Copy Editor", "why": f"{earlier_[:-1]}; {why[0].lower()}{why[1:]}." if earlier_ else f"{why}.",
+                                   "at": where.get(key, ["", ""])}
         notes = art_notes | copy_notes
         # the Budget Manager holds nothing back: every note is answered, and what it cost is charged to who asked for it
         if notes:
@@ -437,11 +524,11 @@ def tell(issue, pages, design, pics, setting, captions, again=False, progress=No
     graph.add_conditional_edges("write", lambda s: "write" if s["queue"] else "place", ["write", "place"])
     graph.add_conditional_edges("place", lambda s: "desk" if s["done"] else "ask", ["desk", "ask"])
     graph.add_conditional_edges("desk", lambda s: "ask" if s["notes"] else END, ["ask", END])
-    final = run.invoke(graph, {"known": known, "fresh": sorted(fresh), "queue": [], "spare": {}, "problem": "", "attempt": 0, "poor": [],
+    final = run.invoke(graph, {"known": known, "fresh": sorted(fresh), "queue": [], "spare": {}, "problem": "", "missed": "", "attempt": 0, "poor": [],
                                "done": False, "crowded": [], "plan": earlier.get("plan") or {},
                                "rounds": earlier.get("rounds", 0), "notes": {}, "returned": earlier.get("returned", {}),
                                "desk": earlier.get("desk", [])})
-    known, problem = final["known"], final["problem"]
+    known, problem = final["known"], final["problem"] or final.get("missed", "")
     poor = [(wanted[i][1], wanted[i][2]) for i in final["poor"]]
     for page, e, requests in wanted:                # a headline that failed three times: the caption of the first picture
         if e.slot == "headline" and not page.content.texts.get(e.slot):
@@ -449,6 +536,14 @@ def tell(issue, pages, design, pics, setting, captions, again=False, progress=No
             if first and (text := known.get(caption_key(first, issue.language))):
                 known[requests[0]["key"]] = text
                 put(page, e, requests)
+    for page in {id(p): p for p, _, _ in wanted}.values():     # a badge with words never stands without its title
+        for slot in badge_titles(page.content, setting, page.first_page, design, issue.language,
+                                 {e.slot: known.get(rs[0]["key"], "") for p, e, rs in wanted if p is page and base(e.slot) == "tip_title"}):
+            if not page.content.texts.get(slot):
+                continue                                # taken away over a badge with no words: nothing to bind
+            shown = binding.on_spread(page.content)
+            binding.record(page.content, slot, "ours", "spread", shown, [f"brief:{k}" for k, v in told.items() if v]
+                           + [f"note:{a}" for a in shown if spoken.get(a)])
     setting.suggested.update({p.id: known[key] for p in pics if (key := caption_key(p, issue.language)) in known})
     issue.copy = dict([*(i for i in issue.copy.items() if i[0] not in known), *known.items()][-KEPT:])
     missed = {id(e) for e, _ in poor}
@@ -459,6 +554,10 @@ def tell(issue, pages, design, pics, setting, captions, again=False, progress=No
             fits(page, e, page.content.texts[e.slot]) if base(e.slot) != "body" else against_blind(
                 page.content, setting, page.first_page, e.slot, page.content.texts[e.slot]) == 0)))]
     issue.writing_failures += [{"pages": pages_, "slot": slot, "reason": reason} for pages_, slot, reason in final["crowded"]]
+    if things and named_at and (missing := copy_editor.unnamed(things, [t for t in known.values() if t])):
+        page_, e_ = next((p, e) for p, e, rs in wanted if named_at in rs)
+        issue.writing_failures += [{"pages": str(page_.first_page) if page_.span == 1 else f"{page_.first_page}–{page_.first_page + page_.span - 1}", "slot": e_.slot,
+                                    "reason": f"Not named anywhere: {', '.join(missing)}"}]
     issue.writing_failures += [{"pages": str(page.first_page), "slot": slot, "reason": "No words and no blind text: never written"}
                                for page in pages for slot in bare_places(registry.get_template(page.content.template_id), page.content, setting, filler)]
     plan_ = final["plan"] or (issue.newsroom or {}).get("plan") or {}     # kept in the magazine: every later rewrite writes from it
@@ -474,6 +573,21 @@ def tell(issue, pages, design, pics, setting, captions, again=False, progress=No
 
 
 COVER_TRIES = 3     # the cover lines are asked for again only where they did not take their place exactly
+NOT_ON_COVER_DESK = {"masthead", "number", "issue_label", "date_label"}     # the name, its number and date: never read as lines
+
+
+class CoverWriting(TypedDict):
+    """Where the writing of a cover stands: plain words only."""
+    found: dict           # slot -> a line that takes its place
+    missing: dict         # slot -> the line there now, whose room a new one has to take
+    closest: dict         # slot -> a line in the magazine's language that is not too long (any_room)
+    tried: dict           # slot -> the last line written for it
+    retold: dict          # slot -> a note for a line that said the magazine's name: asked for anew
+    tries: int
+    notes: dict           # slot -> what the Copy Editor asks of the Writer
+    returned: dict        # slot -> the line sent back: it stays if no better one comes
+    rounds: int           # the Copy Editor reads the cover once
+    desk: list            # [from, page, slot, why] of every note, for the dashboard
 
 
 def kind_of(slot):
@@ -504,23 +618,79 @@ def cover_lines(issue, content, setting, page, pics, spoken, lines, chapters=(),
         room = against_blind(trial, setting, page, slot, text)
         return room == 0 or (room < 0 and len(text) >= NEARLY * len(lines[slot])) or keeps_cover_shape(trial, setting, page, slot, text)
 
-    found, missing, closest, tried = {}, dict(lines), {}, {}
-    for _ in range(COVER_TRIES):
+    # The cover is written as a small graph of the newsroom: the Writer writes its lines (asked again only where they did
+    # not take their place), then the Copy Editor reads them together, once: a word of meaning said twice on the cover
+    # ("Sărut tandru", "Un sărut, apoi zâmbete") goes back with its note, and a line that comes back no better keeps its
+    # first words.
+    from apps.newsroom.run import END, START, Run, StateGraph
+    order = [e.slot for e in registry.get_template(content.template_id).texts]
+    owned = " ".join([issue.title, *map(str, pillars(issue.brief).values())])
+
+    def write(state):
+        found, missing, closest, tried = dict(state["found"]), dict(state["missing"]), dict(state["closest"]), dict(state["tried"])
+        notes, retold = state["notes"], dict(state.get("retold") or {})
         asked = [{"key": slot, "kind": kind_of(slot), "shortest": round(len(line) * 0.9), "longest": max(round(len(line) * 1.1), 12),
                   "pictures": [n for p in shown if (n := note(p, spoken, p.description))],
-                  **({"inside": list(chapters)} if slot.startswith("teaser") and chapters else {})}     # what the section announces
+                  **({"inside": list(chapters)} if slot.startswith("teaser") and chapters else {}),     # what the section announces
+                  **({"note": notes[slot]} if slot in notes else {"note": retold[slot]} if slot in retold else {})}
                  for slot, line in missing.items()]
-        written = writer.write_story(issue, asked, everything, [*found.values(), *content.texts.values()], summary(pics))
+        try:
+            if notes:
+                with budget.charged_to("Copy Editor"):      # a note answered is the cost of who sent it
+                    written = writer.write_story(issue, asked, everything, [*found.values(), *content.texts.values()], summary(pics))
+            else:
+                written = writer.write_story(issue, asked, everything, [*found.values(), *content.texts.values()], summary(pics))
+        except (writer.budget.BudgetExhausted, writer.ProviderError):
+            if not notes:
+                raise
+            written = {}                                # the lines sent back keep their first words
         for slot, text in written.items():
-            if slot in missing and text.strip().lower() != issue.title.strip().lower():
+            if slot in missing and text.strip(" .").lower() == issue.title.strip().lower():
+                # the magazine's name, which the masthead shows already: asked once more, for a line of its own (Christmas
+                # Home: its headline stayed "The big day" in English)
+                retold[slot] = (f"It said the magazine's name “{issue.title}”, which the masthead shows already: "
+                                "give this place a line of its own.")
+            elif slot in missing:
                 tried[slot] = text
                 if fits(slot, text):
                     found[slot] = text
                     del missing[slot]
                 elif any_room and text.strip() and against_blind(trial, setting, page, slot, text) <= 0:
                     closest[slot] = text
-        if not missing:
-            break
+        return {"found": found, "missing": missing, "closest": closest, "tried": tried, "retold": retold,
+                "tries": COVER_TRIES if notes else state["tries"] + 1}
+
+    def desk(state):
+        if state["rounds"]:                             # the notes were answered, once
+            found = {**{s: t for s, t in state["returned"].items() if s not in state["closest"]}, **state["found"]}
+            return {"found": found, "missing": {s: l for s, l in state["missing"].items() if s not in found}, "notes": {}}
+        found, on = state["found"], {**state["closest"], **state["found"]}      # every line ours that will stand there
+        standing = {s: t for s, t in content.texts.items() if s not in lines and s not in NOT_ON_COVER_DESK and t}
+        read = [(s, on.get(s) or standing.get(s)) for s in order if on.get(s) or standing.get(s)]
+        notes = {s: f"It {why}: write it otherwise." for s, why in copy_editor.cover_repeats(read, owned, issue.language).items() if s in on}
+        if any_room:        # a line still in the look's language (Christmas Party: "The party" on a Romanian cover): asked once more
+            notes |= {s: f"It is still “{lines[s]}”, the sample's words in another language: write a line of the magazine's "
+                         f"own, in its language, no longer than these." for s in state["missing"] if s not in on}
+        if not notes:
+            return {"rounds": 1, "notes": {}}
+        return {"rounds": 1, "notes": notes, "returned": {s: on[s] for s in notes if s in on},
+                "found": {s: t for s, t in found.items() if s not in notes},
+                "closest": {s: t for s, t in state["closest"].items() if s not in notes},
+                "missing": {**state["missing"], **{s: lines[s] for s in notes}}, "tries": COVER_TRIES - 1,
+                "desk": [["Copy Editor", str(page), s, why] for s, why in notes.items()]}
+
+    graph = StateGraph(CoverWriting)
+    for node in (write, desk):
+        graph.add_node(node.__name__, node)
+    graph.add_edge(START, "write")
+    graph.add_conditional_edges("write", lambda s: "write" if s["missing"] and s["tries"] < COVER_TRIES else "desk", ["write", "desk"])
+    graph.add_conditional_edges("desk", lambda s: "write" if s["notes"] else END, ["write", END])
+    final = Run(None).invoke(graph, {"found": {}, "missing": dict(lines), "closest": {}, "tried": {}, "retold": {}, "tries": 0, "notes": {},
+                                     "returned": {}, "rounds": 0, "desk": []})
+    found, missing, closest, tried = final["found"], final["missing"], final["closest"], final["tried"]
+    if final["desk"]:                                   # for the dashboard, with the inside pages' notes
+        issue.newsroom = {**(issue.newsroom or {}), "desk": [*(issue.newsroom or {}).get("desk", []), *final["desk"]]}
+        type(issue).objects.filter(pk=issue.pk).update(newsroom=issue.newsroom)
     if any_room:                # never left in the look's language: a line too long is cut as a title is (cut_title)
         for slot in [s for s in missing if s not in closest and s in tried]:
             cuts = cut_title(tried[slot])

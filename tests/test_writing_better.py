@@ -161,7 +161,7 @@ def test_the_copy_editor_sends_back_first_what_a_reader_minds_most():
     texts = [(f"{n}:body", f"{n}:body", "story body", "Buchetul alb rămâne lângă scaunul vechi din grădina mare.") for n in range(1, 16)]
     texts.append(("16:body", "16:body", "story body", "Femeia de lângă ea zâmbește, iar femeia de lângă ușă așteaptă la masă."))
     found = copy_editor.echoes(texts, "", "ro")
-    assert len(found) == copy_editor.AT_MOST and "femeia de lângă" in found["16:body"]
+    assert len(found) == min(copy_editor.AT_MOST, len(texts) - 1) and "femeia de lângă" in found["16:body"]
 
 
 def test_a_paragraph_without_a_picture_of_its_own_tells_the_day_around_it():

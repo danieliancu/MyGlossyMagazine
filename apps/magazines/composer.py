@@ -231,7 +231,14 @@ def kind_of(photos):
 def firmness(position):
     """How much a position holds on to the number of photographs it prefers: a look's own pages (Wedding's spreads) are why
     the magazine was chosen, so the other pages give up photographs first."""
-    return 8 if position.layouts and position.layouts[0] in looks.kept_layouts() else 1
+    if not (position.layouts and position.layouts[0] in looks.kept_layouts()):
+        return 1
+    # a look's own fixed page (Wedding's "Thank you" back) keeps its photograph before any other page does: without it the
+    # design's older page stands there (Our Wedding, Nunta de vis)
+    return HELD if position.role in FIXED else 8
+
+
+HELD = 60          # firmness of a look's own fixed page
 
 
 def counts(position):
@@ -648,7 +655,16 @@ def trimmed(template, content, setting, first_page, element, value):
     if not value or fits(value):
         return value
     part = split_to_fit(value, fits, whole_sentences=True)[0]
-    return part
+    return unhung(part)
+
+
+def unhung(text):
+    """The text without the subheads left at its end with nothing after them: a shortened article never closes on a title
+    of a part that is not there (Christmas Party, pages 14-15: "## Creionul merge mai departe" at the foot of a column)."""
+    lines = text.rstrip().split("\n")
+    while lines and (not lines[-1].strip() or lines[-1].lstrip().startswith("##")):
+        lines.pop()
+    return "\n".join(lines)
 
 
 def stays_inside(content, setting, page, slot, text):
@@ -1006,7 +1022,9 @@ def compose(design, pics, order, progress=lambda fraction: None):
     best = arrange(shares)
     if best[0]:                                     # other pages for the same photographs, where these would print too soft
         placed = {p["role"] for p in edits.get("pins", []) if p["design"] == design.id}      # by hand: with another number the place may be gone
-        other = share_again([p for _, p in rows], shares, misses, {i for i, (role, _) in enumerate(rows) if role in placed})
+        # a look's own fixed page keeps its photograph too: a softer one there rather than the design's older page
+        other = share_again([p for _, p in rows], shares, misses, {i for i, (role, p) in enumerate(rows)
+                                                                   if role in placed or firmness(p) == HELD})
         best = min(best, arrange(other), key=lambda found: found[0]) if other != shares else best
     _, _, options, queue = best
 
@@ -1057,6 +1075,10 @@ def compose(design, pics, order, progress=lambda fraction: None):
             kept = edits.get("arrangement")             # chosen in the editor: kept whatever the photo
             chosen = kept if kept in {t.id for t in group} else calmest_cover(group, content, by_id)
         elif len(group) > 1:                        # never the page just before, while another fits (the Layout Designer's)
+            # a look's own fixed page (Wedding's "Thank you" back) is never traded for the design's older one because the
+            # photograph is busier under its words: the Art Director chooses among the look's own only (Our Wedding, page 20)
+            own = set(looks.own_layouts(order.look)) if role in FIXED else set()
+            group = [t for t in group if t.id in own] or group
             other = [t for t in group if re.sub(r"_v$", "", t.id) != before] or group
             chosen = clearest(other, content, setting, page, assets, by_id) if len(other) > 1 else other[0].id
         if chosen != template.id:                   # dressed again: a place only this layout has gets its words too
