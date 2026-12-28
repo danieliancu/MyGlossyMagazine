@@ -93,14 +93,16 @@ async function tap(part, { s = .7, to = null, at = [.5, .5], then = 350 } = {}) 
 const type = async words => { for (const letter of words) { await send("Input.insertText", { text: letter }); await frame(); await frame(); } };
 
 // --- the magazine
-async function load(turns, start) {
+async function load(turns, start, pk = I.pk) {
   await send("Page.navigate", { url: "about:blank" });
   await until("location.href === 'about:blank'");
-  await send("Page.navigate", { url: `${SITE}/magazine/${I.pk}/` });
+  await send("Page.navigate", { url: `${SITE}/magazine/${pk}/` });
   await until("location.href !== 'about:blank' && document.readyState === 'complete' && document.fonts.status === 'loaded' && !!document.querySelector('#stage .spot')");
   await wait(500);
   for (let k = 0; k < turns; k++) { await js("document.querySelector('.book [data-turn=\"1\"]').click()"); await wait(1100); }
   await js("document.getElementById('cover-hint')?.remove()");   // the one-time hint of a new magazine
+  await js("[...document.querySelectorAll('#consent button')].find(b => b.textContent === 'Reject all')?.click()");     // the cookie question, answered once
+  await wait(300); await js("document.getElementById('consent')?.remove()");
   await wait(400);
   cam = FULL; cur = start;
   await onTop();
@@ -164,8 +166,7 @@ const scenes = {
   },
   async add() {
     await load(1, { x: 640, y: 560 }); await hold(.4);
-    await tap("document.querySelector('.edit .unroll')", { s: .9, to: { x: 260, y: 0, w: 860 } }); await hold(.3);
-    await tap("document.querySelector('#add')", { s: .5 }); await hold(.5);
+    await tap("document.querySelector('#add')", { s: .9, to: { x: 260, y: 0, w: 860 } }); await hold(.5);
     const b = await box("document.querySelector('#adding label[for], #adding .drop, #adding .picker')");
     await glide(b.x + b.w / 2, b.y + Math.min(b.h / 2, 90), .8, { x: 120, y: 40, w: 880 }); await ring();
     const { result: { result: { objectId } } } = await send("Runtime.evaluate", { expression: "document.querySelector('#adding input[type=file]')" });
@@ -174,32 +175,89 @@ const scenes = {
     await tap("document.querySelector('#adding textarea')"); await type("The harbour at noon"); await hold(.4);
     await tap("document.querySelector('#adding-go')", { then: 0 }); await hold(1.4);
   },
-  async again() {
-    const field = name => `document.querySelector('#asking [name=${name}]')`, voice = id => `document.querySelector('#asking [name=voice][value=${id}]').closest('label')`;
-    await load(3, { x: 640, y: 560 }); await hold(.4);
-    await tap("document.querySelector('.edit .unroll')", { s: .9, to: { x: 260, y: 0, w: 860 } }); await hold(.3);
-    await tap("document.querySelector('#tell')", { s: .5 }); await hold(.6);
-    await js("document.querySelector('#asking form').addEventListener('submit', e => e.preventDefault())");     // nothing is written: the film ends here
-    await js(`${field("happened")}.scrollIntoView({ block: 'center' })`); await wait(300); await onTop();
-    await glide(500, 420, .4, { x: 160, y: 60, w: 800 });
-    await tap(field("happened"), { at: [.4, .5] }); await type("The road ran out by the sea");
-    await tap(field("details"), { at: [.4, .5] }); await type("Anna and Tom, Iceland, October"); await hold(.3);
-    await js(`(${voice("warm")}).scrollIntoView({ block: 'center' })`); await wait(300); await onTop(); await hold(.2);
-    await tap(voice("warm"), { at: [.2, .5] }); await hold(.5);
-    await tap("document.querySelector('#asking .go .primary')", { then: 0 }); await hold(1.2);
-  },
   async cover() {
     const keep = "window.__was = document.querySelector('#pages').innerHTML", changed = "document.querySelector('#pages').innerHTML !== window.__was";
+    const other = list => `[...document.querySelectorAll('#${list} label.choice')].find(l => l.offsetWidth && !l.querySelector('input').checked)`;
     await load(0, { x: 640, y: 560 }); await hold(.4);
-    await tap("document.querySelector('.edit.cover .unroll')", { s: .9, to: { x: 200, y: 0, w: 920 } }); await hold(.5);
-    const other = "[...document.querySelectorAll('#colour-list [data-colour]')].find(b => b.offsetWidth && b.getAttribute('aria-pressed') !== 'true')";
+    await tap("document.querySelector('#cover-open')", { s: .9, to: { x: 200, y: 0, w: 920 } });
+    await until("document.querySelector('#cover-panel').classList.contains('unfolded')"); await wait(500); await onTop(); await hold(.5);
     await js(keep);
-    await tap(other, { s: .7, then: 100 });
-    await until(changed); await wait(1200); await onTop(); await hold(1);
+    await tap(other("colour-list"), { s: .7, then: 100 });
+    await until(changed); await wait(1200); await onTop(); await hold(.8);
+    if (await js("!!document.querySelector('[name=cover-view][value=arrangement-list]')")) {
+      await tap("document.querySelector('[name=cover-view][value=arrangement-list]').closest('label')", { s: .6 });
+      await until("!document.querySelector('#arrangement-list').hidden"); await wait(500); await onTop(); await hold(.3);
+      await js(keep);
+      await tap(other("arrangement-list"), { s: .7, then: 100 });
+      await until(changed); await wait(1200); await onTop(); await hold(.8);
+    }
     await js(keep);
     await tap("document.querySelector('#barcode-on').closest('label')", { s: .6, then: 100 });
     await until(changed); await wait(1200); await onTop(); await hold(.6);
-    await glide(560, 600, .8, FULL); await hold(1.6); await undo(); await undo();
+    await glide(560, 600, .8, FULL); await hold(1.6); await undo(); await undo(); await undo();
+  },
+  // what to look at before printing: a photo taken from another page, so that the words beside it may no longer match it;
+  // the list opened, the row that says so, the text it leads to, and Keep it
+  async check() {
+    await load(4, { x: 700, y: 700 }); await hold(.4);
+    await tap(spot("e.dataset.slot === 'a' && e.classList.contains('photo')"), { s: .8 });
+    await until("!document.querySelector('#picture').hidden"); await wait(400);
+    await tap("document.querySelector('#replace')", { s: .5 });
+    await until("document.querySelectorAll('#tray img').length > 5"); await wait(700); await onTop();
+    const dock = `[...document.querySelectorAll('#tray img')].find(i => i.offsetWidth && i.src.includes('${I.dock}'))`, asset = `(${spot("e.dataset.slot === 'a' && e.classList.contains('photo')")})?.dataset.asset`;
+    await js(`(${dock}).scrollIntoView({ block: 'center' })`); await wait(300);
+    const before = await js(asset);
+    await tap(dock, { s: .7, then: 100 });
+    await until(`(${asset} ?? '${before}') !== '${before}'`); await wait(1200);
+    await js(`(${button("#picture", "Cancel")})?.click()`); await wait(400);
+    const review = "[...document.querySelectorAll('#issues-list > ul > li > button[aria-expanded]')].find(b => b.offsetWidth && b.textContent.includes('no longer match'))";
+    await until("!document.querySelector('#issues').hidden"); await onTop(); await hold(.4);
+    await tap("document.querySelector('#issues .unroll')", { s: .8, to: { x: 260, y: 0, w: 860 } }); await hold(.6);
+    await until(`!!(${review})`);
+    await tap(review, { s: .6, at: [.4, .5] }); await hold(.7);
+    const row = "[...document.querySelectorAll('#issues-list li li button')].find(b => b.offsetWidth && b.classList.contains('heed'))";
+    await tap(row, { s: .6, at: [.4, .5], then: 900 }); await onTop(); await hold(.5);
+    await tap("document.querySelector('#stage .spot.flagged') || " + spot("e.classList.contains('review')"), { s: .7, at: [.4, .5], to: FULL });
+    await until("!document.querySelector('#words').hidden && !document.querySelector('#keep').hidden"); await wait(500); await onTop(); await hold(.6);
+    await tap("document.querySelector('#keep')", { s: .6, then: 100 });
+    await until("document.querySelector('#keep').hidden"); await wait(800); await onTop(); await hold(.6);
+    await tap(button("#words", "Cancel"), { s: .5, then: 100 });
+    await until("document.querySelector('#words').hidden"); await wait(900); await onTop();
+    await tap("document.querySelector('#issues .unroll')", { s: .6 }); await hold(1);                // the row is gone from the list
+    await js("document.querySelector('#issues .unroll').click()"); await wait(300);
+    await glide(640, 560, .8, FULL); await hold(1.8); await undo(); await undo();
+  },
+  // the chat of a spread: something the photos cannot show, told, and the button that writes those pages again from it (not
+  // pressed: the AI of this application is simulated, and its words would not read well in a film)
+  async chat() {
+    for (let turns = 1; turns < 7; turns++) {                  // the first spread that has a chat (not the contents, not the back)
+      await load(turns, { x: 640, y: 560 });
+      if (await js("[...document.querySelectorAll('#pages .sheet.shown')].some(s => s.closest('.unit')?.dataset.chat)")) break;
+    }
+    await hold(.5);
+    await tap("document.querySelector('#told-open')", { s: .9, to: { x: 0, y: 60, w: 1000 } });
+    await until("!!document.querySelector('#told-body .told-form textarea')"); await wait(600); await onTop(); await hold(.4);
+    await tap("document.querySelector('#told-body .told-form textarea')", { s: .6, at: [.4, .5] });
+    await type("Anna swam first. Tom waited on the rocks with the towels."); await hold(.4);
+    await tap("document.querySelector('#told-body .told-form .send')", { s: .5, then: 100 });
+    await until("!!document.querySelector('#told-body .said')"); await wait(900); await onTop(); await hold(1);
+    const write = await box("document.querySelector('#told-body .told-write')");
+    await glide(write.x + write.w * .45, write.y + write.h / 2, .8); await hold(2.2);
+  },
+  // other layouts for the pages in view, one of them chosen
+  async layouts() {
+    let turns = 1;
+    for (; turns < 6; turns++) {                               // the first spread that has other layouts
+      await load(turns, { x: 640, y: 560 }, I.wedding);         // only a look with pages of its own has other layouts
+      if (await js("document.querySelector('#layout-open')?.disabled === false")) break;
+    }
+    await hold(.5);
+    await tap("document.querySelector('#layout-open')", { s: .9, to: { x: 120, y: 60, w: 1000 } });
+    await until("document.querySelectorAll('#layout-list label.choice').length > 1"); await wait(900); await onTop(); await hold(.5);
+    await js("window.__was = document.querySelector('#pages').innerHTML");
+    await tap("[...document.querySelectorAll('#layout-list label.choice')].find(l => l.offsetWidth && !l.querySelector('input').checked)", { s: .7, then: 100 });
+    await until("document.querySelector('#pages').innerHTML !== window.__was"); await wait(1500); await onTop(); await hold(.6);
+    await glide(560, 560, .8, FULL); await hold(1.8); await undo();
   },
   async share() {
     await load(0, { x: 640, y: 560 }); await hold(.4);
@@ -230,8 +288,8 @@ const scenes = {
     await until("document.querySelectorAll('.alter li.on .flight .flying:not([hidden]):not(.aloft)').length === 5");
     await wait(400); await shoot("placed");
     await js("[...document.querySelectorAll('.alter .way h4 button')].find(b => b.textContent === 'Write your story').click()");
-    await until("(() => { const l = [...document.querySelectorAll('.alter li.on .told .line')]; return l.length > 3 && l.filter(e => e.textContent).length === 3 && !document.querySelector('.alter li.on .told .typing'); })()");
-    await js("document.querySelector('.alter li.on .told').scrollTop = 0"); await wait(120); await shoot("told");                       // three answered, the last still to come
+    await until("!!document.querySelector('.alter li.on .told [data-voice].picked')");
+    await wait(300); await shoot("told");                       // names, place and date written, and the voice chosen
     await send("Emulation.setDeviceMetricsOverride", { width: W, height: H, deviceScaleFactor: 2, mobile: false });
   },
 };

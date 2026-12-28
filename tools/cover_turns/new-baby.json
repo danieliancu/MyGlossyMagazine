@@ -1,0 +1,302 @@
+{
+  "schema_version": 1,
+  "id": "home_cover_new_baby",
+  "name": "Home cover new-baby",
+  "kind": "cover",
+  "background": "paper",
+  "colours": true,
+  "elements": [
+    {
+      "id": "hero",
+      "type": "image",
+      "slot": "hero",
+      "frame_mm": {
+        "x": 0,
+        "y": 0,
+        "w": 210,
+        "h": 297
+      },
+      "weight": 3,
+      "aspect_range": [
+        0.44,
+        1.24
+      ],
+      "bleed_edges": [
+        "top",
+        "right",
+        "bottom",
+        "left"
+      ]
+    },
+    {
+      "id": "veil_top",
+      "type": "gradient",
+      "color": "paper",
+      "frame_mm": {
+        "x": 0,
+        "y": 0,
+        "w": 210,
+        "h": 110
+      },
+      "top_opacity": 0.45,
+      "bottom_opacity": 0,
+      "bleed_edges": [
+        "top",
+        "left",
+        "right"
+      ]
+    },
+    {
+      "id": "masthead",
+      "type": "text",
+      "slot": "masthead",
+      "style": "masthead",
+      "frame_mm": {
+        "x": 12,
+        "y": 12,
+        "w": 186,
+        "h": 62
+      },
+      "max_lines": 1,
+      "color": "#3D6B99",
+      "optional": false,
+      "overlaps": [
+        "hero"
+      ],
+      "capacity": 28
+    },
+    {
+      "id": "issue_label",
+      "type": "text",
+      "slot": "issue_label",
+      "style": "label",
+      "frame_mm": {
+        "x": 14,
+        "y": 68,
+        "w": 48,
+        "h": 6
+      },
+      "max_lines": 1,
+      "color": "ink",
+      "overlaps": [
+        "hero"
+      ],
+      "capacity": 48,
+      "below": {
+        "id": "masthead",
+        "gap_mm": 0.8
+      }
+    },
+    {
+      "id": "headline",
+      "type": "text",
+      "slot": "headline",
+      "style": "cover_display",
+      "frame_mm": {
+        "x": 14,
+        "y": 64,
+        "w": 92,
+        "h": 70
+      },
+      "max_lines": 2,
+      "color": "#3D6B99",
+      "overlaps": [
+        "hero"
+      ],
+      "capacity": 28,
+      "size_pt": [
+        28,
+        96
+      ]
+    },
+    {
+      "id": "subtitle",
+      "type": "text",
+      "slot": "subtitle",
+      "style": "cover_lead_roman",
+      "frame_mm": {
+        "x": 14,
+        "y": 130,
+        "w": 48,
+        "h": 12
+      },
+      "max_lines": 2,
+      "color": "ink",
+      "overlaps": [
+        "hero"
+      ],
+      "capacity": 24,
+      "below": {
+        "id": "headline",
+        "gap_mm": 3
+      }
+    },
+    {
+      "id": "subtitle_more",
+      "type": "text",
+      "slot": "subtitle_more",
+      "style": "cover_lead",
+      "frame_mm": {
+        "x": 14,
+        "y": 167,
+        "w": 48,
+        "h": 12
+      },
+      "max_lines": 2,
+      "color": "ink",
+      "overlaps": [
+        "hero"
+      ],
+      "capacity": 24,
+      "below": {
+        "id": "subtitle",
+        "gap_mm": 0
+      }
+    },
+    {
+      "id": "rule_left",
+      "type": "rule",
+      "color": "#3D6B99",
+      "frame_mm": {
+        "x": 14,
+        "y": 177,
+        "w": 48,
+        "h": 0.5
+      },
+      "overlaps": [
+        "hero"
+      ],
+      "below": {
+        "id": "subtitle_more",
+        "gap_mm": 6
+      }
+    },
+    {
+      "id": "teaser_three",
+      "type": "text",
+      "slot": "teaser_three",
+      "style": "cover_caps",
+      "frame_mm": {
+        "x": 14,
+        "y": 183,
+        "w": 48,
+        "h": 40
+      },
+      "max_lines": 3,
+      "color": "ink",
+      "overlaps": [
+        "hero"
+      ],
+      "capacity": 36,
+      "below": {
+        "id": "rule_left",
+        "gap_mm": 5
+      },
+      "size_pt": [
+        16,
+        34
+      ]
+    },
+    {
+      "id": "teaser_three_note",
+      "type": "text",
+      "slot": "teaser_three_note",
+      "style": "cover_italic",
+      "frame_mm": {
+        "x": 14,
+        "y": 206,
+        "w": 48,
+        "h": 16
+      },
+      "max_lines": 3,
+      "color": "ink",
+      "overlaps": [
+        "hero"
+      ],
+      "capacity": 34,
+      "below": {
+        "id": "teaser_three",
+        "gap_mm": 1.5
+      }
+    },
+    {
+      "id": "rule_left_two",
+      "type": "rule",
+      "color": "#3D6B99",
+      "frame_mm": {
+        "x": 14,
+        "y": 223,
+        "w": 48,
+        "h": 0.5
+      },
+      "overlaps": [
+        "hero"
+      ],
+      "below": {
+        "id": "teaser_three_note",
+        "gap_mm": 6
+      }
+    },
+    {
+      "id": "teaser_four",
+      "type": "text",
+      "slot": "teaser_four",
+      "style": "cover_caps",
+      "frame_mm": {
+        "x": 14,
+        "y": 229,
+        "w": 48,
+        "h": 40
+      },
+      "max_lines": 2,
+      "color": "#3D6B99",
+      "overlaps": [
+        "hero"
+      ],
+      "capacity": 28,
+      "below": {
+        "id": "rule_left_two",
+        "gap_mm": 5
+      },
+      "size_pt": [
+        16,
+        34
+      ]
+    },
+    {
+      "id": "teaser_four_note",
+      "type": "text",
+      "slot": "teaser_four_note",
+      "style": "cover_italic",
+      "frame_mm": {
+        "x": 14,
+        "y": 246,
+        "w": 48,
+        "h": 16
+      },
+      "max_lines": 3,
+      "color": "ink",
+      "overlaps": [
+        "hero"
+      ],
+      "capacity": 38,
+      "below": {
+        "id": "teaser_four",
+        "gap_mm": 1.5
+      }
+    },
+    {
+      "id": "barcode",
+      "type": "barcode",
+      "frame_mm": {
+        "x": 14,
+        "y": 262,
+        "w": 30,
+        "h": 21
+      },
+      "overlaps": [
+        "hero"
+      ]
+    }
+  ]
+}

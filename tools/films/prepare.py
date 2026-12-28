@@ -47,6 +47,32 @@ while job := claim():
     if (done := run(job, heartbeat=False)).status != "done":
         sys.exit(f"The example magazine could not be made: {done.error}")
 
+# a Wedding magazine, for the one film that needs a look with pages of its own (Choose another layout): free Pexels photos
+# (tools/films/wedding) and the words of magazine.json, no story (the AI here is simulated, and its words would not read well)
+wedding = client.post("/new/create/", {"title": "Ana & Dan", "design": design, "look": "wedding", "product": "standard", "story": "0"}).json()["id"]
+day = plan["wedding"]
+for file in sorted((HERE / "wedding").glob("*.webp")):
+    reply = client.post(f"/magazine/{wedding}/upload/", {"photo": SimpleUploadedFile(file.name, file.read_bytes(), "image/webp"), "text": day["captions"].get(file.stem, "")})
+    if reply.status_code != 201:
+        sys.exit(f"{file.name} was refused: {reply.content.decode()}")
+issue = Issue.objects.get(pk=wedding)                # its words, as the owner's: every page reads as a real wedding, in any layout
+issue.edits = issue.edits | {"texts": [{"id": uuid.uuid4().hex, "design": design, "role": role, "slot": slot, "value": words, "photo": None}
+                                       for role, slot, words in day["texts"]]}
+issue.save(update_fields=["edits"])
+client.post(f"/magazine/{wedding}/build/")
+while job := claim():
+    if (done := run(job, heartbeat=False)).status != "done":
+        sys.exit(f"The Wedding magazine could not be made: {done.error}")
+# the standfirsts typed once the pages are there, as the owner would: they stay when another layout is chosen
+from apps.layouts import registry  # noqa: E402
+from apps.layouts.schema import Content  # noqa: E402
+
+standfirsts = {role: words for role, slot, words in day["texts"] if slot == "standfirst"}
+for unit in Issue.objects.get(pk=wedding).units.all():
+    content = Content.model_validate(unit.content)
+    if (words := standfirsts.get(content.role)) and "standfirst" in registry.get_template(content.template_id).text_slots:
+        client.post(f"/magazine/{wedding}/text/{unit.pk}/", {"slot": "standfirst", "value": words})
+
 # the three photos that are added later in a film, cut out of pictures of the site
 static = settings.BASE_DIR / "static"
 (BOX / "added").mkdir()
@@ -57,4 +83,4 @@ for name, source, box in (("harbour", "covers/editorial_classic/blank/luxury.web
     picture.resize((round(picture.width * k), round(picture.height * k)), Image.Resampling.LANCZOS).save(BOX / "added" / f"{name}.jpg", quality=92)
 
 cookie = settings.SESSION_COOKIE_NAME
-(BOX / "magazine.json").write_text(json.dumps({"pk": pk, "cookie": cookie, "value": client.cookies[cookie].value, "dock": photos["14_1051"]}), "utf-8")
+(BOX / "magazine.json").write_text(json.dumps({"pk": pk, "wedding": wedding, "cookie": cookie, "value": client.cookies[cookie].value, "dock": photos["14_1051"]}), "utf-8")

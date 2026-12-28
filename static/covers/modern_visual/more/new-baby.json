@@ -1,0 +1,74 @@
+[
+ {
+  "image": "new-baby-1.webp",
+  "photo": "new-baby-1-photo.webp",
+  "words": "new-baby-words.webp",
+  "named": "new-baby-1-name.webp",
+  "name": "New Baby",
+  "band": [
+   3.63,
+   18.66
+  ],
+  "start": 6.81,
+  "edges": [
+   19.58,
+   30.56,
+   46.39,
+   46.39,
+   61.81,
+   72.64,
+   83.89,
+   94.31
+  ],
+  "caret": "#3D6B99"
+ },
+ {
+  "image": "new-baby-2.webp",
+  "photo": "new-baby-2-photo.webp",
+  "words": "new-baby-words.webp",
+  "named": "new-baby-2-name.webp",
+  "name": "Little Ava",
+  "band": [
+   3.63,
+   16.7
+  ],
+  "start": 6.81,
+  "edges": [
+   16.25,
+   20.97,
+   29.86,
+   38.33,
+   43.19,
+   55.14,
+   55.14,
+   71.94,
+   83.06,
+   93.89
+  ],
+  "caret": "#3D6B99"
+ },
+ {
+  "image": "new-baby-3.webp",
+  "photo": "new-baby-3-photo.webp",
+  "words": "new-baby-words.webp",
+  "named": "new-baby-3-name.webp",
+  "name": "Hello Leo",
+  "band": [
+   3.63,
+   16.8
+  ],
+  "start": 7.08,
+  "edges": [
+   20.83,
+   32.64,
+   38.06,
+   44.44,
+   56.94,
+   56.94,
+   71.25,
+   82.08,
+   93.75
+  ],
+  "caret": "#3D6B99"
+ }
+]

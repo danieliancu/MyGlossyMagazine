@@ -1,0 +1,70 @@
+[
+ {
+  "image": "birthday-1.webp",
+  "photo": "birthday-1-photo.webp",
+  "words": "birthday-words.webp",
+  "named": "birthday-1-name.webp",
+  "name": "Birthday",
+  "band": [
+   3.63,
+   20.63
+  ],
+  "start": 7.08,
+  "edges": [
+   19.72,
+   25.56,
+   35.28,
+   44.72,
+   56.81,
+   70.28,
+   82.5,
+   94.17
+  ],
+  "caret": "#FFD166"
+ },
+ {
+  "image": "birthday-2.webp",
+  "photo": "birthday-2-photo.webp",
+  "words": "birthday-words.webp",
+  "named": "birthday-2-name.webp",
+  "name": "Wish Big",
+  "band": [
+   3.63,
+   20.53
+  ],
+  "start": 5.56,
+  "edges": [
+   28.19,
+   33.19,
+   43.06,
+   55.56,
+   55.56,
+   74.17,
+   79.86,
+   94.31
+  ],
+  "caret": "#FFD166"
+ },
+ {
+  "image": "birthday-3.webp",
+  "photo": "birthday-3-photo.webp",
+  "words": "birthday-words.webp",
+  "named": "birthday-3-name.webp",
+  "name": "Cheers!",
+  "band": [
+   3.63,
+   17.49
+  ],
+  "start": 5.83,
+  "edges": [
+   18.75,
+   31.11,
+   43.33,
+   55.14,
+   64.58,
+   73.75,
+   79.86
+  ],
+  "caret": "#FFD166"
+ }
+]

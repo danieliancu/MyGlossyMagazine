@@ -1538,7 +1538,13 @@ def test_the_first_page_shows_the_templates_and_all_magazines(client):
         own = client.get(f"/magazines/{entry['slug']}/")
         assert own.status_code == 200 and f"""<h1 style="--letters: {len(entry['name'])} + 9">{escape(entry['name'])} Magazine</h1>""" in own.content.decode() and registry.examples(entry["design"])
         assert page.count(f'href="/magazines/{entry["slug"]}/"') >= 2
-    assert page.count("data-group=") == 3 and 'id="deck"' in page and 'class="stage"' in page
+    assert "data-group=" not in page and 'class="groups"' not in page and 'class="stage"' in page and 'class="strip"' in page
+    deck = json.loads(re.search(r'<script id="deck" type="application/json">(.*?)</script>', page, re.S).group(1))
+    assert [cover[1] for cover in deck] == ["wedding", "birthday", "new-baby"]          # the first page's three covers, round again
+    for cover in deck:
+        assert len(cover[4]) == 3 and len({turn["name"] for turn in cover[4]}) == 3, cover[1]     # three photographs, three names
+        for turn in cover[4]:
+            assert all(client.get(turn[key]).status_code == 200 for key in ("image", "photo", "words", "named")), turn["name"]
     folder = settings.BASE_DIR / "static" / "covers"
     for slug in {e["slug"] for e in entries}:
         assert all((folder / d / f"{slug}.webp").exists() for d in registry.designs()), slug
@@ -2289,21 +2295,22 @@ def test_the_first_page_shows_what_one_can_do_with_a_magazine(client, settings):
     for src in re.findall(r'(?:src|data-film)="([^"]+)"', part):
         assert client.get(src).status_code == 200, src
     films = re.findall(r'data-film="[^"]*/(\w+)\.mp4', part)
-    assert films == ["text", "move", "swap", "order", "add", "again", "undo", "cover", "share"] and "<video" not in part    # a phone loads none of them
-    from apps.magazines.brief import QUESTIONS
+    assert films == ["check", "chat", "text", "move", "swap", "layouts", "order", "add", "undo", "cover", "share"] and "<video" not in part    # a phone loads none of them
+    from apps.magazines.brief import VOICES
 
-    assert all(f'data-ask="{q["id"]}"' in part for q in QUESTIONS) and re.findall(r'data-scene="(\w+)"', part) == ["flight", "telling"]
+    # before the story only names, place and date are asked, and how it reads; the rest is told in the chat of each spread
+    assert 'data-ask="details"' in part and all(f'data-voice="{v["id"]}"' in part for v in VOICES) and re.findall(r'data-scene="(\w+)"', part) == ["flight", "telling"]
+    assert part.index("Check every page") < part.index("What you can do") < part.index("Tell us about these pages") < part.index("Choose another layout") and "written again" not in part
     script = (settings.BASE_DIR / "static" / "care.js").read_text("utf-8")
     for name in re.findall(r'"((?:fly|loose)-\w+|spread)"', script):
         assert (settings.BASE_DIR / "static" / "care" / f"{name}.webp").exists(), name
-    for picks in re.findall(r'\["(\w+)", \["([^"]+)"\]', script):                                                 # the scene answers with choices that exist
-        assert picks[1] in next(q["choices"] for q in QUESTIONS if q["id"] == picks[0]), picks
     steps = page[page.index('id="steps"'):]
     assert page.count('href="#how">How it works</a>') == 1 and page.index("Choose where it starts") < page.index('id="how"') < page.index("See how it comes together")    # beside the red button, to the steps it shows
     assert steps.index('class="steps"') < steps.index("the print shop you choose") < steps.index("Start your magazine for free")
     settings.AI = settings.AI | {"provider": "off"}
     page = client.get("/").content.decode()
     assert "if you want us to" not in page and "another version" not in page and "written again" not in page and "Write your story" not in page and "write, if" not in page        # nothing is promised that is switched off
+    assert "Tell us about these pages" not in page and "can’t show" not in page and "shorten it" not in page and "Names are spelled" not in page and "Check every page" in page
 
 
 def test_no_comment_of_a_template_reaches_the_page(settings):

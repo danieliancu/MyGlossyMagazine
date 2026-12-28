@@ -132,6 +132,15 @@ def _deck(row):
     return [[design.id, page["slug"], page["name"], own_pages(design.id, page["slug"]), _cover_turns(design.id, page["slug"])] for page, design in row]
 
 
+HERO = ("wedding", "birthday", "new-baby")    # the covers of the first page's carousel, each with its three photographs
+
+
+def _hero(covers):
+    """[(page, design)] of the looks in HERO, in that order, as the groups hold them."""
+    found = {page["slug"]: (page, design) for _, row in covers for page, design in row}
+    return [found[slug] for slug in HERO if slug in found]
+
+
 def home(request):
     covers = _covers()
     local = is_local(request)
@@ -139,8 +148,8 @@ def home(request):
     return render(request, "home.html", {
         "rows": uploaded + folders, "uploaded": uploaded, "local": local, "folder_root": settings.IMPORT_ROOT,
         "loose": loose_photos() if local else 0, "designs": _designs(),
-        "covers": covers, "choices": len({page["slug"] for _, row in covers for page, _ in row}), "people": _people(), "questions": brief.QUESTIONS,
-        "reviews": _reviews(local), "deck": {group["id"]: _deck(row) for group, row in covers}, "most": catalogue().most_photos, "products": catalogue().products, "ai": enabled(),
+        "covers": covers, "choices": len({page["slug"] for _, row in covers for page, _ in row}), "people": _people(), "voices": brief.VOICES,
+        "reviews": _reviews(local), "deck": _deck(_hero(covers)), "most": catalogue().most_photos, "products": catalogue().products, "ai": enabled(),
         "max_mb": settings.MAX_PHOTO_BYTES // 2**20})
 
 

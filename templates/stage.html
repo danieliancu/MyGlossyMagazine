@@ -1,8 +1,9 @@
-{# The covers of a group, one at a time in the middle and its neighbours smaller at its sides, cut where the page ends: static/home.js. #}
+{# Three covers, one in the middle and the next smaller at its right; at its left the photographs the middle one turns through, the one it shows framed in red: static/home.js. #}
 {% load static %}<div class="stage" id="templates" data-covers="{% static 'covers/' %}" aria-roledescription="carousel" aria-label="Templates">
-  {% include "arrow.html" with way="-1" %}
+  <div class="strip" aria-hidden="true">{% for at in "012" %}<span><img alt="" decoding="async"></span>{% endfor %}</div>
   <div class="deck">{% for at in "01234" %}
     <button type="button" class="cover" data-at="{{ forloop.counter0|add:'-2' }}" tabindex="-1" aria-hidden="true"><span class="sleeve"><img alt="" width="720" height="1018" decoding="async"></span></button>{% endfor %}
   </div>
   {% include "arrow.html" with way="1" %}
+  <p class="below" id="stage-below"></p>{# the cover in the middle: "Wedding Magazine · Example cover" #}
 </div>

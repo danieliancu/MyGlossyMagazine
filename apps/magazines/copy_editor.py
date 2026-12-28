@@ -476,9 +476,15 @@ gli della delle dei con per che una sul nel dal
 """.split())
 
 
+def names(owned):
+    """The owner's names (who, where, which feast: the words they wrote with a capital), free to come again on a cover; the
+    rest of their words count there like ours (Last Christmas: "Un Crăciun acasă" given, "Fetele acasă" and "Surori, acasă")."""
+    return {x.lower() for x in WORD.findall(owned) if x[:1].isupper()}
+
+
 def cover_echoes(lines, owned=""):
     """How many words of meaning a cover says again, each time it does: of two covers, the one that repeats less."""
-    own, seen, again = set(words(owned)), set(), 0
+    own, seen, again = names(owned), set(), 0
     for _, text in lines:
         for st in {stem(x.lower()) for x in WORD.findall(text) if len(x) >= 3 and x.lower() not in COMMON
                    and x.lower() not in COVER_FREE and x.lower() not in own}:
@@ -491,7 +497,7 @@ def cover_repeats(lines, owned="", language="en"):
     """`lines`: [(slot, text)] of a cover in reading order. Returns {slot: reason} for every line that says again a word of
     meaning of an earlier line ("Sărut tandru", "Un sărut, apoi zâmbete": Our Wedding), the owner's words apart: a cover
     is read at one glance, so each word is said once on it. Also the badly built ones a reader notices there."""
-    own, seen, found = set(words(owned)), {}, {}
+    own, seen, found = names(owned), {}, {}
     for slot, text in lines:
         mine = {}
         for x in WORD.findall(text):

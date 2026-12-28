@@ -1,6 +1,6 @@
 """Films the editor for "See how it comes together" on the first page (templates/care.html).
 
-    python tools/films/make.py                  all nine films and the two posters, to look at first
+    python tools/films/make.py                  all eleven films and the two posters, to look at first
     python tools/films/make.py text posters     only these (posters: the pictures of the two steps drawn in the page)
     python tools/films/make.py text --publish   and put them on the site, in static/care
 
@@ -24,7 +24,7 @@ BOX = ROOT / "data" / "working" / "films"
 CARE = ROOT / "static" / "care"
 # The second of each film that stands as its picture: on a phone, and before the film has loaded.
 POSTERS = ("placed", "told")   # the steps drawn by static/care.js: only their pictures are taken, from the first page
-STILLS = {"text": 1.9, "undo": 1.76, "move": 4.4, "swap": 3.3, "order": 3.2, "add": 7.28, "again": 8.16, "cover": 4.0, "share": 3.64}
+STILLS = {"text": 1.9, "undo": 1.76, "move": 4.4, "swap": 3.3, "order": 3.2, "add": 7.28, "cover": 4.0, "share": 3.64, "check": 6.5, "chat": 5.0, "layouts": 4.0}
 
 
 def found(what, variable, *places):

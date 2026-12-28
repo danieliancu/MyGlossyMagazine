@@ -76,14 +76,13 @@ function flight(stage, figure) {
   };
 }
 
-/** The questions before the story, answered one after another, and what is written from the answers. */
+/** What is asked before the story (names, place and date, and how it reads), answered, and what is written from it. */
 function telling(stage, figure) {
   stage.append(figure.querySelector("template").content.cloneNode(true));
   stage.insertAdjacentHTML("beforeend", '<svg class="pointer" viewBox="0 0 24 24"><path d="M3 2l7 19 2.600-7.600L20 11z" fill="#12212b" stroke="#fff" stroke-width="1.500" stroke-linejoin="round"/></svg>');
   const sheet = stage.querySelector(".told"), written = stage.querySelector(".retold"), pointer = stage.querySelector(".pointer");
-  const answers = [
-    ["about", [], "Emma’s 40th birthday"], ["for_whom", [], "For Emma"],
-    ["happened", [], "The cake slid off the table"], ["details", [], "Anna, Tom, our dog Max, Cornwall, July 2026"]];
+  // names, place and date typed in their field, then the warm voice chosen: all that is asked before the story is written
+  const details = "Emma, Anna, Tom, Max the dog, Cornwall, July 2026", voice = "warm";
   const point = (x, y) => { pointer.style.transform = `translate(${x}px, ${y}px)`; };
   const pointAt = (part, across) => {
     const a = stage.getBoundingClientRect(), b = part.getBoundingClientRect();
@@ -93,23 +92,16 @@ function telling(stage, figure) {
   return async rest => {
     sheet.scrollTop = 0; written.classList.remove("on"); pointer.style.opacity = 1;
     sheet.querySelectorAll(".picked").forEach(one => one.classList.remove("picked"));
-    sheet.querySelectorAll(".line").forEach(line => { line.textContent = ""; });
+    const line = sheet.querySelector(".line"), pick = sheet.querySelector(`[data-voice="${voice}"]`);
+    line.textContent = "";
     await rest(700);
-    for (const [id, picks, words] of answers) {
-      const ask = sheet.querySelector(`[data-ask="${id}"]`), line = ask?.querySelector(".line");
-      if (!ask) continue;
-      sheet.scrollTo({ top: ask.offsetTop - 70, behavior: "smooth" });
-      await rest(600);
-      for (const pick of ask.querySelectorAll(".picks span")) {
-        if (!picks.includes(pick.textContent)) continue;
-        pointAt(pick, .6); await rest(700);
-        pick.classList.add("picked", "pressed"); await rest(160); pick.classList.remove("pressed"); await rest(300);
-      }
-      if (!line || !words) continue;
-      pointAt(line, .55); await rest(650);
-      line.classList.add("typing"); await rest(250);
-      for (const letter of words) { line.textContent += letter; await rest(48); }
-      await rest(450); line.classList.remove("typing");
+    pointAt(line, .3); await rest(650);
+    line.classList.add("typing"); await rest(250);
+    for (const letter of details) { line.textContent += letter; await rest(48); }
+    await rest(450); line.classList.remove("typing");
+    if (pick) {
+      pointAt(pick, .3); await rest(800);
+      pick.classList.add("picked", "pressed"); await rest(160); pick.classList.remove("pressed"); await rest(500);
     }
     await rest(800);
     pointer.style.opacity = 0; written.classList.add("on");

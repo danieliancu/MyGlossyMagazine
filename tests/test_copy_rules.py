@@ -308,6 +308,14 @@ def test_of_two_covers_the_one_that_repeats_less():
     assert copy_editor.cover_echoes([("a", "Cu drag, acasă"), ("b", "Daruri sub brad")]) == 0
 
 
+def test_a_word_the_owner_gave_still_comes_once_on_a_cover_only_their_names_again():
+    owned = "Copiii Rita, Vera, Nina. Mama - Laura, soțul Cosmin, căsătoriți din 2015. Un Crăciun acasă."
+    lines = [("headline", "Fetele acasă"), ("subtitle", "Lângă cei dragi"), ("subtitle_more", "Surori, acasă")]
+    assert "acasă" in copy_editor.cover_repeats(lines, owned, "ro")["subtitle_more"]           # Last Christmas
+    assert copy_editor.cover_repeats([("headline", "Nina și Laura"), ("subtitle", "Laura, mereu aproape")], owned, "ro") == {}
+    assert copy_editor.cover_echoes(lines, owned) == 1
+
+
 def test_the_contents_first_part_carries_the_magazines_title_never_our_wedding(client, db, monkeypatch):
     issue = made(client, look="wedding", language="ro", title="Christmas Party")
     contents = [u.content["texts"] for u in issue.units.all() if "section_one" in u.content.get("texts", {})]

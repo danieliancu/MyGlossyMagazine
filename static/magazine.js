@@ -369,7 +369,7 @@ function editing() {
         return;
       }
       const { texts, pages } = pending();
-      if (texts) say(`${plural(texts, "text", "texts")} on ${named(pages)} may no longer match ${texts === 1 ? "its" : "their"} photos. We will update ${texts === 1 ? "it" : "them"} when you turn the page or pause.`);
+      if (texts) say(`${plural(texts, "text", "texts")} on ${named(pages)} may no longer match ${texts === 1 ? "its" : "their"} photos. We’ll rewrite ${texts === 1 ? "it" : "them"} for the new photos as soon as you stop changing ${pages.length === 1 ? "this page" : "these pages"}.`);
     };
     const now = id => {
       clearTimeout(waiting.get(id)); waiting.delete(id);

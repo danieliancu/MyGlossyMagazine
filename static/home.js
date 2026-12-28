@@ -1,37 +1,43 @@
 import "./look.js";
 import "./mine.js";
 
-// --- by occasion, theme or style: the carousel shows the covers that belong to it
-// One cover in the middle, its neighbours smaller and fading at its sides, cut where the page ends. For now it moves only
-// with the arrows (or a neighbour clicked); a cover with other photographs (its "turns") shows them in turn, round and
-// round, each new name typed over its title, on a clock of its own: left and come back to, it is where it would have been.
-const deck = JSON.parse(document.getElementById("deck").textContent);
-const stage = document.querySelector(".stage"), groups = [...document.querySelectorAll("[data-group]")];
-const places = [...stage.querySelectorAll(".deck .cover")];      // five, at -2 … 2; the outer two hidden, ready to come in
+// --- the carousel: three covers (Wedding, Birthday, New Baby), one in the middle, the next smaller at its right, cut where the
+// page ends; one arrow, at the right, and round again. At rest every cover shows itself as it comes; the one in the middle
+// turns through its photographs, round and round, each new name typed over its title, from the first when it comes there,
+// so that it arrives as it was seen at the side. At its left the photographs it turns through, the one it shows
+// framed in red.
+const deck = JSON.parse(document.getElementById("deck").textContent);          // [design, look, name, example pages, turns]
+const stage = document.querySelector(".stage");
+const places = [...stage.querySelectorAll(".deck .cover")];      // five, at -2 … 2; only the middle and the next are seen
+const strip = [...stage.querySelectorAll(".strip span")];
 const still = matchMedia("(prefers-reduced-motion: reduce)");
-let covers = deck[groups[0].dataset.group], now = 0;
+const covers = deck;
+let now = 0;
 const nth = i => covers[((i % covers.length) + covers.length) % covers.length];
 const SHOWN = 5000, TYPED = 110;
 
-function dress(place, cover) {                                   // a place shows this cover
-  const [design, slug, name, pages] = cover;
+function dress(place, cover) {                                   // a place shows this cover, as it comes
+  const [design, slug, name, pages, turns] = cover;
   place.querySelectorAll(".swap").forEach(layer => layer.remove());
   place._cover = cover;
-  const turns = cover[4];                                        // a cover with turns shows the photograph its clock is at
-  place.querySelector("img").src = turns.length ? turns[turns.length > 1 && !still.matches ? when(turns).i : 0].image : `${stage.dataset.covers}${design}/${slug}.webp`;
+  place.querySelector("img").src = turns.length ? turns[0].image : `${stage.dataset.covers}${design}/${slug}.webp`;
   Object.assign(place.dataset, { look: design, name, slug });
   if (pages) place.dataset.pages = pages; else delete place.dataset.pages;
   place.setAttribute("aria-label", `Look inside ${name}`);
 }
+function framed(i) { strip.forEach((frame, k) => frame.classList.toggle("on", k === i)); }     // the photograph on the cover
 function settle() {                                              // who stands where, and who may be clicked
   for (const place of places) {
-    const at = +place.dataset.at, middle = at === 0;
-    place.tabIndex = Math.abs(at) <= 1 ? 0 : -1;
-    place.setAttribute("aria-hidden", Math.abs(at) > 1);
-    place.classList.toggle("now", middle);
+    const at = +place.dataset.at;
+    place.tabIndex = at === 0 || at === 1 ? 0 : -1;
+    place.setAttribute("aria-hidden", !(at === 0 || at === 1));
+    place.classList.toggle("now", at === 0);
   }
-  const middle = places.find(p => p.dataset.at === "0");
+  const turns = nth(now)[4];
+  strip.forEach((frame, k) => { frame.hidden = !turns[k]; if (turns[k]) frame.querySelector("img").src = turns[k].photo; });
+  framed(0);
   stage.setAttribute("aria-label", `Templates: ${nth(now)[2]}, ${(now % covers.length + covers.length) % covers.length + 1} of ${covers.length}`);
+  document.getElementById("stage-below").textContent = `${nth(now)[2]} Magazine · Example cover`;     // under it, the name of the cover in the middle
   turnsOf();
 }
 function fill() {                                                // every place from the cover now in the middle
@@ -40,6 +46,8 @@ function fill() {                                                // every place 
 }
 function step(way) {
   stopTurns();
+  const left = places.find(p => p.dataset.at === "0");
+  if (left) dress(left, left._cover);                            // the one leaving the middle is as it comes again
   now += way;
   for (const place of places) {
     let at = +place.dataset.at - way;
@@ -56,83 +64,63 @@ function step(way) {
 stage.addEventListener("click", e => {
   const arrow = e.target.closest("[data-slide]"), place = e.target.closest(".cover");
   if (arrow) { step(+arrow.dataset.slide); return; }
-  if (place && place.dataset.at !== "0") {                       // a neighbour comes to the middle; the middle one opens (look.js)
+  if (place && place.dataset.at !== "0") {                       // the next comes to the middle; the middle one opens (look.js)
     e.preventDefault(); e.stopImmediatePropagation();
     step(Math.sign(+place.dataset.at));
   }
 }, true);
 stage.addEventListener("keydown", e => {
-  const way = { ArrowLeft: -1, ArrowRight: 1 }[e.key];
-  if (way && !e.target.closest("dialog")) { e.preventDefault(); step(way); }
-});
-document.querySelector(".groups").addEventListener("click", e => {
-  const chosen = e.target.closest("[data-group]");
-  if (!chosen || chosen.getAttribute("aria-pressed") === "true") return;
-  groups.forEach(b => b.setAttribute("aria-pressed", b === chosen));
-  stopTurns();
-  covers = deck[chosen.dataset.group]; now = 0;
-  stage.classList.add("changing");                               // the covers of the group fade in where the others were
-  setTimeout(() => { fill(); stage.classList.remove("changing"); }, still.matches ? 0 : 220);
+  if (e.key === "ArrowRight" && !e.target.closest("dialog")) { e.preventDefault(); step(1); }
 });
 
-// The photographs of a cover, one after another and round again: the photograph fades out and the next in under its words
-// and the name, which stay as they are; then the name is taken back letter by letter and the next typed in its place (each
-// letter's end as a share of the cover's width). All of it is read off one clock started with the page, so a cover that
-// comes back into view (another group, the arrows) takes up the change where it is, even halfway through.
-const FADE = 1300, ERASED = 70, PAUSE = 300, START = performance.now();
-let timers = [], run = 0;
+// The photographs of the cover in the middle, one after another and round again: the photograph fades out and the next in
+// under its words and the name, which stay as they are; then the name is taken back letter by letter and the next typed in
+// its place (each letter's end as a share of the cover's width), the caret in the colour of the name. Every change is seen
+// whole, with its fades: while the page is not looked at it waits, and goes on when it is looked at again.
+const FADE = 1300, ERASED = 70, PAUSE = 300;
+let timers = [], run = 0, held = 0, paused = false;     // held: the photograph now on the cover in the middle
 const later = (ms, fn) => timers.push(setTimeout(fn, ms));
 const lasts = (from, to) => FADE + from.edges.length * ERASED + PAUSE + to.edges.length * TYPED + 6 * TYPED;
-function when(turns, t = performance.now() - START) {            // the photograph held (or left), how far into its change, how long until what comes next
-  const spans = turns.map((turn, i) => [SHOWN, lasts(turn, turns[(i + 1) % turns.length])]);
-  let left = t % spans.reduce((sum, [held, change]) => sum + held + change, 0);
-  for (const [i, [held, change]] of spans.entries()) {
-    if (left < held) return { i, into: null, wait: held - left };
-    left -= held;
-    if (left < change) return { i, into: left, wait: change - left };
-    left -= change;
-  }
-  return { i: 0, into: null, wait: SHOWN };
-}
-function stopTurns() { timers.forEach(clearTimeout); timers = []; run += 1; }
-function turnsOf() {
+const middle = () => places.find(p => p.dataset.at === "0");
+function stopTurns() { timers.forEach(clearTimeout); timers = []; run += 1; paused = false; }
+function turnsOf() {                                             // the cover has just come to the middle, as it comes
   stopTurns();
-  if (still.matches) return;
-  for (const place of places) {
-    const turns = place._cover?.[4] || [];
-    if (turns.length < 2) continue;
-    const { i, into, wait } = when(turns);
-    if (into !== null) show(place, turns[i], turns[(i + 1) % turns.length], into);
-    later(wait + 20, turnsOf);
-  }
+  held = 0;
+  const turns = middle()?._cover?.[4] || [];
+  if (!still.matches && turns.length > 1) later(SHOWN, turnOn);
 }
-function show(place, from, to, into) {
+function turnOn() {
+  if (document.hidden) { paused = true; return; }                // not now: when the page is looked at again
+  const place = middle(), turns = place._cover[4], next = (held + 1) % turns.length;
+  show(place, turns[held], turns[next], next);
+  later(lasts(turns[held], turns[next]) + 40, () => { held = next; later(SHOWN, turnOn); });
+}
+document.addEventListener("visibilitychange", () => {
+  if (!document.hidden && paused) { paused = false; later(1200, turnOn); }
+});
+function show(place, from, to, next) {
   const sheet = place.querySelector(".sleeve"), before = [...sheet.querySelectorAll(".swap")], mine = run;
   const layer = document.createElement("span");
   layer.className = "swap";
   layer.innerHTML = `<img class="was" alt="" src="${from.photo}"><img class="next" alt="" src="${to.photo}"><img alt="" src="${to.words}"><img class="named" alt="" src="${from.named}"><img class="named" alt="" src="${to.named}"><i class="caret"></i>`;
   const [, , , old, named] = layer.querySelectorAll("img"), caret = layer.querySelector(".caret");
+  if (to.caret) caret.style.background = to.caret;
   const band = turn => { caret.style.top = `${turn.band[0]}%`; caret.style.height = `${turn.band[1] - turn.band[0]}%`; };
   const at = (img, share) => { img.style.clipPath = `inset(0 ${100 - share}% 0 0)`; caret.style.left = `${share}%`; };
   const n = from.edges.length, typing = FADE + n * ERASED + PAUSE;
   const steps = [
-    [0, () => { band(from); at(named, to.start); at(old, 100); caret.style.left = `${from.edges.at(-1)}%`; sheet.append(layer); }],
     [60, () => layer.classList.add("out")],                      // the photograph goes, the name stays
-    [650, () => layer.classList.add("in")],                      // and the next comes
+    [650, () => { layer.classList.add("in"); framed(next); }],   // and the next comes, framed at the left
     [FADE, () => { before.forEach(b => b.remove()); layer.classList.add("typing"); }],
     ...from.edges.map((_, k) => [FADE + (k + 1) * ERASED, () => at(old, k < n - 1 ? from.edges[n - 2 - k] : from.start)]),
     [typing, () => { band(to); at(named, to.start); }],
     ...to.edges.map((share, k) => [typing + (k + 1) * TYPED, () => at(named, share)]),
     [typing + to.edges.length * TYPED + 6 * TYPED, () => { layer.classList.remove("typing"); sheet.querySelector("img").src = to.image; }],   // the cover opened is the one shown
   ];
-  const begun = performance.now() - into;
   Promise.all([...layer.querySelectorAll("img")].map(i => i.decode().catch(() => {}))).then(() => {
     if (mine !== run) return;                                    // the cover has moved on meanwhile
-    const past = performance.now() - begun;
-    layer.classList.add("quick");                                // what is already past is set at once, without its fade
-    steps.filter(([t]) => t <= past).forEach(([, f]) => f());
-    requestAnimationFrame(() => requestAnimationFrame(() => layer.classList.remove("quick")));
-    steps.filter(([t]) => t > past).forEach(([t, f]) => later(t - past, f));
+    band(from); at(named, to.start); at(old, 100); caret.style.left = `${from.edges.at(-1)}%`; sheet.append(layer);
+    requestAnimationFrame(() => requestAnimationFrame(() => steps.forEach(([t, f]) => later(t, f))));     // every step from its start, the fades seen
   });
 }
 fill();
