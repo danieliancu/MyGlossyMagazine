@@ -113,6 +113,7 @@ if not DEBUG:       # errors in the log of the server, which Coolify shows; here
                "handlers": {"console": {"class": "logging.StreamHandler", "formatter": "plain"}},
                "root": {"handlers": ["console"], "level": "WARNING"}}
 ROOT_URLCONF = "config.urls"
+WSGI_APPLICATION = "config.wsgi.application"      # here too (runserver) the first page is asked for before anyone else does
 TEMPLATES = [{
     "BACKEND": "django.template.backends.django.DjangoTemplates",
     "DIRS": [BASE_DIR / "templates"],
