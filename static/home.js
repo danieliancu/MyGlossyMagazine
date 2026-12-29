@@ -15,7 +15,7 @@ const still = matchMedia("(prefers-reduced-motion: reduce)");
 const covers = deck;
 let now = 0, settled = false;
 const nth = i => covers[((i % covers.length) + covers.length) % covers.length];
-const SHOWN = 5000, TYPED = 110;
+const SHOWN = 3000, TYPED = 110;                 // SHOWN: how long a cover stays before the next photo
 
 function dress(place, cover) {                                   // a place shows this cover, as it comes
   const [design, slug, name, pages, turns] = cover;
@@ -27,12 +27,16 @@ function dress(place, cover) {                                   // a place show
   place.setAttribute("aria-label", `Look inside ${name}`);
 }
 function framed(i) { frames().forEach((frame, k) => frame.classList.toggle("on", k === i)); }     // the photograph on the cover
+function frame(turn, k) {                                        // a photograph of the strip: a button that puts it on the cover
+  return Object.assign(document.createElement("span"), { className: k ? "" : "on", role: "button", tabIndex: 0,
+    ariaLabel: `Show photo ${k + 1}`, innerHTML: `<img alt="" src="${turn.photo}">` });
+}
 // The strip as a film: the next cover's three photographs come up from beneath, the first framed, the others go up and out.
 const ROLL = 700;
 let rolled = false, unroll = null;                               // rolled: the strip shows already the cover coming next
 function roll(turns) {
   unroll?.();
-  const fresh = turns.slice(0, 3).map((turn, k) => Object.assign(document.createElement("span"), { className: k ? "" : "on", innerHTML: `<img alt="" src="${turn.photo}">` }));
+  const fresh = turns.slice(0, 3).map((turn, k) => frame(turn, k));
   const old = [...reel.children], done = () => { unroll = null; old.forEach(o => o.remove()); reel.style.transition = reel.style.transform = ""; };
   reel.append(...fresh);
   if (still.matches || !reel.offsetParent) { done(); return; }   // not seen, or no movement wished: at once
@@ -111,23 +115,51 @@ function turnsOf() {                                             // the cover ha
   const mine = run;
   if (!still.matches) ready.then(() => { if (run === mine) later(SHOWN, turnOn); });
 }
+function go(to) {                                                // photograph `to` on the cover in the middle; how long it takes
+  const place = middle(), turns = place._cover?.[4] || [], from = held;
+  if (to === from || !turns[to]) return 0;
+  held = to;
+  framed(to);                                                    // first it lights up at the left,
+  later(FRAMED, () => show(place, turns[from], turns[to]));      // then the cover changes to it
+  return FRAMED + lasts(turns[from], turns[to]) + 40;
+}
 function turnOn() {
-  if (document.hidden) { paused = true; return; }                // not now: when the page is looked at again
-  const place = middle(), turns = place._cover?.[4] || [], next = held + 1;
+  if (document.hidden || held_by) { paused = true; return; }     // not now: when the page is looked at again, the pointer gone
+  const turns = middle()?._cover?.[4] || [], next = held + 1;
   if (next >= turns.length) {                                    // its photographs all seen: the film comes on, then the next cover
     roll(nth(now + 1)[4]); rolled = true;
     later(ROLL + 150, () => step(1));
     return;
   }
-  framed(next);                                                  // first the next photograph lights up at the left,
-  later(FRAMED, () => {                                          // then the cover changes to it
-    show(place, turns[held], turns[next]);
-    later(lasts(turns[held], turns[next]) + 40, () => { held = next; later(SHOWN, turnOn); });
-  });
+  later(go(next), () => later(SHOWN, turnOn));
 }
-document.addEventListener("visibilitychange", () => {
-  if (!document.hidden && paused) { paused = false; later(1200, turnOn); }
+function resume(ms) { if (paused && !document.hidden && !held_by) { paused = false; later(ms, turnOn); } }
+document.addEventListener("visibilitychange", () => resume(1200));
+// The owner may take over: a photograph of the strip clicked (or Enter on it) goes on the cover at once, and the turning
+// waits IDLE before going on; while the pointer (or the keyboard) is on the cover or the strip, nothing turns.
+const IDLE = 10000;
+let held_by = 0;                                                 // how many of the cover and the strip the pointer or focus is on
+function pick(k) {
+  if (k < 0) return;
+  if (rolled) step(1);                                           // the film shows the next cover already: it comes first
+  stopTurns();
+  const took = go(k);
+  later(took + IDLE, turnOn);
+}
+reel.addEventListener("click", e => pick(frames().indexOf(e.target.closest("span"))));
+reel.addEventListener("keydown", e => {
+  if (e.key !== "Enter" && e.key !== " ") return;
+  e.preventDefault(); pick(frames().indexOf(e.target.closest("span")));
 });
+for (const area of [reel.parentElement, ...places]) {
+  const on = () => { if (!area._in && (area === reel.parentElement || area.dataset.at === "0")) { area._in = true; held_by += 1; } };
+  const off = e => {
+    if (!area._in || (e.type === "focusout" && area.contains(e.relatedTarget))) return;
+    area._in = false; held_by -= 1; resume(1500);
+  };
+  area.addEventListener("mouseenter", on); area.addEventListener("mouseleave", off);
+  area.addEventListener("focusin", on); area.addEventListener("focusout", off);
+}
 function show(place, from, to) {
   const sheet = place.querySelector(".sleeve"), before = [...sheet.querySelectorAll(".swap")], mine = run;
   const layer = document.createElement("span");

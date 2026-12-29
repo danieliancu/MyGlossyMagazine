@@ -1,0 +1,48 @@
+{
+  "id": "it",
+  "kind": "language",
+  "title": "Italian",
+  "version": 1,
+  "status": "technical",
+  "rules": [
+    {
+      "id": "it.natural",
+      "applies_to": [
+        "write",
+        "rewrite",
+        "line_edit"
+      ],
+      "text": "Un italiano parlato, frasi che scorrono, né tradotto né burocratico: niente «offrire», «fare parte di», «completare», «creare un'atmosfera». Le frasi buone parlano delle persone e di ciò che fanno.",
+      "good": [
+        "Chi sta ai fornelli non misura niente, e l'impasto viene bene lo stesso"
+      ],
+      "bad": [
+        "Farina, uova e un cucchiaio di legno riempiono il tavolo"
+      ],
+      "source": "Chique Magazine editors, original",
+      "since": "2026.12.29"
+    },
+    {
+      "id": "it.typography",
+      "applies_to": [
+        "write",
+        "rewrite",
+        "line_edit"
+      ],
+      "text": "Virgolette «…»; accenti giusti (è, perché, più, città), mai l'apostrofo al posto dell'accento (È, non E'); titoli con la sola iniziale maiuscola; date «14 giugno 2026», mesi in minuscolo.",
+      "source": "Chique Magazine editors, original; common print conventions of the language",
+      "since": "2026.12.29"
+    },
+    {
+      "id": "it.register",
+      "applies_to": [
+        "plan",
+        "write",
+        "rewrite"
+      ],
+      "text": "Il lettore si chiama in causa solo nella lettera e sul retro; niente anglicismi superflui.",
+      "source": "Chique Magazine editors, original",
+      "since": "2026.12.29"
+    }
+  ]
+}

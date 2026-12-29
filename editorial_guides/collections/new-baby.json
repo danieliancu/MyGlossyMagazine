@@ -1,0 +1,30 @@
+{
+  "id": "new-baby",
+  "kind": "collection",
+  "title": "new baby",
+  "version": 1,
+  "status": "technical",
+  "rules": [
+    {
+      "id": "new-baby.voice",
+      "applies_to": [
+        "write",
+        "rewrite"
+      ],
+      "text": "Close and delicate, without manufactured sentiment: the baby's small real acts (a hand round a finger, a yawn) and what the people around do; never \"miracle\" or \"bundle of joy\".",
+      "source": "Chique Magazine editors, original",
+      "since": "2026.12.29"
+    },
+    {
+      "id": "new-baby.facts",
+      "applies_to": [
+        "plan",
+        "write",
+        "rewrite"
+      ],
+      "text": "A weight, a time of birth, a hospital or the baby's name only when told.",
+      "source": "Chique Magazine editors, original",
+      "since": "2026.12.29"
+    }
+  ]
+}

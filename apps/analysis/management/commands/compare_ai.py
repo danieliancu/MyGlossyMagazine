@@ -24,13 +24,16 @@ from apps.analysis.providers import PROVIDERS, ProviderError, get_provider
 from apps.analysis.schema import PhotoReport
 from apps.library.importer import SUPPORTED
 
-# USD per million tokens (input, output). Public list prices of 17 December 2026; change them with --price.
-PRICES = {"gpt-6-luna": (0.10, 0.50), "gpt-5.4-nano": (0.20, 1.25), "qwen3.7-flash": (0.028, 0.110)}
+# USD per million tokens (input, output[, cached input]). Public list prices of 17 December 2026; change them with --price.
+# Without a cached price the cached input is counted at the full input price: never less than was spent.
+PRICES = {"gpt-6-luna": (0.10, 0.50, 0.01), "gpt-5.4-nano": (0.20, 1.25), "qwen3.7-flash": (0.028, 0.110)}
 
 
-def cost(model, prices, input_tokens, output_tokens):
-    price_in, price_out = prices.get(model, (0, 0))
-    return (input_tokens * price_in + output_tokens * price_out) / 1e6
+def cost(model, prices, input_tokens, output_tokens, cached_tokens=0):
+    """USD, as the application bills it (budget.micro_usd): the input a service kept from an earlier request at its lower price."""
+    price_in, price_out, *rest = prices.get(model, (0, 0))
+    cached = min(cached_tokens, input_tokens)
+    return ((input_tokens - cached) * price_in + cached * (rest[0] if rest else price_in) + output_tokens * price_out) / 1e6
 
 
 def prepared(path, px):
@@ -49,16 +52,19 @@ class Meter:
     """Stands in for the budget: counts what each request used, saves nothing."""
     BudgetExhausted = budget.BudgetExhausted
 
+    charged_to = staticmethod(budget.charged_to)        # the role at work, as the writer names it: nothing is kept
+
     def __init__(self):
-        self.calls, self.input, self.output = 0, 0, 0
+        self.calls, self.input, self.output, self.cached = 0, 0, 0, 0
 
     def reserve(self, *args, **kwargs):
         self.calls += 1
         return None
 
-    def settle(self, entry, input_tokens, output_tokens):
+    def settle(self, entry, input_tokens, output_tokens, cached_tokens=0):
         self.input += input_tokens
         self.output += output_tokens
+        self.cached += cached_tokens
 
     def release(self, entry):
         pass
@@ -83,7 +89,7 @@ class Command(BaseCommand):
         parser.add_argument("target", help="A folder of photographs, or the id of a magazine.")
         parser.add_argument("--run", action="append", required=True,
                             help="service:model[:px], for example openai:gpt-6-luna:640. The first run is the reference.")
-        parser.add_argument("--price", action="append", default=[], help="model=input,output in USD per million tokens.")
+        parser.add_argument("--price", action="append", default=[], help="model=input,output[,cached] in USD per million tokens.")
         parser.add_argument("--languages", default="ro,en", help="For texts.")
         parser.add_argument("--limit", type=int, default=50, help="Photographs at most.")
 
@@ -124,7 +130,7 @@ class Command(BaseCommand):
                 except ProviderError as exc:
                     self.stdout.write(f"{path.name}\t{':'.join(map(str, r))}\terror: {exc}")
                     continue
-                seconds, usd = time.monotonic() - started, cost(model, prices, reply.input_tokens, reply.output_tokens)
+                seconds, usd = time.monotonic() - started, cost(model, prices, reply.input_tokens, reply.output_tokens, reply.cached_tokens)
                 try:
                     report = PhotoReport.model_validate_json(reply.text)
                 except ValidationError:
@@ -195,6 +201,6 @@ class Command(BaseCommand):
                 except Rollback:
                     pass
                 seconds = time.monotonic() - started
-                usd = cost(model, prices, meter.input, meter.output)
+                usd = cost(model, prices, meter.input, meter.output, meter.cached)
                 self.stdout.write(f"{service}:{model}\t{language}\t{meter.calls}\t{meter.input}\t{meter.output}\t{usd:.5f}\t"
                                   f"{seconds:.0f}\t{filled} of {len(wanted)}{' (' + problem + ')' if problem else ''}\t{refused[0]}")

@@ -1,0 +1,13 @@
+[
+  {
+    "version": "2026.12.29",
+    "date": "2026-12-29",
+    "by": "Chique Magazine editors",
+    "approved_by": "",
+    "summary": "First edition of the guides. The writer's rules (apps/analysis/writer.py, PROMPT_VERSION 18) moved into guides rule by rule: EDITOR, EDITOR_LEAN (as the short form), HUMAN, TONES and the roles of the kinds into global.json; the wedding sentences of HUMAN into collections/wedding.json; the Romanian words of HUMAN and FLAT into languages/ro.json. New: collections birthday, new-baby and travel; languages fr, de, es, it, pt, nl, pl and hu, all with status technical. Used only when AI_EDITORIAL_CONTEXT=1.",
+    "rules_added": "all",
+    "rules_changed": [],
+    "rules_removed": [],
+    "evaluation": "none yet (phase 2)"
+  }
+]

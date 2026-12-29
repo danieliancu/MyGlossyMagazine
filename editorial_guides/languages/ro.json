@@ -1,0 +1,102 @@
+{
+  "id": "ro",
+  "kind": "language",
+  "title": "Romanian",
+  "version": 1,
+  "status": "technical",
+  "rules": [
+    {
+      "id": "ro.natural",
+      "applies_to": [
+        "write",
+        "rewrite",
+        "line_edit"
+      ],
+      "text": "Fiecare variantă bună vorbește despre oameni și despre ce fac; lucrurile din poze sunt acolo ca să-i arate, nu înșirate. O frază care ar putea sta în orice revistă nu are loc în niciuna.",
+      "good": [
+        "Cine stă la plită nu măsoară nimic, și totuși aluatul iese de fiecare dată",
+        "Mereu ține cineva scara, în timp ce altcineva hotărăște că steaua tot nu e dreaptă"
+      ],
+      "bad": [
+        "Făina, ouăle și lingura de lemn umplu masa din bucătărie",
+        "Decorațiunile aduc o notă festivă camerei"
+      ],
+      "source": "apps/analysis/writer.py FLAT (prompt version 18)",
+      "since": "2026.12.29"
+    },
+    {
+      "id": "ro.spoken",
+      "applies_to": [
+        "write",
+        "rewrite",
+        "line_edit"
+      ],
+      "text": "O română vorbită, cu fraze care curg una din alta, nici tradusă, nici de raport: fără „a oferi”, „a face parte din”, „a completa”, „a crea o atmosferă”, „își au”.",
+      "source": "apps/analysis/writer.py FLAT (prompt version 18)",
+      "since": "2026.12.29"
+    },
+    {
+      "id": "ro.joins",
+      "applies_to": [
+        "write",
+        "rewrite",
+        "line_edit"
+      ],
+      "text": "Legăturile se schimbă de la o frază la alta: „iar” cel mult o dată.",
+      "good": [
+        "Bunica zâmbește; bunicul o privește ca și cum abia acum ar fi văzut-o, și din spate încep aplauzele"
+      ],
+      "bad": [
+        "Bunica zâmbește, iar bunicul o privește, iar copiii aplaudă"
+      ],
+      "checked_by": "copy_editor.unjoined",
+      "source": "apps/analysis/writer.py FLAT (prompt version 18) and HUMAN",
+      "since": "2026.12.29"
+    },
+    {
+      "id": "ro.agreement",
+      "applies_to": [
+        "write",
+        "rewrite",
+        "line_edit"
+      ],
+      "text": "Acordul ca în româna îngrijită: „familia Laurei”, „mâna Ninei” (nu „familia lui Laura”); „o ține pe Nina”, „le privește pe fete” (nu „ține Nina”); „cea mai mică”, nu „cea mai mică - Nina”.",
+      "source": "apps/analysis/writer.py FLAT (prompt version 18)",
+      "since": "2026.12.29"
+    },
+    {
+      "id": "ro.words",
+      "applies_to": [
+        "write",
+        "rewrite"
+      ],
+      "text": "Un cuvânt de sens nu ține toată revista: „aproape”, „cineva” o dată într-un text; oamenii nu sunt numiți după cum arată sau unde stau („cealaltă femeie”).",
+      "checked_by": "copy_editor.STRANGERS",
+      "source": "apps/analysis/writer.py HUMAN (prompt version 18)",
+      "since": "2026.12.29"
+    },
+    {
+      "id": "ro.typography",
+      "applies_to": [
+        "write",
+        "rewrite",
+        "line_edit"
+      ],
+      "text": "Diacritice mereu, cu virgulă dedesubt (ș, ț, niciodată ş, ţ); ghilimele „…”; în titluri majusculă doar la început și la nume; datele „14 iunie 2026”, lunile cu literă mică.",
+      "checked_by": "writer.COMMA_BELOW",
+      "source": "Chique Magazine editors, original",
+      "since": "2026.12.29"
+    },
+    {
+      "id": "ro.register",
+      "applies_to": [
+        "plan",
+        "write",
+        "rewrite"
+      ],
+      "text": "Cititorului i se spune „tu” doar în scrisoare și pe ultima copertă, cald, fără „dumneavoastră”.",
+      "source": "Chique Magazine editors, original",
+      "since": "2026.12.29"
+    }
+  ]
+}

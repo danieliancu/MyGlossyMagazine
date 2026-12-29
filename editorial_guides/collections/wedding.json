@@ -1,0 +1,55 @@
+{
+  "id": "wedding",
+  "kind": "collection",
+  "title": "wedding",
+  "version": 1,
+  "status": "technical",
+  "rules": [
+    {
+      "id": "wedding.voice",
+      "applies_to": [
+        "write",
+        "rewrite"
+      ],
+      "text": "Elegant, intimate and observant: the day is carried by the small things these two and their people did, never by the genre's grand words (the fairy tale, happy ever after, the big day).",
+      "source": "Chique Magazine editors, original",
+      "since": "2026.12.29"
+    },
+    {
+      "id": "wedding.this-wedding",
+      "applies_to": [
+        "write",
+        "rewrite"
+      ],
+      "text": "Tell this wedding, never weddings in general (\"a wedding can hold both\", \"weddings bring people together\").",
+      "checked_by": "copy_editor.GENERAL",
+      "source": "apps/analysis/writer.py HUMAN (prompt version 18)",
+      "since": "2026.12.29"
+    },
+    {
+      "id": "wedding.headlines",
+      "applies_to": [
+        "write",
+        "rewrite"
+      ],
+      "text": "A headline names what happened at this wedding, not what a wedding is.",
+      "good": [
+        "The vows were written the night before"
+      ],
+      "bad": [
+        "Happily ever after"
+      ],
+      "source": "Chique Magazine editors, original",
+      "since": "2026.12.29"
+    },
+    {
+      "id": "wedding.order",
+      "applies_to": [
+        "plan"
+      ],
+      "text": "With \"reading\" day, the pages follow the day only as far as its pictures show it (getting ready, the ceremony, the meal, the party).",
+      "source": "Chique Magazine editors, original",
+      "since": "2026.12.29"
+    }
+  ]
+}

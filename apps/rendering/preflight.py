@@ -52,6 +52,12 @@ def _plain(text):
     return re.sub(r"\s+", "", unicodedata.normalize("NFC", text))
 
 
+def _printed_words(text):
+    """The words a text puts on paper: without its marks of style (<i>, <b>, <u>) or the "## " that makes a paragraph a subhead."""
+    from .text import HEAD, plain
+    return " ".join(line.removeprefix(HEAD) for line in plain(text).split("\n")).split()
+
+
 def inspect(path, instances, sheets=None):
     """Returns (findings, facts) for a finished file. `sheets`: as it was drawn, see PdfRenderer.render()."""
     found = []
@@ -88,7 +94,7 @@ def inspect(path, instances, sheets=None):
         if wanted:
             printed = _plain(page.extract_text())
             for e in wanted:
-                if any(_plain(word) not in printed for word in e.text.split()):
+                if any(_plain(word) not in printed for word in _printed_words(e.text)):
                     found.append(Finding("pdf_text", ERROR, "Some text is missing from the PDF.",
                                          number, e.id))
         raster = np.asarray(rasterise(path, number - 1, 18))

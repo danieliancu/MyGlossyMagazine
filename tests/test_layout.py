@@ -787,3 +787,18 @@ def test_a_spread_is_offered_only_layouts_with_about_as_many_words():
     assert offered("single") == set()                       # the ceremony holds thirteen times its words
     assert {"keepsake", "keepsake_left", "still", "vista"} <= offered("keepsake") and "text" not in offered("keepsake")
     assert "keepsake" not in offered("text")
+
+
+def test_a_list_of_contents_is_as_deep_as_its_rows_so_the_photo_beneath_it_does_not_overlap_it():
+    """Wedding's contents (My Family): the photo stands 8 mm beneath the list's rows, inside the list's designed frame;
+    a second list with no chapters left for it draws nothing at all. Neither is an overlap that stops the print."""
+    from apps.layouts.constraints import inked, intersect
+    from apps.layouts.schema import DrawnContents, Frame
+    rows = [{"title": f"Chapter {n}", "page": n * 2} for n in range(1, 5)]
+    listed = DrawnContents(type="contents", id="list_one", frame_mm=Frame(x=14, y=108, w=58, h=130), rows=rows, font="x",
+                           size_pt=9, row_mm=25, color="#000000", rule_color="#000000", numbers="left")
+    photo = Frame(x=14, y=108 + 4 * 25 + 8, w=58, h=60)
+    assert intersect(listed.frame_mm, photo) and not intersect(inked(listed), photo)
+    assert inked(listed.model_copy(update={"rows": []})) is None
+    numbers = listed.model_copy(update={"numbers": "only"})
+    assert inked(numbers) == numbers.frame_mm                      # a big number fills its frame

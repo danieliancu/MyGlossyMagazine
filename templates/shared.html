@@ -4,7 +4,7 @@
 <article class="shared">
   <div class="shared-book"><div class="open" role="img" aria-label="The cover of {{ issue.title }}" data-pages="{{ pages|join:' ' }}"></div>
     <div class="turns">{% include "arrow.html" with way="-1" turn=True %}{% include "arrow.html" with way="1" turn=True %}</div></div>
-  <div><p>A magazine made from photos. Yours can look like this too.</p>
-    <a class="button primary" href="{% url 'all_magazines' %}">Make your own magazine</a></div>
+  <div><a class="button primary" href="{% url 'all_magazines' %}">Make your own magazine</a>
+    <p>A magazine made from photos. Yours can look like this too.</p></div>
 </article>
 {% endblock %}

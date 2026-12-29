@@ -16,7 +16,7 @@
         "binding": "SaddleStitch",
         "text_gsm": 115,
         "text_stock": "115gsm Coated",
-        "cover_stock": "250gsm Cover Board",
+        "cover_stock": "Cover Board",
         "lamination": "Gloss",
         "glue_mm": 0
       }
@@ -37,7 +37,7 @@
         "binding": "PerfectBound",
         "text_gsm": 150,
         "text_stock": "150gsm Coated",
-        "cover_stock": "250gsm Cover Board",
+        "cover_stock": "Cover Board",
         "lamination": "Gloss",
         "glue_mm": 5
       }

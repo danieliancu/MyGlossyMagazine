@@ -1,0 +1,40 @@
+{
+  "id": "birthday",
+  "kind": "collection",
+  "title": "birthday",
+  "version": 1,
+  "status": "technical",
+  "rules": [
+    {
+      "id": "birthday.voice",
+      "applies_to": [
+        "write",
+        "rewrite"
+      ],
+      "text": "Lively or intimate as the material is: a big party told with its energy, a small one at home told closely; the one whose birthday it is stays at the centre.",
+      "source": "Chique Magazine editors, original",
+      "since": "2026.12.29"
+    },
+    {
+      "id": "birthday.facts",
+      "applies_to": [
+        "plan",
+        "write",
+        "rewrite"
+      ],
+      "text": "An age, a year or a number of candles only when told, never guessed from the pictures.",
+      "source": "Chique Magazine editors, original",
+      "since": "2026.12.29"
+    },
+    {
+      "id": "birthday.cliches",
+      "applies_to": [
+        "write",
+        "rewrite"
+      ],
+      "text": "No birthday-card lines (\"another year older\", \"many happy returns\", \"make a wish\").",
+      "source": "Chique Magazine editors, original",
+      "since": "2026.12.29"
+    }
+  ]
+}

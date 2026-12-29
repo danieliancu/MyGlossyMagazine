@@ -1,0 +1,48 @@
+{
+  "id": "de",
+  "kind": "language",
+  "title": "German",
+  "version": 1,
+  "status": "technical",
+  "rules": [
+    {
+      "id": "de.natural",
+      "applies_to": [
+        "write",
+        "rewrite",
+        "line_edit"
+      ],
+      "text": "Ein gesprochenes Deutsch, Sätze, die ineinander übergehen, nicht übersetzt und nicht amtlich: kein „bietet“, „ist Teil von“, „rundet ab“, „sorgt für Atmosphäre“, keine Ketten von Substantiven. Gute Sätze erzählen von Menschen und dem, was sie tun.",
+      "good": [
+        "Wer am Herd steht, misst nichts ab, und der Teig gelingt trotzdem"
+      ],
+      "bad": [
+        "Mehl, Eier und ein Holzlöffel füllen den Küchentisch"
+      ],
+      "source": "Chique Magazine editors, original",
+      "since": "2026.12.29"
+    },
+    {
+      "id": "de.typography",
+      "applies_to": [
+        "write",
+        "rewrite",
+        "line_edit"
+      ],
+      "text": "Anführungszeichen „…“; Überschriften im Satzstil, groß nur das erste Wort und die Substantive; ä, ö, ü und ß nie ersetzen; Datum „14. Juni 2026“; Gedankenstrich mit Leerzeichen ( – ).",
+      "source": "Chique Magazine editors, original; common print conventions of the language",
+      "since": "2026.12.29"
+    },
+    {
+      "id": "de.register",
+      "applies_to": [
+        "plan",
+        "write",
+        "rewrite"
+      ],
+      "text": "Der Leser wird nur im Brief und auf der Rückseite angesprochen; keine unnötigen Anglizismen.",
+      "source": "Chique Magazine editors, original",
+      "since": "2026.12.29"
+    }
+  ]
+}

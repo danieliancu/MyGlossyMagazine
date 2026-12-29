@@ -1,0 +1,52 @@
+{
+  "id": "en",
+  "kind": "language",
+  "title": "British English",
+  "version": 1,
+  "status": "technical",
+  "rules": [
+    {
+      "id": "en.natural",
+      "applies_to": [
+        "write",
+        "rewrite",
+        "line_edit"
+      ],
+      "text": "Every better sentence is about people and what they do; the things in the pictures are there to show them, never listed. A sentence that could stand in any magazine belongs in none.",
+      "good": [
+        "Whoever is at the stove measures nothing, and the dough comes out right anyway",
+        "Someone always holds the ladder while someone else decides the star is still not straight",
+        "By noon the umbrella had been moved again and again, always towards whoever was reading"
+      ],
+      "bad": [
+        "Flour, eggs and a wooden spoon fill the kitchen table",
+        "The decorations add a festive note to the room",
+        "Sand, towels and a striped umbrella complete the beach"
+      ],
+      "source": "apps/analysis/writer.py FLAT (prompt version 18)",
+      "since": "2026.12.29"
+    },
+    {
+      "id": "en.typography",
+      "applies_to": [
+        "write",
+        "rewrite",
+        "line_edit"
+      ],
+      "text": "British spelling (colour, favourite, organise, grey); dates as 14 June 2026; headlines in sentence case; an en dash with spaces ( – ) for a break in a sentence.",
+      "source": "Chique Magazine editors, original; common print conventions of the language",
+      "since": "2026.12.29"
+    },
+    {
+      "id": "en.register",
+      "applies_to": [
+        "plan",
+        "write",
+        "rewrite"
+      ],
+      "text": "The reader is \"you\" only in the letter and on the back; no Americanisms (\"vacation\", \"fall\" for autumn, \"mom\").",
+      "source": "Chique Magazine editors, original",
+      "since": "2026.12.29"
+    }
+  ]
+}

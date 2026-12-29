@@ -29,6 +29,14 @@ def intersect(a, b):
             and min(a.bottom, b.bottom) - max(a.y, b.y) > TOLERANCE)
 
 
+def inked(e):
+    """Where an element stands on the page: a list of contents only as deep as its rows (what is placed beneath it stands
+    beneath its rows, resolver: boxes), and not at all without rows; its big numbers alone fill their frame."""
+    if e.type == "contents" and e.numbers != "only":
+        return e.frame_mm.model_copy(update={"h": min(e.frame_mm.h, e.row_mm * len(e.rows))}) if e.rows else None
+    return e.frame_mm
+
+
 def check(instance, assets, first_page=1):
     found = []
     trim_w, trim_h, width = instance.trim_mm.width, instance.trim_mm.height, instance.canvas_width
@@ -85,7 +93,7 @@ def check(instance, assets, first_page=1):
         for b in solid[i + 1:]:
             if b.id in a.overlaps or a.id in b.overlaps:
                 continue
-            if intersect(a.frame_mm, b.frame_mm):
+            if (fa := inked(a)) and (fb := inked(b)) and intersect(fa, fb):
                 add("overlap", ERROR, f"“{a.id}” and “{b.id}” overlap.", b)
     return found
 

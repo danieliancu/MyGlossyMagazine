@@ -113,11 +113,27 @@ picture needs them). Without facts, stay with what is visible, never deciding wh
 the back may speak to that reader. "worn_out": words used enough already, find others."""
 
 
+def _examples(language):
+    return FLAT.get(language, FLAT["en"]) if settings.AI.get("native_examples") else FLAT["en"]
+
+
 def editor(language="en"):
     """The editor's rules for the Writer: in full, or shorter where settings.AI lean says so, with flat-and-better examples
     in the magazine's language where we have them."""
-    examples = FLAT.get(language, FLAT["en"]) if settings.AI.get("native_examples") else FLAT["en"]
-    return f"{EDITOR_LEAN if settings.AI.get('lean') else EDITOR}\n{HUMAN}\n{examples}"
+    return f"{EDITOR_LEAN if settings.AI.get('lean') else EDITOR}\n{HUMAN}\n{_examples(language)}"
+
+
+ROOM = 0.10     # with the editorial guides a role's prompt may grow by this much of what it was, never more
+
+
+def _guided(role, language, look, voice, legacy, parts):
+    """The editorial context for a role (apps/editorial), or None while settings.AI editorial_context is off and the
+    prompts stay exactly as they were. `legacy`: the whole prompt as it was; `parts`: its sections the guides take the
+    place of, whose length, with ROOM of the whole, is the room the guides get."""
+    from apps.editorial import context
+    if not context.enabled():
+        return None
+    return context.build(role, language, look, voice, limit=sum(map(len, parts)) + int(len(legacy) * ROOM))
 
 
 LINE_EDIT = """You are the line editor of a personal printed magazine. Every text given is already written and fits its place.
@@ -159,13 +175,20 @@ Name: value", for example "Date: 14 June | Place: the old mill" or "Breed: beagl
 Headlines, captions, subheads and cover lines have no full stop."""
 
 
-def write_prompt(voice, language="en"):
+def write_prompt(voice, language="en", look=""):
+    tone = TONES.get(voice, TONES["editorial"])
+    legacy = _write_prompt(editor(language), tone, ROLES)
+    guide = _guided("write", language, look, voice, legacy, (editor(language), tone, ROLES))
+    return legacy if guide is None else _write_prompt(guide.editor, guide.tone, guide.kinds)
+
+
+def _write_prompt(rules, tone, kinds):
     return f"""You write the texts of a personal printed magazine, without exclamation marks or emoji. Write everything in
 the language given as "language", as a native author would, whatever language the data is in.
-{editor(language)}
-{TONES.get(voice, TONES["editorial"])}
+{rules}
+{tone}
 {SOURCES}
-{ROLES}
+{kinds}
 "places" lists the texts to write. Answer with one text for every place, under its number. The magazine is already laid
 out, so every text has to fill its place: write about "words" words, between "shortest" and "longest" characters. Never go
 over "longest" in a short text: it would not be printed. An article comes as several numbered paragraphs, one under each
@@ -186,11 +209,18 @@ twice, a missing diacritic on a common word).
 A place with a "note" was written before and sent back by our editors, with the reason: write it anew as the note asks."""
 
 
-def plan_prompt(voice):
+def plan_prompt(voice, language="en", look=""):
+    tone = TONES.get(voice, TONES["editorial"])
+    legacy = _plan_prompt(tone)
+    guide = _guided("plan", language, look, voice, legacy, (tone,))
+    return legacy if guide is None else _plan_prompt("\n".join(part for part in (guide.tone, guide.editor) if part))
+
+
+def _plan_prompt(tone):
     return f"""You are the editor-in-chief of a personal printed magazine. Before anything is written, you plan it, in the
 language given as "language".
 {SOURCES}
-{TONES.get(voice, TONES["editorial"])}
+{tone}
 Choose one red thread for the whole magazine: one sentence, a human idea about these people (or the one the magazine is
 about) that its pictures and the owner's notes support, never a fact that is not in them, and never an abstract formula
 ("the contrast between", "the dialogue of", "a journey through"). Make it wide enough to hold pages that differ: a thread
@@ -208,17 +238,24 @@ no chronology at all, so its pages are themes (a character, a place, a habit), n
 An angle follows the page's own pictures. Answer with an angle for every page, under its number."""
 
 
-def rewrite_prompt(voice, language="en"):
+def rewrite_prompt(voice, language="en", look=""):
+    tone = TONES.get(voice, TONES["editorial"])
+    legacy = _rewrite_prompt(editor(language), tone, ROLES)
+    guide = _guided("rewrite", language, look, voice, legacy, (editor(language), tone, ROLES))
+    return legacy if guide is None else _rewrite_prompt(guide.editor, guide.tone, guide.kinds)
+
+
+def _rewrite_prompt(rules, tone, kinds):
     return f"""You rewrite one text of a personal printed magazine. Write in the language given as "language". Keep its
 meaning and its kind: a headline stays a headline in sentence case. No exclamation marks, quotation marks around it or emoji.
 Always answer with a text. When little is known, write about what is visibly there, without deciding who, where or when.
 "must_have", if it is there, is the room on the page: the text has to fill it exactly. "earlier_tries" did not, for the
 reason given. "thread", if it is there, is the red thread of the whole magazine and "angle" what this page tells of it:
 keep to them.
-{editor(language)}
-{TONES.get(voice, TONES["editorial"])}
+{rules}
+{tone}
 {SOURCES}
-{ROLES}"""
+{kinds}"""
 
 
 # What only somebody looking at a picture would say.
@@ -393,7 +430,7 @@ def plan_story(issue, pages):
     angles, thread = {}, ""
     for attempt in range(2):            # a thread that stated what nobody supplied is gone: asked once more, of what is seen
         with budget.charged_to("Editor-in-Chief"):
-            answer = _ask(issue, plan_prompt(issue.voice), data, Plan, 400 + 60 * len(pages))
+            answer = _ask(issue, plan_prompt(issue.voice, issue.language, issue.look), data, Plan, 400 + 60 * len(pages))
         angles = angles or {a.page: angle for a in answer.angles if a.page in wanted and (angle := keep(a.angle))}
         thread = keep(answer.thread)
         if thread:
@@ -424,7 +461,7 @@ def write_story(issue, places, everything, written=(), magazine=None, thread="")
         {"number": i + 1, "words": max(round((p["shortest"] + p["longest"]) / 2 / 5.8), 2)}
         | {k: v for k, v in p.items() if k != "key" and not k.startswith("_")} for i, p in enumerate(places)]}
     room = sum(p["longest"] for p in places)
-    answer = _ask(issue, write_prompt(issue.voice, issue.language), data, Story, min(room // 2 + 40 * len(places) + 2000, 30000))
+    answer = _ask(issue, write_prompt(issue.voice, issue.language, issue.look), data, Story, min(room // 2 + 40 * len(places) + 2000, 30000))
     seen = [*everything, *(s for p in places for s in p["pictures"])]
     said_here = [str(f) for p in places for f in p.get("told", ())]
     sources = " ".join([*_sources(issue), *said_here, *(str(v) for s in seen for v in s.values())])
@@ -499,7 +536,7 @@ def _rewrite(issue, kind, text, limit, descriptions, shorter=False, owner_says=(
     try:
         for _ in range(REWRITES // 2 if blind and blind[0] > LONG else REWRITES):      # an article takes longer to write
             again = {"earlier_tries": [{"text": t[:300], "characters": len(t), "problem": p} for t, p in tries[-2:]]} if tries else {}
-            found = verified(_ask(issue, rewrite_prompt(issue.voice, issue.language), data | again, Rewrite, min(limit // 2 + 1200, 4000)).text.strip().strip('"“”'), sources, issue.language)
+            found = verified(_ask(issue, rewrite_prompt(issue.voice, issue.language, issue.look), data | again, Rewrite, min(limit // 2 + 1200, 4000)).text.strip().strip('"“”'), sources, issue.language)
             if not found or not blind:
                 if found:
                     break
@@ -520,6 +557,13 @@ def _rewrite(issue, kind, text, limit, descriptions, shorter=False, owner_says=(
     return found if len(found) <= limit * 1.1 or "\n" in found else short(found, limit)
 
 
+def line_edit_prompt(voice, language="en", look=""):
+    tone = TONES.get(voice, TONES["editorial"])
+    legacy = f"{LINE_EDIT}\n{tone}\n{SOURCES}\n{_examples(language)}"
+    guide = _guided("line_edit", language, look, voice, legacy, (tone, _examples(language)))
+    return legacy if guide is None else f"{LINE_EDIT}\n{guide.tone}\n{SOURCES}\n{guide.editor}"
+
+
 def line_edit(issue, places, words):
     """The Line Editor (settings.AI line_edit): one more small call over texts just written, that rewrites only their flat
     sentences. `places`: the requests written; `words`: {key: text}. Returns {key: text} for those it improved within their
@@ -530,7 +574,7 @@ def line_edit(issue, places, words):
     data = {"language": get_language(issue.language).write_in, "texts": [
         {"number": i + 1, "kind": p["kind"], "text": text, "shortest": p["shortest"], "longest": p["longest"]}
         for i, (p, text) in enumerate(chosen)]}
-    system = f"{LINE_EDIT}\n{TONES.get(issue.voice, TONES['editorial'])}\n{SOURCES}\n{FLAT.get(issue.language, FLAT['en']) if settings.AI.get('native_examples') else FLAT['en']}"
+    system = line_edit_prompt(issue.voice, issue.language, issue.look)
     with budget.charged_to("Line Editor"):
         answer = _ask(issue, system, data, Story, sum(p["longest"] for p, _ in chosen) // 2 + 600)
     sources = " ".join([*_sources(issue), *(text for _, text in chosen), *(str(v) for p, _ in chosen for s_ in p.get("pictures", ()) for v in s_.values())])

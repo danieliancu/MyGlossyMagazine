@@ -23,6 +23,9 @@ from apps.magazines.products import HEIGHT_MM, WIDTH_MM, get_product
 BLEED_MM = 3
 
 
+STAPLED_SPINE = 3       # mm at most that a stapled cover is wider than the pages for their thickness (32 inside: 1.8 mm)
+
+
 class PrinterError(Exception):
     """The printer said no. The same order would be refused again."""
 
@@ -113,6 +116,7 @@ class Bookvault:
         self.http = httpx.Client(base_url=settings.BOOKVAULT["url"], timeout=settings.BOOKVAULT["timeout"], transport=transport,
                                  headers={"x-bookvault-api-key": settings.BOOKVAULT["key"], "Accept": "application/json"})
         self.lists = {}
+        self._weights = {}      # (edition, pages) -> grams of one copy, from made()
 
     def _ask(self, method, path, missing=None, **more):
         try:
@@ -167,14 +171,19 @@ class Bookvault:
             raise PrinterError(f"The printer cannot make {product.name} with {pages} pages. {' '.join(prices[0].get('messages') or [])}".strip())
         if facts.get("colourPages") not in (None, inside):
             raise PrinterError("The printer counted other pages than we sent.")
-        spine = float(facts.get("spine") or 0) if spec.binding == "PerfectBound" else 0.0
-        size = facts.get("coverSizing") or {}
+        size = data.get("coverSizing") or facts.get("coverSizing") or {}
+        if spec.binding == "PerfectBound":
+            spine = float(facts.get("spine") or 0)
+        else:       # stapled: the cover wraps round the pages, as wide as they are thick (the printer's width, to the millimetre)
+            spine = max(float(size.get("expectedWidth") or 0) - (2 * BLEED_MM if size.get("hasBleed", True) else 0) - 2 * WIDTH_MM, 0.0)
+            spine = spine if spine <= STAPLED_SPINE else 0.0        # wider is no stapled magazine of ours: the size is refused below
         self._fits(spec.binding, spine, size)
         sku = self._ask("POST", "/v4/order/transientsku", json={
             "stockWeight": spec.text_gsm, "coated": True, "creamy": False, "lamination": spec.lamination, "binding": spec.binding,
             "height": HEIGHT_MM, "width": WIDTH_MM}).get("sku")
         if not sku:
             raise PrinterError("The printer gave no product code.")
+        self._weights[product_id, pages] = int(facts.get("weight") or 0)
         return Made(sku, pence(prices[0]["price"]), spine, int(size["expectedWidth"]), int(size["expectedHeight"]), int(facts.get("weight") or 0))
 
     @staticmethod
@@ -196,9 +205,16 @@ class Bookvault:
             "productSku": sku, "lineTitle": title[:60], "monoPages": 0, "colourPages": get_product(product_id).inside(pages), **({"files": files} if files else {})}}
 
     def deliveries(self, product_id, pages, postcode, sku, copies=1):
-        data = self._ask("POST", "/v4/dispatch", json={
-            "orderLines": [self._line(product_id, pages, sku, copies=copies)], "countryCode": "GB", "areaCode": postcode, "serviceLevel": "NotSpecified",
-            "partner": "Bookvault_UK", "currency": "GBP", "shipmentDate": timezone.now().isoformat()})
+        try:
+            data = self._ask("POST", "/v4/dispatch", json={
+                "orderLines": [self._line(product_id, pages, sku, copies=copies)], "countryCode": "GB", "areaCode": postcode, "serviceLevel": "NotSpecified",
+                "partner": "Bookvault_UK", "currency": "GBP", "shipmentDate": timezone.now().isoformat()})
+        except PrinterDown:
+            # Bookvault's estimate by order lines fails on their side (500, December 2026): the same services by the weight of the parcel,
+            # which they weigh with its packing themselves.
+            weight = self._weights.get((product_id, pages)) or self.made(product_id, pages).weight_g
+            data = self._ask("GET", "/v4/dispatch", params={"countryCode": "GB", "areaCode": postcode, "weight": max(weight * copies, 1),
+                                                           "partner": "Bookvault_UK"})
         return [Service(int(s["servID"]), " ".join(dict.fromkeys(t for t in (s.get("serviceName"), s.get("serviceDetail")) if t))[:120], bool(s.get("tracked")),
                         pence(s["deliveryTotal"]), s.get("notes") or "") for s in data.get("services") or [] if s.get("deliveryTotal")]
 

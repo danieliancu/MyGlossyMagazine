@@ -989,7 +989,7 @@ class Fake:
                 raise answer
             return answer
         if path == "/v4/codelist":
-            return httpx.Response(200, json=[{"id": 4, "value": "115gsm Coated"}, {"id": 5, "value": "150gsm Coated"}, {"id": 9, "value": "250gsm Cover Board"}])
+            return httpx.Response(200, json=[{"id": 4, "value": "115gsm Coated"}, {"id": 5, "value": "150gsm Coated"}, {"id": 9, "value": "Cover Board"}])
         if path == "/v4/title/calculate":
             glued = body["specifications"]["binding"] == "PerfectBound"
             spine = 3.4 if glued else 0
@@ -1039,6 +1039,30 @@ def test_a_cover_of_another_size_is_refused(vault):
             "pricing": [{"partner": {"originCountry": {"isoCode": "GB"}, "currencyID": "GBP"}, "canPrint": True, "price": 3}]}
     with pytest.raises(PrinterError, match="500 × 303"):
         vault(**{"/v4/title/calculate": httpx.Response(200, json=size)})[0].made("standard", 12)
+
+
+def test_a_stapled_cover_is_as_wide_as_bookvault_says_its_pages_are_thick(vault):
+    """Bookvault (December 2026): 12 pages 426 mm, 16 to 28 pages 427 mm, 32 and 36 pages 428 mm, with bleed."""
+    for width, spine in ((426, 0), (427, 1), (428, 2)):
+        size = {"specifications": {"colourPages": 8, "spine": 0, "weight": 58, "coverSizing": {"expectedWidth": width, "expectedHeight": 303, "hasBleed": True, "requiredBleed": 3}},
+                "pricing": [{"partner": {"originCountry": {"isoCode": "GB"}, "currencyID": "GBP"}, "canPrint": True, "price": 1}]}
+        made = vault(**{"/v4/title/calculate": httpx.Response(200, json=size)})[0].made("standard", 12)
+        assert (made.spine_mm, made.cover_width_mm) == (spine, width)
+
+
+def test_when_bookvaults_estimate_by_order_lines_fails_the_services_come_by_weight(settings):
+    settings.BOOKVAULT = settings.BOOKVAULT | {"key": "secret", "provider": "bookvault"}
+    fake = Fake()
+
+    def answer(request):
+        if request.url.path == "/v4/dispatch" and request.method == "POST":
+            fake.asked.append(("POST", "/v4/dispatch", {}, {}, {}))
+            return httpx.Response(500, json={"code": "UNEXPECTED_ERROR"})
+        return fake(request)
+    ask = Bookvault(httpx.MockTransport(answer))
+    assert ask.deliveries("standard", 28, "ZE1 0HB", "SKU1", copies=2) == [Service(3, "Royal Mail Tracked 48", True, 390)]
+    method, path, params, _, _ = fake.asked[-1]
+    assert (method, path) == ("GET", "/v4/dispatch") and params == {"countryCode": "GB", "areaCode": "ZE1 0HB", "weight": "380", "partner": "Bookvault_UK"}
 
 
 def test_an_order_goes_to_bookvault_with_our_number_and_one_service(request, reader, issue):
