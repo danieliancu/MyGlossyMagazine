@@ -769,9 +769,10 @@ def resolve(content: Content, setting: Setting, first_page: int, template=None) 
                 spec = spec.model_copy(update=tip_sizes[1])
             colour, even = style.colour(e.color or spec.color), False
             if e.slot == "masthead" and setting.masthead:
+                # a look's name on the cover is always spaced by eye (optical.py): a rule for every collection's masthead
                 m = setting.masthead
                 spec = spec.model_copy(update={k: m[k] for k in ("font", "uppercase", "tracking", "ascent", "descent")})
-                colour, even = m.get("color") or colour, m.get("even", False)
+                colour, even = m.get("color") or colour, True
             value, ghost = texts[e.slot], False
             if not value and cover and (stand := content.placeholder.get(e.slot) or COVER_SAMPLE.get(e.slot)):
                 if not e.optional and e.slot not in content.edited:

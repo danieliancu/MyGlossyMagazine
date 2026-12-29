@@ -47,6 +47,33 @@ photos, WORDS, colour = LOOKS[slug]
 own = settings.BASE_DIR / "tools" / "cover_turns" / f"{slug}.json"
 template = parse_template(own.read_text("utf-8")) if own.exists() else registry.get_template(looks.own_cover(slug))
 masthead = looks.masthead(slug) | ({"color": colour} if colour else {})
+# the name drawn in another face on the first page alone (its magazines keep the look's): Birthday in capitals of a Didone,
+# a high-contrast serif in the manner of the great fashion mastheads (Bodoni Moda, OFL)
+FACE = {"birthday": ("BodoniModa", 0.0)}
+if slug in FACE:
+    face, tracking = FACE[slug]
+    ascent, descent = looks.metrics(face, True)
+    masthead |= {"font": face, "uppercase": True, "tracking": tracking, "ascent": ascent, "descent": descent, "even": True}
+# letters set closer by eye, pair by pair (em, after the font's own kerning), for one name on the first page alone: the
+# renderer is told through its advances, only while this tool draws
+# every name of the look: letters a hollow keeps apart (D A, A Y, R T, L T...) much closer, all the others a little
+OPEN = {a + b for a in "ADLRTVWYFPKO" for b in "AVWYTJO" if (a in "TVWYF") != (b in "TVWY") or a + b in {"DA", "OA", "RT", "AT", "TA"}}
+PAIRS = {name.upper(): ({p: -0.10 for p in OPEN}, -0.03) for _, name, _ in photos} if slug == "birthday" else {}
+from apps.rendering import text as rendering_text
+_placed = rendering_text.placed
+
+
+def closer(text, font, tracking=0, even=False):
+    found = _placed(text, font, tracking, even)
+    whole = next((n for n in PAIRS if n.startswith(text.upper())), None) if text.strip() else None
+    if whole is None or font != masthead.get("font"):
+        return found
+    pairs, rest = PAIRS[whole]
+    text = whole[:len(text)]
+    return tuple(a + (pairs.get(whole[i:i + 2], rest) if i < len(text) - 1 else 0) for i, a in enumerate(found))
+
+
+rendering_text.placed = closer
 caret = colour or masthead.get("color") or "#C20255"
 BARCODE = {"new-baby": "edge_left"}
 BARE = {"new-baby": {"headline"}}      # lines drawn without the soft shadow the resolver gives where they read less
@@ -71,6 +98,8 @@ def matte(inst, image):
     return Image.fromarray(np.dstack([colour, alpha * 255]).astype("uint8"), "RGBA")
 
 def with_name(inst, text):
+    """The cover with only so much of its name, set as the resolver sets the whole of it (in capitals where it is)."""
+    text = text.upper() if masthead.get("uppercase") else text
     return inst.model_copy(update={"elements": [e.model_copy(update={"text": text}) if getattr(e, "slot", "") == "masthead" else e for e in inst.elements]})
 
 out = []

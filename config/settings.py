@@ -86,7 +86,6 @@ INSTALLED_APPS = [
     "apps.orders",
     "apps.marketing",
     "apps.newsroom",
-    "apps.editorial",
 ]
 MIDDLEWARE = [
     "apps.access.middleware.BodyLimit",
@@ -201,9 +200,6 @@ AI = {
     "native_examples": os.environ.get("AI_NATIVE_EXAMPLES", "1") == "1",   # flat-and-better examples in the magazine's language
     "lean": os.environ.get("AI_LEAN_PROMPT", "0") == "1",                  # the editor's rules, shorter
     "line_edit": os.environ.get("AI_LINE_EDIT", "0") == "1",               # one more small call: the flat sentences rewritten
-    # Continuous Editorial Improvement: the editor's rules from editorial_guides/ (global, the collection, the language)
-    # instead of the ones written in apps/analysis/writer.py. Off until it has been evaluated on Wedding.
-    "editorial_context": os.environ.get("AI_EDITORIAL_CONTEXT", "0") == "1",
 }
 # Only for the comparison in `manage.py compare_ai`; never the default.
 QWEN = {

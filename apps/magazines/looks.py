@@ -132,7 +132,7 @@ def masthead(slug):
     uppercase = bool(found.get("uppercase"))
     ascent, descent = metrics(found["font"], uppercase)
     return {"font": found["font"], "uppercase": uppercase, "tracking": found.get("tracking", 0),
-            "color": found.get("color"), "even": bool(found.get("even")), "ascent": ascent, "descent": descent}
+            "color": found.get("color"), "even": True, "ascent": ascent, "descent": descent}
 
 
 def _luminance(rgb):

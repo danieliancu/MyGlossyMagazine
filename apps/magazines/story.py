@@ -47,12 +47,10 @@ def base(slot):
     return re.sub(r"_\d+$", "", slot)
 
 
-def stamp(issue, edition=None):
-    """What every text of this magazine depends on besides its place: the edition of the prompts it is written with
-    (apps/editorial/context.py: "v18", or the guides' "ctx-..." it was pinned to), the voice and what was told."""
-    from apps.editorial import context
+def stamp(issue):
+    """What every text of this magazine depends on besides its place: the prompts, the voice and what was told."""
     told = json.dumps([writer.told.pillars(issue.brief), *writer.told.facts(issue.edits, writer.told.WHOLE)], sort_keys=True, ensure_ascii=False)
-    return f"{edition or context.kept(issue)}|{issue.voice}|{issue.look}|{hashlib.sha256(told.encode()).hexdigest()[:12]}"
+    return f"v{writer.PROMPT_VERSION}|{issue.voice}|{issue.look}|{hashlib.sha256(told.encode()).hexdigest()[:12]}"
 
 
 def places(pages, design, pics, spoken, language, tone="drama", edits=None):
@@ -246,7 +244,6 @@ class Writing(TypedDict):
     notes: dict           # key -> {"from", "why", "shorter"}: what the Copy Editor and the Art Director ask of the Writer
     returned: dict        # key -> the words sent back with a note: they stay if no better ones come
     desk: list            # every note of this run, [from, pages, slot, why], for the dashboard
-    edition: str          # the edition of the prompts this run writes with: a stopped run's words count only under the same
 
 
 STOPPED = "We couldn't write your story just now. Try Write the inside pages again in a few minutes."
@@ -290,9 +287,7 @@ def tell(issue, pages, design, pics, setting, captions, again=False, progress=No
     filler = Filler(looks.cover_words(issue.look))
     for page in pages:              # the story goes where blind text stands: no place of the page is left without it
         fill(registry.get_template(page.content.template_id), page.content, setting, page.first_page, filler)
-    from apps.editorial import context
-    edition, edition_record = context.chosen(issue, again)      # once for the whole run, every writer with the same
-    wanted, lines = places(pages, design, pics, spoken, issue.language, stamp(issue, edition), issue.edits), captions_for(pics, spoken, issue.language)
+    wanted, lines = places(pages, design, pics, spoken, issue.language, stamp(issue), issue.edits), captions_for(pics, spoken, issue.language)
     things = landmarks(issue.brief)         # names, place and date: named in the magazine at least once
     named_at = _where_named(wanted)
     if things and named_at:
@@ -340,8 +335,6 @@ def tell(issue, pages, design, pics, setting, captions, again=False, progress=No
     from apps.newsroom.run import END, START, Run, StateGraph, thread_of
     run = Run(thread_of(issue, "write"))
     earlier = run.earlier()
-    if earlier and earlier.get("edition", context.legacy_key()) != edition:
-        earlier = {}            # stopped under other prompts (a guide published meanwhile): its words are not these
     known |= earlier.get("known", {})
     fresh |= set(earlier.get("fresh", ()))
 
@@ -534,7 +527,7 @@ def tell(issue, pages, design, pics, setting, captions, again=False, progress=No
     final = run.invoke(graph, {"known": known, "fresh": sorted(fresh), "queue": [], "spare": {}, "problem": "", "missed": "", "attempt": 0, "poor": [],
                                "done": False, "crowded": [], "plan": earlier.get("plan") or {},
                                "rounds": earlier.get("rounds", 0), "notes": {}, "returned": earlier.get("returned", {}),
-                               "desk": earlier.get("desk", []), "edition": edition})
+                               "desk": earlier.get("desk", [])})
     known, problem = final["known"], final["problem"] or final.get("missed", "")
     poor = [(wanted[i][1], wanted[i][2]) for i in final["poor"]]
     for page, e, requests in wanted:                # a headline that failed three times: the caption of the first picture
@@ -572,7 +565,7 @@ def tell(issue, pages, design, pics, setting, captions, again=False, progress=No
     role_of = {str(page.first_page): page.content.role for page in pages}
     by_role = {**plan_.get("by_role", {}), **{role_of[k]: v for k, v in angles.items() if k in role_of}}
     issue.newsroom = {**(issue.newsroom or {}), "plan": {"thread": plan_.get("thread", ""), "angles": angles, "by_role": by_role},
-                      "desk": final["desk"], "edition": edition_record}
+                      "desk": final["desk"]}
     type(issue).objects.filter(pk=issue.pk).update(copy=issue.copy, writing_failures=issue.writing_failures, newsroom=issue.newsroom)
     if problem and not any(page.content.texts.get(e.slot) for page, e, _ in wanted):
         return STOPPED
