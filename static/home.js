@@ -9,10 +9,11 @@ import "./mine.js";
 const deck = JSON.parse(document.getElementById("deck").textContent);          // [design, look, name, example pages, turns]
 const stage = document.querySelector(".stage");
 const places = [...stage.querySelectorAll(".deck .cover")];      // five, at -2 … 2; only the middle and the next are seen
-const strip = [...stage.querySelectorAll(".strip span")];
+const reel = stage.querySelector(".strip .reel");
+const frames = () => [...reel.children].slice(0, 3);             // the three photographs of the cover in the middle
 const still = matchMedia("(prefers-reduced-motion: reduce)");
 const covers = deck;
-let now = 0;
+let now = 0, settled = false;
 const nth = i => covers[((i % covers.length) + covers.length) % covers.length];
 const SHOWN = 5000, TYPED = 110;
 
@@ -25,7 +26,22 @@ function dress(place, cover) {                                   // a place show
   if (pages) place.dataset.pages = pages; else delete place.dataset.pages;
   place.setAttribute("aria-label", `Look inside ${name}`);
 }
-function framed(i) { strip.forEach((frame, k) => frame.classList.toggle("on", k === i)); }     // the photograph on the cover
+function framed(i) { frames().forEach((frame, k) => frame.classList.toggle("on", k === i)); }     // the photograph on the cover
+// The strip as a film: the next cover's three photographs come up from beneath, the first framed, the others go up and out.
+const ROLL = 700;
+let rolled = false, unroll = null;                               // rolled: the strip shows already the cover coming next
+function roll(turns) {
+  unroll?.();
+  const fresh = turns.slice(0, 3).map((turn, k) => Object.assign(document.createElement("span"), { className: k ? "" : "on", innerHTML: `<img alt="" src="${turn.photo}">` }));
+  const old = [...reel.children], done = () => { unroll = null; old.forEach(o => o.remove()); reel.style.transition = reel.style.transform = ""; };
+  reel.append(...fresh);
+  if (still.matches || !reel.offsetParent) { done(); return; }   // not seen, or no movement wished: at once
+  const by = fresh[0].offsetTop - old[0].offsetTop;
+  reel.style.transition = `transform ${ROLL}ms cubic-bezier(.45, 0, .2, 1)`;
+  reel.style.transform = `translateY(${-by}px)`;
+  const timer = setTimeout(done, ROLL + 30);
+  unroll = () => { clearTimeout(timer); done(); };
+}
 function settle() {                                              // who stands where, and who may be clicked
   for (const place of places) {
     const at = +place.dataset.at;
@@ -33,14 +49,9 @@ function settle() {                                              // who stands w
     place.setAttribute("aria-hidden", !(at === 0 || at === 1));
     place.classList.toggle("now", at === 0);
   }
-  const turns = nth(now)[4];
-  strip.forEach((frame, k) => {                                  // the strip's photographs fade out and the next cover's in
-    const img = frame.querySelector("img"), put = () => { frame.hidden = !turns[k]; if (turns[k]) img.src = turns[k].photo; img.style.opacity = ""; };
-    if (!img.getAttribute("src") || still.matches) { put(); return; }
-    img.style.opacity = 0;
-    setTimeout(() => { put(); framed(0); }, 450);
-  });
-  framed(0);
+  if (rolled) rolled = false;                                   // the film has come on already, before the cover
+  else if (settled) roll(nth(now)[4]);                           // the arrow: the film comes on with the cover
+  settled = true;
   stage.setAttribute("aria-label", `Templates: ${nth(now)[2]}, ${(now % covers.length + covers.length) % covers.length + 1} of ${covers.length}`);
   document.getElementById("stage-below").textContent = `${nth(now)[2]} Magazine · Example cover`;     // under it, the name of the cover in the middle
   turnsOf();
@@ -82,7 +93,7 @@ stage.addEventListener("keydown", e => {
 // under its words and the name, which stay as they are; then the name is taken back letter by letter and the next typed in
 // its place (each letter's end as a share of the cover's width), the caret in the colour of the name. Every change is seen
 // whole, with its fades: while the page is not looked at it waits, and goes on when it is looked at again.
-const FADE = 1300, ERASED = 70, PAUSE = 300;
+const FADE = 1300, ERASED = 70, PAUSE = 300, FRAMED = 600;
 let timers = [], run = 0, held = 0, paused = false;     // held: the photograph now on the cover in the middle
 const later = (ms, fn) => timers.push(setTimeout(fn, ms));
 const lasts = (from, to) => FADE + from.edges.length * ERASED + PAUSE + to.edges.length * TYPED + 6 * TYPED;
@@ -103,14 +114,21 @@ function turnsOf() {                                             // the cover ha
 function turnOn() {
   if (document.hidden) { paused = true; return; }                // not now: when the page is looked at again
   const place = middle(), turns = place._cover?.[4] || [], next = held + 1;
-  if (next >= turns.length) { step(1); return; }                 // its photographs all seen: the carousel goes on to the next cover
-  show(place, turns[held], turns[next], next);
-  later(lasts(turns[held], turns[next]) + 40, () => { held = next; later(SHOWN, turnOn); });
+  if (next >= turns.length) {                                    // its photographs all seen: the film comes on, then the next cover
+    roll(nth(now + 1)[4]); rolled = true;
+    later(ROLL + 150, () => step(1));
+    return;
+  }
+  framed(next);                                                  // first the next photograph lights up at the left,
+  later(FRAMED, () => {                                          // then the cover changes to it
+    show(place, turns[held], turns[next]);
+    later(lasts(turns[held], turns[next]) + 40, () => { held = next; later(SHOWN, turnOn); });
+  });
 }
 document.addEventListener("visibilitychange", () => {
   if (!document.hidden && paused) { paused = false; later(1200, turnOn); }
 });
-function show(place, from, to, next) {
+function show(place, from, to) {
   const sheet = place.querySelector(".sleeve"), before = [...sheet.querySelectorAll(".swap")], mine = run;
   const layer = document.createElement("span");
   layer.className = "swap";
@@ -122,7 +140,7 @@ function show(place, from, to, next) {
   const n = from.edges.length, typing = FADE + n * ERASED + PAUSE;
   const steps = [
     [60, () => layer.classList.add("out")],                      // the photograph goes, the name stays
-    [650, () => { layer.classList.add("in"); framed(next); }],   // and the next comes, framed at the left
+    [650, () => layer.classList.add("in")],                      // and the next comes
     [FADE, () => { before.forEach(b => b.remove()); layer.classList.add("typing"); }],
     ...from.edges.map((_, k) => [FADE + (k + 1) * ERASED, () => at(old, k < n - 1 ? from.edges[n - 2 - k] : from.start)]),
     [typing, () => { band(to); at(named, to.start); }],

@@ -49,6 +49,7 @@ template = parse_template(own.read_text("utf-8")) if own.exists() else registry.
 masthead = looks.masthead(slug) | ({"color": colour} if colour else {})
 caret = colour or masthead.get("color") or "#C20255"
 BARCODE = {"new-baby": "edge_left"}
+BARE = {"new-baby": {"headline"}}      # lines drawn without the soft shadow the resolver gives where they read less
 # Birthday and New Baby set their titles closer than the design does: for these covers alone, in this run alone
 TIGHT = {"birthday": -0.04, "new-baby": -0.04}
 if slug in TIGHT:
@@ -81,7 +82,8 @@ for stem, name, src in photos:
                       tone=lambda asset, box: looks.patches(image, box))
     inst = resolve(content, setting, 1, template=template)
     # the name without the light shadow round its letters: over hair it reads as a white haze, and the photographs change under it
-    inst = inst.model_copy(update={"elements": [e.model_copy(update={"shadow": None, "shadow_strength": 0}) if getattr(e, "slot", "") == "masthead" else e for e in inst.elements]})
+    # so too the lines named in BARE: New Baby's headline reads on its grey without the white behind it
+    inst = inst.model_copy(update={"elements": [e.model_copy(update={"shadow": None, "shadow_strength": 0}) if getattr(e, "slot", "") in {"masthead", *BARE.get(slug, ())} else e for e in inst.elements]})
     full, bare = picture(inst, image), picture(with_name(inst, ""), image)
     full.save(folder / f"{stem}.webp", "WEBP", quality=86)
     shots = [e.slot for e in template.images]

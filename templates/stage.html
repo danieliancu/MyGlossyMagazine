@@ -1,7 +1,7 @@
 {# Three covers, one in the middle and the next smaller at its right; at its left the photographs the middle one turns through, the one it shows framed in red: static/home.js. #}
 {% load static %}<div class="stage" id="templates" data-covers="{% static 'covers/' %}" aria-roledescription="carousel" aria-label="Templates">
   {# The first cover and its photographs are in the page itself, so the browser fetches them at once (the cover is the page's largest picture); a phone, which shows none of this, fetches nothing. #}
-  {% with first=deck.0.4 %}<div class="strip" aria-hidden="true">{% for turn in first|slice:":3" %}<span><picture><source media="(max-width: 800px)" srcset="data:image/gif;base64,R0lGODlhAQABAAAAACw="><img alt="" src="{{ turn.photo }}" decoding="async"></picture></span>{% endfor %}</div>
+  {% with first=deck.0.4 %}<div class="strip" aria-hidden="true"><div class="reel">{% for turn in first|slice:":3" %}<span{% if forloop.first %} class="on"{% endif %}><picture><source media="(max-width: 800px)" srcset="data:image/gif;base64,R0lGODlhAQABAAAAACw="><img alt="" src="{{ turn.photo }}" decoding="async"></picture></span>{% endfor %}</div></div>
   <div class="deck">{% for at in "01234" %}
     <button type="button" class="cover" data-at="{{ forloop.counter0|add:'-2' }}" tabindex="-1" aria-hidden="true"><span class="sleeve"><picture><source media="(max-width: 800px)" srcset="data:image/gif;base64,R0lGODlhAQABAAAAACw="><img alt="" width="720" height="1018"{% if forloop.counter0 == 2 %} src="{{ first.0.image }}" fetchpriority="high"{% endif %} decoding="async"></picture></span></button>{% endfor %}
   </div>{% endwith %}

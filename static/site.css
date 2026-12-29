@@ -709,7 +709,8 @@ label.captions.details input { width: 100%; height: 44px; margin: 0; box-sizing:
   .stage .cover[data-at="-1"], .stage .cover[data-at="-2"] { --x: calc(var(--w) * -.14); --s: .94; }     /* the one leaving drifts a little left as it fades, */
   .stage .cover[data-at="1"], .stage .cover[data-at="2"] { --x: calc(var(--w) * .14); --s: .94; }     /* the next comes from a little right as it shows */
   .stage .strip { position: absolute; z-index: 2; left: 0; width: var(--sw); top: 50%; height: calc(var(--h) * var(--side)); transform: translateY(-50%);
-    display: grid; grid-template-rows: repeat(3, minmax(0, 1fr)); gap: calc(var(--sw) * .05); box-sizing: border-box; padding: calc(var(--sw) * .06); background: #fff; box-shadow: 0 1px 3px #1c222926, 0 10px 24px -10px #1c222959; }
+    display: block; box-sizing: border-box; padding: calc(var(--sw) * .06); overflow: hidden; background: #fff; box-shadow: 0 1px 3px #1c222926, 0 10px 24px -10px #1c222959; }
+  .stage .reel { display: grid; grid-auto-rows: calc((var(--h) * var(--side) - var(--sw) * .22) / 3); gap: calc(var(--sw) * .05); }     /* the film: the next cover's three come up beneath */
   .stage .strip span { position: relative; display: block; min-height: 0; overflow: hidden; background: #e9e9e9; } .stage .strip span[hidden] { display: none; }
   .stage .strip span::after { content: ""; position: absolute; inset: 0; border: 3px solid transparent; transition: border-color .4s; } .stage .strip .on::after { border-color: var(--accent); }
   .stage .strip img { display: block; width: 100%; height: 100%; max-width: none; object-fit: cover; object-position: 50% 28%; }
@@ -722,4 +723,4 @@ label.captions.details input { width: 100%; height: 44px; margin: 0; box-sizing:
   .stage .strip { display: none; } .stage > .slide:last-of-type { left: calc(50% + var(--w) / 2 - 56px); color: #fffc; } .stage > .slide:last-of-type svg { filter: drop-shadow(0 0 2px #0009); } .stage > .slide:last-of-type:hover { color: #fff; }     /* on the photograph itself, white */
 }
 @media (prefers-reduced-motion: no-preference) { .stage .cover { transition: transform .55s cubic-bezier(.45, 0, .2, 1), opacity .45s; } .stage .cover.jump { transition: none; } }
-@media (prefers-reduced-motion: no-preference) and (min-width: 1120px) { .stage .cover { transition: transform .9s cubic-bezier(.3, 0, .2, 1), opacity .8s ease; } .stage .strip img { transition: opacity .5s; } }
+@media (prefers-reduced-motion: no-preference) and (min-width: 1120px) { .stage .cover { transition: transform .9s cubic-bezier(.3, 0, .2, 1), opacity .8s ease; } }
