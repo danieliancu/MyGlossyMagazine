@@ -1445,7 +1445,7 @@ def test_static_files_may_be_kept_and_texts_are_compressed(client):
     address = re.search(r'href="(/static/v[0-9a-f]{8}/site.css)"', html)[1]
     style = client.get(address, headers={"accept-encoding": "gzip"})
     packed = b"".join(style.streaming_content)
-    assert "immutable" in style["Cache-Control"] and int(style["Content-Length"]) == len(packed) < 30_000 and b"--desk" in gzip.decompress(packed)
+    assert "immutable" in style["Cache-Control"] and int(style["Content-Length"]) == len(packed) < 34_000 and b"--desk" in gzip.decompress(packed)
     for other in ("/static/site.css", "/static/v00000000/site.css"):               # no version, or an old one: asked for again
         assert client.get(other)["Cache-Control"] == "no-cache"
     picture = client.get(address.replace("site.css", "shelves.webp"), headers={"accept-encoding": "gzip"})

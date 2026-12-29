@@ -34,7 +34,12 @@ function settle() {                                              // who stands w
     place.classList.toggle("now", at === 0);
   }
   const turns = nth(now)[4];
-  strip.forEach((frame, k) => { frame.hidden = !turns[k]; if (turns[k]) frame.querySelector("img").src = turns[k].photo; });
+  strip.forEach((frame, k) => {                                  // the strip's photographs fade out and the next cover's in
+    const img = frame.querySelector("img"), put = () => { frame.hidden = !turns[k]; if (turns[k]) img.src = turns[k].photo; img.style.opacity = ""; };
+    if (!img.getAttribute("src") || still.matches) { put(); return; }
+    img.style.opacity = 0;
+    setTimeout(() => { put(); framed(0); }, 450);
+  });
   framed(0);
   stage.setAttribute("aria-label", `Templates: ${nth(now)[2]}, ${(now % covers.length + covers.length) % covers.length + 1} of ${covers.length}`);
   document.getElementById("stage-below").textContent = `${nth(now)[2]} Magazine · Example cover`;     // under it, the name of the cover in the middle
@@ -47,7 +52,7 @@ function fill() {                                                // every place 
 function step(way) {
   stopTurns();
   const left = places.find(p => p.dataset.at === "0");
-  if (left) dress(left, left._cover);                            // the one leaving the middle is as it comes again
+  if (left) setTimeout(() => { if (left.dataset.at !== "0") dress(left, left._cover); }, 1000);     // once it has faded away, it is as it comes again
   now += way;
   for (const place of places) {
     let at = +place.dataset.at - way;
@@ -73,7 +78,7 @@ stage.addEventListener("keydown", e => {
   if (e.key === "ArrowRight" && !e.target.closest("dialog")) { e.preventDefault(); step(1); }
 });
 
-// The photographs of the cover in the middle, one after another and round again: the photograph fades out and the next in
+// The photographs of the cover in the middle, one after another, then the next cover comes to the middle: the photograph fades out and the next in
 // under its words and the name, which stay as they are; then the name is taken back letter by letter and the next typed in
 // its place (each letter's end as a share of the cover's width), the caret in the colour of the name. Every change is seen
 // whole, with its fades: while the page is not looked at it waits, and goes on when it is looked at again.
@@ -83,15 +88,22 @@ const later = (ms, fn) => timers.push(setTimeout(fn, ms));
 const lasts = (from, to) => FADE + from.edges.length * ERASED + PAUSE + to.edges.length * TYPED + 6 * TYPED;
 const middle = () => places.find(p => p.dataset.at === "0");
 function stopTurns() { timers.forEach(clearTimeout); timers = []; run += 1; paused = false; }
+// Nothing turns before every picture of every cover is loaded: till then the first cover stands still, as it comes.
+// They are fetched once the page itself is loaded, so the first cover is never kept waiting by them.
+const ready = new Promise(done => document.readyState === "complete" ? done() : addEventListener("load", done, { once: true }))
+  .then(() => matchMedia("(min-width: 801px)").matches || new Promise(() => {}))     // a phone shows no stage: it fetches nothing
+  .then(() => Promise.all(covers.flatMap(cover => cover[4]).flatMap(turn => [turn.image, turn.photo, turn.words, turn.named])
+    .filter(Boolean).map(src => { const img = new Image(); img.src = src; return img.decode().catch(() => {}); })));
 function turnsOf() {                                             // the cover has just come to the middle, as it comes
   stopTurns();
   held = 0;
-  const turns = middle()?._cover?.[4] || [];
-  if (!still.matches && turns.length > 1) later(SHOWN, turnOn);
+  const mine = run;
+  if (!still.matches) ready.then(() => { if (run === mine) later(SHOWN, turnOn); });
 }
 function turnOn() {
   if (document.hidden) { paused = true; return; }                // not now: when the page is looked at again
-  const place = middle(), turns = place._cover[4], next = (held + 1) % turns.length;
+  const place = middle(), turns = place._cover?.[4] || [], next = held + 1;
+  if (next >= turns.length) { step(1); return; }                 // its photographs all seen: the carousel goes on to the next cover
   show(place, turns[held], turns[next], next);
   later(lasts(turns[held], turns[next]) + 40, () => { held = next; later(SHOWN, turnOn); });
 }
