@@ -364,14 +364,10 @@ def drawn(picture):
     return _pictures_in(picture.parent)[picture]
 
 
-def examples(design_id, look="", language="en"):
-    """Pictures of a finished magazine in this design, cover first: `examples` in its folder, or in its collection's. In another
-    language they are the collection's own, in a folder of that language, or none."""
+def examples(design_id, look=""):
+    """Pictures of a finished magazine in this design, cover first: `examples` in its folder, or in its collection's."""
     if design_id not in designs():
         return []
-    if language != "en":
-        ours = look and look.replace("-", "").isalnum() and language.isalpha()
-        return list(_pictures_in(settings.TEMPLATE_LIBRARY / "looks" / look / "examples" / language)) if ours else []
     folder = home(design_id) / "examples"
     own = list(_pictures_in(settings.TEMPLATE_LIBRARY / "looks" / look / "examples")) if look and look.replace("-", "").isalnum() else []
     return own or list(_pictures_in(folder))

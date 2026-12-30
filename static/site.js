@@ -16,10 +16,9 @@ toasts.querySelectorAll("[data-once]").forEach(note => {       // the same note 
 
 // --- the menu: a click elsewhere or Escape closes it
 const menus = [...document.querySelectorAll(".menu details")];
-const lists = [...menus, ...document.querySelectorAll(".tongues")];      // and the languages of Inside the magazine
-document.addEventListener("click", e => lists.forEach(m => { if (!m.contains(e.target)) m.open = false; }));
+document.addEventListener("click", e => menus.forEach(m => { if (!m.contains(e.target)) m.open = false; }));
 document.addEventListener("keydown", e => {
-  const open = e.key === "Escape" && lists.find(m => m.open);
+  const open = e.key === "Escape" && menus.find(m => m.open);
   if (open) { open.open = false; open.querySelector("summary").focus(); }
 });
 // With a mouse it opens as soon as the pointer is there; touch and keyboard use the click.

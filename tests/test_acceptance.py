@@ -2091,27 +2091,18 @@ def test_each_magazine_says_something_of_its_own_beside_its_pages(client):
         assert "Look inside" not in shown and '<dialog class="look"' not in shown and "pages, up to" not in shown
         begins = shown.count(f'look={page["slug"]}">Make your {page["name"]} magazine'.replace("'", "&#x27;"))
         assert (begins, shown.count('class="button soon">Coming soon'), "Free to start." in shown) == ((2, 0, True) if page.get("open") else (0, 2, False))
-        tongues = re.findall(r'<a href="\?in=(\w+)#inside"', shown)      # with its pages in other languages, a list of them
-        assert tongues in ([], ["en", "fr", "de", "es", "ro"]) and 'id="inside"' in shown
-        assert ('<a class="button" href="#inside">Inside the magazine</a>' in shown) == (not tongues)
+        assert re.search(r'<a class="button" href="#inside">Inside the magazine<svg class="down"', shown) and 'id="inside"' in shown and "?in=" not in shown
         name = page["name"].replace("'", "&#x27;")
         assert f'{name} · Example cover.' in shown and "Example magazine" not in shown          # the example said once, at the cover
         assert shown.count('class="inside') == len(page["inside"]) and "Lorem" not in shown and "Maecenas" not in shown
 
 
-def test_inside_the_magazine_shows_the_example_pages_in_the_language_chosen(client):
+def test_the_languages_of_a_magazine_come_in_their_order_and_its_example_stays_in_english(client):
     import re
 
-    pictures = lambda address: re.findall(r'<img src="(/example/[^"]+|/[^"]*\?look=wedding[^"]*)"', client.get(address).content.decode())
-    english = pictures("/magazines/wedding/")
-    assert english and not any("in=" in p for p in english) and pictures("/magazines/wedding/?in=xx") == english
-    for tongue in ("fr", "de", "es", "ro"):
-        shown = pictures(f"/magazines/wedding/?in={tongue}")
-        assert len(shown) == len(english) and all(f"&amp;in={tongue}&amp;" in p for p in shown)
-        page = client.get(shown[1].replace("&amp;", "&"))                      # the first one, 02, is a photo without words
-        assert page.status_code == 200 and b"".join(page.streaming_content) != b"".join(client.get(english[1].replace("&amp;", "&")).streaming_content)
-    assert "canonical" in (page := client.get("/magazines/wedding/?in=fr").content.decode()) and 'rel="canonical" href="http://testserver/magazines/wedding/"' in page
-    assert client.get("/magazines/travel/?in=fr").status_code == 200           # it has none: its own pages, and no list
+    begun = client.get("/new/?look=wedding").content.decode()
+    listed = re.search(r'<select id="language".*?</select>', begun, re.S)[0]
+    assert re.findall(r'value="(\w+)"', listed) == ["en", "fr", "de", "es", "ro", "it", "pt", "nl", "pl", "hu"] and "in=" not in begun.split('id="inside"')[1].split("</script>")[0]
 
 
 def test_my_magazines_are_listed_in_the_menu_from_the_first_one(client, settings):
