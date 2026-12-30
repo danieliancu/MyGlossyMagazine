@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "id": "editorial_classic_wedding_contents",
+  "id": "wedding_contents",
   "name": "Wedding: contents",
   "kind": "single_page",
   "background": "paper",
@@ -104,21 +104,14 @@
       "id": "issue_line",
       "type": "text",
       "slot": "issue_line",
-      "style": "quote",
       "frame_mm": {
         "x": 120,
         "y": 38,
         "w": 76,
         "h": 12
       },
-      "max_lines": 1,
-      "size_pt": [
-        18,
-        22
-      ],
-      "align": "right",
-      "color": "accent",
-      "capacity": 27
+      "capacity": 27,
+      "custom": "date_line"
     },
     {
       "id": "number_b",
@@ -295,35 +288,31 @@
         "w": 34,
         "h": 34
       },
-      "color": "accent",
-      "shown_with": "tip"
+      "shown_with": "tip",
+      "custom": "badge"
     },
     {
       "id": "tip_title",
       "type": "text",
       "slot": "tip_title",
-      "style": "label",
       "frame_mm": {
         "x": 115.3,
         "y": 147.3,
         "w": 23.5,
         "h": 5
       },
-      "max_lines": 1,
-      "align": "center",
-      "color": "paper",
       "shown_with": "tip",
       "capacity": 14,
       "overlaps": [
         "b",
         "c"
-      ]
+      ],
+      "custom": "badge_title"
     },
     {
       "id": "tip",
       "type": "text",
       "slot": "tip",
-      "style": "caption",
       "frame_mm": {
         "x": 115.3,
         "y": 153.3,
@@ -331,12 +320,11 @@
         "h": 16.5
       },
       "max_lines": 5,
-      "align": "center",
-      "color": "paper",
       "capacity": 69,
       "overlaps": [
         "c"
-      ]
+      ],
+      "custom": "badge_words"
     }
   ]
 }

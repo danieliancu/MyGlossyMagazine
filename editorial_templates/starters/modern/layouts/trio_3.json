@@ -1,0 +1,85 @@
+{
+  "schema_version": 1,
+  "id": "starter_modern_trio_3",
+  "name": "Three prints",
+  "kind": "spread",
+  "background": "paper",
+  "elements": [
+    {
+      "id": "a",
+      "type": "image",
+      "slot": "a",
+      "frame_mm": {
+        "x": 36,
+        "y": 48,
+        "w": 138,
+        "h": 190
+      },
+      "weight": 3,
+      "aspect_range": [
+        0.45,
+        1.27
+      ]
+    },
+    {
+      "id": "b",
+      "type": "image",
+      "slot": "b",
+      "frame_mm": {
+        "x": 224,
+        "y": 48,
+        "w": 180,
+        "h": 92
+      },
+      "weight": 2,
+      "aspect_range": [
+        1.21,
+        3.42
+      ]
+    },
+    {
+      "id": "c",
+      "type": "image",
+      "slot": "c",
+      "frame_mm": {
+        "x": 224,
+        "y": 146,
+        "w": 180,
+        "h": 92
+      },
+      "weight": 2,
+      "aspect_range": [
+        1.21,
+        3.42
+      ]
+    },
+    {
+      "id": "caption_a",
+      "type": "text",
+      "slot": "caption_a",
+      "style": "caption",
+      "frame_mm": {
+        "x": 36,
+        "y": 242,
+        "w": 138,
+        "h": 8
+      },
+      "max_lines": 2,
+      "capacity": 217
+    },
+    {
+      "id": "caption_c",
+      "type": "text",
+      "slot": "caption_c",
+      "style": "caption",
+      "frame_mm": {
+        "x": 224,
+        "y": 242,
+        "w": 120,
+        "h": 8
+      },
+      "max_lines": 2,
+      "capacity": 184
+    }
+  ]
+}

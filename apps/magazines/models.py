@@ -30,7 +30,7 @@ class Issue(models.Model):
     problem = models.CharField(max_length=300, blank=True)    # why there is no magazine yet
     title = models.CharField(max_length=60, default="My magazine")
     page_count = models.PositiveSmallIntegerField(default=12)
-    style_id = models.CharField(max_length=60, default="editorial_classic")   # the design and its style pack share an id
+    style_id = models.CharField(max_length=60, default="starter_classic")   # the design and its style pack share an id: a collection's own, or a starter
     look = models.CharField(max_length=40, blank=True, default="")    # Wedding, Sports...: the name on the cover, config/collections.json
     product = models.CharField(max_length=20, default="standard")
     access = models.CharField(max_length=20, default=PREVIEW)

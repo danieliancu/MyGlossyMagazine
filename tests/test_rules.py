@@ -39,9 +39,9 @@ def test_the_type_area_has_three_columns_a_page_five_millimetres_apart():
 def test_a_collections_type_sets_the_running_text_a_point_smaller_at_most_and_the_drop_cap_on_three_lines():
     t = rules.typography("wedding")
     assert t.step_pt == pytest.approx(12, abs=0.01) and t.body_pt == 9
-    pack = rules.styled(registry.get_style("editorial_classic"), "wedding")
+    pack = rules.styled(registry.get_style("wedding"), "wedding")
     assert pack.text_styles["body"].size_pt == (8, 9) and pack.drop_cap.lines == 3
-    assert rules.styled(registry.get_style("editorial_classic"), "travel") == registry.get_style("editorial_classic")
+    assert rules.styled(registry.get_style("wedding"), "travel") == registry.get_style("wedding")
     with pytest.raises(ValueError):
         rules.Typography.model_validate(t.model_dump() | {"text_serif": t.text_serif.model_dump() | {"size_pt": (8, 9)}})
 
@@ -71,7 +71,7 @@ def _filled(template_id, page, look="wedding"):
     t = registry.get_template(template_id)
     texts = {e.slot: PROSE[:e.capacity].strip() for e in t.texts if e.capacity}
     content = Content(template_id=t.id, photos={e.slot: PhotoPlacement(asset_id="a") for e in t.images}, texts=texts)
-    setting = Setting("editorial_classic", title="Țărm", contents=[("First", 4, ""), ("Second", 8, "")], look=look,
+    setting = Setting("wedding", title="Țărm", contents=[("First", 4, ""), ("Second", 8, "")], look=look,
                       masthead=looks.masthead(look))
     return t, resolve(content, setting, page)
 
@@ -90,11 +90,11 @@ def test_wedding_running_text_stands_on_the_baseline_grid(template_id):
 
 def test_the_running_head_is_the_logo():
     """The name on the cover, in the face of its logo, on every page: never the title of a chapter."""
-    _, instance = _filled("editorial_classic_wedding_aisle", 9)
+    _, instance = _filled("wedding_aisle", 9)
     head = next(e for e in instance.elements if e.type == "text" and e.slot == "running_head")
     folio = next(e for e in instance.elements if e.type == "text" and e.slot == "folio_left")
     assert head.text == "Țărm" and head.font == looks.masthead("wedding")["font"] and head.size_pt == folio.size_pt == 8
-    _, other = _filled("editorial_classic_wedding_aisle", 9, look="")
+    _, other = _filled("wedding_aisle", 9, look="")
     assert next(e for e in other.elements if e.type == "text" and e.slot == "running_head").text == "Țărm"       # a collection not on the rules
 
 
@@ -107,7 +107,7 @@ def test_a_layout_on_the_columns_follows_the_rules_when_they_change(settings, tm
         raw = json.loads((library / "rules.json").read_text("utf-8"))
         raw["columns"]["gutter_mm"] = 4
         (library / "rules.json").write_text(json.dumps(raw), "utf-8")
-        hero = registry.parse_template((library / "looks/wedding/layouts/wedding_music.json").read_text("utf-8")).element("hero")
+        hero = registry.get_template("wedding_music").element("hero")
         assert hero.frame_mm.w == pytest.approx((186 - 8) / 3, abs=0.002)
     finally:
         registry._cache.clear()
@@ -127,7 +127,7 @@ def test_the_lab_puts_boxes_on_the_columns_and_keeps_them_there_until_moved_by_h
     assert ruled.snap(boxes, "spread", "travel") == boxes             # a collection not on the rules
     assert ruled.grid_of(body, "spread") == {"cols": [4, 5]}
     assert ruled.grid_of(body | {"x": 230}, "spread") is None
-    spec = {"design": "editorial_classic", "kind": "spread", "name": "ruled", "look": "wedding", "boxes": done}
+    spec = {"design": "wedding", "kind": "spread", "name": "ruled", "look": "wedding", "boxes": done}
     raw = drafting.template_from(spec)
     assert next(e for e in raw["elements"] if e["id"] == "body")["grid"] == {"cols": [4, 5]}
     assert "grid" not in next(e for e in raw["elements"] if e["id"] == "badge")
@@ -156,7 +156,7 @@ def test_rules_that_would_put_words_in_the_margin_are_not_saved(settings, tmp_pa
 
 def test_a_new_collection_starts_from_its_own_type_and_wedding_shows_a_specimen():
     start = ruled.typography_now("travel")
-    pack = registry.get_style("editorial_classic")
+    pack = registry.get_style("wedding")
     assert not start["own"] and start["typography"]["text_serif"]["font"] == pack.text_styles["body"].font
     assert start["typography"]["text_serif"]["size_pt"][0] == start["typography"]["text_serif"]["size_pt"][1]
     shown = ruled.specimen("wedding")
@@ -203,9 +203,9 @@ ON_RULES = sorted(slug for slug in looks.looks() if rules.typography(slug))
 
 @pytest.mark.parametrize("look", ON_RULES)
 def test_a_collection_on_the_rules_takes_only_its_own_pages_and_all_of_them_follow_the_rules(look):
-    from apps.magazines.audit import SHARED, audit, reachable
-    own = {*looks.own_layouts(look), *looks.own_covers(look)}
-    assert {i for i, roles in reachable(look).items() if i not in own and not roles <= SHARED} == set()
+    from apps.magazines.audit import audit, reachable
+    own = {*looks.own_layouts(look), *looks.own_covers(look), f"{look}_plate"}
+    assert {i for i in reachable(look) if i not in own} == set()
     assert {name: found for name, found in audit(look).items() if found} == {}
 
 
@@ -213,7 +213,7 @@ def test_the_audit_sees_an_older_page_a_collection_would_borrow(monkeypatch):
     """Birthday, 30 December: 41 older pages off the columns stood in its magazines and nothing said so."""
     from apps.magazines import audit, checks
     page = looks.looks()["birthday"]
-    monkeypatch.setitem(page, "layouts", [i for i in page["layouts"] if i != "modern_visual_contents"])
+    monkeypatch.setitem(page, "design", "starter_modern")
     assert any(rule == "borrowed" for rows in audit.audit("birthday").values() for _, rule, _ in rows)
     assert any(w.id == "layouts.borrowed" for w in checks.layouts_follow_the_rules(None))
 
@@ -225,11 +225,11 @@ def test_a_birthday_is_made_of_its_own_pages_with_its_own_contents_and_leaves_fe
     from apps.magazines import composer
     pics = [composer.Pic(f"p{i}", 4000 if i % 3 else 3000, 3000 if i % 3 else 4000, f"p{i}.jpg") for i in range(count)]
     order = SimpleNamespace(look="birthday", title="Emma", captions={}, edits={}, pages=[12, 16, 20, 24, 28, 32, 36])
-    design, pages = composer.look_design(registry.get_design("modern_visual"), order, pics)
+    design, pages = composer.look_design(registry.get_design("birthday"), order, pics)
     rows, shares = composer.plan_size(design, count, pages)
-    own = {*looks.own_layouts("birthday"), "modern_visual_plate"}
+    own = {*looks.own_layouts("birthday"), "birthday_plate"}
     assert all(set(p.layouts) <= own for role, p in rows if role != "cover")
-    assert [p.layouts for role, p in rows if role == "letter"] == [["modern_visual_contents"]]
+    assert [p.layouts for role, p in rows if role == "letter"] == [["birthday_contents"]]
     assert count - sum(shares) <= 1       # one photograph, four or eleven a spread
 
 
@@ -238,8 +238,8 @@ def test_a_title_over_a_photograph_follows_it(tone, white):
     """Birthday's Toast: the title and its standfirst are white on a dark photograph and stay dark on a light one, both alike."""
     from apps.layouts.resolver import Facts, Setting, resolve
     from apps.layouts.schema import Content, PhotoPlacement
-    setting = Setting("modern_visual", look="birthday", facts={i: Facts(3000, 4000) for i in "habc"}, tone=lambda asset, box: [tone] * 48)
-    content = Content(template_id="modern_visual_birthday_toast", role="story", texts={"headline": "Nobody told her a thing", "standfirst": "A car full of balloons."},
+    setting = Setting("birthday", look="birthday", facts={i: Facts(3000, 4000) for i in "habc"}, tone=lambda asset, box: [tone] * 48)
+    content = Content(template_id="birthday_toast", role="story", texts={"headline": "Nobody told her a thing", "standfirst": "A car full of balloons."},
                       photos={slot: PhotoPlacement(asset_id=i) for slot, i in zip(("hero", "a", "b", "c"), "habc")})
     colours = {e.color for e in resolve(content, setting, 4).elements if e.type == "text" and e.slot in ("headline", "standfirst")}
     assert len(colours) == 1 and (colours == {"#FFFFFF"}) == white
@@ -250,8 +250,8 @@ def test_a_polaroid_leans_with_its_words_and_takes_the_room_of_its_card():
     from apps.layouts.resolver import Facts, Setting, resolve
     from apps.layouts.schema import Content, PhotoPlacement
     slots = ("hero", "a", "b", "c", "d", "e")
-    setting = Setting("modern_visual", look="birthday", facts={i: Facts(3000, 4000) for i in slots})
-    content = Content(template_id="modern_visual_birthday_polaroids", role="story", texts={"headline": "What we keep", "caption_e": "Flowers"},
+    setting = Setting("birthday", look="birthday", facts={i: Facts(3000, 4000) for i in slots})
+    content = Content(template_id="birthday_polaroids", role="story", texts={"headline": "What we keep", "caption_e": "Flowers"},
                       photos={slot: PhotoPlacement(asset_id=slot) for slot in slots})
     page = resolve(content, setting, 10)
     drawn = {e.id: e for e in page.elements}
@@ -264,7 +264,7 @@ def test_a_polaroid_leans_with_its_words_and_takes_the_room_of_its_card():
 
 def test_a_photograph_whose_face_would_be_under_a_card_costs_more():
     from apps.magazines import composer
-    garden = registry.get_template("modern_visual_garden")
+    garden = registry.get_template("birthday_garden")
     hero = garden.images[0]
     clear = composer.Pic("a" * 32, 6000, 4000, "a.jpg", keep=(("face", 0.6, 0.3, 0.7, 0.45),))
     hidden = composer.Pic("b" * 32, 6000, 4000, "b.jpg", keep=(("face", 0.15, 0.15, 0.25, 0.3),))
@@ -291,7 +291,7 @@ def test_a_birthday_page_says_nothing_of_its_type_the_collection_says_it_once(te
 
 
 def test_a_type_of_its_own_in_a_strict_collection_is_told():
-    t = registry.get_template("modern_visual_garden")
+    t = registry.get_template("birthday_garden")
     title = next(e for e in t.elements if e.id == "headline")
     changed = lambda **new: t.model_copy(update={"elements": [title.model_copy(update=new)]})
     told = lambda template, look="birthday": [f[1] for f in rules.audit(template, look) if f[1] == "exception"]

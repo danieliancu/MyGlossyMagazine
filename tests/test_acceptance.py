@@ -61,7 +61,10 @@ def send(client, issue_id, data, name="photo.jpg", **more):
     return client.post(f"/magazine/{issue_id}/upload/", {"photo": SimpleUploadedFile(name, data, "image/jpeg")} | more)
 
 
-def start(client, design="editorial_classic", **more):
+def start(client, design="", **more):
+    from apps.magazines import looks
+    if not design:                       # a collection with pages of its own is its own design
+        design = looks.looks()[more["look"]]["design"] if looks.own_layouts(more.get("look", "")) else "starter_classic"
     reply = client.post("/new/create/", {"title": "Summer", "design": design, "product": "standard"} | more)
     assert reply.status_code == 201, reply.content
     return reply.json()["id"]
@@ -117,7 +120,7 @@ def test_1_folder_to_magazine(issue):
 def test_2_changing_the_template_never_analyses_again(client, issue):
     photos, texts = paid(), paid("Story")
     before = list(issue.analyses.values("sha256", "data", "finished_at"))
-    for design in ("modern_visual", "editorial_classic", "modern_visual"):
+    for design in ("starter_modern", "starter_classic", "starter_modern"):
         switch(client, issue, design=design)
         assert issue.style_id == design and errors(issue) == []
         assert all(u.content["template_id"].startswith(design) for u in issue.units.all())
@@ -229,7 +232,7 @@ def test_4_changes_travel_between_templates_and_come_back(client, issue):
     story = unit_of(issue, "story")
     url = f"/magazine/{issue.pk}"
     # a place for words that only Classic has (the title of the magazine and the page numbers are the same in both)
-    modern = {s for i in registry.templates() if i.startswith("modern_visual_") for s in registry.get_template(i).text_slots}
+    modern = {s for i in registry.templates() if i.startswith("starter_modern_") for s in registry.get_template(i).text_slots}
     own, slot = next((u, s) for u in issue.units.all() if u.content["role"] != "cover"
                      for s in sorted(registry.get_template(u.content["template_id"]).text_slots)
                      if s not in modern and not s.startswith("caption_"))
@@ -237,12 +240,12 @@ def test_4_changes_travel_between_templates_and_come_back(client, issue):
     client.post(f"{url}/text/{own.pk}/", {"slot": slot, "value": "Only in Classic"})
     asset = story.content["photos"]["hero"]["asset_id"]
     client.post(f"{url}/photo/{story.pk}/", {"slot": "hero", "x": "0.55", "y": "0.45", "zoom": "1.3"})
-    switch(client, issue, design="modern_visual")
+    switch(client, issue, design="starter_modern")
     everywhere = [t for u in issue.units.all() for t in u.content["texts"].values()]
     assert everywhere.count("Our own words") == 1 and "Only in Classic" not in everywhere
     placed = [p for u in issue.units.all() for p in u.content["photos"].values() if p["asset_id"] == asset]
     assert placed[0]["zoom"] == 1.3
-    switch(client, issue, design="editorial_classic")
+    switch(client, issue, design="starter_classic")
     texts, kept = unit_of(issue, "story").content["texts"], unit_of(issue, own.content["role"]).content["texts"]
     assert (texts["headline"], kept[slot]) == ("Our own words", "Only in Classic")
 
@@ -428,7 +431,7 @@ def test_6_standard_has_at_most_36_pages_and_nothing_else_is_accepted():
     assert (standard.price, premium.price, standard.print.text_gsm, premium.print.text_gsm) == ("£29.90", "£39.90", 115, 150)
 
 
-@pytest.mark.parametrize("design", ["editorial_classic", "modern_visual"])
+@pytest.mark.parametrize("design", ["starter_classic", "starter_modern"])
 def test_6_every_photo_a_standard_magazine_may_have_finds_a_place(design):
     from apps.layouts.registry import get_design
     from apps.magazines.composer import plan_size
@@ -616,7 +619,7 @@ def test_7_printed_magazines_only_where_the_admin_ticked_the_country(client, iss
 
 # 8. sizes and bleed ----------------------------------------------------------------------------
 
-@pytest.mark.parametrize("design", ["editorial_classic", "modern_visual"])
+@pytest.mark.parametrize("design", ["starter_classic", "starter_modern"])
 @pytest.mark.parametrize("product,pages,count", [("standard", 12, 14), ("premium", 40, 34)])
 def test_8_print_file_has_the_configured_pages_and_bleed(client, design, product, pages, count, settings):
     issue = make(client, count, design=design, product=product)
@@ -784,7 +787,7 @@ def test_invented_facts_are_removed():
     assert writer.verified("The boat in 2024 is red.", sources) == "The boat in 2024 is red."
 
 
-@pytest.mark.parametrize("design", ["editorial_classic", "modern_visual"])
+@pytest.mark.parametrize("design", ["starter_classic", "starter_modern"])
 def test_the_words_of_a_photo_are_used_without_ai(client, settings, design):
     settings.AI = settings.AI | {"provider": "off"}
     for spoken in (0, 4, 8):
@@ -804,7 +807,7 @@ def test_human_check_then_refusal(client, settings):
     from hashlib import sha256
 
     settings.RATE_LIMITS = settings.RATE_LIMITS | {"create": (4, 100)}
-    fields = {"title": "x", "design": "modern_visual", "product": "standard"}
+    fields = {"title": "x", "design": "starter_modern", "product": "standard"}
     assert [client.post("/new/create/", fields).status_code for _ in range(3)] == [201, 201, 403]
     challenge = client.session["challenge"]
     solves = lambda n: int(sha256(f"{challenge['nonce']}:{n}".encode()).hexdigest(), 16) >> (256 - challenge["bits"]) == 0      # noqa: E731
@@ -819,7 +822,7 @@ def test_human_check_then_refusal(client, settings):
 def test_the_address_is_a_separate_signal(settings):
     settings.RATE_LIMITS = settings.RATE_LIMITS | {"create": (100, 2)}
     settings.CHALLENGE_AT = 1
-    fields = {"title": "x", "design": "modern_visual", "product": "standard"}
+    fields = {"title": "x", "design": "starter_modern", "product": "standard"}
     assert [Client().post("/new/create/", fields).status_code for _ in range(3)] == [201, 201, 429]
     assert Client(REMOTE_ADDR="10.0.0.9").post("/new/create/", fields).status_code == 201
 
@@ -986,7 +989,7 @@ def without_ai(client, settings):
     return make(client, 14)
 
 
-@pytest.mark.parametrize("design", ["editorial_classic", "modern_visual"])
+@pytest.mark.parametrize("design", ["starter_classic", "starter_modern"])
 def test_the_preview_shows_faded_blind_text_where_nothing_was_written(client, without_ai, design):
     issue = without_ai
     switch(client, issue, design=design)
@@ -1057,7 +1060,7 @@ def test_hints_are_never_printed(client, without_ai, settings):
 
 # --- generated story ------------------------------------------------------------------------------------------
 
-@pytest.mark.parametrize("design", ["editorial_classic", "modern_visual"])
+@pytest.mark.parametrize("design", ["starter_classic", "starter_modern"])
 def test_the_story_fills_every_place_as_it_is_in_the_magazine(client, issue, design):
     switch(client, issue, design=design)
     lorem = {(u.content["role"], s): t for u in issue.units.all() for s, t in u.content["placeholder"].items()}
@@ -1079,10 +1082,10 @@ def test_the_story_is_paid_once_for_each_layout_and_keeps_own_words(client, issu
     client.post(f"/magazine/{issue.pk}/text/{story.pk}/", {"slot": "headline", "value": "Mine"})
     tell_story(client, issue)
     assert shown_texts(issue)["story", "headline"] == "Mine"
-    switch(client, issue, design="modern_visual")
+    switch(client, issue, design="starter_modern")
     once = paid("Story")
-    switch(client, issue, design="editorial_classic")
-    switch(client, issue, design="modern_visual")
+    switch(client, issue, design="starter_classic")
+    switch(client, issue, design="starter_modern")
     assert 2 <= once == paid("Story") and paid() == 16
     tell_story(client, issue)                                       # asked again: written again
     assert paid("Story") > once
@@ -1132,7 +1135,7 @@ def test_without_budget_the_places_keep_their_blind_text(client, issue, settings
 LONG = "We left the car by the gate and walked until the path ended. " * 5
 
 
-@pytest.mark.parametrize("design", ["editorial_classic", "modern_visual"])
+@pytest.mark.parametrize("design", ["starter_classic", "starter_modern"])
 def test_words_written_for_a_photo_at_upload_stand_beside_it(client, settings, design):
     settings.AI = settings.AI | {"provider": "off"}
     pk = start(client, design=design)
@@ -1214,8 +1217,8 @@ def test_a_long_story_is_written_in_portions_without_dividing_an_article():
 
 
 def test_the_language_is_for_everything_printed(client):
-    assert client.post("/new/create/", {"title": "x", "design": "modern_visual", "product": "standard", "language": "xx"}).status_code == 422
-    assert client.post("/new/create/", {"title": "Seventeen letters", "design": "modern_visual", "product": "standard"}).status_code == 422
+    assert client.post("/new/create/", {"title": "x", "design": "starter_modern", "product": "standard", "language": "xx"}).status_code == 422
+    assert client.post("/new/create/", {"title": "Seventeen letters", "design": "starter_modern", "product": "standard"}).status_code == 422
     issue = make(client, 9, language="ro")
     looked = paid()
     assert shown_texts(issue)["letter", "contents_title"] == "Cuprins" and issue.language == "ro"
@@ -1399,7 +1402,7 @@ def test_the_form_says_how_few_photos_are_enough(client):
     from apps.magazines.looks import collections
     from apps.magazines.products import catalogue
 
-    page = client.get("/new/?design=modern_visual").content.decode()
+    page = client.get("/new/?design=starter_modern").content.decode()
     least = json.loads(re.search(r'<script id="least"[^>]*>(.*?)</script>', page)[1])
     designs = {p["slug"]: p["design"] for group in collections() for p in group["pages"]}
     assert set(least) == set(designs)                                       # each look its own least, as it is made
@@ -1482,8 +1485,8 @@ def test_a_collection_still_to_come_cannot_be_begun(client, settings):
             assert reply.status_code == 200 and begin(design=page["design"], look=page["slug"]) == 201, page["slug"]
         else:
             assert reply["Location"] == f"/magazines/{page['slug']}/" and begin(design=page["design"], look=page["slug"]) == 422, page["slug"]
-    assert begin(design="modern_visual") == begin(design="modern_visual", look="wedding") == 422       # never on the old pages
-    assert 'name="design" value="modern_visual"' in client.get("/new/?look=birthday").content.decode()
+    assert begin(design="starter_modern") == begin(design="starter_classic", look="wedding") == begin(design="birthday", look="wedding") == 422       # never on the old pages
+    assert 'name="design" value="birthday"' in client.get("/new/?look=birthday").content.decode()
     home = client.get("/").content.decode()
     assert "look=travel" not in home and "look=wedding" in home and '<span class="soon">Coming soon</span><b>Travel</b>' in home
 
@@ -1536,15 +1539,15 @@ def test_the_magazine_fills_the_window_and_is_leafed_through(client, issue):
 
 def test_the_first_page_shows_the_templates_and_all_magazines(client):
     def make(title, **more):
-        return client.post("/new/create/", {"title": title, "design": "editorial_classic"} | more)
+        return client.post("/new/create/", {"title": title, "design": "wedding"} | more)
 
     page = client.get("/").content.decode()
     assert "My Magazines</h2>" in page and "only on this device" in page and 'class="shelf"' not in page and "data-source" not in page and page.count('class="cover"') == 5
     assert page.index("begin\" href=\"/magazines/\"") < page.index('id="magazines"')         # the way in, on the first screen
-    assert page.count('<dialog class="look"') == 2 and "/new/?design=modern_visual" in page
-    assert 'name="design" value="modern_visual"' in client.get("/new/?design=modern_visual").content.decode()
-    assert 'name="title" value="Birthday"' in client.get("/new/?design=modern_visual&look=birthday").content.decode()
-    assert 'name="design" value="editorial_classic"' in client.get("/new/?design=unknown").content.decode()
+    assert page.count('<dialog class="look"') == 4 and "/new/?design=starter_modern" in page
+    assert 'name="design" value="birthday"' in client.get("/new/?design=birthday").content.decode()
+    assert 'name="title" value="Birthday"' in client.get("/new/?design=starter_modern&look=birthday").content.decode()
+    assert 'name="design" value="wedding"' in client.get("/new/?design=unknown").content.decode()
     assert all(price in page for price in ("£9.90", "£29.90", "£39.90")) and "£24.99" not in page
     from django.conf import settings
 
@@ -1566,8 +1569,8 @@ def test_the_first_page_shows_the_templates_and_all_magazines(client):
         for turn in cover[4]:
             assert all(client.get(turn[key]).status_code == 200 for key in ("image", "photo", "words", "named")), turn["name"]
     folder = settings.BASE_DIR / "static" / "covers"
-    for slug in {e["slug"] for e in entries}:
-        assert all((folder / d / f"{slug}.webp").exists() for d in registry.designs()), slug
+    for entry in entries:
+        assert (folder / entry["design"] / f"{entry['slug']}.webp").exists(), entry["slug"]
     assert client.get("/magazines/nothing/").status_code == 404
     assert make("Plain").status_code == make("Wall", source="facebook").status_code == 201
     assert make("Nowhere", source="elsewhere").status_code == 422
@@ -2099,7 +2102,7 @@ def test_my_magazines_are_listed_in_the_menu_from_the_first_one(client, settings
     settings.LOCAL_FOLDERS = False
     empty = client.get("/").content.decode()
     assert 'class="unroll"' not in empty and 'id="my-list"' not in empty and '<a class="mine"' in empty
-    made = [client.post("/new/create/", {"title": title, "design": "modern_visual"}).json()["id"] for title in ("Nora", "Tom & Ana")]
+    made = [client.post("/new/create/", {"title": title, "design": "starter_modern"}).json()["id"] for title in ("Nora", "Tom & Ana")]
     for path in ("/", "/magazines/wedding/"):
         page = client.get(path).content.decode()
         for pk in made:                                     # beside Sign in, and behind the plus on a phone
@@ -2247,7 +2250,7 @@ def test_older_jpeg_working_copies_are_still_read(client):
     url = f"/magazine/{issue.pk}/photos/{photo.pk}.jpg?size=large"
     reply = client.get(url)
     assert reply.status_code == 200 and reply["Content-Type"] == "image/jpeg" and b"".join(reply.streaming_content)[:2] == b"\xff\xd8"
-    switch(client, issue, design="modern_visual")
+    switch(client, issue, design="starter_modern")
     copy = working_copy(photo.pk)
     client.post(f"/magazine/{issue.pk}/delete/")
     assert not copy.exists()
@@ -2312,7 +2315,7 @@ def test_the_title_of_a_cover_is_spaced_by_eye_in_every_look(client):
 def test_the_first_page_shows_what_one_can_do_with_a_magazine(client, settings):
     page = client.get("/").content.decode()
     part = page[page.index('aria-labelledby="care"'):page.index('class="landscape"')]
-    assert page.index('id="prices"') < page.index('id="care"') and "27 magazines" in part and "each in two templates" in part
+    assert page.index('id="prices"') < page.index('id="care"') and "27 magazines" in part and "each with a cover of its own" in part
     assert "if you want us to" in part and part.index("What we do") < part.index("Write your story") < part.index("What you can do") < part.index("Reword a text") and "Let us" not in part and " AI" not in part
     for src in re.findall(r'(?:src|data-film)="([^"]+)"', part):
         assert client.get(src).status_code == 200, src

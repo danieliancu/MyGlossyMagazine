@@ -1,5 +1,5 @@
 {
- "design": "editorial_classic",
+ "design": "wedding",
  "title": "Clara & Tom",
  "contents": [
   [
@@ -40,7 +40,7 @@
  ],
  "pages": [
   {
-   "template": "editorial_classic_cover_bridal",
+   "template": "wedding_cover",
    "role": "cover",
    "photos": {
     "hero": "cover.jpg"
@@ -65,14 +65,14 @@
    }
   },
   {
-   "template": "editorial_classic_plate",
+   "template": "wedding_plate",
    "role": "plate",
    "photos": {
     "hero": "plate.jpg"
    }
   },
   {
-   "template": "editorial_classic_wedding_contents",
+   "template": "wedding_contents",
    "role": "letter",
    "photos": {
     "a": "groom.jpg",
@@ -89,7 +89,7 @@
    }
   },
   {
-   "template": "editorial_classic_wedding_place",
+   "template": "wedding_place",
    "photos": {
     "hero": "lake_sky.jpg"
    },
@@ -103,7 +103,7 @@
    "role": "story"
   },
   {
-   "template": "editorial_classic_wedding_aisle",
+   "template": "wedding_aisle",
    "role": "story",
    "photos": {
     "hero": "church.jpg",
@@ -125,7 +125,7 @@
    }
   },
   {
-   "template": "editorial_classic_wedding_nature",
+   "template": "wedding_nature",
    "photos": {
     "hero": "field.jpg",
     "c": "park_embrace.jpg",
@@ -142,7 +142,7 @@
    "role": "story"
   },
   {
-   "template": "editorial_classic_wedding_charm",
+   "template": "wedding_charm",
    "role": "gallery",
    "photos": {
     "b": "cake.jpg",
@@ -164,7 +164,7 @@
    }
   },
   {
-   "template": "editorial_classic_wedding_clean",
+   "template": "wedding_clean",
    "photos": {
     "hero": "floral_aisle.jpg",
     "b": "aisle_roses.jpg",
@@ -185,7 +185,7 @@
    "role": "story"
   },
   {
-   "template": "editorial_classic_wedding_passion",
+   "template": "wedding_passion",
    "role": "more1_story",
    "photos": {
     "hero": "sunset.jpg",
@@ -213,7 +213,7 @@
    }
   },
   {
-   "template": "editorial_classic_wedding_full",
+   "template": "wedding_full",
    "photos": {
     "hero": "beach_kiss.jpg"
    },
@@ -226,7 +226,7 @@
    "role": "story"
   },
   {
-   "template": "editorial_classic_wedding_peach",
+   "template": "wedding_peach",
    "photos": {
     "hero": "bride_car.jpg",
     "b": "tulle.jpg",
@@ -246,7 +246,7 @@
    "role": "story"
   },
   {
-   "template": "editorial_classic_wedding_ceremony",
+   "template": "wedding_ceremony",
    "role": "more1_gallery",
    "photos": {
     "a": "invitation.jpg",
@@ -261,7 +261,7 @@
    }
   },
   {
-   "template": "editorial_classic_wedding_city",
+   "template": "wedding_city",
    "photos": {
     "hero": "table_glasses.jpg",
     "a": "bride_dancing.jpg",
@@ -283,7 +283,7 @@
    "role": "story"
   },
   {
-   "template": "editorial_classic_wedding_column",
+   "template": "wedding_column",
    "photos": {
     "hero": "candelabra.jpg",
     "a": "table_three.jpg",
@@ -304,7 +304,7 @@
    "role": "story"
   },
   {
-   "template": "editorial_classic_wedding_single",
+   "template": "wedding_single",
    "photos": {
     "a": "bride_beach.jpg",
     "hero": "arcade.jpg"
@@ -316,7 +316,7 @@
    "role": "story"
   },
   {
-   "template": "editorial_classic_wedding_date",
+   "template": "wedding_date",
    "photos": {
     "hero": "veil_field.jpg",
     "c": "groomsmen_play.jpg",
@@ -335,7 +335,7 @@
    "role": "story"
   },
   {
-   "template": "editorial_classic_wedding_frame",
+   "template": "wedding_frame",
    "photos": {
     "hero": "cake_cutting.jpg",
     "a": "cake_hands.jpg",
@@ -355,7 +355,7 @@
    "role": "story"
   },
   {
-   "template": "editorial_classic_wedding_music",
+   "template": "wedding_music",
    "photos": {
     "a": "first_dance.jpg",
     "hero": "guitar.jpg",
@@ -370,7 +370,7 @@
    "role": "story"
   },
   {
-   "template": "editorial_classic_wedding_full_text",
+   "template": "wedding_full_text",
    "photos": {
     "hero": "groom_speech.jpg",
     "b": "long_table.jpg",
@@ -392,7 +392,7 @@
    "role": "story"
   },
   {
-   "template": "editorial_classic_wedding_keepsake",
+   "template": "wedding_keepsake",
    "photos": {
     "hero": "bouquet.jpg"
    },
@@ -407,7 +407,7 @@
    "role": "story"
   },
   {
-   "template": "editorial_classic_wedding_still",
+   "template": "wedding_still",
    "photos": {
     "hero": "cake_pink.jpg"
    },
@@ -422,7 +422,7 @@
    "role": "story"
   },
   {
-   "template": "editorial_classic_wedding_keepsake_left",
+   "template": "wedding_keepsake_left",
    "photos": {
     "hero": "groom.jpg"
    },
@@ -437,7 +437,7 @@
    "role": "story"
   },
   {
-   "template": "editorial_classic_wedding_vista",
+   "template": "wedding_vista",
    "photos": {
     "hero": "guests_dancing.jpg"
    },
@@ -449,7 +449,7 @@
    "role": "story"
   },
   {
-   "template": "editorial_classic_wedding_back",
+   "template": "wedding_back",
    "role": "back",
    "photos": {
     "hero": "castle.jpg"

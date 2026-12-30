@@ -1,0 +1,223 @@
+{
+  "schema_version": 1,
+  "id": "starter_modern",
+  "name": "Modern Visual",
+  "order": 2,
+  "description": "Contemporary and photographic: large pictures, white space and few words.",
+  "grid": {
+    "columns": 12,
+    "margin_mm": 16,
+    "gap_mm": 6
+  },
+  "front": [
+    {
+      "role": "cover",
+      "layouts": [
+        "starter_modern_cover_white",
+        "starter_modern_cover_ink"
+      ],
+      "photos": 1
+    },
+    {
+      "role": "plate",
+      "layouts": [
+        "starter_modern_plate"
+      ],
+      "photos": 1
+    },
+    {
+      "role": "letter",
+      "layouts": [
+        "starter_modern_letter_0",
+        "starter_modern_letter_1"
+      ],
+      "photos": 1,
+      "texts": {
+        "contents_title": "Contents"
+      }
+    },
+    {
+      "role": "opener",
+      "layouts": [
+        "starter_modern_opener_white",
+        "starter_modern_opener_ink",
+        "starter_modern_opener_side"
+      ],
+      "photos": 1,
+      "chapter": true
+    },
+    {
+      "role": "story",
+      "layouts": [
+        "starter_modern_story_1",
+        "starter_modern_story_2",
+        "starter_modern_story_3",
+        "starter_modern_story_4"
+      ],
+      "photos": 2,
+      "chapter": true
+    },
+    {
+      "role": "gallery",
+      "layouts": [
+        "starter_modern_gallery_2",
+        "starter_modern_gallery_3",
+        "starter_modern_gallery_4",
+        "starter_modern_gallery_5"
+      ],
+      "photos": 3,
+      "chapter": true
+    }
+  ],
+  "modules": [
+    [
+      {
+        "role": "duo",
+        "layouts": [
+          "starter_modern_duo_2",
+          "starter_modern_duo_3"
+        ],
+        "photos": 2
+      },
+      {
+        "role": "breath",
+        "layouts": [
+          "starter_modern_breath_1",
+          "starter_modern_breath_2"
+        ],
+        "photos": 1,
+        "chapter": true
+      }
+    ],
+    [
+      {
+        "role": "opener",
+        "layouts": [
+          "starter_modern_opener_side"
+        ],
+        "photos": 1,
+        "chapter": true
+      },
+      {
+        "role": "gallery",
+        "layouts": [
+          "starter_modern_gallery_2_b",
+          "starter_modern_gallery_3_b",
+          "starter_modern_gallery_4_b",
+          "starter_modern_gallery_5_b"
+        ],
+        "photos": 3
+      }
+    ],
+    [
+      {
+        "role": "wide",
+        "layouts": [
+          "starter_modern_wide_1",
+          "starter_modern_wide_2"
+        ],
+        "photos": 1,
+        "chapter": true
+      },
+      {
+        "role": "rhythm",
+        "layouts": [
+          "starter_modern_rhythm_3",
+          "starter_modern_rhythm_4",
+          "starter_modern_rhythm_5",
+          "starter_modern_rhythm_6"
+        ],
+        "photos": 4
+      }
+    ],
+    [
+      {
+        "role": "story",
+        "layouts": [
+          "starter_modern_story_1_b",
+          "starter_modern_story_2_b",
+          "starter_modern_story_3_b",
+          "starter_modern_story_4_b"
+        ],
+        "photos": 2,
+        "chapter": true
+      },
+      {
+        "role": "pano",
+        "layouts": [
+          "starter_modern_pano"
+        ],
+        "photos": 1
+      }
+    ],
+    [
+      {
+        "role": "trio",
+        "layouts": [
+          "starter_modern_trio_2",
+          "starter_modern_trio_3",
+          "starter_modern_trio_4"
+        ],
+        "photos": 3
+      },
+      {
+        "role": "solo",
+        "layouts": [
+          "starter_modern_solo_1",
+          "starter_modern_solo_2"
+        ],
+        "photos": 1,
+        "chapter": true
+      }
+    ],
+    [
+      {
+        "role": "breath",
+        "layouts": [
+          "starter_modern_breath_1_b",
+          "starter_modern_breath_2_b"
+        ],
+        "photos": 2,
+        "chapter": true
+      },
+      {
+        "role": "gallery",
+        "layouts": [
+          "starter_modern_gallery_2",
+          "starter_modern_gallery_3",
+          "starter_modern_gallery_4",
+          "starter_modern_gallery_5"
+        ],
+        "photos": 4
+      }
+    ]
+  ],
+  "back": [
+    {
+      "role": "quote",
+      "layouts": [
+        "starter_modern_quote"
+      ],
+      "photos": 1
+    },
+    {
+      "role": "closing",
+      "layouts": [
+        "starter_modern_closing_0",
+        "starter_modern_closing_1",
+        "starter_modern_closing_2",
+        "starter_modern_closing_3"
+      ],
+      "photos": 1,
+      "chapter": true
+    },
+    {
+      "role": "back",
+      "layouts": [
+        "starter_modern_back_0",
+        "starter_modern_back_1"
+      ],
+      "photos": 1
+    }
+  ]
+}

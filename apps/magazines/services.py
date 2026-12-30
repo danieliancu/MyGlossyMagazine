@@ -551,9 +551,9 @@ def set_colours(issue, choice):
     return changed
 
 
-ARRANGEMENTS = {"editorial_classic_cover_bridal": "As in the example", "editorial_classic_cover_bridal_right": "Lines on the right",
-                "editorial_classic_cover_bridal_low": "Title at the bottom", "editorial_classic_cover_bridal_high": "Title under the name",
-                "editorial_classic_cover_bridal_centred": "One title, centred"}
+ARRANGEMENTS = {"wedding_cover": "As in the example", "wedding_cover_right": "Lines on the right",
+                "wedding_cover_low": "Title at the bottom", "wedding_cover_high": "Title under the name",
+                "wedding_cover_centred": "One title, centred"}
 
 
 def arrangements(issue, cover):

@@ -48,8 +48,11 @@ def dashboard_callback(request, context):
     made_before = issues.filter(created_at__gte=fortnight, created_at__lt=week).count()
     spent_month = _spent(costs.filter(created_at__gte=month))
     spent_all = _spent(costs)
-    with_costs = costs.exclude(state=AICost.RELEASED).exclude(issue=None).values("issue").distinct().count()
-    spent_made = _spent(costs.exclude(issue=None))         # without magazines that were deleted since
+    known = costs.exclude(issue=None, magazine="")          # of a magazine that is here, or was deleted with its costs noted
+    counted = known.exclude(state=AICost.RELEASED)
+    with_costs = counted.exclude(issue=None).values("issue").distinct().count() + \
+        counted.filter(issue=None).values("magazine").distinct().count()
+    spent_made = _spent(known)
     failed = Job.objects.filter(status=Job.FAILED, created_at__gte=week).count()
     running = Job.objects.filter(status__in=(Job.QUEUED, Job.RUNNING)).count()
     paid = Payment.objects.filter(state=Payment.PAID)

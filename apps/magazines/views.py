@@ -167,20 +167,25 @@ def home(request):
         "max_mb": settings.MAX_PHOTO_BYTES // 2**20})
 
 
-# The layouts of the covers in static/covers.
-FRONTS = {"editorial_classic": "editorial_classic_cover_red", "modern_visual": "modern_visual_cover_white"}
+# The layouts of the covers in static/covers of the collections still to come; one with pages of its own has its own cover.
+FRONTS = {"starter_classic": "starter_classic_cover_red", "starter_modern": "starter_modern_cover_white"}
+
+
+def fronts():
+    """{design: the layout of its covers}"""
+    return FRONTS | {page["design"]: page["cover"] for page in looks.looks().values() if page.get("cover")}
 
 
 def _mastheads():
     """How the title stands on those covers, for static/cover.js."""
     found = {}
-    for design, template in FRONTS.items():
+    for design, template in fronts().items():
         style = registry.get_style(design)
         e = next(e for e in registry.get_template(template).texts if e.slot == "masthead")
         spec, f = style.text_styles[e.style], e.frame_mm
         file = font_files()[spec.font].relative_to(settings.BASE_DIR / "static").as_posix()
         found[design] = {"font": spec.font, "file": static(file), "largest": spec.size_pt[1], "tracking": spec.tracking, "uppercase": spec.uppercase,
-                         "ascent": spec.ascent, "descent": spec.descent, "color": style.palette[e.color or spec.color], "x": f.x, "y": f.y, "w": f.w, "h": f.h}
+                         "ascent": spec.ascent, "descent": spec.descent, "color": style.colour(e.color or spec.color), "x": f.x, "y": f.y, "w": f.w, "h": f.h}
     found["looks"] = {}
     for slug in looks.looks():
         m = looks.masthead(slug)
@@ -204,7 +209,7 @@ def title_letters(request):
     letters = [] if missing_glyphs(text, look["font"]) else placed(text, look["font"], look["tracking"], True)
     reply = {"text": text, "advances": letters}
     cover, design = request.GET.get("cover", ""), request.GET.get("design", "")
-    if re.fullmatch(r"covers/[a-z_]+/[a-z0-9_-]+\.webp", cover) and design in FRONTS and title:
+    if re.fullmatch(r"covers/[a-z_]+/[a-z0-9_-]+\.webp", cover) and design in registry.designs() and title:
         colour, shadow, strength = _name_on(request.GET.get("look"), design, cover, title)
         reply |= {"color": colour, "shadow": shadow, "strength": strength}
     return JsonResponse(reply)
@@ -224,7 +229,7 @@ def _name_on(look, design, cover, title):
     picture = source if ours and source.exists() else blank
     if not picture.exists():
         return None, None, 0
-    template = registry.get_template(own if own and looks.looks()[look]["design"] == design else FRONTS[design])
+    template = registry.get_template(own if own and looks.looks()[look]["design"] == design else fronts()[design])
     image = looks.thumb(str(picture))
     content = Content(template_id=template.id, photos={e.slot: PhotoPlacement(asset_id="sample") for e in template.images},
                       texts={"masthead": title}, role="cover")
@@ -250,7 +255,8 @@ def new(request):
     look = next((p for p in pages if p["slug"] == request.GET.get("look")), None)
     if look and not look.get("open"):
         return redirect("collection", slug=look["slug"])          # its page says that it is coming
-    look = look or next(p for p in pages if p.get("open") and p["design"] == design.id)
+    ready = [p for p in pages if p.get("open")]
+    look = look or next((p for p in ready if p["design"] == design.id), ready[0])
     design = designs[look["design"]]
     # each look its own least: Wedding is made of its own pages only, which take more photos in a small magazine
     least = {p["slug"]: {e.id: look_fewest(designs.get(p["design"], design), p["slug"], e.pages) for e in catalogue().products} for p in pages}
@@ -413,7 +419,8 @@ def build(request, pk):
         limits.check(request, "build")
         fields = {}
         if "design" in request.POST:
-            fields["style_id"] = _choice(request.POST["design"], registry.designs(), "This template does not exist.")
+            fields["style_id"] = _choice(
+                request.POST["design"], [issue.style_id] if looks.own_layouts(issue.look) else registry.designs(), "This template does not exist.")
         if "product" in request.POST:
             fields["product"] = _choice(request.POST["product"], product_ids(), "This product does not exist.")
         if "language" in request.POST:

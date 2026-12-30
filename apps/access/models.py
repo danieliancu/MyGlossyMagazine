@@ -15,6 +15,8 @@ class AICost(models.Model):
     purpose = models.CharField(max_length=8)
     role = models.CharField(max_length=40, blank=True, default="")     # who in the newsroom spent it, or "Owner" when the customer asked
     campaign = models.CharField(max_length=80, blank=True, default="")      # of the magazine, kept when a guest's magazine is deleted
+    magazine = models.CharField(max_length=36, blank=True, default="", db_index=True)    # its id and collection, once it was deleted:
+    look = models.CharField(max_length=40, blank=True, default="")                       # what a magazine costs is still told in admin
     paid = models.BooleanField(default=False)          # for an unlocked magazine: outside the free budget
     state = models.CharField(max_length=10, default=RESERVED)
     micro_usd = models.PositiveBigIntegerField()       # what counts towards the ceiling now

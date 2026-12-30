@@ -1,0 +1,364 @@
+{
+  "schema_version": 1,
+  "id": "birthday_toast",
+  "name": "Toast",
+  "kind": "spread",
+  "background": "paper",
+  "elements": [
+    {
+      "id": "hero",
+      "type": "image",
+      "slot": "hero",
+      "weight": 3,
+      "aspect_range": [
+        0.39,
+        1.27
+      ],
+      "bleed_edges": [
+        "left",
+        "top",
+        "bottom"
+      ],
+      "grid": {
+        "cols": [
+          1,
+          3
+        ],
+        "edges": [
+          "left",
+          "right"
+        ]
+      },
+      "frame_mm": {
+        "x": 0.0,
+        "y": 0,
+        "w": 210.0,
+        "h": 297
+      }
+    },
+    {
+      "id": "shade_hero",
+      "type": "gradient",
+      "color": "dark",
+      "shown_with": "caption_hero",
+      "top_opacity": 0,
+      "bottom_opacity": 0.7,
+      "bleed_edges": [
+        "left",
+        "bottom"
+      ],
+      "frame_mm": {
+        "x": 0.0,
+        "y": 255.0,
+        "w": 210.0,
+        "h": 42.0
+      },
+      "overlaps": [
+        "hero"
+      ]
+    },
+    {
+      "id": "a",
+      "type": "image",
+      "slot": "a",
+      "weight": 2,
+      "aspect_range": [
+        0.99,
+        3.25
+      ],
+      "grid": {
+        "cols": [
+          4,
+          6
+        ]
+      },
+      "frame_mm": {
+        "x": 222.0,
+        "y": 12.0,
+        "w": 186.0,
+        "h": 103.0
+      }
+    },
+    {
+      "id": "shade_a",
+      "type": "gradient",
+      "color": "dark",
+      "shown_with": "caption_a",
+      "top_opacity": 0,
+      "bottom_opacity": 0.7,
+      "frame_mm": {
+        "x": 222.0,
+        "y": 87.0,
+        "w": 186.0,
+        "h": 28.0
+      },
+      "overlaps": [
+        "a"
+      ]
+    },
+    {
+      "id": "b",
+      "type": "image",
+      "slot": "b",
+      "weight": 1,
+      "aspect_range": [
+        0.86,
+        2.82
+      ],
+      "grid": {
+        "cols": [
+          5,
+          6
+        ]
+      },
+      "frame_mm": {
+        "x": 285.667,
+        "y": 120.0,
+        "w": 122.333,
+        "h": 78.0
+      }
+    },
+    {
+      "id": "shade_b",
+      "type": "gradient",
+      "color": "dark",
+      "shown_with": "caption_b",
+      "top_opacity": 0,
+      "bottom_opacity": 0.7,
+      "frame_mm": {
+        "x": 285.67,
+        "y": 170.0,
+        "w": 122.33,
+        "h": 28.0
+      },
+      "overlaps": [
+        "b"
+      ]
+    },
+    {
+      "id": "c",
+      "type": "image",
+      "slot": "c",
+      "weight": 1,
+      "aspect_range": [
+        0.82,
+        2.69
+      ],
+      "grid": {
+        "cols": [
+          5,
+          6
+        ]
+      },
+      "frame_mm": {
+        "x": 285.667,
+        "y": 203.0,
+        "w": 122.333,
+        "h": 82.0
+      }
+    },
+    {
+      "id": "shade_c",
+      "type": "gradient",
+      "color": "dark",
+      "shown_with": "caption_c",
+      "top_opacity": 0,
+      "bottom_opacity": 0.7,
+      "frame_mm": {
+        "x": 285.67,
+        "y": 257.0,
+        "w": 122.33,
+        "h": 28.0
+      },
+      "overlaps": [
+        "c"
+      ]
+    },
+    {
+      "id": "headline",
+      "type": "text",
+      "slot": "headline",
+      "style": "feature_headline",
+      "max_lines": 3,
+      "align": "left",
+      "color": "ink",
+      "default_text": "A birthday to remember",
+      "grid": {
+        "cols": [
+          1,
+          2
+        ]
+      },
+      "frame_mm": {
+        "x": 12.0,
+        "y": 22.0,
+        "w": 122.333,
+        "h": 78.0
+      },
+      "overlaps": [
+        "hero"
+      ],
+      "capacity": 26,
+      "follows_photo": true,
+      "size": "large"
+    },
+    {
+      "id": "standfirst",
+      "type": "text",
+      "slot": "standfirst",
+      "style": "standfirst",
+      "max_lines": 5,
+      "align": "left",
+      "color": "ink",
+      "grid": {
+        "cols": [
+          1,
+          1
+        ]
+      },
+      "frame_mm": {
+        "x": 12.0,
+        "y": 106.0,
+        "w": 58.667,
+        "h": 31.0
+      },
+      "overlaps": [
+        "hero"
+      ],
+      "capacity": 130,
+      "follows_photo": true
+    },
+    {
+      "id": "party",
+      "type": "art",
+      "src": "birthday_party.png",
+      "frame_mm": {
+        "x": 220.0,
+        "y": 117.5,
+        "w": 62.6,
+        "h": 34.4
+      }
+    },
+    {
+      "id": "gift",
+      "type": "art",
+      "src": "birthday_gift.png",
+      "frame_mm": {
+        "x": 246.0,
+        "y": 133.5,
+        "w": 11.5,
+        "h": 11.5
+      },
+      "overlaps": [
+        "party"
+      ]
+    },
+    {
+      "id": "body",
+      "type": "text",
+      "slot": "body",
+      "style": "body",
+      "max_lines": 200,
+      "align": "left",
+      "color": "ink",
+      "grid": {
+        "cols": [
+          4,
+          4
+        ]
+      },
+      "frame_mm": {
+        "x": 222.0,
+        "y": 158.0,
+        "w": 58.667,
+        "h": 127.0
+      },
+      "capacity": 950
+    },
+    {
+      "id": "caption_hero",
+      "type": "text",
+      "slot": "caption_hero",
+      "style": "caption",
+      "max_lines": 2,
+      "align": "left",
+      "color": "on_dark",
+      "valign": "bottom",
+      "capacity": 60,
+      "frame_mm": {
+        "x": 12.0,
+        "y": 277.0,
+        "w": 58.0,
+        "h": 8.0
+      },
+      "overlaps": [
+        "hero",
+        "shade_hero"
+      ]
+    },
+    {
+      "id": "caption_a",
+      "type": "text",
+      "slot": "caption_a",
+      "style": "caption",
+      "max_lines": 2,
+      "align": "left",
+      "color": "on_dark",
+      "valign": "bottom",
+      "capacity": 60,
+      "frame_mm": {
+        "x": 224.5,
+        "y": 104.5,
+        "w": 58.0,
+        "h": 8.0
+      },
+      "overlaps": [
+        "a",
+        "shade_a"
+      ]
+    },
+    {
+      "id": "caption_b",
+      "type": "text",
+      "slot": "caption_b",
+      "style": "caption",
+      "max_lines": 2,
+      "align": "left",
+      "color": "on_dark",
+      "valign": "bottom",
+      "capacity": 60,
+      "frame_mm": {
+        "x": 288.2,
+        "y": 187.5,
+        "w": 58.0,
+        "h": 8.0
+      },
+      "overlaps": [
+        "b",
+        "shade_b"
+      ]
+    },
+    {
+      "id": "caption_c",
+      "type": "text",
+      "slot": "caption_c",
+      "style": "caption",
+      "max_lines": 2,
+      "align": "left",
+      "color": "on_dark",
+      "valign": "bottom",
+      "capacity": 60,
+      "frame_mm": {
+        "x": 288.2,
+        "y": 274.5,
+        "w": 58.0,
+        "h": 8.0
+      },
+      "overlaps": [
+        "c",
+        "shade_c"
+      ]
+    }
+  ],
+  "photo_captions": true
+}

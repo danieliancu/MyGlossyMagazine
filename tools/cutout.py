@@ -1,11 +1,11 @@
-"""Cuts a thing photographed on white out of its background, as an accessory of a look (art of the design).
+"""Cuts a thing photographed on white out of its background, as an accessory of a look (its own art).
 
-    python tools/cutout.py <photo> <name> [--design editorial_classic] [--source "<url> (<licence>)"] [--tolerance 18] [--whiten | --key] [--shadow]
+    python tools/cutout.py <photo> <name> [--look wedding] [--source "<url> (<licence>)"] [--tolerance 18] [--whiten | --key] [--shadow]
 
 The white reached from the edges of the photograph becomes transparent (white inside the thing, a pearl or a ring's light,
 stays), its edge is softened by a pixel, the picture is trimmed to the thing and at most 1600 pixels wide or high (a large
 accessory, cut by the page's edges, still prints sharp), and saved
-as editorial_templates/<design>/art/<name>.png. --source is written to that folder's credits.json; the sides where the
+as editorial_templates/looks/<look>/art/<name>.png. --source is written to that folder's credits.json; the sides where the
 photograph itself cut the thing (a bow tie's strap running out of it) go to edges.json, so a page lays that side on its
 own edge, the picture mirrored if need be. Then add <name>.png to
 the look's "accessories" in editorial_templates/looks/<look>/look.json: the pages with a place for one take it in turn.
@@ -137,14 +137,14 @@ def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("photo")
     parser.add_argument("name")
-    parser.add_argument("--design", default="editorial_classic")
+    parser.add_argument("--look", default="wedding")
     parser.add_argument("--source", default="")
     parser.add_argument("--tolerance", type=int, default=18)
     parser.add_argument("--whiten", action="store_true")
     parser.add_argument("--key", action="store_true")
     parser.add_argument("--shadow", action="store_true")
     args = parser.parse_args()
-    folder = ROOT / args.design / "art"
+    folder = ROOT / "looks" / args.look / "art"
     name = args.name.removesuffix(".png")
     target = folder / f"{name}.png"
     sides = []

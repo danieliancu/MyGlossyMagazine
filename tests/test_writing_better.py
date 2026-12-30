@@ -174,10 +174,10 @@ def test_a_photograph_is_told_once_on_a_spread_not_again_at_the_top_of_the_next_
     from apps.layouts.schema import Content, PhotoPlacement
     from apps.magazines import story
     sample = ("Lorem ipsum dolor sit amet, consectetur adipiscing elit. " * 6 + "\n") * 5
-    content = Content(template_id="editorial_classic_wedding_text", role="story", photos={"hero": PhotoPlacement(asset_id="p")},
+    content = Content(template_id="wedding_text", role="story", photos={"hero": PhotoPlacement(asset_id="p")},
                       placeholder={"body": sample, "body_2": sample})
     pic = SimpleNamespace(id="p", sha="s", description="Carlos holds Teodora as she leans back.", details=[])
-    found = story.places([SimpleNamespace(content=content)], "editorial_classic", [pic], {}, "en", "warm")
+    found = story.places([SimpleNamespace(content=content)], "wedding", [pic], {}, "en", "warm")
     paragraphs = [r for _, e, requests in found if e.slot in ("body", "body_2") for r in requests if not r.get("head")]
     assert len(paragraphs) > 4 and sum(bool(r["pictures"]) for r in paragraphs) == 1
     assert all("the day around it" in r["kind"] for r in paragraphs if not r["pictures"])

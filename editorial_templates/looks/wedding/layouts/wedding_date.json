@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "id": "editorial_classic_wedding_date",
+  "id": "wedding_date",
   "name": "Wedding: the date",
   "kind": "spread",
   "background": "paper",

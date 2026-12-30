@@ -148,9 +148,9 @@ def test_the_example_leafed_through_on_the_way_in_is_the_looks_own(client, db):
     """/new/?look=wedding shows Wedding's own example (looks/wedding/examples/), not the design's older one: its folder
     is named by the look one level up since every look has a folder of its own."""
     from apps.magazines.templatetags.examples import own_pages
-    page = client.get("/new/?design=editorial_classic&look=wedding").content.decode()
-    assert "/example/editorial_classic/02.jpg?look=wedding" in page
-    assert own_pages("editorial_classic", "wedding").startswith("/example/editorial_classic/01.jpg?look=wedding")
+    page = client.get("/new/?design=wedding&look=wedding").content.decode()
+    assert "/example/wedding/02.jpg?look=wedding" in page
+    assert own_pages("wedding", "wedding").startswith("/example/wedding/01.jpg?look=wedding")
 
 
 def test_what_was_told_beside_photos_that_left_the_spread_is_marked_until_kept_or_taken_back(client, db):

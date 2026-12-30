@@ -1,5 +1,8 @@
-"""Loads the magazine designs from JSON: editorial_templates/<design>/{design,style}.json and layouts/*.json, and the
-layouts a look keeps for itself in editorial_templates/looks/<look>/layouts/*.json."""
+"""Loads the magazines' designs from JSON. A collection with pages of its own keeps all of it in its own folder,
+editorial_templates/looks/<look>/: design.json (the running order), style.json, custom_styles.json (its special pieces) and
+layouts/*.json, and shares none of it. The collections still to come begin from a starter, editorial_templates/starters/."""
+import json
+import pathlib
 import time
 
 from django.conf import settings
@@ -21,9 +24,67 @@ def _signature(patterns):
     return tuple((str(p), p.stat().st_mtime_ns) for p in sorted(p for pattern in patterns for p in settings.TEMPLATE_LIBRARY.glob(pattern)))
 
 
-# the layouts of a design, shared by every look without pages of its own, and those a look keeps in its own folder
-# (editorial_templates/looks/<look>/layouts: Wedding's), with their ids as ever, so a magazine saved before finds them
-LAYOUTS = ("*/layouts/*.json", "looks/*/layouts/*.json")
+# where a design lives: a collection's own folder, or a starter's
+HOMES = ("starters/*", "looks/*")
+LAYOUTS = tuple(f"{home}/layouts/*.json" for home in HOMES)
+STARTER = "starter_"
+
+
+def home(design_id):
+    """The folder of a design: its layouts, art and examples are in it."""
+    name = design_id.removeprefix(STARTER)
+    return settings.TEMPLATE_LIBRARY / ("starters" if name != design_id else "looks") / name.replace("_", "-")
+
+
+def within(design_id):
+    """That folder as an address under the library ("looks/wedding")."""
+    return home(design_id).relative_to(settings.TEMPLATE_LIBRARY).as_posix()
+
+
+def look_of(path):
+    """The collection whose folder this file of the library is in, or ""."""
+    parts = path.relative_to(settings.TEMPLATE_LIBRARY).parts
+    return parts[1] if parts[0] == "looks" else ""
+
+
+def custom_styles(look):
+    """{name: what it sets} of a collection's special pieces (a badge, a quotation, a polaroid): its own file, so two
+    collections may each have a "badge" and neither knows of the other's."""
+    path = settings.TEMPLATE_LIBRARY / "looks" / look / "custom_styles.json"
+    if not look or not path.is_file():
+        return {}
+    return json.loads(path.read_text(encoding="utf-8"))["styles"]
+
+
+def dressed(raw, look):
+    """The layout (as read from its file) with every piece that names a custom style of its collection given what that style
+    sets; what the page sets by itself stays."""
+    if not any(e.get("custom") for e in raw.get("elements", [])):
+        return raw
+    styles, elements = custom_styles(look), []
+    for e in raw["elements"]:
+        if name := e.get("custom"):
+            style = styles.get(name)
+            if style is None:
+                raise TemplateError(f"{e.get('id')}: {look or 'no collection'} has no custom style {name}")
+            if style["type"] != e.get("type"):
+                raise TemplateError(f"{e.get('id')}: the custom style {name} is for {style['type']}, not {e.get('type')}")
+            e = {k: v for k, v in style.items() if k != "about"} | e
+        elements.append(e)
+    return raw | {"elements": elements}
+
+
+def undressed(raw, look):
+    """The opposite: a piece that names a custom style keeps only what it sets by itself, as in its file."""
+    styles = custom_styles(look)
+    return raw | {"elements": [{k: v for k, v in e.items() if k == "type" or k not in style or style[k] != v}
+                               if (style := styles.get(e.get("custom"))) else e for e in raw["elements"]]}
+
+
+def file_of(template_id):
+    """Where a layout of this name is kept, or would be."""
+    design = next((d for d in sorted(designs(), key=len, reverse=True) if template_id.startswith(d + "_")), "")
+    return home(design or template_id) / "layouts" / f"{template_id}.json"
 
 
 _cache = {}
@@ -45,7 +106,7 @@ def _load(kind, pattern, parse):
     found = {}
     for path, _ in signature:
         with open(path, encoding="utf-8") as handle:
-            item = parse(handle.read())
+            item = parse(handle.read(), pathlib.Path(path))
         if item.id in found:
             raise TemplateError(f"Duplicate id {item.id} in {path}")
         found[item.id] = item
@@ -200,11 +261,17 @@ def on_columns(template):
     return Template.model_validate(template.model_dump() | {"elements": elements})
 
 
-def parse_template(raw):
+def parse_template(raw, path=None):
+    """`path`: its file in the library; a layout of a collection takes its custom styles from there."""
     if len(raw.encode() if isinstance(raw, str) else raw) > MAX_TEMPLATE_BYTES:
         raise TemplateError("The file is too large to be a template.")
     try:
+        found = json.loads(raw)
+        if path and isinstance(found, dict):
+            raw = json.dumps(dressed(found, look_of(path)))
         template = on_columns(Template.model_validate_json(raw))
+    except json.JSONDecodeError as exc:
+        raise TemplateError(f"template: {exc}") from exc
     except ValidationError as exc:
         raise TemplateError(readable(exc)) from exc
     known = set.intersection(*(set(s.text_styles) for s in styles().values()))
@@ -218,7 +285,7 @@ def parse_template(raw):
     return running(captioned(blocked(template)))
 
 
-def parse_style(raw):
+def parse_style(raw, path=None):
     pack = StylePack.model_validate_json(raw)
     for name, style in pack.text_styles.items():
         if style.font not in font_files():
@@ -226,12 +293,24 @@ def parse_style(raw):
     return pack
 
 
-def parse_design(raw):
-    design = Design.model_validate_json(raw)
+def parse_design(raw, path=None):
+    """In a collection's running order a place that names no layouts takes any of the collection's spreads (look.json)."""
+    found, look = json.loads(raw), look_of(path) if path else ""
+    if look:
+        own = json.loads((path.parent / "look.json").read_text(encoding="utf-8")).get("layouts", [])
+        spreads = [i for i in own if get_template(i).span == 2]
+        for position in found["front"] + sum(found["modules"], []) + found["back"]:
+            position.setdefault("layouts", spreads)
+            # how many photographs, the dealing decides (composer.for_look): here only a number one of them holds
+            position.setdefault("photos", min(get_template(i).photo_slots for i in position["layouts"]))
+    design = Design.model_validate(found)
+    if home(design.id) != path.parent if path else False:
+        raise TemplateError(f"{design.id}: its folder has another name, {path.parent.name}")
     get_style(design.id)
     for position in design.front + sum(design.modules, []) + design.back:
         counts = [get_template(i).photo_slots for i in position.layouts]
-        if {get_template(i).photo_slots for i in position.layouts if not get_template(i).needs} != set(counts):
+        # a collection's pages are dealt by themselves (composer.for_look), so only a starter needs one without words for each
+        if not look and {get_template(i).photo_slots for i in position.layouts if not get_template(i).needs} != set(counts):
             raise TemplateError(f"{design.id}.{position.role}: every number of photographs needs a layout without required text")
         if position.photos not in counts:
             raise TemplateError(f"{design.id}.{position.role}: no layout holds {position.photos} photographs")
@@ -246,16 +325,16 @@ def parse_design(raw):
 
 
 def styles():
-    return _load("styles", "*/style.json", parse_style)
+    return _load("styles", tuple(f"{home}/style.json" for home in HOMES), parse_style)
 
 
 def templates():
-    # the layouts on the columns follow the rules: a change of editorial_templates/rules.json loads them again, looked at
+    # the layouts follow the rules and the custom styles: a change of either loads them again, looked at
     # only when the layouts' own folders are (never for every layout asked for: a page asks for thousands)
     cached = _cache.get("templates")
     if not cached or time.monotonic() - cached[2] >= cached[3]:
         path = settings.TEMPLATE_LIBRARY / "rules.json"
-        stamp = path.stat().st_mtime_ns if path.exists() else None
+        stamp = (path.stat().st_mtime_ns if path.exists() else None, _signature("looks/*/custom_styles.json"))
         if _cache.get("rules_stamp") != stamp:
             _cache.pop("templates", None)
             _cache["rules_stamp"] = stamp
@@ -263,7 +342,7 @@ def templates():
 
 
 def designs():
-    return _load("designs", "*/design.json", parse_design)
+    return _load("designs", tuple(f"{home}/design.json" for home in HOMES), parse_design)
 
 
 PICTURES_KEPT = 60         # seconds a folder of examples is remembered: every page names dozens of these pictures, and on a disk
@@ -284,11 +363,10 @@ def drawn(picture):
 
 
 def examples(design_id, look=""):
-    """Pictures of a finished magazine in this design: editorial_templates/<design>/examples/*.jpg, cover first. A look with
-    pages of its own (Wedding) has its own example beside them, in editorial_templates/looks/<look>/examples/."""
+    """Pictures of a finished magazine in this design, cover first: `examples` in its folder, or in its collection's."""
     if design_id not in designs():
         return []
-    folder = settings.TEMPLATE_LIBRARY / design_id / "examples"
+    folder = home(design_id) / "examples"
     own = list(_pictures_in(settings.TEMPLATE_LIBRARY / "looks" / look / "examples")) if look and look.replace("-", "").isalnum() else []
     return own or list(_pictures_in(folder))
 
@@ -301,6 +379,11 @@ def position_of(design, role):
     else:
         group = design.front + design.back
     return next((p for p in group if p.role == role), None)
+
+
+def places():
+    """{layout id: the folder of the design it belongs to}"""
+    return {json.loads(p.read_text(encoding="utf-8"))["id"]: p.parent.parent for pattern in LAYOUTS for p in settings.TEMPLATE_LIBRARY.glob(pattern)}
 
 
 def get_template(template_id):

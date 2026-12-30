@@ -2,7 +2,7 @@
 warnings, so a layout off its columns, or an older page that is not the collection's own, is seen before a customer's magazine is made with it. Nothing is stopped."""
 import sys
 
-from django.core.checks import Warning, register
+from django.core.checks import Error, Warning, register
 
 
 @register()
@@ -12,10 +12,11 @@ def layouts_follow_the_rules(app_configs, **kwargs):
     from apps.layouts import rules
     from apps.layouts.registry import TemplateError
 
-    from . import looks
+    from . import links, looks
     from .audit import audit
     found = []
     try:
+        found += [Error(problem, id="layouts.link") for look in sorted(looks.looks()) for problem in links.broken(look)]
         for look in sorted(looks.looks()):
             if rules.typography(look):
                 found += [Warning(f"{look}/{name}: {element} — {what}", id=f"layouts.{rule}")

@@ -43,7 +43,7 @@ def write(client, issue, role, slot, value):
 
 # --- from a folder to a magazine
 
-DESIGNS = ["editorial_classic", "modern_visual"]
+DESIGNS = ["starter_classic", "starter_modern"]
 STANDARD, PREMIUM = (get_product(p).pages for p in ("standard", "premium"))
 
 
@@ -72,7 +72,7 @@ def test_more_photographs_never_make_a_shorter_magazine(design):
 
 def test_too_few_photographs_is_explained():
     with pytest.raises(ComposeError, match="3 more photos are needed"):
-        plan_size(get_design("editorial_classic"), 4, STANDARD)
+        plan_size(get_design("starter_classic"), 4, STANDARD)
 
 
 def test_a_folder_becomes_a_magazine_without_any_click(issue):
@@ -125,7 +125,7 @@ def test_a_file_called_coperta_is_the_cover(issue, settings):
 
 
 def test_small_or_wrongly_shaped_photographs_cost_more():
-    hero = get_template("editorial_classic_plate").images[0]
+    hero = get_template("starter_classic_plate").images[0]
     good, wide, small = (slot_cost(Pic("x", w, h, "x"), hero) for w, h in ((3000, 4200), (4200, 3000), (600, 840)))
     assert good < wide and good < small
 
@@ -337,16 +337,16 @@ def test_a_badge_takes_one_of_the_designs_titles_and_the_editor_offers_them():
     from apps.layouts.schema import Content
     from apps.magazines.composer import chosen
 
-    options = registry.get_design("editorial_classic").choices["tip_title"]
+    options = registry.get_design("wedding").choices["tip_title"]
     assert options == ["What we kept", "What stayed with us", "The detail", "Behind the scenes"]
-    design = registry.get_design("editorial_classic")
+    design = registry.get_design("wedding")
     every = [*design.front, *(p for m in design.modules for p in m), *design.back]
     assert not any("tip_title" in p.texts for p in every)            # no fixed title over the choice
-    template = registry.get_template("editorial_classic_wedding_passion")
+    template = registry.get_template("wedding_passion")
     content = Content(template_id=template.id, role="passion")
-    picked = chosen(template, content, "editorial_classic", "Clara & Tom")
+    picked = chosen(template, content, "wedding", "Clara & Tom")
     assert set(picked) == {"tip_title", "tip_title_2"} and set(picked.values()) <= set(options)
-    assert picked["tip_title"] != picked["tip_title_2"] and picked == chosen(template, content, "editorial_classic", "Clara & Tom")
+    assert picked["tip_title"] != picked["tip_title_2"] and picked == chosen(template, content, "wedding", "Clara & Tom")
 
 
 def test_the_wedding_cover_takes_another_arrangement_only_where_the_photo_is_clearly_calmer(monkeypatch):
@@ -357,9 +357,9 @@ def test_the_wedding_cover_takes_another_arrangement_only_where_the_photo_is_cle
     from apps.magazines import composer, looks
 
     ids = looks.own_covers("wedding")
-    assert ids == ["editorial_classic_cover_bridal", "editorial_classic_cover_bridal_right", "editorial_classic_cover_bridal_low",
-                   "editorial_classic_cover_bridal_high", "editorial_classic_cover_bridal_centred"]
-    assert set(ids) <= looks.kept_covers() and set(ids) <= set(registry.get_design("editorial_classic").front[0].layouts)
+    assert ids == ["wedding_cover", "wedding_cover_right", "wedding_cover_low",
+                   "wedding_cover_high", "wedding_cover_centred"]
+    assert set(ids) <= looks.kept_covers() and set(ids) <= set(registry.get_design("wedding").front[0].layouts)
     group = [registry.get_template(t) for t in ids[:3]]
     content = Content(template_id=ids[0], role="cover", photos={"hero": PhotoPlacement(asset_id="p")})
     for costs, wanted in (({ids[0]: 2, ids[1]: 0.4, ids[2]: 0.5}, ids[1]),          # a face under the bridal lines
@@ -379,13 +379,13 @@ def test_the_thank_you_page_has_no_caption_and_says_thank_you_in_the_magazine_la
     from apps.layouts.schema import Content
     from apps.magazines.composer import write
 
-    template = registry.get_template("editorial_classic_wedding_back")
+    template = registry.get_template("wedding_back")
     assert not template.captions and not any(s.startswith("caption_") for s in template.text_slots)
     assert {e.slot for e in template.texts} == {"headline", "line"}                   # no name at the top, no page number
     for language, words in (("en", "Thank you!"), ("ro", "Mulțumim!"), ("fr", "Merci !"), ("de", "Danke!")):
         content = Content(template_id=template.id, role="back")
         order = SimpleNamespace(title="Clara & Tom", date="May 2027", language=language, look="wedding")
-        write(template, content, Setting("editorial_classic"), 36, order, SimpleNamespace(texts={}))
+        write(template, content, Setting("wedding"), 36, order, SimpleNamespace(texts={}))
         assert content.texts["headline"] == words
 
 
@@ -396,7 +396,7 @@ def test_a_look_page_with_words_on_its_photo_takes_it_only_when_the_photo_is_cal
     from apps.layouts import registry
     from apps.magazines import composer, looks
 
-    place = registry.get_template("editorial_classic_wedding_place")
+    place = registry.get_template("wedding_place")
     busy = lambda pic, template, element, captions=True: 2 if any(not e.slot.startswith("caption_") for e in composer.words_on(template, element, captions)) else 0
     monkeypatch.setattr(composer, "unrest", busy)
     monkeypatch.setattr(composer, "slot_cost", lambda pic, element: 0)

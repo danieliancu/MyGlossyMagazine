@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "id": "editorial_classic_wedding_city_v",
+  "id": "wedding_city_v",
   "name": "Wedding: in the city, pictures",
   "kind": "spread",
   "background": "paper",
@@ -230,7 +230,6 @@
     {
       "id": "badge",
       "type": "circle",
-      "color": "accent",
       "shown_with": "tip",
       "frame_mm": {
         "x": 293.3,
@@ -242,17 +241,14 @@
         "d",
         "e",
         "f"
-      ]
+      ],
+      "custom": "badge"
     },
     {
       "type": "text",
-      "align": "center",
-      "color": "paper",
       "shown_with": "tip",
       "id": "badge_title",
       "slot": "tip_title",
-      "style": "label",
-      "max_lines": 1,
       "frame_mm": {
         "x": 303.51,
         "y": 65.01,
@@ -263,16 +259,14 @@
         "d",
         "badge"
       ],
-      "capacity": 24
+      "capacity": 24,
+      "custom": "badge_title"
     },
     {
       "type": "text",
-      "align": "center",
-      "color": "paper",
       "shown_with": "tip",
       "id": "badge_text",
       "slot": "tip",
-      "style": "caption",
       "max_lines": 6,
       "frame_mm": {
         "x": 303.51,
@@ -286,7 +280,8 @@
         "f",
         "badge"
       ],
-      "capacity": 209
+      "capacity": 209,
+      "custom": "badge_words"
     }
   ],
   "photo_captions": true

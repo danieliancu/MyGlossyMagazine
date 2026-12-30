@@ -1,0 +1,44 @@
+{
+  "schema_version": 1,
+  "look": "birthday",
+  "about": "The special pieces of this collection, and of no other: a page asks for one by name (\"custom\"), and may still set anything of it by itself.",
+  "styles": {
+    "polaroid": {
+      "about": "An instant photograph on its white card; each page says how far it leans",
+      "type": "image",
+      "polaroid": true
+    },
+    "polaroid_words": {
+      "about": "The words on the foot of that card",
+      "type": "text",
+      "style": "caption",
+      "align": "center",
+      "color": "ink",
+      "valign": "top",
+      "max_lines": 2
+    },
+    "card": {
+      "about": "A white card with rounded corners, behind words on a photograph",
+      "type": "rect",
+      "color": "paper",
+      "radius_mm": 4
+    },
+    "date_line": {
+      "about": "The date under the title of the contents",
+      "type": "text",
+      "style": "quote",
+      "max_lines": 1,
+      "size_pt": [
+        18,
+        22
+      ],
+      "align": "right",
+      "color": "ink"
+    },
+    "cover_rule": {
+      "about": "The line between the words of the cover",
+      "type": "rule",
+      "color": "#FFD166"
+    }
+  }
+}

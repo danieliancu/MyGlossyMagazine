@@ -115,7 +115,7 @@ def save_rules(data):
     try:
         for layout in (p for pattern in registry.LAYOUTS for p in settings.TEMPLATE_LIBRARY.glob(pattern)):
             try:
-                registry.parse_template(layout.read_text(encoding="utf-8"))
+                registry.parse_template(layout.read_text(encoding="utf-8"), layout)
             except (registry.TemplateError, ValueError) as exc:
                 raise LabError(f"{layout.stem}: {exc}. The rules stay as they were.") from exc
     except LabError:
@@ -136,7 +136,7 @@ def typography_now(look):
     start = rules.typography("wedding")
     if not start:
         raise LabError("There is no typography to start from.")
-    pack = registry.get_style((looks.looks().get(look) or {}).get("design") or "editorial_classic")
+    pack = registry.get_style((looks.looks().get(look) or {}).get("design") or "starter_classic")
     made = start.model_dump() | {"look": look, "accent": looks.accent(look) or start.accent, "about": ""}
     for role in ("text_serif", "text_light", "title_serif", "title_light", "subtitle", "caption"):
         names = [n for n in made[role]["styles"] if n in pack.text_styles] or {"text_light": ["caption"]}.get(role, [])
@@ -225,7 +225,7 @@ def specimen(look, data=None):
     if not on_rules(look):
         raise LabError("This collection has no typography yet: save its settings first.")
     page = looks.looks().get(look) or {}
-    design = page.get("design") or "editorial_classic"
+    design = page.get("design") or "starter_classic"
     r = rules.rules()
     cols = lambda a, b, edges=(): dict(zip(("x", "w"), (round(v, 3) for v in rules.grid_x(r, 1, (a, b), edges))))
     raw = {"schema_version": 1, "id": f"{design}_specimen", "name": "Specimen", "kind": "single_page", "photo_captions": True, "elements": [

@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "id": "editorial_classic_wedding_charm",
+  "id": "wedding_charm",
   "name": "Wedding: country charm",
   "kind": "spread",
   "background": "paper",
@@ -155,7 +155,6 @@
     {
       "id": "badge",
       "type": "circle",
-      "color": "accent",
       "shown_with": "tip",
       "frame_mm": {
         "x": 282.0,
@@ -166,17 +165,14 @@
       "overlaps": [
         "hero",
         "f"
-      ]
+      ],
+      "custom": "badge"
     },
     {
       "type": "text",
-      "align": "center",
-      "color": "paper",
       "shown_with": "tip",
       "id": "badge_title",
       "slot": "tip_title",
-      "style": "label",
-      "max_lines": 1,
       "frame_mm": {
         "x": 289.13,
         "y": 141.13,
@@ -187,16 +183,14 @@
         "f",
         "badge"
       ],
-      "capacity": 19
+      "capacity": 19,
+      "custom": "badge_title"
     },
     {
       "type": "text",
-      "align": "center",
-      "color": "paper",
       "shown_with": "tip",
       "id": "badge_text",
       "slot": "tip",
-      "style": "caption",
       "max_lines": 6,
       "frame_mm": {
         "x": 289.13,
@@ -209,7 +203,8 @@
         "f",
         "badge"
       ],
-      "capacity": 128
+      "capacity": 128,
+      "custom": "badge_words"
     },
     {
       "id": "headline",

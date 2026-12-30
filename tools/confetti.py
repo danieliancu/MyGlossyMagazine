@@ -1,7 +1,7 @@
 r"""Draws the confetti behind the contents of Birthday (our own drawing, transparent), away from the words of the page:
 thrown in a few handfuls, thick where they fell and thin around, the rest of the page left clean, with two streamers.
 
-    .venv\Scripts\python tools\confetti.py editorial_templates\modern_visual\art\birthday_confetti.png [seed]
+    .venv\Scripts\python tools\confetti.py editorial_templates\looks\birthday\art\birthday_confetti.png [seed]
 """
 import math
 import random

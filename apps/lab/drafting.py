@@ -46,7 +46,7 @@ def drafts_folder(design, look=""):
     no look with the design's."""
     if look and NAME.match(look.replace("-", "_")):
         return settings.TEMPLATE_LIBRARY / "looks" / look / "drafts"
-    return settings.TEMPLATE_LIBRARY / design / "drafts"
+    return registry.home(design) / "drafts"
 
 
 # --- boxes -> template -------------------------------------------------------
@@ -218,9 +218,10 @@ def template_from(spec):
             e["overlaps"] = under
         else:
             e.pop("overlaps", None)
-    return {"schema_version": 1, "id": f"{design}_{name}", "name": spec.get("title") or name.replace("_", " ").capitalize(),
+    made = {"schema_version": 1, "id": f"{design}_{name}", "name": spec.get("title") or name.replace("_", " ").capitalize(),
             "kind": kind, "background": spec.get("background") or "paper", "elements": elements,
             **({"photo_captions": True} if kind != "cover" else {})}      # a caption on every photograph, put there by the library
+    return registry.undressed(made, registry.look_of(registry.home(design)))
 
 
 def contents_page(spec):
@@ -347,7 +348,7 @@ def grow_into(elements, room, reach=8):
 def parsed(raw):
     """The template as the library would load it, or LabError with the reasons."""
     try:
-        return registry.parse_template(json.dumps(raw))
+        return registry.parse_template(json.dumps(raw), registry.file_of(raw["id"]))
     except (registry.TemplateError, ValueError) as exc:
         raise LabError(str(exc)) from exc
 
@@ -591,14 +592,14 @@ def drafts():
     (<name>.json) is there: the list of examples ticks those already made."""
     from apps.magazines import looks
     found = []
-    for path in sorted([*settings.TEMPLATE_LIBRARY.glob("*/drafts/*.lab.json"), *settings.TEMPLATE_LIBRARY.glob("looks/*/drafts/*.lab.json")]):
+    for path in sorted(p for home in registry.HOMES for p in settings.TEMPLATE_LIBRARY.glob(f"{home}/drafts/*.lab.json")):
         name = path.name.removesuffix(".lab.json")
         try:
             note = json.loads(path.read_text("utf-8"))
         except (OSError, ValueError):
             note = {}
-        own = path.parent.parent.parent.name == "looks"         # in a look's folder: its design is the look's
-        design = (looks.looks().get(path.parent.parent.name) or {}).get("design", "") if own else path.parent.parent.name
+        look = registry.look_of(path)                           # in a look's folder: its design is the look's
+        design = (looks.looks().get(look) or {}).get("design", "") if look else registry.STARTER + path.parent.parent.name
         found.append({"design": design, "name": name, "collection": note.get("collection", ""),
                       "example": note.get("example", ""), "made": (path.parent / f"{name}.json").is_file()})
     return found

@@ -1,6 +1,6 @@
 {
   "reading": "day",
-  "design": "editorial_classic",
+  "design": "wedding",
   "masthead": {
     "even": true,
     "font": "VidaRo-Regular",
@@ -11,44 +11,42 @@
   "accents": [
     "#C75990"
   ],
-  "cover": "editorial_classic_cover_bridal",
+  "cover": "wedding_cover",
   "more_covers": [
-    "editorial_classic_cover_bridal_right",
-    "editorial_classic_cover_bridal_low",
-    "editorial_classic_cover_bridal_high",
-    "editorial_classic_cover_bridal_centred"
+    "wedding_cover_right",
+    "wedding_cover_low",
+    "wedding_cover_high",
+    "wedding_cover_centred"
   ],
   "layouts": [
-    "editorial_classic_wedding_aisle",
-    "editorial_classic_wedding_passion",
-    "editorial_classic_wedding_ceremony",
-    "editorial_classic_wedding_aisle_v",
-    "editorial_classic_wedding_passion_v",
-    "editorial_classic_wedding_charm",
-    "editorial_classic_wedding_details",
-    "editorial_classic_wedding_details_v",
-    "editorial_classic_wedding_nature",
-    "editorial_classic_wedding_nature_v",
-    "editorial_classic_wedding_clean",
-    "editorial_classic_wedding_peach",
-    "editorial_classic_wedding_peach_v",
-    "editorial_classic_wedding_city",
-    "editorial_classic_wedding_city_v",
-    "editorial_classic_wedding_full",
-    "editorial_classic_wedding_column",
-    "editorial_classic_wedding_date",
-    "editorial_classic_wedding_frame",
-    "editorial_classic_wedding_single",
-    "editorial_classic_wedding_text",
-    "editorial_classic_wedding_music",
-    "editorial_classic_wedding_full_text",
-    "editorial_classic_wedding_place",
-    "editorial_classic_wedding_keepsake",
-    "editorial_classic_wedding_keepsake_left",
-    "editorial_classic_wedding_still",
-    "editorial_classic_wedding_vista",
-    "editorial_classic_wedding_contents",
-    "editorial_classic_wedding_back"
+    "wedding_aisle",
+    "wedding_passion",
+    "wedding_ceremony",
+    "wedding_aisle_v",
+    "wedding_passion_v",
+    "wedding_charm",
+    "wedding_nature",
+    "wedding_nature_v",
+    "wedding_clean",
+    "wedding_peach",
+    "wedding_peach_v",
+    "wedding_city",
+    "wedding_city_v",
+    "wedding_full",
+    "wedding_column",
+    "wedding_date",
+    "wedding_frame",
+    "wedding_single",
+    "wedding_text",
+    "wedding_music",
+    "wedding_full_text",
+    "wedding_place",
+    "wedding_keepsake",
+    "wedding_keepsake_left",
+    "wedding_still",
+    "wedding_vista",
+    "wedding_contents",
+    "wedding_back"
   ],
   "cover_words": {
     "issue_label": "Personal edition • {date}",
@@ -68,7 +66,7 @@
     "teaser_five_note": "Friends, family\nand a night\nto remember"
   },
   "themes": {
-    "editorial_classic_wedding_place": [
+    "wedding_place": [
       "venue",
       "castle",
       "villa",
@@ -81,7 +79,7 @@
       "chateau",
       "barn exterior"
     ],
-    "editorial_classic_wedding_aisle": [
+    "wedding_aisle": [
       "aisle",
       "procession",
       "processional",
@@ -91,7 +89,7 @@
       "flower girl",
       "page boy"
     ],
-    "editorial_classic_wedding_nature": [
+    "wedding_nature": [
       "trees",
       "forest",
       "meadow",
@@ -103,7 +101,7 @@
       "river",
       "outdoors"
     ],
-    "editorial_classic_wedding_charm": [
+    "wedding_charm": [
       "long table",
       "dinner",
       "menu",
@@ -113,7 +111,7 @@
       "wedding breakfast",
       "tablescape"
     ],
-    "editorial_classic_wedding_clean": [
+    "wedding_clean": [
       "vows",
       "rings",
       "ring exchange",
@@ -125,7 +123,7 @@
       "chapel",
       "registrar"
     ],
-    "editorial_classic_wedding_passion": [
+    "wedding_passion": [
       "sunset",
       "golden hour",
       "dusk",
@@ -133,7 +131,7 @@
       "backlit",
       "couple portrait"
     ],
-    "editorial_classic_wedding_peach": [
+    "wedding_peach": [
       "getting ready",
       "make-up",
       "makeup",
@@ -147,7 +145,7 @@
       "tie",
       "bridal party"
     ],
-    "editorial_classic_wedding_ceremony": [
+    "wedding_ceremony": [
       "invitation",
       "shoes",
       "bouquet",
@@ -157,7 +155,7 @@
       "boutonniere",
       "buttonhole"
     ],
-    "editorial_classic_wedding_city": [
+    "wedding_city": [
       "dance floor",
       "dancing",
       "first dance",
@@ -167,7 +165,7 @@
       "night",
       "disco"
     ],
-    "editorial_classic_wedding_column": [
+    "wedding_column": [
       "flowers",
       "centrepiece",
       "centerpiece",
@@ -179,7 +177,7 @@
       "candles",
       "lanterns"
     ],
-    "editorial_classic_wedding_frame": [
+    "wedding_frame": [
       "cake",
       "wedding cake",
       "dessert",
@@ -194,7 +192,7 @@
       "cookies",
       "candy bar"
     ],
-    "editorial_classic_wedding_full_text": [
+    "wedding_full_text": [
       "speech",
       "speeches",
       "toast",
@@ -204,7 +202,7 @@
       "maid of honour",
       "father of the bride"
     ],
-    "editorial_classic_wedding_music": [
+    "wedding_music": [
       "band",
       "musician",
       "musicians",
@@ -218,7 +216,7 @@
     ]
   },
   "only_with_subject": [
-    "editorial_classic_wedding_music"
+    "wedding_music"
   ],
   "moments": [
     [
@@ -299,5 +297,9 @@
     "wedding_place_card.png",
     "wedding_pearls.png",
     "wedding_bow.png"
+  ],
+  "resting": [
+    "wedding_details",
+    "wedding_details_v"
   ]
 }

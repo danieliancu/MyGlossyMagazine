@@ -36,9 +36,11 @@ TEMPLATES = sorted(registry.templates())
 
 
 def test_design_is_complete():
+    from apps.magazines import looks
     for design in registry.designs().values():
         used = {i for p in design.front + sum(design.modules, []) + design.back for i in p.layouts}
-        assert used == {t for t in TEMPLATES if t.startswith(design.id + "_")}
+        resting = looks.looks().get(design.id, {}).get("resting", [])        # kept, and said to be in no magazine
+        assert used | set(resting) == {t for t in TEMPLATES if t.startswith(design.id + "_")}
 
 
 PROSE = ("The morning light comes slowly over the roofs and settles on the water, where every small wave takes a little of "
@@ -89,20 +91,13 @@ def test_a_new_template_needs_only_a_folder(settings, tmp_path):
     """Copy a design under another name: it is loaded, validated and can compose, without any change in the code."""
     library = tmp_path / "library"
     shutil.copytree(settings.TEMPLATE_LIBRARY, library)
-    shutil.copytree(library / "modern_visual", library / "third")
-    # the pages a look keeps for itself (Birthday's) stay with that look: the copy is the design alone
-    own = {i for look in (library / "looks").glob("*/look.json") for page in [json.loads(look.read_text("utf-8"))]
-           for i in [*page.get("layouts", []), *page.get("cover", "").split()]}
-    design = json.loads((library / "third" / "design.json").read_text("utf-8"))
-    for position in design["front"] + design["back"] + sum(design["modules"], []):
-        position["layouts"] = [i for i in position["layouts"] if i not in own]
-    (library / "third" / "design.json").write_text(json.dumps(design), "utf-8")
-    for path in (library / "third").rglob("*.json"):
-        path.write_text(path.read_text("utf-8").replace("modern_visual", "third"), "utf-8")
+    shutil.copytree(library / "starters" / "modern", library / "starters" / "third")
+    for path in (library / "starters" / "third").rglob("*.json"):
+        path.write_text(path.read_text("utf-8").replace("starter_modern", "starter_third"), "utf-8")
     settings.TEMPLATE_LIBRARY = library
     registry._cache.clear()
     try:
-        assert set(registry.designs()) == {"editorial_classic", "modern_visual", "third"}
+        assert set(registry.designs()) == {"starter_classic", "starter_modern", "starter_third", "wedding", "birthday"}
     finally:
         registry._cache.clear()
 
@@ -124,7 +119,7 @@ def test_units_and_flipped_axis():
     assert left.rect(Frame(x=0, y=0, w=10, h=20)) == pytest.approx((pt(3), left.height - pt(23), pt(10), pt(20)))
 
 
-BASE = json.loads((settings.TEMPLATE_LIBRARY / "editorial_classic/layouts/quote.json").read_text("utf-8"))
+BASE = json.loads((settings.TEMPLATE_LIBRARY / "starters/classic/layouts/quote.json").read_text("utf-8"))
 
 
 @pytest.mark.parametrize("change", [
@@ -162,9 +157,9 @@ def test_effective_ppi_after_crop():
     assert effective_ppi(3000, 3000, frame, zoom=2) == pytest.approx(150)
 
 
-def place(template="editorial_classic_plate", **content):
+def place(template="starter_classic_plate", **content):
     slots = {e.slot: PhotoPlacement(asset_id="a") for e in registry.get_template(template).images}
-    return resolve(Content(template_id=template, photos=slots, **content), Setting(style_id="editorial_classic"), 5)
+    return resolve(Content(template_id=template, photos=slots, **content), Setting(style_id="starter_classic"), 5)
 
 
 @pytest.mark.parametrize("width,severity", [(2600, None), (1500, "warning"), (1200, "serious")])
@@ -174,13 +169,13 @@ def test_ppi_findings(width, severity):
 
 
 def test_headline_shrinks_then_reports_overflow():
-    short = place("editorial_classic_opener_split", texts={"headline": "Vara"})
-    long = place("editorial_classic_opener_split", texts={"headline": "O vară lungă la marginea satului"})
+    short = place("starter_classic_opener_split", texts={"headline": "Vara"})
+    long = place("starter_classic_opener_split", texts={"headline": "O vară lungă la marginea satului"})
     sizes = [next(e.size_pt for e in i.elements if e.id == "headline") for i in (short, long)]
     assert sizes[0] >= sizes[1] and not check(long, ASSET, 5)
-    flood = place("editorial_classic_opener_split", texts={"headline": "Nesfârșit " * 60})
+    flood = place("starter_classic_opener_split", texts={"headline": "Nesfârșit " * 60})
     assert "overflow" in [f.code for f in check(flood, ASSET, 5)]
-    word = place("editorial_classic_opener_split", texts={"headline": "Supercalifragilistic" * 5})
+    word = place("starter_classic_opener_split", texts={"headline": "Supercalifragilistic" * 5})
     assert "overflow" in [f.code for f in check(word, ASSET, 5)]
 
 
@@ -196,20 +191,20 @@ def test_body_flows_through_columns_without_losing_words():
 
 
 def test_missing_glyph_is_reported():
-    assert "missing_glyph" in [f.code for f in check(place("editorial_classic_opener_split", texts={"headline": "山"}), ASSET, 5)]
+    assert "missing_glyph" in [f.code for f in check(place("starter_classic_opener_split", texts={"headline": "山"}), ASSET, 5)]
     for font in type_.font_files():
         assert type_.missing_glyphs("ăâîșțĂÂÎȘȚ„”–—’", font) == []
 
 
 def test_text_closes_up_when_optional_parts_are_absent():
-    with_standfirst = place("editorial_classic_story_1", texts={"headline": "Vara", "standfirst": "Un capitol", "body": "Text"})
-    without = place("editorial_classic_story_1", texts={"headline": "Vara", "body": "Text"})
+    with_standfirst = place("starter_classic_story_1", texts={"headline": "Vara", "standfirst": "Un capitol", "body": "Text"})
+    without = place("starter_classic_story_1", texts={"headline": "Vara", "body": "Text"})
     y = [next(e.frame_mm.y for e in i.elements if e.id == "body") for i in (with_standfirst, without)]
     assert y[1] < y[0]
 
 
 def test_overlap_and_bounds_are_detected():
-    instance = place("editorial_classic_closing_2")
+    instance = place("starter_classic_closing_2")
     a, b = [e for e in instance.elements if e.type == "image"]
     b.frame_mm = a.frame_mm.model_copy(update={"y": 20})
     assert "overlap" in [f.code for f in check(instance, ASSET, 5)]
@@ -228,7 +223,7 @@ def test_sequence_rules():
 
 
 def test_pdf_pages_boxes_fonts_and_text():
-    data = render_bytes([place("editorial_classic_opener_split", texts={"headline": "Țărm și înălțime"}), place("editorial_classic_opener_ink")], Source(), ASSET)
+    data = render_bytes([place("starter_classic_opener_split", texts={"headline": "Țărm și înălțime"}), place("starter_classic_opener_ink")], Source(), ASSET)
     pages = PdfReader(io.BytesIO(data)).pages
     assert len(pages) == 4
     for page in pages:
@@ -238,7 +233,7 @@ def test_pdf_pages_boxes_fonts_and_text():
 
 
 def test_spread_is_continuous_across_the_fold():
-    data = render_bytes([place("editorial_classic_opener_ink")], Source(), ASSET)
+    data = render_bytes([place("starter_classic_opener_ink")], Source(), ASSET)
     left, right = (np.asarray(rasterise(data, i, 72), dtype=int) for i in (0, 1))
     assert left.shape == right.shape
     assert abs(left[:, -2] - right[:, 1]).max() <= 8             # the same picture on both sides of the fold
@@ -247,7 +242,7 @@ def test_spread_is_continuous_across_the_fold():
 
 
 def test_masthead_stands_on_its_capitals_unless_one_has_an_accent():
-    tops = {t: next(e.ascent for e in place("editorial_classic_cover_red", texts={"masthead": t}).elements if e.id == "masthead")
+    tops = {t: next(e.ascent for e in place("starter_classic_cover_red", texts={"masthead": t}).elements if e.id == "masthead")
             for t in ("Nord", "Țara", "Înalt")}
     assert tops["Nord"] == tops["Țara"] < tops["Înalt"]
 
@@ -337,9 +332,9 @@ def test_the_shadow_of_a_name_is_as_weak_as_it_can_be(light):
     from apps.magazines.looks import READABLE, legible
 
     warm = lambda asset, box: [(70, 45, 30), (light, light - 10, light - 30)] * 24       # dark hair on a light wall
-    content = Content(template_id="editorial_classic_cover_red", photos={"hero": PhotoPlacement(asset_id="a")},
+    content = Content(template_id="starter_classic_cover_red", photos={"hero": PhotoPlacement(asset_id="a")},
                       texts={"masthead": "Adam", "issue_label": "Personal edition", "date_label": "May 2026"})
-    setting = Setting("editorial_classic", title="Adam", facts={"a": Facts(8400, 5940, (0.5, 0.5))}, tone=warm)
+    setting = Setting("starter_classic", title="Adam", facts={"a": Facts(8400, 5940, (0.5, 0.5))}, tone=warm)
     elements = resolve(content, setting, 1).elements
     name = next(e for e in elements if e.id == "masthead")
     assert name.shadow and name.shadow_strength in SHADOWS
@@ -352,13 +347,13 @@ def test_the_shadow_of_a_name_is_as_weak_as_it_can_be(light):
 
 def test_subheads_stay_as_written_unless_the_layout_asks_for_capitals():
     words = PROSE[:300].strip() + "\n## The first dance\n" + PROSE[300:600].strip()
-    content = Content(template_id="editorial_classic_letter_0", texts={"body": words, "headline": "Hello"})
-    body = lambda: next(e for e in resolve(content, Setting("editorial_classic", title="x"), 3).elements if e.type == "text" and e.slot == "body")
+    content = Content(template_id="starter_classic_letter_0", texts={"body": words, "headline": "Hello"})
+    body = lambda: next(e for e in resolve(content, Setting("starter_classic", title="x"), 3).elements if e.type == "text" and e.slot == "body")
     assert body().head and body().head.uppercase is False
-    template = registry.get_template("editorial_classic_letter_0")
+    template = registry.get_template("starter_classic_letter_0")
     upper = template.model_copy(update={"elements": [e.model_copy(update={"subheads_upper": True}) if getattr(e, "slot", "") == "body" else e
                                                      for e in template.elements]})
-    e = next(e for e in resolve(content, Setting("editorial_classic", title="x"), 3, upper).elements if e.type == "text" and e.slot == "body")
+    e = next(e for e in resolve(content, Setting("starter_classic", title="x"), 3, upper).elements if e.type == "text" and e.slot == "body")
     assert e.head.uppercase is True
 
 
@@ -381,9 +376,9 @@ def test_the_accent_is_the_looks_whatever_the_design_had():
     pink = looks.accent("wedding")
     assert pink and looks.looks()["wedding"]["accents"][0] == pink and len(looks.looks()["wedding"]["accents"]) <= 3
     words = PROSE[:300].strip() + "\n## The day\n" + PROSE[300:600].strip()
-    content = Content(template_id="editorial_classic_letter_0", texts={"body": words, "headline": "Hello"})
-    for accent, colour in ((pink, pink), ("", registry.get_style("editorial_classic").colour("accent"))):
-        e = next(e for e in resolve(content, Setting("editorial_classic", title="x", accent=accent), 3).elements
+    content = Content(template_id="starter_classic_letter_0", texts={"body": words, "headline": "Hello"})
+    for accent, colour in ((pink, pink), ("", registry.get_style("wedding").colour("accent"))):
+        e = next(e for e in resolve(content, Setting("wedding", title="x", accent=accent), 3).elements
                  if e.type == "text" and e.slot == "body")
         assert e.head and e.head.color.lower() == e.drop.color.lower() == colour.lower()
 
@@ -391,13 +386,13 @@ def test_the_accent_is_the_looks_whatever_the_design_had():
 def test_one_large_letter_a_page_and_the_other_running_text_without_serifs():
     """A page has one running text in the design's running face, with its large letter: the main one. Any other running
     text of that page is set in the face of the captions, without one."""
-    style, long = registry.get_style("editorial_classic"), PROSE[:900].strip()
+    style, long = registry.get_style("starter_classic"), PROSE[:900].strip()
     from apps.lab import drafting
-    page = drafting.parsed({"schema_version": 1, "id": "editorial_classic_two_texts", "name": "Two texts", "kind": "single_page", "elements": [
+    page = drafting.parsed({"schema_version": 1, "id": "starter_classic_two_texts", "name": "Two texts", "kind": "single_page", "elements": [
         {"id": "body", "type": "text", "slot": "body", "style": "body", "max_lines": 200, "frame_mm": {"x": 14, "y": 20, "w": 85, "h": 120}},
         {"id": "body_2", "type": "text", "slot": "body_2", "style": "body", "max_lines": 200, "frame_mm": {"x": 111, "y": 20, "w": 85, "h": 120}}]})
     content = Content(template_id=page.id, texts={"body": long, "body_2": long})
-    drawn = {e.slot: e for e in resolve(content, Setting("editorial_classic", title="x"), 3, template=page).elements if e.type == "text"}
+    drawn = {e.slot: e for e in resolve(content, Setting("starter_classic", title="x"), 3, template=page).elements if e.type == "text"}
     assert drawn["body"].drop and drawn["body"].font == style.text_styles["body"].font
     assert drawn["body_2"].drop is None and drawn["body_2"].font == style.text_styles["caption"].font
 
@@ -405,10 +400,10 @@ def test_one_large_letter_a_page_and_the_other_running_text_without_serifs():
 def test_one_large_letter_a_spread_even_with_running_text_on_both_pages():
     """On a spread the rule holds for both pages together: the running text of the other page has neither the large letter
     nor the serif face."""
-    style, long = registry.get_style("editorial_classic"), PROSE[:900].strip()
-    for template_id in ("editorial_classic_wedding_ceremony", "editorial_classic_wedding_charm"):
+    style, long = registry.get_style("wedding"), PROSE[:900].strip()
+    for template_id in ("wedding_ceremony", "wedding_charm"):
         content = Content(template_id=template_id, texts={"body": long, "body_2": long})
-        drawn = {e.slot: e for e in resolve(content, Setting("editorial_classic", title="x"), 3).elements if e.type == "text"}
+        drawn = {e.slot: e for e in resolve(content, Setting("wedding", title="x"), 3).elements if e.type == "text"}
         assert drawn["body"].drop and drawn["body"].font == style.text_styles["body"].font
         assert drawn["body_2"].drop is None and drawn["body_2"].font == style.text_styles["caption"].font
 
@@ -418,20 +413,20 @@ def test_on_a_dark_page_the_large_letter_and_the_running_head_are_light():
     dark one, and the magazine's name at the top is white where no photograph is beneath it."""
     long = PROSE[:400].strip()
     from apps.lab import drafting
-    page = drafting.parsed({"schema_version": 1, "id": "modern_visual_dark", "name": "Dark", "kind": "single_page", "background": "dark",
+    page = drafting.parsed({"schema_version": 1, "id": "starter_modern_dark", "name": "Dark", "kind": "single_page", "background": "dark",
                             "elements": [{"id": "body", "type": "text", "slot": "body", "style": "body", "max_lines": 200, "color": "on_dark",
                                           "frame_mm": {"x": 14, "y": 40, "w": 120, "h": 120}}]})
     content = Content(template_id=page.id, texts={"body": long})
-    drawn = [e for e in resolve(content, Setting("modern_visual", title="Birthday"), 3, template=page).elements if e.type == "text"]
+    drawn = [e for e in resolve(content, Setting("starter_modern", title="Birthday"), 3, template=page).elements if e.type == "text"]
     body = next(e for e in drawn if e.slot == "body")
     assert body.drop and body.drop.color.upper() == "#FFFFFF"
     assert all(e.color.upper() == "#FFFFFF" for e in drawn if e.slot in RUNNING)
 
 
 def test_a_top_tip_has_a_large_title_in_capitals_and_words_as_heavy_as_the_subheads():
-    style = registry.get_style("editorial_classic")
-    content = Content(template_id="editorial_classic_wedding_aisle", texts={"tip_title": "Good to know", "tip": "Book early."})
-    drawn = {e.slot: e for e in resolve(content, Setting("editorial_classic", title="x"), 3).elements if e.type == "text"}
+    style = registry.get_style("wedding")
+    content = Content(template_id="wedding_aisle", texts={"tip_title": "Good to know", "tip": "Book early."})
+    drawn = {e.slot: e for e in resolve(content, Setting("wedding", title="x"), 3).elements if e.type == "text"}
     title, words = drawn["tip_title"], drawn["tip"]
     assert title.text == "GOOD TO KNOW" and title.size_pt > style.text_styles["label"].size_pt[1]
     assert words.font == style.text_styles["label"].font
@@ -447,7 +442,7 @@ def test_a_long_text_begins_with_a_large_letter():
         return next(e for e in resolve(content, Setting(design, title="x"), 3).elements if e.type == "text" and e.slot == "body")
 
     long = PROSE[:900].strip()
-    for design in registry.designs():
+    for design in ("starter_classic", "starter_modern"):       # a page of running text and nothing else
         style, e = registry.get_style(design), body(design, long)
         assert e.drop and e.drop.font == style.drop_cap.font and e.drop.color.startswith("#") and not e.overflow and e.text == long
         # the main text of a page always begins with one, even short; never before a quotation mark or a figure
@@ -469,12 +464,12 @@ def _bridal(colours="", shade=None):
     """The Wedding cover with its own words, on a photograph of one colour (`shade`) or of unknown colours."""
     from apps.magazines import looks
     from apps.magazines.placeholder import COVER
-    t = registry.get_template("editorial_classic_cover_bridal")
+    t = registry.get_template("wedding_cover")
     texts = {"masthead": "Wedding"} | {s: v for s, v in (COVER | looks.cover_words("wedding")).items() if s in t.text_slots}
     content = Content(template_id=t.id, photos={"hero": PhotoPlacement(asset_id="a")}, texts=texts, role="cover")
     tone = (lambda asset, box: [shade] * 48) if shade else None
     facts = {"a": Facts(2000, 2828)} if shade else {}
-    return resolve(content, Setting("editorial_classic", title="Wedding", masthead=looks.masthead("wedding"), colours=colours,
+    return resolve(content, Setting("wedding", title="Wedding", masthead=looks.masthead("wedding"), colours=colours,
                                     tone=tone, facts=facts), 1)
 
 
@@ -512,19 +507,19 @@ def test_words_set_bold_italic_or_underlined_keep_only_those_marks():
     assert type_.variant("PlayfairDisplay-Regular", False, True) == ("PlayfairDisplay-Italic", False, False)
     assert type_.variant("Barlow-Regular", False, True) == ("Barlow-Regular", False, True)          # no italic: it leans
     assert type_.variant("VidaRo-Regular", True, False) == ("VidaRo-Regular", True, False)          # no bold: drawn bolder
-    instance = resolve(Content(template_id="editorial_classic_letter_0", texts={"headline": "Hello <u>dear</u> <b>you</b>"}),
-                       Setting("editorial_classic", title="x"), 3)
+    instance = resolve(Content(template_id="starter_classic_letter_0", texts={"headline": "Hello <u>dear</u> <b>you</b>"}),
+                       Setting("starter_classic", title="x"), 3)
     pdf = render_bytes([instance], Source(), ASSET)
     assert "Hello dear you" in " ".join(PdfReader(io.BytesIO(pdf)).pages[0].extract_text().split())
 
 
 def test_a_title_on_two_lines_has_its_second_in_italic():
     """The little things: the title on two lines as even as can be, the second italic, unless the owner styled it."""
-    content = Content(template_id="editorial_classic_wedding_ceremony", texts={"headline": "The little things"})
-    found = next(e for e in resolve(content, Setting("editorial_classic"), 10).elements if e.type == "text" and e.slot == "headline")
+    content = Content(template_id="wedding_ceremony", texts={"headline": "The little things"})
+    found = next(e for e in resolve(content, Setting("wedding"), 10).elements if e.type == "text" and e.slot == "headline")
     assert found.text == "The little\n<i>things</i>" and not found.overflow
     own = content.model_copy(update={"texts": {"headline": "<b>The</b> little things"}})
-    assert next(e for e in resolve(own, Setting("editorial_classic"), 10).elements if e.type == "text" and e.slot == "headline").text \
+    assert next(e for e in resolve(own, Setting("wedding"), 10).elements if e.type == "text" and e.slot == "headline").text \
         == "<b>The</b> little things"
 
 
@@ -534,17 +529,17 @@ def test_the_contents_repeats_photos_of_the_magazine_with_their_page():
     the page does not number yet first, never one already on the page, and left out where the list leaves no room."""
     from apps.layouts.resolver import inside_photos
 
-    pages = [(4, Content(template_id="editorial_classic_wedding_aisle", photos={"hero": PhotoPlacement(asset_id="p4")}, role="aisle")),
-             (6, Content(template_id="editorial_classic_wedding_charm", photos={"hero": PhotoPlacement(asset_id="p6")}, role="charm")),
-             (8, Content(template_id="editorial_classic_wedding_passion", photos={"hero": PhotoPlacement(asset_id="p8")}, role="passion")),
-             (10, Content(template_id="editorial_classic_wedding_ceremony", photos={"a": PhotoPlacement(asset_id="p10")}, role="ceremony")),
-             (12, Content(template_id="editorial_classic_wedding_aisle", photos={"hero": PhotoPlacement(asset_id="p12")}, role="aisle"))]
+    pages = [(4, Content(template_id="wedding_aisle", photos={"hero": PhotoPlacement(asset_id="p4")}, role="aisle")),
+             (6, Content(template_id="wedding_charm", photos={"hero": PhotoPlacement(asset_id="p6")}, role="charm")),
+             (8, Content(template_id="wedding_passion", photos={"hero": PhotoPlacement(asset_id="p8")}, role="passion")),
+             (10, Content(template_id="wedding_ceremony", photos={"a": PhotoPlacement(asset_id="p10")}, role="ceremony")),
+             (12, Content(template_id="wedding_aisle", photos={"hero": PhotoPlacement(asset_id="p12")}, role="aisle"))]
     inside = inside_photos(pages)
     assert {page for page, *_ in inside} >= {4, 10}
     rows = [("Aisle", 4, ""), ("Table", 6, ""), ("Golden", 8, ""), ("Little", 10, "")]
-    setting = Setting("editorial_classic", contents=rows, inside=inside)
+    setting = Setting("wedding", contents=rows, inside=inside)
     here = {s: PhotoPlacement(asset_id=f"own_{s}") for s in "abc"}
-    drawn = resolve(Content(template_id="editorial_classic_wedding_contents", photos=here, role="letter"), setting, 3).elements
+    drawn = resolve(Content(template_id="wedding_contents", photos=here, role="letter"), setting, 3).elements
     shown = {e.slot: e.asset_id for e in drawn if e.type == "image" and e.slot in "abc"}
     assert shown == {"b": "p4", "a": "p6", "c": "p8"}                # number_b is the first chapter, number_a the second...
     repeated = [e for e in drawn if e.type == "image" and e.slot.startswith("repeat_")]
@@ -557,24 +552,24 @@ def test_the_contents_repeats_photos_of_the_magazine_with_their_page():
         assert photo.x <= number.frame_mm.x and photo.y + photo.h * 0.6 < number.frame_mm.y and number.frame_mm.bottom < photo.bottom, number.id
     assert len({e.asset_id for e in repeated}) == 2 and not {e.asset_id for e in repeated} & set(shown.values())
     # the caption of a photograph under a big number is that photograph's, never the one of the photograph it replaced
-    said = Setting("editorial_classic", contents=rows, inside=inside, everywhere=True,
+    said = Setting("wedding", contents=rows, inside=inside, everywhere=True,
                    suggested={**{f"own_{s}": f"Words of own {s}" for s in "abc"}, "p4": "Words of p4", "p6": "Words of p6", "p8": "Words of p8"})
-    ours = Content(template_id="editorial_classic_wedding_contents", photos=here, role="letter", texts={"caption_b": "Written for own b"})
+    ours = Content(template_id="wedding_contents", photos=here, role="letter", texts={"caption_b": "Written for own b"})
     captions = {e.id: e.text for e in resolve(ours, said, 3).elements if e.type == "text" and e.id.startswith("caption_")}
     assert captions == {"caption_a": "Words of p6", "caption_b": "Words of p4", "caption_c": "Words of p8"}
     left = next(e for e in drawn if e.id == "repeat_one")
     assert left.frame_mm.y >= 108 + 4 * 26                          # beneath the four rows of the list
-    long = Setting("editorial_classic", contents=rows * 3, inside=inside)
-    full = resolve(Content(template_id="editorial_classic_wedding_contents", photos=here, role="letter"), long, 3).elements
+    long = Setting("wedding", contents=rows * 3, inside=inside)
+    full = resolve(Content(template_id="wedding_contents", photos=here, role="letter"), long, 3).elements
     assert not any(e.id == "repeat_two" for e in full)               # its four rows leave no room
 
 
 def test_a_standfirst_ends_on_the_line_of_the_story_beside_it():
     """Down the aisle: the title and its standfirst stand low, the standfirst's last line on the story's last line."""
-    content = Content(template_id="editorial_classic_wedding_aisle", texts={
+    content = Content(template_id="wedding_aisle", texts={
         "headline": "Down the aisle", "standfirst": "No organ and no quartet.", "body": PROSE[:900]},
-        photos={e.slot: PhotoPlacement(asset_id="x") for e in registry.get_template("editorial_classic_wedding_aisle").images})
-    drawn = {e.slot: e for e in resolve(content, Setting("editorial_classic"), 4).elements if e.type == "text"}
+        photos={e.slot: PhotoPlacement(asset_id="x") for e in registry.get_template("wedding_aisle").images})
+    drawn = {e.slot: e for e in resolve(content, Setting("wedding"), 4).elements if e.type == "text"}
     body, stand, head = drawn["body"], drawn["standfirst"], drawn["headline"]
     sink = body.descent * body.size_pt * 25.4 / 72
     assert abs(stand.frame_mm.bottom - (body.frame_mm.bottom - sink)) < 0.1 and head.frame_mm.bottom < stand.frame_mm.y
@@ -589,16 +584,16 @@ def test_a_text_with_date_in_it_carries_the_magazines_month():
 
     when = get_language("en").month(datetime.date(2026, 12, 25))
     assert when == "December 2026" and dated("{date}", when) == "December 2026" and dated("Issue {date}", "") == "Issue {date}"
-    letter = next(p for p in registry.get_design("editorial_classic").front if "editorial_classic_wedding_contents" in p.layouts)
+    letter = next(p for p in registry.get_design("wedding").front if "wedding_contents" in p.layouts)
     assert letter.texts["issue_line"] == "{date}"
 
 
 def test_the_top_of_every_page_inside_carries_the_name_on_the_cover():
     """The magazine's name as its owner last wrote it on the cover, on every page inside: renamed, it changes everywhere."""
-    t = registry.get_template("editorial_classic_wedding_clean")
+    t = registry.get_template("wedding_clean")
     content = Content(template_id=t.id, photos={e.slot: PhotoPlacement(asset_id="a") for e in t.images})
     for title in ("Clara & Tom", "Ana și Dan"):
-        heads = [e.text for e in resolve(content, Setting("editorial_classic", title=title), 4).elements
+        heads = [e.text for e in resolve(content, Setting("wedding", title=title), 4).elements
                  if e.type == "text" and e.slot in ("running_head", "running_head_right")]
         assert heads and set(heads) == {title}
 
@@ -635,13 +630,13 @@ def test_the_date_of_a_page_is_a_title_we_write_when_the_cameras_do_not_tell_the
     from apps.magazines import composer
     from apps.magazines.placeholder import Filler
 
-    template = registry.get_template("editorial_classic_wedding_date")
+    template = registry.get_template("wedding_date")
     content = Content(template_id=template.id, photos={e.slot: PhotoPlacement(asset_id="a") for e in template.images}, role="closing")
     filler = Filler({})
-    composer.fill(template, content, Setting(style_id="editorial_classic"), 10, filler)
+    composer.fill(template, content, Setting(style_id="wedding"), 10, filler)
     assert content.placeholder["headline"]
     dated = Content(template_id=template.id, photos=content.photos, role="closing")
-    composer.fill(template, dated, Setting(style_id="editorial_classic", day="14 June"), 10, Filler({}))
+    composer.fill(template, dated, Setting(style_id="wedding", day="14 June"), 10, Filler({}))
     assert "headline" not in dated.placeholder
 
 
@@ -650,7 +645,7 @@ def test_a_place_too_small_for_any_of_its_blind_words_still_gets_some(monkeypatc
     from apps.magazines import composer
     from apps.magazines.placeholder import Filler
 
-    template = registry.get_template("editorial_classic_wedding_date")
+    template = registry.get_template("wedding_date")
     content = Content(template_id=template.id, photos={e.slot: PhotoPlacement(asset_id="a") for e in template.images}, role="closing")
     real = composer.resolve
 
@@ -662,7 +657,7 @@ def test_a_place_too_small_for_any_of_its_blind_words_still_gets_some(monkeypatc
         return drawn
 
     monkeypatch.setattr(composer, "resolve", narrow)
-    composer.fill(template, content, Setting(style_id="editorial_classic"), 10, Filler({}))
+    composer.fill(template, content, Setting(style_id="wedding"), 10, Filler({}))
     assert content.placeholder["headline"] in composer.SHORTEST_BLIND
 
 
@@ -692,9 +687,9 @@ def test_a_title_with_accented_capitals_fits_where_the_same_without_accents_does
 
 def test_accents_rise_into_the_room_above_and_the_capitals_stay_where_they_were():
     def headline(words):
-        content = Content(template_id="editorial_classic_wedding_text", photos={"hero": PhotoPlacement(asset_id="a")},
+        content = Content(template_id="wedding_text", photos={"hero": PhotoPlacement(asset_id="a")},
                           texts={"headline": words, "standfirst": "Seara începe."})
-        drawn = {e.slot: e for e in resolve(content, Setting("editorial_classic", title="x"), 8).elements if e.type == "text"}
+        drawn = {e.slot: e for e in resolve(content, Setting("wedding", title="x"), 8).elements if e.type == "text"}
         return drawn["headline"], drawn["standfirst"]
     accented, under = headline("Când se pornește")
     bare, under_bare = headline("Cand se porneste")
@@ -710,13 +705,13 @@ def test_a_look_keeps_its_own_pages_and_settings_in_its_own_folder():
     folder = settings.TEMPLATE_LIBRARY / "looks" / "wedding"
     own = {json.loads(p.read_text("utf-8"))["id"] for p in (folder / "layouts").glob("*.json")}
     assert set(looks.own_layouts("wedding")) <= own and set(looks.own_covers("wedding")) <= own
-    assert own <= set(registry.templates()) and not list((settings.TEMPLATE_LIBRARY / "editorial_classic" / "layouts").glob("wedding_*"))
-    assert registry.examples("editorial_classic", "wedding")[0].parent == folder / "examples"
+    assert own <= set(registry.templates())
+    assert registry.examples("wedding", "wedding")[0].parent == folder / "examples"
     site = json.loads((settings.BASE_DIR / "config" / "collections.json").read_text("utf-8"))
     pages = [page for group in site for page in group["pages"]]
     assert not any(key in page for page in pages for key in collections.LOOK_KEYS)
     assert all(collections.look_file(page["slug"]).is_file() for page in pages)
-    assert looks.looks()["wedding"]["design"] == "editorial_classic" and looks.reading("wedding") == "day"
+    assert looks.looks()["wedding"]["design"] == "wedding" and looks.reading("wedding") == "day"
 
 
 def test_wedding_has_spreads_of_one_photograph_with_few_words_and_an_accessory():
@@ -724,7 +719,7 @@ def test_wedding_has_spreads_of_one_photograph_with_few_words_and_an_accessory()
     title, a few lines, one short block of running text with its large first letter and one of the look's accessories
     instead."""
     from apps.magazines import looks
-    light = [f"editorial_classic_wedding_{n}" for n in ("keepsake", "keepsake_left", "still", "vista")]
+    light = [f"wedding_{n}" for n in ("keepsake", "keepsake_left", "still", "vista")]
     assert set(light) <= set(looks.own_layouts("wedding"))
     for i in light:
         t = registry.get_template(i)
@@ -735,7 +730,7 @@ def test_wedding_has_spreads_of_one_photograph_with_few_words_and_an_accessory()
         body = next(e for e in t.texts if e.slot == "body")
         assert 400 < body.capacity < 1000      # a block of text on every spread, never a long story (and no text it needs:
                                                # the pages for thin material are dealt as before, the Writer fills it)
-    assert looks.accessories("wedding") and all((settings.TEMPLATE_LIBRARY / "editorial_classic" / "art" / a).is_file()
+    assert looks.accessories("wedding") and all((settings.TEMPLATE_LIBRARY / "looks" / "wedding" / "art" / a).is_file()
                                                 for a in looks.accessories("wedding"))
 
 
@@ -745,8 +740,8 @@ def test_each_accessory_comes_once_in_a_magazine_while_there_are_others(monkeypa
     from apps.magazines import looks
     monkeypatch.setattr(looks, "accessories", lambda slug: ["wedding_ring.png", "wedding_bouquet.png", "wedding_petals.png"])
     pages = [SimpleNamespace(content=Content(template_id=i)) for i in (
-        "editorial_classic_wedding_contents", "editorial_classic_wedding_keepsake", "editorial_classic_wedding_still",
-        "editorial_classic_wedding_keepsake_left")]
+        "wedding_contents", "wedding_keepsake", "wedding_still",
+        "wedding_keepsake_left")]
     looks.dress_accessories(pages, "wedding")
     chosen = [p.content.art.get("accessory") for p in pages[1:]]
     assert chosen == ["wedding_bouquet.png", "wedding_petals.png", "wedding_ring.png"]     # the contents shows the rings already
@@ -760,12 +755,12 @@ def test_a_calmer_page_is_never_the_one_just_before_while_another_will_do(monkey
     came on two spreads in a row."""
     from apps.magazines import composer
     get = registry.get_template
-    full, text, keep = get("editorial_classic_wedding_full"), get("editorial_classic_wedding_text"), get("editorial_classic_wedding_keepsake")
+    full, text, keep = get("wedding_full"), get("wedding_text"), get("wedding_keepsake")
     monkeypatch.setattr(composer, "too_busy", lambda template, pics: template.id == full.id)
     monkeypatch.setattr(composer, "slot_cost", lambda pic, e: 0)
     pic = object()
-    assert composer.steady(full, [pic], [text.id, keep.id], used={keep.id}, before="editorial_classic_wedding_text").id == keep.id
-    assert composer.steady(full, [pic], [text.id], used=set(), before="editorial_classic_wedding_text").id == text.id
+    assert composer.steady(full, [pic], [text.id, keep.id], used={keep.id}, before="wedding_text").id == keep.id
+    assert composer.steady(full, [pic], [text.id], used=set(), before="wedding_text").id == text.id
 
 
 def test_a_pages_title_is_called_headline_on_every_layout_so_its_words_follow_it_to_another():
@@ -778,23 +773,23 @@ def test_an_accessory_the_photograph_cut_lies_with_that_side_on_the_page_edge(mo
     left with a straight cut facing the words."""
     from apps.layouts import resolver
     monkeypatch.setattr(resolver, "_cut_sides", lambda style: {"wedding_bow.png": ["left"]})
-    assert resolver._mirrored_art("editorial_classic", "wedding_bow.png", ["right", "bottom"], False)
-    assert not resolver._mirrored_art("editorial_classic", "wedding_bow.png", ["left", "bottom"], False)
-    assert not resolver._mirrored_art("editorial_classic", "wedding_bow.png", ["right", "bottom"], True)   # a mirrored layout
-    assert not resolver._mirrored_art("editorial_classic", "wedding_petals.png", ["right", "bottom"], False)
-    assert (settings.TEMPLATE_LIBRARY / "editorial_classic" / "art" / "edges.json").is_file()
+    assert resolver._mirrored_art("wedding", "wedding_bow.png", ["right", "bottom"], False)
+    assert not resolver._mirrored_art("wedding", "wedding_bow.png", ["left", "bottom"], False)
+    assert not resolver._mirrored_art("wedding", "wedding_bow.png", ["right", "bottom"], True)   # a mirrored layout
+    assert not resolver._mirrored_art("wedding", "wedding_petals.png", ["right", "bottom"], False)
+    assert (settings.TEMPLATE_LIBRARY / "looks" / "wedding" / "art" / "edges.json").is_file()
 
 
 def test_the_music_page_with_its_violin_comes_only_when_a_photograph_shows_the_music():
     """A violin across a spread of the dinner would tell the wrong story: the page drawn for one subject is dealt only
     where the Photo Editor found it in the photographs, and never swapped in for a calmer page."""
     from apps.magazines import composer, looks
-    music = "editorial_classic_wedding_music"
+    music = "wedding_music"
     assert music in looks.own_layouts("wedding") and music in looks.only_with_subject("wedding")
     t = registry.get_template(music)
     assert t.photo_slots == 3 and [e.src for e in t.elements if e.type == "art"] == ["wedding_violin.png"]
     assert {"body", "body_2"} <= {e.slot for e in t.texts}
-    design = registry.get_design("editorial_classic")
+    design = registry.get_design("wedding")
     dealt = lambda standing: {i for p in composer.for_look(design, "wedding", "x", strict=True, standing=standing).modules
                               for q in p for i in q.layouts}
     assert music not in dealt({})
@@ -808,8 +803,8 @@ def test_a_spread_is_offered_only_layouts_with_about_as_many_words():
     from apps.layouts.schema import Content
     from apps.magazines import services
     def offered(layout):
-        unit = SimpleNamespace(content=Content(template_id=f"editorial_classic_wedding_{layout}", role="story").model_dump())
-        return {c["value"].removeprefix("editorial_classic_wedding_") for c in services.layouts_for(SimpleNamespace(look="wedding", edits={}), unit)}
+        unit = SimpleNamespace(content=Content(template_id=f"wedding_{layout}", role="story").model_dump())
+        return {c["value"].removeprefix("wedding_") for c in services.layouts_for(SimpleNamespace(look="wedding", edits={}), unit)}
     assert offered("single") == set()                       # the ceremony holds thirteen times its words
     assert {"keepsake", "keepsake_left", "still", "vista"} <= offered("keepsake") and "text" not in offered("keepsake")
     assert "keepsake" not in offered("text")

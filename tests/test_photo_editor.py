@@ -9,7 +9,7 @@ from apps.layouts import registry
 from apps.magazines import photo_editor
 from apps.magazines.composer import Order, Pic, compose
 
-SWEET = "editorial_classic_wedding_frame"
+SWEET = "wedding_frame"
 
 
 def photos(n, seed=3):
@@ -33,7 +33,7 @@ def test_the_cake_goes_to_sweet_things_wherever_it_was_taken():
     for title in ("Clara & Tom", "Ana & Mihai", "Maria & Dan", "Ioana & Radu", "Elena & Vlad", "Irina & Paul"):
         pics = photos(60)
         pics[2] = replace(pics[2], description="The wedding cake on the dessert table")      # early in the day, far from it
-        made = compose(registry.get_design("editorial_classic"), pics, Order(title, "May 2027", pages, look="wedding"))[0]
+        made = compose(registry.get_design("wedding"), pics, Order(title, "May 2027", pages, look="wedding"))[0]
         sweet = [p for p in made if p.content.template_id in (SWEET, f"{SWEET}_v")]
         if sweet:
             break

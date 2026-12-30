@@ -85,6 +85,7 @@ class Element(Strict):
     overlaps: list[Id] = []          # intentional overlaps, by element id
     shown_with: Id | None = None     # draw only when this slot has content, or this contents element has rows
     outer: bool = False              # mirror horizontally on left-hand pages
+    custom: Id | None = None         # a special piece of the collection (its custom_styles.json): what that sets, this has
 
 
 class CropRule(Strict):
@@ -192,7 +193,7 @@ class CircleElement(Element):
 
 class ArtElement(Element):
     """A picture that belongs to the design, not to the owner: a cut-out shoe or pair of earrings on the contents page, from
-    editorial_templates/<design>/art/, drawn whole inside its frame with its own transparent background."""
+    the art/ of the design's own folder, drawn whole inside its frame with its own transparent background."""
     type: Literal["art"]
     src: Annotated[str, Field(pattern=r"^[a-z0-9_]{1,60}\.png$")]
     pool: bool = False      # one of the look's accessories (look.json "accessories") in its place, each once in a magazine
@@ -568,7 +569,7 @@ class DrawnCircle(Drawn):
 
 class DrawnArt(Drawn):
     type: Literal["art"]
-    src: str                         # design/art/name.png, under the template library
+    src: str                         # <folder of the design>/art/name.png, under the template library
     fit: Literal["contain", "cover"] = "contain"
     anchor: Anchor = Anchor()
     zoom: float = 1

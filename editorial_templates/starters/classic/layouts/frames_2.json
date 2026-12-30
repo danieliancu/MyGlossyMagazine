@@ -1,0 +1,87 @@
+{
+  "schema_version": 1,
+  "id": "starter_classic_frames_2",
+  "name": "Two framed",
+  "kind": "spread",
+  "background": "paper",
+  "elements": [
+    {
+      "id": "headline",
+      "type": "text",
+      "slot": "headline",
+      "style": "feature_headline",
+      "frame_mm": {
+        "x": 14,
+        "y": 16,
+        "w": 182,
+        "h": 16
+      },
+      "max_lines": 1,
+      "size_pt": [
+        18,
+        30
+      ],
+      "capacity": 59
+    },
+    {
+      "id": "a",
+      "type": "image",
+      "slot": "a",
+      "frame_mm": {
+        "x": 34,
+        "y": 46,
+        "w": 142,
+        "h": 200
+      },
+      "weight": 3,
+      "aspect_range": [
+        0.44,
+        1.24
+      ]
+    },
+    {
+      "id": "b",
+      "type": "image",
+      "slot": "b",
+      "frame_mm": {
+        "x": 244,
+        "y": 46,
+        "w": 142,
+        "h": 200
+      },
+      "weight": 3,
+      "aspect_range": [
+        0.44,
+        1.24
+      ]
+    },
+    {
+      "id": "caption_a",
+      "type": "text",
+      "slot": "caption_a",
+      "style": "caption",
+      "frame_mm": {
+        "x": 34,
+        "y": 250,
+        "w": 142,
+        "h": 8
+      },
+      "max_lines": 2,
+      "capacity": 222
+    },
+    {
+      "id": "caption_b",
+      "type": "text",
+      "slot": "caption_b",
+      "style": "caption",
+      "frame_mm": {
+        "x": 244,
+        "y": 250,
+        "w": 142,
+        "h": 8
+      },
+      "max_lines": 2,
+      "capacity": 222
+    }
+  ]
+}

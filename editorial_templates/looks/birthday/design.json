@@ -1,0 +1,115 @@
+{
+  "schema_version": 1,
+  "id": "birthday",
+  "name": "Birthday",
+  "order": 12,
+  "description": "Contemporary and photographic: large pictures, white space and few words.",
+  "grid": {
+    "columns": 12,
+    "margin_mm": 16,
+    "gap_mm": 6
+  },
+  "front": [
+    {
+      "role": "cover",
+      "layouts": [
+        "birthday_cover"
+      ]
+    },
+    {
+      "role": "plate",
+      "layouts": [
+        "birthday_plate"
+      ]
+    },
+    {
+      "role": "letter",
+      "layouts": [
+        "birthday_contents"
+      ],
+      "texts": {
+        "contents_title": "Contents"
+      }
+    },
+    {
+      "role": "opener",
+      "chapter": true
+    },
+    {
+      "role": "story",
+      "chapter": true
+    },
+    {
+      "role": "gallery",
+      "chapter": true
+    }
+  ],
+  "modules": [
+    [
+      {
+        "role": "duo"
+      },
+      {
+        "role": "breath",
+        "chapter": true
+      }
+    ],
+    [
+      {
+        "role": "opener",
+        "chapter": true
+      },
+      {
+        "role": "gallery"
+      }
+    ],
+    [
+      {
+        "role": "wide",
+        "chapter": true
+      },
+      {
+        "role": "rhythm"
+      }
+    ],
+    [
+      {
+        "role": "story",
+        "chapter": true
+      },
+      {
+        "role": "pano"
+      }
+    ],
+    [
+      {
+        "role": "trio"
+      },
+      {
+        "role": "solo",
+        "chapter": true
+      }
+    ],
+    [
+      {
+        "role": "breath",
+        "chapter": true
+      },
+      {
+        "role": "gallery"
+      }
+    ]
+  ],
+  "back": [
+    {
+      "role": "closing",
+      "chapter": true
+    },
+    {
+      "role": "back",
+      "layouts": [
+        "birthday_back"
+      ]
+    }
+  ]
+}

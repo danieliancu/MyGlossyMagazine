@@ -1,0 +1,39 @@
+{
+  "schema_version": 1,
+  "id": "starter_modern_quote",
+  "name": "Photograph and one sentence",
+  "kind": "single_page",
+  "background": "paper",
+  "elements": [
+    {
+      "id": "photo",
+      "type": "image",
+      "slot": "photo",
+      "frame_mm": {
+        "x": 16,
+        "y": 16,
+        "w": 178,
+        "h": 190
+      },
+      "weight": 3,
+      "aspect_range": [
+        0.58,
+        1.64
+      ]
+    },
+    {
+      "id": "quote",
+      "type": "text",
+      "slot": "quote",
+      "style": "quote",
+      "frame_mm": {
+        "x": 16,
+        "y": 218,
+        "w": 150,
+        "h": 50
+      },
+      "max_lines": 4,
+      "capacity": 208
+    }
+  ]
+}

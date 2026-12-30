@@ -119,7 +119,7 @@ def test_a_looks_own_back_page_is_kept_whatever_the_photograph(client, db, monke
     monkeypatch.setattr(composer, "unrest", lambda *a, **k: 9)       # every photograph busy under every word
     issue = made(client, look="wedding")
     back = issue.units.order_by("-first_page").first()
-    assert back.content["template_id"] == "editorial_classic_wedding_back"
+    assert back.content["template_id"] == "wedding_back"
 
 
 def test_subheads_and_the_letters_tip_are_lines_without_a_full_stop():
@@ -234,8 +234,8 @@ def test_a_badge_with_no_words_loses_the_title_we_gave_it():
 
     class Page:
         texts = {"tip_title": "Titlu delicat", "tip": ""}
-    content = Content.model_validate({"template_id": "editorial_classic_wedding_contents", "texts": {"tip_title": "Titlu delicat", "tip": ""}})
-    assert story.badge_titles(content, None, 3, "editorial_classic") == ["tip_title"] and content.texts["tip_title"] == ""
+    content = Content.model_validate({"template_id": "wedding_contents", "texts": {"tip_title": "Titlu delicat", "tip": ""}})
+    assert story.badge_titles(content, None, 3, "wedding") == ["tip_title"] and content.texts["tip_title"] == ""
 
 
 def test_an_article_never_closes_on_the_title_of_a_part_that_is_not_there():

@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "id": "editorial_classic_wedding_place",
+  "id": "wedding_place",
   "name": "Wedding: the place",
   "kind": "spread",
   "background": "paper",
@@ -98,13 +98,7 @@
       "id": "quote",
       "type": "text",
       "slot": "quote",
-      "style": "quote",
       "max_lines": 3,
-      "color": "ink",
-      "size_pt": [
-        19.0,
-        22.0
-      ],
       "lines_up": "top",
       "frame_mm": {
         "x": 116.0,
@@ -115,7 +109,8 @@
       "overlaps": [
         "hero"
       ],
-      "capacity": 73
+      "capacity": 73,
+      "custom": "quote"
     },
     {
       "id": "body_2",

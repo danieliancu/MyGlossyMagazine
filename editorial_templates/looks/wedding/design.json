@@ -1,0 +1,162 @@
+{
+  "schema_version": 1,
+  "id": "wedding",
+  "name": "Wedding",
+  "order": 11,
+  "description": "Elegant and balanced: strong serif headlines, articles and photographs in many sizes.",
+  "choices": {
+    "tip_title": [
+      "What we kept",
+      "What stayed with us",
+      "The detail",
+      "Behind the scenes"
+    ]
+  },
+  "grid": {
+    "columns": 12,
+    "margin_mm": 14,
+    "gap_mm": 4
+  },
+  "front": [
+    {
+      "role": "cover",
+      "layouts": [
+        "wedding_cover",
+        "wedding_cover_right",
+        "wedding_cover_low",
+        "wedding_cover_high",
+        "wedding_cover_centred"
+      ]
+    },
+    {
+      "role": "plate",
+      "layouts": [
+        "wedding_plate"
+      ]
+    },
+    {
+      "role": "letter",
+      "layouts": [
+        "wedding_contents"
+      ],
+      "texts": {
+        "kicker": "Editorial",
+        "contents_title": "Contents",
+        "section_one": "{title}",
+        "section_two": "Further in",
+        "issue_line": "{date}"
+      }
+    },
+    {
+      "role": "opener",
+      "chapter": true,
+      "texts": {
+        "kicker": "The main story"
+      }
+    },
+    {
+      "role": "story",
+      "chapter": true,
+      "texts": {
+        "kicker": "Feature",
+        "glance_title": "The day at a glance"
+      }
+    },
+    {
+      "role": "gallery",
+      "chapter": true,
+      "texts": {
+        "glance_title": "The day at a glance"
+      }
+    }
+  ],
+  "modules": [
+    [
+      {
+        "role": "opener",
+        "chapter": true,
+        "texts": {
+          "kicker": "New chapter"
+        }
+      },
+      {
+        "role": "gallery"
+      }
+    ],
+    [
+      {
+        "role": "story",
+        "chapter": true,
+        "texts": {
+          "kicker": "Feature"
+        }
+      },
+      {
+        "role": "frames"
+      }
+    ],
+    [
+      {
+        "role": "duo"
+      },
+      {
+        "role": "feature",
+        "chapter": true,
+        "texts": {
+          "kicker": "In focus"
+        }
+      }
+    ],
+    [
+      {
+        "role": "opener",
+        "chapter": true,
+        "texts": {
+          "kicker": "New chapter"
+        }
+      },
+      {
+        "role": "gallery"
+      }
+    ],
+    [
+      {
+        "role": "essay",
+        "chapter": true,
+        "texts": {
+          "kicker": "Essay"
+        }
+      },
+      {
+        "role": "frames"
+      }
+    ],
+    [
+      {
+        "role": "story",
+        "chapter": true,
+        "texts": {
+          "kicker": "Feature"
+        }
+      },
+      {
+        "role": "pano"
+      }
+    ]
+  ],
+  "back": [
+    {
+      "role": "closing",
+      "chapter": true,
+      "texts": {
+        "kicker": "Last pages"
+      }
+    },
+    {
+      "role": "back",
+      "layouts": [
+        "wedding_back"
+      ]
+    }
+  ]
+}

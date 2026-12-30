@@ -142,7 +142,7 @@ Adresa este `/lab/`, deschisă doar conturilor de staff, și numai local sau pe 
    - are un glisor de transparență;
    - colțurile se pot potrivi dacă scanarea e strâmbă sau tăiată: decupare și aliniere pe cele patru colțuri ale paginii.
 2. **Pagina noastră**
-   - colecția, din care vine designul (`editorial_classic` sau `modern_visual`); pagina se face doar pentru designul colecției ei;
+   - colecția, din care vine designul (al ei, dacă are pagini proprii, altfel un model de pornire); pagina se face doar pentru colecția ei;
    - felul paginii: pagină simplă sau spread;
    - poziția din revistă în care intră. Laboratorul arată de la început ce cere designul (`apps/layouts/registry.py`):
      - layouturile unei poziții au același număr de pagini;
@@ -161,7 +161,7 @@ Adresa este `/lab/`, deschisă doar conturilor de staff, și numai local sau pe 
    | Listă „Ziua pe scurt” | glance_title + glance | |
    | Cuprins | `contents` | numere stânga/dreapta, titluri și rânduri de descriere, două coloane |
    | Număr mare pe poză | `contents` numbers only | rândul din cuprins pe care îl arată |
-   | Accesoriu decupat | `art` | PNG din `editorial_templates/<design>/art/` |
+   | Accesoriu decupat | `art` | PNG din `editorial_templates/looks/<colecție>/art/` |
    | Legendă, folio | `text` caption/folio | |
 4. **Lucrul cu casetele**
    - tras și redimensionat cu mouse-ul;

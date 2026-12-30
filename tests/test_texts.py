@@ -403,13 +403,13 @@ def test_on_a_cover_a_removed_line_keeps_its_room_and_a_rule_goes_with_the_group
 
     issue = made(client, look="wedding")
     unit, content = cover(issue)
-    services.set_arrangement(issue, unit, "editorial_classic_cover_bridal_centred")   # from the one with a single title:
+    services.set_arrangement(issue, unit, "wedding_cover_centred")   # from the one with a single title:
     unit, _ = cover(issue)
-    services.set_arrangement(issue, unit, "editorial_classic_cover_bridal")    # the Wedding cover as in the example, with its rules,
+    services.set_arrangement(issue, unit, "wedding_cover")    # the Wedding cover as in the example, with its rules,
     unit, content = cover(issue)                                               # its small lines brought by the look, never bare
     assert {"teaser_one", "teaser_three_note"} <= set(content.texts)
     unit, content = cover(issue)
-    assert content.template_id == "editorial_classic_cover_bridal"
+    assert content.template_id == "wedding_cover"
     unit, before = places(issue)
     assert "rule_left" in before
     services.set_text(issue, unit, "headline", "")
@@ -443,8 +443,8 @@ def test_the_wedding_cover_arrangement_is_chosen_in_the_editor_and_kept(client, 
     assert all(name in page for name in ("Cover layout", "Cover colours", "As in the example", "Lines on the right", "Title at the bottom",
                                          "Title under the name", "One title, centred"))
     url = f"/magazine/{issue.pk}/arrangement/{unit.pk}/"
-    assert client.post(url, {"arrangement": "editorial_classic_cover_white"}).status_code == 422
-    other = next(t for t in ("editorial_classic_cover_bridal_low", "editorial_classic_cover_bridal_right") if t != first)
+    assert client.post(url, {"arrangement": "starter_classic_cover_white"}).status_code == 422
+    other = next(t for t in ("wedding_cover_low", "wedding_cover_right") if t != first)
     assert client.post(url, {"arrangement": other}).status_code == 200
     assert cover(issue)[1].template_id == other and cover(issue)[1].texts.items() >= content.texts.items()   # the same words, and more places
     client.post(f"/magazine/{issue.pk}/build/")
@@ -466,7 +466,7 @@ def test_edit_cover_shows_each_colour_and_layout_as_a_small_picture_of_this_cove
         reply = client.get(address)
         assert reply.status_code == 200 and reply["Content-Type"] == "image/jpeg" and b"".join(reply).startswith(b"\xff\xd8")
     base = f"/magazine/{issue.pk}/cover-choice/{unit.pk}"
-    assert client.get(f"{base}/layout/editorial_classic_cover_white.jpg").status_code == 404     # not one of this look's covers
+    assert client.get(f"{base}/layout/starter_classic_cover_white.jpg").status_code == 404     # not one of this look's covers
     assert client.get(f"{base}/colours/purple.jpg").status_code == 404
     assert client.get(f"{base}/shape/auto.jpg").status_code == 404
 
@@ -551,7 +551,7 @@ def test_a_spread_takes_another_of_the_looks_pages_in_the_editor_its_new_places_
     reply = client.get(listed["choices"][-1]["img"])
     assert reply.status_code == 200 and b"".join(reply).startswith(b"\xff\xd8")
     url = f"/magazine/{issue.pk}/layout/{unit.pk}/"
-    assert client.post(url, {"layout": "editorial_classic_cover_bridal"}).status_code == 422
+    assert client.post(url, {"layout": "wedding_cover"}).status_code == 422
     asked = []
     monkeypatch.setattr("apps.magazines.views.enabled", lambda: True)
     monkeypatch.setattr(writer, "write_story", lambda issue, places, *a, **k: asked.append([p["key"] for p in places])

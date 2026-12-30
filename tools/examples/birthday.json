@@ -1,5 +1,5 @@
 {
- "design": "modern_visual",
+ "design": "birthday",
  "title": "Birthday",
  "contents": [
   [
@@ -25,7 +25,7 @@
  ],
  "pages": [
   {
-   "template": "modern_visual_cover_birthday",
+   "template": "birthday_cover",
    "role": "cover",
    "photos": {
     "hero": "cover.jpg"
@@ -49,14 +49,14 @@
    }
   },
   {
-   "template": "modern_visual_plate",
+   "template": "birthday_plate",
    "role": "plate",
    "photos": {
     "hero": "plate.jpg"
    }
   },
   {
-   "template": "modern_visual_contents",
+   "template": "birthday_contents",
    "role": "letter",
    "photos": {
     "a": "contents_a.jpg",
@@ -70,7 +70,7 @@
    }
   },
   {
-   "template": "modern_visual_birthday_toast",
+   "template": "birthday_toast",
    "role": "opener",
    "photos": {
     "hero": "gift_woman.jpg",
@@ -89,7 +89,7 @@
    }
   },
   {
-   "template": "modern_visual_garden",
+   "template": "birthday_garden",
    "role": "story",
    "photos": {
     "hero": "garden.jpg"
@@ -101,7 +101,7 @@
    }
   },
   {
-   "template": "modern_visual_night",
+   "template": "birthday_night",
    "role": "story",
    "photos": {
     "a": "night_a.jpg",
@@ -129,7 +129,7 @@
    }
   },
   {
-   "template": "modern_visual_birthday_polaroids",
+   "template": "birthday_polaroids",
    "role": "closing",
    "photos": {
     "hero": "red_1.jpg",
@@ -152,7 +152,7 @@
    }
   },
   {
-   "template": "modern_visual_birthday_back",
+   "template": "birthday_back",
    "role": "back",
    "photos": {
     "hero": "balloons_back.jpg"

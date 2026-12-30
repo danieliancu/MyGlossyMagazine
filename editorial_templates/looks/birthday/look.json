@@ -1,6 +1,6 @@
 {
   "reading": "day",
-  "design": "modern_visual",
+  "design": "birthday",
   "masthead": {
     "even": true,
     "font": "BodoniModa",
@@ -58,13 +58,13 @@
     ]
   ],
   "layouts": [
-    "modern_visual_contents",
-    "modern_visual_night",
-    "modern_visual_night_v",
-    "modern_visual_garden",
-    "modern_visual_birthday_toast",
-    "modern_visual_birthday_polaroids",
-    "modern_visual_birthday_back"
+    "birthday_contents",
+    "birthday_night",
+    "birthday_night_v",
+    "birthday_garden",
+    "birthday_toast",
+    "birthday_polaroids",
+    "birthday_back"
   ],
-  "cover": "modern_visual_cover_birthday"
+  "cover": "birthday_cover"
 }

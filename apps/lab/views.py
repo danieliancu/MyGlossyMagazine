@@ -64,7 +64,7 @@ def designs(request):
                     "accent": looks.accent(page["slug"]), "masthead": (page.get("masthead") or {}).get("font", ""),
                     "step_mm": ruled.step_mm(page["slug"])}
                    for page in looks.looks().values() if page.get("design")]
-    out = {}
+    out, places = {}, registry.places()
     for design_id, design in registry.designs().items():
         style = registry.get_style(design_id)
         out[design_id] = {
@@ -75,8 +75,8 @@ def designs(request):
                             {style.text_styles[n].font.split("-")[0] for n in style.text_styles if n in detect.DISPLAY}),
             "colours": dict(style.palette),
             "positions": _positions(design),
-            "layouts": sorted(i for i in registry.templates() if i.startswith(design_id + "_")),
-            "art": sorted(p.name for p in (settings.TEMPLATE_LIBRARY / design_id / "art").glob("*.png")),
+            "layouts": sorted(i for i in registry.templates() if registry.home(design_id) == places[i]),
+            "art": sorted(p.name for p in (registry.home(design_id) / "art").glob("*.png")),
         }
     return JsonResponse({"collections": collections, "designs": out, "drafts": drafting.drafts(), "examples": drafting.examples(),
                          "rules": ruled.rules_now(), "fonts": sorted(font_files()), "roles": ruled.ROLE_NAMES})
@@ -110,8 +110,8 @@ def layout(request, template_id):
     path = drafting.layout_file(template_id)
     if not path:
         return _missing("No such layout.")
-    raw = json.loads(path.read_text("utf-8"))
-    return JsonResponse({"kind": raw["kind"], "name": template_id.split("_", 2)[-1] if template_id.count("_") >= 2 else template_id,
+    raw = registry.dressed(json.loads(path.read_text("utf-8")), registry.look_of(path))
+    return JsonResponse({"kind": raw["kind"], "name": template_id,
                          "boxes": drafting.boxes_from(raw)})
 
 

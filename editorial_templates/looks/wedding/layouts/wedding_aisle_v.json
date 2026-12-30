@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "id": "editorial_classic_wedding_aisle_v",
+  "id": "wedding_aisle_v",
   "name": "Wedding: the aisle, pictures",
   "kind": "spread",
   "background": "paper",
@@ -158,7 +158,6 @@
     {
       "id": "badge",
       "type": "circle",
-      "color": "accent",
       "shown_with": "tip",
       "frame_mm": {
         "x": 286.0,
@@ -170,17 +169,14 @@
         "b",
         "c",
         "e"
-      ]
+      ],
+      "custom": "badge"
     },
     {
       "type": "text",
-      "align": "center",
-      "color": "paper",
       "shown_with": "tip",
       "id": "badge_title",
       "slot": "tip_title",
-      "style": "label",
-      "max_lines": 1,
       "frame_mm": {
         "x": 293.8,
         "y": 126.9,
@@ -192,16 +188,14 @@
         "e",
         "badge"
       ],
-      "capacity": 19
+      "capacity": 19,
+      "custom": "badge_title"
     },
     {
       "type": "text",
-      "align": "center",
-      "color": "paper",
       "shown_with": "tip",
       "id": "badge_text",
       "slot": "tip",
-      "style": "caption",
       "max_lines": 6,
       "frame_mm": {
         "x": 293.8,
@@ -209,14 +203,14 @@
         "w": 34.71,
         "h": 24.77
       },
-      "font": "Barlow-SemiBold",
       "overlaps": [
         "b",
         "c",
         "e",
         "badge"
       ],
-      "capacity": 149
+      "capacity": 149,
+      "custom": "badge_words_bold"
     },
     {
       "id": "headline",

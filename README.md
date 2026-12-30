@@ -89,14 +89,14 @@ Standard și Premium, și se oprește singură după mai multe erori la rând. C
 
 Emailurile, trimiterea și urmărirea comenzilor le face workerul, deci `runworker` trebuie să meargă.
 
-## Un template nou
+## Modelele de pornire
 
-Un folder în `editorial_templates/`, fără cod:
+Colecțiile care încă nu au pagini proprii („Coming soon”) pornesc de la un model general, din `editorial_templates/starters/`. Un model nou este un folder acolo, fără cod:
 
 | Fișier | Conținut |
 |---|---|
 | `design.json` | Ordinea paginilor: `front`, `modules` (grupuri de 4 pagini care se adaugă) și `back` |
-| `style.json` | Fonturi, culori, mărimi. Are același `id` ca designul |
+| `style.json` | Fonturi, culori, mărimi. Are același `id` ca designul: `starter_<folder>` |
 | `layouts/*.json` | Câte un fișier pentru fiecare pagină sau pagină dublă, în milimetri |
 | `examples/*.jpg` | Paginile exemplului, în ordine; prima este coperta de pe raft |
 
@@ -104,24 +104,30 @@ Schema este în `apps/layouts/schema.py`. Testele verifică fiecare layout: supr
 
 ### Paginile proprii ale unei colecții
 
-O colecție cu pagini proprii (acum Wedding) le ține în folderul ei, `editorial_templates/looks/<colecție>/`:
+O colecție cu pagini proprii (acum Wedding și Birthday) este propriul ei design și ține **totul** în folderul ei, `editorial_templates/looks/<colecție>/`. Nu împarte nimic cu alta:
 
 | Fișier | Conținut |
 |---|---|
 | `look.json` | Cum se citește revista, designul, numele de pe copertă și culorile, copertele și paginile proprii, temele și momentele pozelor, cuvintele copertei de probă |
-| `layouts/*.json` | Paginile ei, cu id-urile designului (`editorial_classic_wedding_*`), deci revistele salvate le găsesc |
+| `design.json` | Ordinea paginilor. Un loc fără `layouts` primește oricare dintre paginile duble din `look.json` |
+| `style.json`, `typography.json` | Fonturile, mărimile și culorile ei |
+| `custom_styles.json` | Stilurile ei speciale: bulină, citat, card, polaroid. O pagină cere unul după nume (`"custom": "badge"`) și îl găsește doar în colecția ei |
+| `layouts/*.json` | Paginile ei. Fișierul are numele paginii: `wedding_aisle.json` |
+| `art/` | Grafica și accesoriile ei, cu sursele în `credits.json` |
 | `drafts/` | Ciornele din laborator ale colecției |
 | `examples/*.jpg` | Revista exemplu a colecției |
 
-`config/collections.json` păstrează doar ce spune site-ul despre colecție. Ilustrațiile paginilor (`art/`) rămân în folderul designului: revistele salvate le țin minte după adresă.
+`config/collections.json` păstrează doar ce spune site-ul despre colecție.
+
+**Legăturile.** Redacția citește direct aceste fișiere: Photo Editor ia `themes` și `moments`, Layout Designer ia `design.json` și lista de pagini. Un nume greșit nu ar opri nimic, pagina doar nu ar mai fi aleasă. De aceea `apps/magazines/links.py` urmărește fiecare nume, la pornire (`manage.py check`) și în teste. O pagină păstrată, dar nefolosită, se trece în `look.json` → `"resting"`.
 
 **Accesoriile colecției.** O pagină poate avea un loc de accesoriu (`"type": "art", "pool": true`), de exemplu paginile Wedding cu o singură poză și puțin text (`wedding_keepsake`, `wedding_keepsake_left`, `wedding_still`, `wedding_vista`). Locul primește unul dintre accesoriile din `look.json` → `"accessories"`, fiecare o singură dată pe revistă cât timp mai sunt altele (nici cel pe care revista îl arată deja, de pildă verighetele din cuprins). Un accesoriu nou se face dintr-o poză a unui obiect pe fundal alb:
 
 ```
-.venv\Scripts\python tools\cutout.py poza.jpg wedding_ribbon --source "https://... (licența)"
+.venv\Scripts\python tools\cutout.py poza.jpg wedding_ribbon --look wedding --source "https://... (licența)"
 ```
 
-Unealta decupează albul de la margini și salvează `editorial_templates/editorial_classic/art/wedding_ribbon.png` (cel mult 1600 px), cu sursa în `credits.json`. Apoi numele se adaugă în `"accessories"`. Opțiuni:
+Unealta decupează albul de la margini și salvează `editorial_templates/looks/wedding/art/wedding_ribbon.png` (cel mult 1600 px), cu sursa în `credits.json`. Apoi numele se adaugă în `"accessories"`. Opțiuni:
 - `--whiten` albește un fundal crem sau gri deschis;
 - `--key` scoate culoarea fundalului, pentru un obiect alb pe gri (un card);
 - `--shadow` pune o umbră fină, ca un obiect alb să se vadă pe pagina albă.

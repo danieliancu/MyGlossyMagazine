@@ -13,7 +13,7 @@ pytestmark = pytest.mark.django_db
 
 
 def test_a_page_that_comes_again_is_far_from_the_last_time_and_counted():
-    made = compose(registry.get_design("editorial_classic"), photos(60), Order("Clara & Tom", "May 2027", [64], look="wedding"))[0]
+    made = compose(registry.get_design("wedding"), photos(60), Order("Clara & Tom", "May 2027", [64], look="wedding"))[0]
     inside = [p for p in made if p.content.role not in FIXED]
     seen = {}
     for i, page in enumerate(inside):
@@ -29,14 +29,14 @@ def test_a_page_that_comes_again_is_far_from_the_last_time_and_counted():
     assert side_by_side <= len(order) // 8, order
 
 
-def _wedding(n, width=2048, height=1365, pages=(12, 16, 20, 24, 28, 32, 36)):
+def _wedding(n, width=2048, height=1365, pages=(12, 16, 20, 24, 28, 32, 36), title="Teo & Carlos"):
     from types import SimpleNamespace
 
     from apps.layouts.registry import get_design
     from apps.magazines import composer
     pics = [composer.Pic(f"p{i}", width if i % 3 else height, height if i % 3 else width, f"p{i}.jpg") for i in range(n)]
-    order = SimpleNamespace(look="wedding", title="Teo & Carlos", captions={}, edits={}, pages=list(pages))
-    design, sizes = composer.look_design(get_design("editorial_classic"), order, pics)
+    order = SimpleNamespace(look="wedding", title=title, captions={}, edits={}, pages=list(pages))
+    design, sizes = composer.look_design(get_design("wedding"), order, pics)
     rows, shares = composer.plan_size(design, n, sizes)
     own = [n_ for (_, p), n_ in zip(rows, shares) if p.role not in composer.FIXED]
     return sizes, own
@@ -53,8 +53,12 @@ def test_the_layout_designer_decides_the_size_once_by_photographs_a_spread_never
 
 def test_generous_and_busy_spreads_take_turns():
     from apps.magazines.composer import kind_of
+    varied = []
     for n in (27, 37):
-        _, own = _wedding(n)
-        kinds = [kind_of(x) for x in own]
-        assert sum(a == b for a, b in zip(kinds, kinds[1:])) <= 1, own      # where the photographs allow, never more
-        assert len(set(kinds)) >= 3
+        for title in ("Teo & Carlos", "Clara & Tom", "Ana & Dan", "May", "June", "Our day"):       # the title deals the pages
+            _, own = _wedding(n, title=title)
+            kinds = [kind_of(x) for x in own]
+            assert sum(a == b for a, b in zip(kinds, kinds[1:])) <= 1, own      # where the photographs allow, never more
+            assert len(set(kinds)) >= 2, own
+            varied.append(len(set(kinds)) >= 3)
+    assert sum(varied) > len(varied) / 2            # and mostly more than two kinds

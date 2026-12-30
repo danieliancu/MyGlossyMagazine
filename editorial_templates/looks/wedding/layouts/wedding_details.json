@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "id": "editorial_classic_wedding_details",
+  "id": "wedding_details",
   "name": "Wedding: the details",
   "kind": "single_page",
   "background": "paper",
@@ -103,7 +103,6 @@
     {
       "id": "badge",
       "type": "circle",
-      "color": "accent",
       "shown_with": "tip",
       "frame_mm": {
         "x": 20.3,
@@ -113,17 +112,14 @@
       },
       "overlaps": [
         "a"
-      ]
+      ],
+      "custom": "badge"
     },
     {
       "type": "text",
-      "align": "center",
-      "color": "paper",
       "shown_with": "tip",
       "id": "badge_title",
       "slot": "tip_title",
-      "style": "label",
-      "max_lines": 1,
       "frame_mm": {
         "x": 27.26,
         "y": 108.36,
@@ -134,16 +130,14 @@
         "a",
         "badge"
       ],
-      "capacity": 18
+      "capacity": 18,
+      "custom": "badge_title"
     },
     {
       "type": "text",
-      "align": "center",
-      "color": "paper",
       "shown_with": "tip",
       "id": "badge_text",
       "slot": "tip",
-      "style": "caption",
       "max_lines": 6,
       "frame_mm": {
         "x": 27.26,
@@ -151,12 +145,12 @@
         "w": 30.98,
         "h": 21.04
       },
-      "font": "Barlow-SemiBold",
       "overlaps": [
         "a",
         "badge"
       ],
-      "capacity": 101
+      "capacity": 101,
+      "custom": "badge_words_bold"
     },
     {
       "id": "body",

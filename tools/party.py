@@ -1,7 +1,7 @@
 r"""Draws the party things behind the present of Birthday's Toast (our own drawing, transparent): bunting, balloons, a hat,
 a party blower and a few stars.
 
-    .venv\Scripts\python tools\party.py editorial_templates\modern_visual\art\birthday_party.png
+    .venv\Scripts\python tools\party.py editorial_templates\looks\birthday\art\birthday_party.png
 """
 import math
 import sys

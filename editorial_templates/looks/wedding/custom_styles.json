@@ -1,0 +1,62 @@
+{
+  "schema_version": 1,
+  "look": "wedding",
+  "about": "The special pieces of this collection, and of no other: a page asks for one by name (\"custom\"), and may still set anything of it by itself.",
+  "styles": {
+    "badge": {
+      "about": "The round badge of a tip, on the photographs",
+      "type": "circle",
+      "color": "accent"
+    },
+    "badge_title": {
+      "about": "Its title",
+      "type": "text",
+      "style": "label",
+      "align": "center",
+      "color": "paper",
+      "max_lines": 1
+    },
+    "badge_words_bold": {
+      "about": "Its words, heavier: on the larger badges",
+      "type": "text",
+      "style": "caption",
+      "align": "center",
+      "color": "paper",
+      "font": "Barlow-SemiBold"
+    },
+    "badge_words": {
+      "about": "Its words",
+      "type": "text",
+      "style": "caption",
+      "align": "center",
+      "color": "paper"
+    },
+    "quote": {
+      "about": "A sentence set large by itself",
+      "type": "text",
+      "style": "quote",
+      "color": "ink",
+      "size_pt": [
+        19.0,
+        22.0
+      ]
+    },
+    "date_line": {
+      "about": "The date under the title of the contents",
+      "type": "text",
+      "style": "quote",
+      "max_lines": 1,
+      "size_pt": [
+        18,
+        22
+      ],
+      "align": "right",
+      "color": "accent"
+    },
+    "cover_rule": {
+      "about": "The short line between the words of the cover",
+      "type": "rule",
+      "color": "#C20255"
+    }
+  }
+}

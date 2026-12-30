@@ -1,0 +1,69 @@
+{
+  "schema_version": 1,
+  "id": "starter_modern_trio_2",
+  "name": "Two prints",
+  "kind": "spread",
+  "background": "paper",
+  "elements": [
+    {
+      "id": "a",
+      "type": "image",
+      "slot": "a",
+      "frame_mm": {
+        "x": 36,
+        "y": 48,
+        "w": 138,
+        "h": 190
+      },
+      "weight": 3,
+      "aspect_range": [
+        0.45,
+        1.27
+      ]
+    },
+    {
+      "id": "b",
+      "type": "image",
+      "slot": "b",
+      "frame_mm": {
+        "x": 246,
+        "y": 48,
+        "w": 138,
+        "h": 190
+      },
+      "weight": 3,
+      "aspect_range": [
+        0.45,
+        1.27
+      ]
+    },
+    {
+      "id": "caption_a",
+      "type": "text",
+      "slot": "caption_a",
+      "style": "caption",
+      "frame_mm": {
+        "x": 36,
+        "y": 242,
+        "w": 138,
+        "h": 8
+      },
+      "max_lines": 2,
+      "capacity": 217
+    },
+    {
+      "id": "caption_b",
+      "type": "text",
+      "slot": "caption_b",
+      "style": "caption",
+      "frame_mm": {
+        "x": 246,
+        "y": 242,
+        "w": 138,
+        "h": 8
+      },
+      "max_lines": 2,
+      "capacity": 217
+    }
+  ]
+}

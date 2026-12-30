@@ -37,7 +37,7 @@ def library(settings, tmp_path):
 
 def spec_of(template_id, name="lab_test"):
     raw = json.loads(drafting.layout_file(template_id).read_text("utf-8"))
-    return raw, {"design": "editorial_classic", "kind": raw["kind"], "name": name, "look": "wedding", "boxes": drafting.boxes_from(raw)}
+    return raw, {"design": "wedding", "kind": raw["kind"], "name": name, "look": "wedding", "boxes": drafting.boxes_from(registry.dressed(raw, registry.look_of(drafting.layout_file(template_id))))}
 
 
 def test_only_staff_on_the_admins_host_open_the_lab(client, db):
@@ -53,10 +53,10 @@ def test_the_lab_page_and_what_it_chooses_from(staff):
     assert "Laboratorul de layout" in staff.get("/lab/", **ADMIN).content.decode()
     data = staff.get("/lab/designs.json", **ADMIN).json()
     wedding = next(c for c in data["collections"] if c["slug"] == "wedding")
-    assert wedding["design"] == "editorial_classic"
-    design = data["designs"]["editorial_classic"]
+    assert wedding["design"] == "wedding"
+    design = data["designs"]["wedding"]
     assert "feature_headline" in design["styles"] and "accent" in design["colours"]
-    assert any("editorial_classic_wedding_passion" in p["layouts"] for p in design["positions"])
+    assert any("wedding_passion" in p["layouts"] for p in design["positions"])
 
 
 @pytest.mark.parametrize("template_id", sorted(registry.templates()))
@@ -72,7 +72,7 @@ def test_every_layout_opened_and_saved_again_is_the_same(template_id):
 
 
 def test_photographs_near_an_edge_run_into_the_bleed_and_badges_are_round():
-    spec = {"design": "editorial_classic", "kind": "spread", "name": "edges", "boxes": [
+    spec = {"design": "starter_classic", "kind": "spread", "name": "edges", "boxes": [
         {"id": "hero", "kind": "image", "slot": "hero", "x": 2, "y": 1.5, "w": 100, "h": 150},
         {"id": "badge", "kind": "tip", "x": 80, "y": 120, "w": 40, "h": 36}]}
     built = drafting.template_from(spec)
@@ -84,7 +84,7 @@ def test_photographs_near_an_edge_run_into_the_bleed_and_badges_are_round():
 
 
 def test_the_preview_is_drawn_by_the_renderer_and_reports_what_does_not_fit():
-    _, spec = spec_of("editorial_classic_wedding_passion")
+    _, spec = spec_of("wedding_passion")
     result = drafting.preview(spec, "wedding")
     page = Image.open(io.BytesIO(base64.b64decode(result["image"])))
     assert page.width > page.height * 1.3                       # a spread
@@ -98,7 +98,7 @@ def test_the_preview_is_drawn_by_the_renderer_and_reports_what_does_not_fit():
 
 def test_the_lab_names_a_text_box_where_not_even_one_word_fits():
     """We write only where words fit: a box too small for one word would go to print empty, so the lab says so."""
-    _, spec = spec_of("editorial_classic_wedding_passion")
+    _, spec = spec_of("wedding_passion")
     head = next(b for b in spec["boxes"] if b.get("slot") == "body")   # a title is measured by its words, and named when long
     head["w"], head["h"] = 4, 3
     head.pop("capacity", None)
@@ -107,24 +107,24 @@ def test_the_lab_names_a_text_box_where_not_even_one_word_fits():
 
 
 def test_text_in_the_fold_is_refused_with_the_reason():
-    spec = {"design": "editorial_classic", "kind": "spread", "name": "fold", "boxes": [
+    spec = {"design": "starter_classic", "kind": "spread", "name": "fold", "boxes": [
         {"id": "body", "kind": "text", "slot": "body", "style": "body", "x": 190, "y": 40, "w": 40, "h": 100}]}
     with pytest.raises(drafting.LabError, match="gutter"):
         drafting.preview(spec)
 
 
 def test_a_draft_is_saved_beside_the_layouts_and_in_no_magazine(staff, library):
-    _, spec = spec_of("editorial_classic_wedding_passion", "passion_again")
+    _, spec = spec_of("wedding_passion", "passion_again")
     spec["note"] = "the badge above the photographs"
     answer = staff.post("/lab/save/", json.dumps(spec), content_type="application/json", **ADMIN)
     assert answer.status_code == 200, answer.content
     folder = library / "looks" / "wedding" / "drafts"        # in the look's own folder: it touches no other look
-    assert json.loads((folder / "passion_again.json").read_text("utf-8"))["id"] == "editorial_classic_passion_again"
-    assert "editorial_classic_passion_again" not in registry.templates()
-    again = staff.get("/lab/draft/editorial_classic/passion_again.json", **ADMIN).json()
+    assert json.loads((folder / "passion_again.json").read_text("utf-8"))["id"] == "wedding_passion_again"
+    assert "wedding_passion_again" not in registry.templates()
+    again = staff.get("/lab/draft/wedding/passion_again.json", **ADMIN).json()
     assert again["note"] == "the badge above the photographs" and len(again["boxes"]) == len(spec["boxes"])
     listed = next(d for d in drafting.drafts() if d["name"] == "passion_again")          # its example is ticked in the lab
-    assert (listed["collection"], listed["made"], listed["design"]) == ("wedding", True, "editorial_classic")
+    assert (listed["collection"], listed["made"], listed["design"]) == ("wedding", True, "wedding")
     assert staff.post("/lab/save/", json.dumps(spec | {"name": "../evil"}), content_type="application/json", **ADMIN).status_code == 400
 
 
@@ -187,13 +187,13 @@ def test_spaces_and_alignment_are_ours_not_the_examples():
     """A photograph reaching towards the fold stops at it, one near the trim runs to it, neighbours are the design's gap apart
     with their edges in line, an edge near a working line of the lab stands on it, and words beneath a photograph stand a
     fixed space from it."""
-    gap = registry.designs()["editorial_classic"].grid.gap_mm
+    gap = registry.designs()["starter_classic"].grid.gap_mm
     boxes = [{"id": "hero", "kind": "image", "x": 15.5, "y": 30, "w": 186, "h": 150},          # 8.5 mm short of the fold
              {"id": "a", "kind": "image", "x": 226, "y": 31.5, "w": 84, "h": 60},       # 2 mm from a column
              {"id": "b", "kind": "image", "x": 312, "y": 30, "w": 106, "h": 60},             # 1.5 mm after a, 2 from the trim
              {"id": "body", "kind": "text", "style": "body", "x": 26, "y": 182, "w": 160, "h": 80}]
-    lines, _ = detect._lines_of(420, 297, "spread", detect._gap("editorial_classic"))
-    hero, a, b, body = detect._regular(boxes, 420, 297, "spread", detect._gap("editorial_classic"))
+    lines, _ = detect._lines_of(420, 297, "spread", detect._gap("starter_classic"))
+    hero, a, b, body = detect._regular(boxes, 420, 297, "spread", detect._gap("starter_classic"))
     assert hero["x"] + hero["w"] == 210 and b["x"] + b["w"] == 420
     assert round(b["x"] - (a["x"] + a["w"]), 2) == gap and a["y"] == b["y"] and a["y"] + a["h"] == b["y"] + b["h"]
     assert hero["x"] in lines and a["x"] in lines
@@ -209,7 +209,7 @@ def test_a_contents_page_keeps_its_photographs_and_title_and_its_list_is_ours(li
              {"id": "standfirst", "kind": "text", "style": "standfirst", "x": 12, "y": 110, "w": 60, "h": 20, "type_mm": 3}]
     kept = detect._contents_boxes(boxes)
     assert [b["id"] for b in kept] == ["a", "contents_title"]
-    spec = {"design": "editorial_classic", "kind": "single_page", "name": "lab_test", "example": "6_contents.png", "boxes": kept}
+    spec = {"design": "starter_classic", "kind": "single_page", "name": "lab_test", "example": "6_contents.png", "boxes": kept}
     lists = [e for e in drafting.template_from(spec)["elements"] if e["type"] == "contents"]
     assert len(lists) == 1 and lists[0]["frame_mm"]["w"] >= drafting.CONTENTS_MIN_W and lists[0]["frame_mm"]["y"] >= 90
     assert not [e for e in drafting.template_from(spec | {"example": "1_aisle.png"})["elements"] if e["type"] == "contents"]
@@ -231,7 +231,7 @@ def test_a_caption_beside_a_photograph_is_its_caption():
              {"id": "caption_2", "kind": "text", "slot": "caption_2", "style": "caption", "x": 240, "y": 250, "w": 60, "h": 8}]
     detect._captions(boxes, lambda slot: slot)
     assert [b["slot"] for b in boxes[2:]] == ["caption_hero", "caption_2"]       # the far one stays a text of its own
-    built = drafting.parsed(drafting.template_from({"design": "editorial_classic", "kind": "spread", "name": "captions", "boxes": boxes}))
+    built = drafting.parsed(drafting.template_from({"design": "starter_classic", "kind": "spread", "name": "captions", "boxes": boxes}))
     own = {e.slot: e.own_only for e in built.texts if e.slot.startswith("caption_")}
     assert (own["caption_hero"], own["caption_a"]) == (False, False)     # hero has the designed one, a the library's: both show words
     assert not any(e.id == "shade_hero" for e in built.elements) and any(e.id == "shade_a" for e in built.elements)
@@ -242,16 +242,16 @@ def test_boxes_drawn_by_hand_are_aligned_as_a_proposal_is():
     aligned again they stay where they are."""
     boxes = [{"id": "hero", "kind": "image", "slot": "hero", "x": 230, "y": 30, "w": 80, "h": 100},
              {"id": "a", "kind": "image", "slot": "a", "x": 317, "y": 31.5, "w": 70, "h": 97.2}]
-    gap = registry.designs()["editorial_classic"].grid.gap_mm
-    done = detect.align(boxes, "spread", "editorial_classic")
+    gap = registry.designs()["starter_classic"].grid.gap_mm
+    done = detect.align(boxes, "spread", "starter_classic")
     hero, a = done
     assert (hero["y"], hero["y"] + hero["h"]) == (a["y"], a["y"] + a["h"])
     assert round(a["x"] - (hero["x"] + hero["w"]), 2) == gap
-    assert detect.align(done, "spread", "editorial_classic") == done and boxes[1]["x"] == 317      # the boxes sent stay as they were
+    assert detect.align(done, "spread", "starter_classic") == done and boxes[1]["x"] == 317      # the boxes sent stay as they were
 
 
 def test_the_lab_aligns_what_it_is_sent(staff):
-    spec = {"design": "editorial_classic", "kind": "spread", "look": "wedding", "boxes": [
+    spec = {"design": "wedding", "kind": "spread", "look": "wedding", "boxes": [
         {"id": "hero", "kind": "image", "slot": "hero", "x": 230, "y": 30, "w": 80, "h": 100}]}
     answer = staff.post("/lab/align/", json.dumps(spec), content_type="application/json", **ADMIN)
     assert answer.status_code == 200 and len(answer.json()["boxes"]) == 1
@@ -264,11 +264,11 @@ def test_words_by_a_photograph_line_up_with_it_by_their_letters():
              {"id": "standfirst", "kind": "text", "slot": "standfirst", "style": "standfirst", "x": 230, "y": 157, "w": 100, "h": 20},
              {"id": "kicker", "kind": "text", "slot": "kicker", "style": "kicker", "x": 336, "y": 131, "w": 60, "h": 17.5},
              {"id": "body", "kind": "text", "slot": "body", "style": "body", "x": 230, "y": 200, "w": 100, "h": 60, "lines_up": "none"}]
-    done = {b["id"]: b for b in detect.align(boxes, "spread", "editorial_classic")}
+    done = {b["id"]: b for b in detect.align(boxes, "spread", "starter_classic")}
     assert done["standfirst"]["lines_up"] == "top" and done["standfirst"]["y"] == 30 + 120 + detect.PHOTO_TEXT_MM
     assert done["kicker"]["lines_up"] == "bottom" and done["kicker"]["y"] + done["kicker"]["h"] == 150
     assert done["body"]["lines_up"] == "none"
-    built = drafting.parsed(drafting.template_from({"design": "editorial_classic", "kind": "spread", "name": "lined", "boxes": list(done.values())}))
+    built = drafting.parsed(drafting.template_from({"design": "starter_classic", "kind": "spread", "name": "lined", "boxes": list(done.values())}))
     lined = {e.id: e.lines_up for e in built.texts}
     assert lined["standfirst"] == "top" and lined["kicker"] == "bottom" and lined["body"] is None
 
@@ -277,11 +277,11 @@ def test_the_capitals_of_a_lined_up_text_rise_to_its_edge():
     from apps.layouts.resolver import Setting, resolve
     from apps.layouts.schema import Content
     from apps.rendering.text import cap_height
-    raw = {"schema_version": 1, "id": "editorial_classic_lined", "name": "Lined", "kind": "single_page", "elements": [
+    raw = {"schema_version": 1, "id": "starter_classic_lined", "name": "Lined", "kind": "single_page", "elements": [
         {"id": "standfirst", "type": "text", "slot": "standfirst", "style": "standfirst", "frame_mm": {"x": 20, "y": 40, "w": 120, "h": 30}}]}
     plain = drafting.parsed(raw)
     lined = drafting.parsed(raw | {"elements": [raw["elements"][0] | {"lines_up": "top"}]})
-    setting = Setting("editorial_classic")
+    setting = Setting("starter_classic")
     drawn = [next(d for d in resolve(Content(template_id=t.id, texts={"standfirst": "In line with the photograph"}), setting, 2,
                                      template=t).elements if d.type == "text" and d.slot == "standfirst") for t in (plain, lined)]
     font = drawn[1].font

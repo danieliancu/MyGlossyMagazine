@@ -15,7 +15,7 @@ from apps.magazines.products import catalogue
 from apps.rendering.images import crop_box, cropped_jpeg, effective_ppi
 
 pytestmark = pytest.mark.django_db
-DESIGNS = ["editorial_classic", "modern_visual"]
+DESIGNS = ["starter_classic", "starter_modern"]
 # Sizes chosen for a serious limit of 200 pixels per inch, scaled with the limit, so that each stays on its side of it
 _SCALE = django_settings.PPI_SERIOUS / 200
 LARGE, UPRIGHT, SMALL, TINY = [tuple(round(v * _SCALE) for v in size) for size in ((4000, 3000), (3000, 4000), (1300, 1000), (450, 420))]
@@ -111,7 +111,7 @@ def test_a_file_called_cover_is_the_cover_whatever_its_size():
 
 
 def test_the_frame_is_counted_with_its_bleed():
-    e = registry.get_template("editorial_classic_plate").images[0]
+    e = registry.get_template("starter_classic_plate").images[0]
     exact = round(django_settings.PPI_SERIOUS * 210 / 25.4) + 3                      # enough for the trimmed page, not for what is printed
     assert effective_ppi(exact, exact * 2, e.frame_mm) >= django_settings.PPI_SERIOUS and too_soft(Pic("a", exact, exact * 2, "a"), e, 3)
     assert not too_soft(Pic("a", *UPRIGHT, "a"), e, 3) and too_soft(Pic("a", *UPRIGHT, "a"), e, 3, zoom=2)
@@ -159,9 +159,9 @@ def test_preview_and_print_show_the_same_part_of_the_photograph(settings, turned
     photo = Photo.objects.get()
     assert (photo.width, photo.height) == ((2400, 3600) if turned else (3600, 2400))
     asset = load_assets([str(photo.pk)])[str(photo.pk)]
-    template = registry.get_template("editorial_classic_pano_1")
+    template = registry.get_template("starter_classic_pano_1")
     content = composer.Content(template_id=template.id, role="pano", photos={"a": composer.PhotoPlacement(asset_id=asset.id, crop=Anchor(x=0.3, y=0.7), zoom=2.5)})
-    drawn = next(e for e in resolve(content, Setting(style_id="editorial_classic"), 2).elements if e.type == "image")
+    drawn = next(e for e in resolve(content, Setting(style_id="starter_classic"), 2).elements if e.type == "image")
     assert drawn.frame_mm.w > 420
     boxes, looks = [], []
     for profile in ("proxy", "source"):

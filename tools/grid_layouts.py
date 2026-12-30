@@ -19,7 +19,7 @@ django.setup()
 
 from django.conf import settings  # noqa: E402
 
-from apps.layouts import rules  # noqa: E402
+from apps.layouts import registry, rules  # noqa: E402
 from apps.layouts.schema import Template  # noqa: E402
 
 KEEP = 8            # candidate places tried for each element
@@ -165,17 +165,16 @@ PROSE = ("The morning light comes slowly over the roofs and settles on the water
 def overflowing(raw, look):
     """The slots of a layout that do not hold their capacity of ordinary English, on a left and a right page, with and
     without the look (as tests/test_layout.py fills them)."""
-    from apps.layouts import registry
     from apps.layouts.resolver import Setting, resolve
     from apps.layouts.schema import Content, PhotoPlacement
     from apps.magazines import looks
-    t = registry.parse_template(json.dumps(raw))
+    t = registry.parse_template(json.dumps(raw), registry.file_of(raw["id"]))
     texts = {e.slot: PROSE[:e.capacity].strip() for e in t.texts if e.capacity}
     content = Content(template_id=t.id, photos={e.slot: PhotoPlacement(asset_id="a") for e in t.images}, texts=texts)
     found = set()
     for page in (4, 5):
         for kept in ("", look):
-            setting = Setting(raw["id"].split("_")[0] + "_" + raw["id"].split("_")[1], title="Țărm",
+            setting = Setting(look, title="Țărm",
                               contents=[("First", 4, ""), ("Second", 8, "")], look=kept, masthead=looks.masthead(kept))
             found |= {e.slot for e in resolve(content, setting, page, t).elements if e.type == "text" and e.overflow}
     return found
@@ -198,11 +197,11 @@ def main(look, dry=False):
     folder = settings.TEMPLATE_LIBRARY / "looks" / look / "layouts"
     for path in sorted(folder.glob("*.json")):
         raw = json.loads(path.read_text(encoding="utf-8"))
-        template = Template.model_validate(raw)
+        template = Template.model_validate(registry.dressed(raw, look))
         if template.kind == "cover" or any(e.type == "contents" for e in template.elements):
             continue
         cost = place(raw, template, r)
-        Template.model_validate(raw)
+        Template.model_validate(registry.dressed(raw, look))
         held(raw, look)
         print(f"{path.stem}: moved {cost:.1f} mm in all")
         if not dry:

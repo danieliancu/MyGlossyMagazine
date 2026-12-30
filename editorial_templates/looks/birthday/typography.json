@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "look": "birthday",
-  "about": "Birthday on the magazine rules: its design (modern_visual) as it was, with a serif running text and drop cap (VidaRo).",
+  "about": "Birthday on the magazine rules: its design (starter_modern) as it was, with a serif running text and drop cap (VidaRo).",
   "accent": "#141414",
   "paragraph": "indent",
   "strict": true,

@@ -1,0 +1,300 @@
+{
+  "schema_version": 1,
+  "id": "starter_classic",
+  "name": "Editorial Classic",
+  "order": 1,
+  "description": "Elegant and balanced: strong serif headlines, articles and photographs in many sizes.",
+  "choices": {
+    "tip_title": [
+      "What we kept",
+      "What stayed with us",
+      "The detail",
+      "Behind the scenes"
+    ]
+  },
+  "grid": {
+    "columns": 12,
+    "margin_mm": 14,
+    "gap_mm": 4
+  },
+  "front": [
+    {
+      "role": "cover",
+      "layouts": [
+        "starter_classic_cover_red",
+        "starter_classic_cover_white",
+        "starter_classic_cover_ink"
+      ],
+      "photos": 1
+    },
+    {
+      "role": "plate",
+      "layouts": [
+        "starter_classic_plate"
+      ],
+      "photos": 1
+    },
+    {
+      "role": "letter",
+      "layouts": [
+        "starter_classic_letter_0",
+        "starter_classic_letter_1",
+        "starter_classic_letter_0_v",
+        "starter_classic_letter_1_v"
+      ],
+      "photos": 1,
+      "texts": {
+        "kicker": "Editorial",
+        "contents_title": "Contents",
+        "section_one": "{title}",
+        "section_two": "Further in",
+        "issue_line": "{date}"
+      }
+    },
+    {
+      "role": "opener",
+      "layouts": [
+        "starter_classic_opener_ink",
+        "starter_classic_opener_white",
+        "starter_classic_opener_split"
+      ],
+      "photos": 1,
+      "chapter": true,
+      "texts": {
+        "kicker": "The main story"
+      }
+    },
+    {
+      "role": "story",
+      "layouts": [
+        "starter_classic_story_1",
+        "starter_classic_story_2",
+        "starter_classic_story_3",
+        "starter_classic_story_4",
+        "starter_classic_story_1_v",
+        "starter_classic_story_2_v",
+        "starter_classic_story_3_v",
+        "starter_classic_story_4_v"
+      ],
+      "photos": 2,
+      "chapter": true,
+      "texts": {
+        "kicker": "Feature",
+        "glance_title": "The day at a glance"
+      }
+    },
+    {
+      "role": "gallery",
+      "layouts": [
+        "starter_classic_gallery_2",
+        "starter_classic_gallery_3",
+        "starter_classic_gallery_4",
+        "starter_classic_gallery_5",
+        "starter_classic_gallery_6"
+      ],
+      "photos": 4,
+      "chapter": true,
+      "texts": {
+        "glance_title": "The day at a glance"
+      }
+    }
+  ],
+  "modules": [
+    [
+      {
+        "role": "opener",
+        "layouts": [
+          "starter_classic_opener_split"
+        ],
+        "photos": 1,
+        "chapter": true,
+        "texts": {
+          "kicker": "New chapter"
+        }
+      },
+      {
+        "role": "gallery",
+        "layouts": [
+          "starter_classic_gallery_2_b",
+          "starter_classic_gallery_3_b",
+          "starter_classic_gallery_4_b",
+          "starter_classic_gallery_5_b",
+          "starter_classic_gallery_6_b"
+        ],
+        "photos": 5
+      }
+    ],
+    [
+      {
+        "role": "story",
+        "layouts": [
+          "starter_classic_story_1_b",
+          "starter_classic_story_2_b",
+          "starter_classic_story_3_b",
+          "starter_classic_story_4_b",
+          "starter_classic_story_1_b_v",
+          "starter_classic_story_2_b_v",
+          "starter_classic_story_3_b_v",
+          "starter_classic_story_4_b_v"
+        ],
+        "photos": 2,
+        "chapter": true,
+        "texts": {
+          "kicker": "Feature"
+        }
+      },
+      {
+        "role": "frames",
+        "layouts": [
+          "starter_classic_frames_2",
+          "starter_classic_frames_3",
+          "starter_classic_frames_4",
+          "starter_classic_frames_5",
+          "starter_classic_frames_6"
+        ],
+        "photos": 4
+      }
+    ],
+    [
+      {
+        "role": "duo",
+        "layouts": [
+          "starter_classic_duo_2",
+          "starter_classic_duo_3"
+        ],
+        "photos": 2
+      },
+      {
+        "role": "feature",
+        "layouts": [
+          "starter_classic_feature_1",
+          "starter_classic_feature_2",
+          "starter_classic_feature_1_v",
+          "starter_classic_feature_2_v"
+        ],
+        "photos": 1,
+        "chapter": true,
+        "texts": {
+          "kicker": "In focus"
+        }
+      }
+    ],
+    [
+      {
+        "role": "opener",
+        "layouts": [
+          "starter_classic_opener_ink",
+          "starter_classic_opener_white",
+          "starter_classic_opener_split"
+        ],
+        "photos": 1,
+        "chapter": true,
+        "texts": {
+          "kicker": "New chapter"
+        }
+      },
+      {
+        "role": "gallery",
+        "layouts": [
+          "starter_classic_gallery_2",
+          "starter_classic_gallery_3",
+          "starter_classic_gallery_4",
+          "starter_classic_gallery_5",
+          "starter_classic_gallery_6"
+        ],
+        "photos": 4
+      }
+    ],
+    [
+      {
+        "role": "essay",
+        "layouts": [
+          "starter_classic_essay_1",
+          "starter_classic_essay_2",
+          "starter_classic_essay_1_v",
+          "starter_classic_essay_2_v"
+        ],
+        "photos": 2,
+        "chapter": true,
+        "texts": {
+          "kicker": "Essay"
+        }
+      },
+      {
+        "role": "frames",
+        "layouts": [
+          "starter_classic_frames_2",
+          "starter_classic_frames_3",
+          "starter_classic_frames_4",
+          "starter_classic_frames_5",
+          "starter_classic_frames_6"
+        ],
+        "photos": 5
+      }
+    ],
+    [
+      {
+        "role": "story",
+        "layouts": [
+          "starter_classic_story_1",
+          "starter_classic_story_2",
+          "starter_classic_story_3",
+          "starter_classic_story_4",
+          "starter_classic_story_1_v",
+          "starter_classic_story_2_v",
+          "starter_classic_story_3_v",
+          "starter_classic_story_4_v"
+        ],
+        "photos": 3,
+        "chapter": true,
+        "texts": {
+          "kicker": "Feature"
+        }
+      },
+      {
+        "role": "pano",
+        "layouts": [
+          "starter_classic_pano_1",
+          "starter_classic_pano_2"
+        ],
+        "photos": 1
+      }
+    ]
+  ],
+  "back": [
+    {
+      "role": "quote",
+      "layouts": [
+        "starter_classic_quote",
+        "starter_classic_quote_v"
+      ],
+      "photos": 1
+    },
+    {
+      "role": "closing",
+      "layouts": [
+        "starter_classic_closing_0",
+        "starter_classic_closing_1",
+        "starter_classic_closing_2",
+        "starter_classic_closing_3",
+        "starter_classic_closing_0_v",
+        "starter_classic_closing_1_v",
+        "starter_classic_closing_2_v",
+        "starter_classic_closing_3_v"
+      ],
+      "photos": 2,
+      "chapter": true,
+      "texts": {
+        "kicker": "Last pages"
+      }
+    },
+    {
+      "role": "back",
+      "layouts": [
+        "starter_classic_back_0",
+        "starter_classic_back_1"
+      ],
+      "photos": 1
+    }
+  ]
+}

@@ -89,7 +89,7 @@ def only_with_subject(slug):
 
 
 def accessories(slug):
-    """The cut-out things of a look's table (Wedding: shoes, earrings...), in editorial_templates/<design>/art/: the pages
+    """The cut-out things of a look's table (Wedding: shoes, earrings...), in the art/ of its folder: the pages
     with a place for one take them in turn."""
     return list(looks().get(slug or "", {}).get("accessories", []))
 

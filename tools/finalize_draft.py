@@ -19,6 +19,7 @@ django.setup()
 from django.conf import settings  # noqa: E402
 
 from apps.lab import detect, drafting  # noqa: E402
+from apps.layouts import registry  # noqa: E402
 from apps.layouts.resolver import Setting, resolve  # noqa: E402
 from apps.layouts.schema import Content, PhotoPlacement  # noqa: E402
 from apps.magazines.placeholder import BODY, HEADLINES, STANDFIRSTS, TIPS  # noqa: E402
@@ -72,7 +73,7 @@ def capacity(template, element, setting, full=None):
 
 
 def finalise(design, draft, name, title, write=False, plain=False):
-    folder = settings.TEMPLATE_LIBRARY / design
+    folder = registry.home(design)
     note = json.loads((folder / "drafts" / f"{draft}.lab.json").read_text("utf-8"))
     boxes = detect.align(note["boxes"], note["kind"], design)
     plain_names(boxes)
@@ -112,7 +113,7 @@ def finalise(design, draft, name, title, write=False, plain=False):
     for file, layout in written:
         print(file, {e["slot"]: e.get("capacity") for e in layout["elements"] if e["type"] == "text"})
         if write:
-            (folder / "layouts" / f"{file}.json").write_text(json.dumps(layout, indent=2, ensure_ascii=False) + "\n", "utf-8")
+            (folder / "layouts" / f"{layout['id']}.json").write_text(json.dumps(layout, indent=2, ensure_ascii=False) + "\n", "utf-8")
 
 
 if __name__ == "__main__":

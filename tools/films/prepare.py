@@ -76,8 +76,8 @@ for unit in Issue.objects.get(pk=wedding).units.all():
 # the three photos that are added later in a film, cut out of pictures of the site
 static = settings.BASE_DIR / "static"
 (BOX / "added").mkdir()
-for name, source, box in (("harbour", "covers/editorial_classic/blank/luxury.webp", (0, 65, 720, 815)), ("cliff", "landscape-travel.webp", (0, 0, 1400, 900)),
-                          ("window", "covers/editorial_classic/blank/travel.webp", (0, 65, 720, 820))):
+for name, source, box in (("harbour", "covers/starter_classic/blank/luxury.webp", (0, 65, 720, 815)), ("cliff", "landscape-travel.webp", (0, 0, 1400, 900)),
+                          ("window", "covers/starter_classic/blank/travel.webp", (0, 65, 720, 820))):
     picture = Image.open(static / source).convert("RGB").crop(box)
     k = max(1, 1900 / max(picture.size))
     picture.resize((round(picture.width * k), round(picture.height * k)), Image.Resampling.LANCZOS).save(BOX / "added" / f"{name}.jpg", quality=92)

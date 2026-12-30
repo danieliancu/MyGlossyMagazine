@@ -11,7 +11,7 @@ from apps.rendering.units import mm
 
 from . import art, rules, spacing
 from .constraints import intersect
-from .registry import get_style, get_template
+from .registry import get_style, get_template, within
 from .schema import Lean, RUNNING
 from .schema import (Anchor, Content, PhotoPlacement, ContentsRow, DrawnArt, DrawnCircle, DrawnContents, DrawnGradient, DrawnImage, DrawnRect, DrawnBarcode, DrawnRule,
                      DrawnText, Frame, Instance, Subhead)
@@ -54,8 +54,8 @@ class Setting:
 @lru_cache(maxsize=64)
 def _cut_sides(style_id):
     """{art: [sides]}: where the photograph itself cut an accessory (art/edges.json, written by tools/cutout.py)."""
-    from django.conf import settings
-    path = settings.TEMPLATE_LIBRARY / style_id / "art" / "edges.json"
+    from .registry import home
+    path = home(style_id) / "art" / "edges.json"
     return json.loads(path.read_text(encoding="utf-8")) if path.exists() else {}
 
 
@@ -1034,7 +1034,7 @@ def resolve(content: Content, setting: Setting, first_page: int, template=None) 
             src = content.art.get(e.id) if e.pool else e.src
             if not src:                                         # a place for one of the look's accessories, none given
                 continue
-            drawn.append(DrawnArt(type="art", src=f"{setting.style_id}/art/{src}", fit=e.fit, anchor=e.anchor, zoom=e.zoom,
+            drawn.append(DrawnArt(type="art", src=f"{within(setting.style_id)}/art/{src}", fit=e.fit, anchor=e.anchor, zoom=e.zoom,
                                   mirror=e.fit == "cover" and _mirrored_art(setting.style_id, src, e.bleed_edges, flip),
                                   frame_mm=bled(frame, e.bleed_edges, setting.bleed_mm, flip), **base))
         elif e.type == "circle":

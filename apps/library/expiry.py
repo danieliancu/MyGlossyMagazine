@@ -40,6 +40,7 @@ def delete_magazine(issue):
         if not Export.objects.filter(filename=export.filename).exclude(issue=issue).exists():     # older names could meet
             (settings.OUTPUT_DIR / export.filename).unlink(missing_ok=True)
     issue.payments.update(title=issue.title)
+    issue.ai_costs.update(magazine=str(issue.pk), look=issue.look)
     photos.delete()
     shutil.rmtree(settings.UPLOAD_ROOT / str(issue.pk), ignore_errors=True)
     issue.delete()

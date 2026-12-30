@@ -1,7 +1,7 @@
 """Puts a page of a real magazine and our page side by side, one over the other at 50%, and their outlines together, to see
 how faithfully our layout follows the example's arrangement (docs/laborator-layout.md, stage 1).
 
-    python tools/examples/compare.py docs/exemple/wedding/2_country_charm.jpg editorial_classic_wedding_charm
+    python tools/examples/compare.py docs/exemple/wedding/2_country_charm.jpg wedding_charm
     python tools/examples/compare.py docs/exemple/wedding/2_country_charm.jpg left.jpg right.jpg
 
 Our page is either a layout of the collection's example magazine (tools/examples/<collection>.json, as published by
@@ -35,7 +35,7 @@ def our_pages_from_example_magazine(look, template_id):
     from apps.layouts import registry
 
     plan = json.loads(plan_file.read_text("utf-8"))
-    folder = ROOT / "editorial_templates" / plan["design"] / "examples" / look
+    folder = ROOT / "editorial_templates" / "looks" / look / "examples"
     number = 1
     for page in plan["pages"]:
         span = registry.get_template(page["template"]).span

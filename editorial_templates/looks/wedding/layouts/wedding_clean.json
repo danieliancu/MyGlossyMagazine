@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "id": "editorial_classic_wedding_clean",
+  "id": "wedding_clean",
   "name": "Wedding: clean lines",
   "kind": "spread",
   "background": "paper",
@@ -152,7 +152,6 @@
     {
       "id": "badge",
       "type": "circle",
-      "color": "accent",
       "shown_with": "tip",
       "frame_mm": {
         "x": 335.6,
@@ -163,17 +162,14 @@
       "overlaps": [
         "g",
         "h"
-      ]
+      ],
+      "custom": "badge"
     },
     {
       "type": "text",
-      "align": "center",
-      "color": "paper",
       "shown_with": "tip",
       "id": "badge_title",
       "slot": "tip_title",
-      "style": "label",
-      "max_lines": 1,
       "frame_mm": {
         "x": 343.77,
         "y": 123.47,
@@ -184,16 +180,14 @@
         "g",
         "badge"
       ],
-      "capacity": 17
+      "capacity": 17,
+      "custom": "badge_title"
     },
     {
       "type": "text",
-      "align": "center",
-      "color": "paper",
       "shown_with": "tip",
       "id": "badge_text",
       "slot": "tip",
-      "style": "caption",
       "max_lines": 4,
       "frame_mm": {
         "x": 343.77,
@@ -201,13 +195,13 @@
         "w": 36.36,
         "h": 26.42
       },
-      "font": "Barlow-SemiBold",
       "overlaps": [
         "g",
         "h",
         "badge"
       ],
-      "capacity": 101
+      "capacity": 101,
+      "custom": "badge_words_bold"
     },
     {
       "column_gap_mm": 5.0,

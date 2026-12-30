@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "id": "editorial_classic_wedding_passion",
+  "id": "wedding_passion",
   "name": "Wedding: true passion",
   "kind": "spread",
   "background": "paper",
@@ -190,7 +190,6 @@
     {
       "id": "badge",
       "type": "circle",
-      "color": "accent",
       "shown_with": "tip",
       "frame_mm": {
         "x": 289.3,
@@ -201,17 +200,14 @@
       "overlaps": [
         "c",
         "d"
-      ]
+      ],
+      "custom": "badge"
     },
     {
       "type": "text",
-      "align": "center",
-      "color": "paper",
       "shown_with": "tip",
       "id": "badge_title",
       "slot": "tip_title",
-      "style": "label",
-      "max_lines": 1,
       "frame_mm": {
         "x": 296.68,
         "y": 98.58,
@@ -222,16 +218,14 @@
         "c",
         "badge"
       ],
-      "capacity": 19
+      "capacity": 19,
+      "custom": "badge_title"
     },
     {
       "type": "text",
-      "align": "center",
-      "color": "paper",
       "shown_with": "tip",
       "id": "badge_text",
       "slot": "tip",
-      "style": "caption",
       "max_lines": 6,
       "frame_mm": {
         "x": 296.68,
@@ -239,17 +233,16 @@
         "w": 32.84,
         "h": 22.9
       },
-      "font": "Barlow-SemiBold",
       "overlaps": [
         "d",
         "badge"
       ],
-      "capacity": 149
+      "capacity": 149,
+      "custom": "badge_words_bold"
     },
     {
       "id": "badge_2",
       "type": "circle",
-      "color": "accent",
       "shown_with": "tip_2",
       "frame_mm": {
         "x": 110.9,
@@ -260,17 +253,14 @@
       "overlaps": [
         "hero",
         "a"
-      ]
+      ],
+      "custom": "badge"
     },
     {
       "type": "text",
-      "align": "center",
-      "color": "paper",
       "shown_with": "tip_2",
       "id": "badge_2_title",
       "slot": "tip_title_2",
-      "style": "label",
-      "max_lines": 1,
       "frame_mm": {
         "x": 117.89,
         "y": 240.39,
@@ -282,16 +272,14 @@
         "a",
         "badge_2"
       ],
-      "capacity": 18
+      "capacity": 18,
+      "custom": "badge_title"
     },
     {
       "type": "text",
-      "align": "center",
-      "color": "paper",
       "shown_with": "tip_2",
       "id": "badge_2_text",
       "slot": "tip_2",
-      "style": "caption",
       "max_lines": 6,
       "frame_mm": {
         "x": 117.89,
@@ -299,13 +287,13 @@
         "w": 31.12,
         "h": 21.18
       },
-      "font": "Barlow-SemiBold",
       "overlaps": [
         "hero",
         "a",
         "badge_2"
       ],
-      "capacity": 101
+      "capacity": 101,
+      "custom": "badge_words_bold"
     },
     {
       "id": "headline",
