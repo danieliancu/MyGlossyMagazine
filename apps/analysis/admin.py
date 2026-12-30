@@ -37,7 +37,22 @@ class PhotoAnalysisAdmin(show.OnlyShown, ModelAdmin):
     def get_fieldsets(self, request, obj=None):
         return []               # everything stands in the dashboard
 
+    def get_changelist(self, request, **kwargs):
+        class WithPhotos(super().get_changelist(request, **kwargs)):
+            def get_results(self, request):                 # the photographs of the rows shown, all at once
+                super().get_results(request)
+                self.result_list = list(self.result_list)
+                found = {}
+                for p in Photo.objects.filter(sha256__in={r.sha256 for r in self.result_list}):
+                    found.setdefault((p.sha256, p.folder), p)
+                    found.setdefault(p.sha256, p)
+                for r in self.result_list:
+                    r.pictured = found.get((r.sha256, str(r.issue_id))) or found.get(r.sha256)
+        return WithPhotos
+
     def photo(self, row):
+        if hasattr(row, "pictured"):
+            return row.pictured
         same = Photo.objects.filter(sha256=row.sha256)
         return same.filter(folder=str(row.issue_id)).first() or same.first()
 

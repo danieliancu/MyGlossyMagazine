@@ -258,6 +258,18 @@ class Shown:
     def panels(self, row):
         return []
 
+    def get_changelist(self, request, **kwargs):
+        """A list reads neither the large fields of its magazines nor `list_defer`, the large ones of its own rows."""
+        large = list(getattr(self, "list_defer", ()))
+        for path, model in [("", self.model)] + [(f, self.model._meta.get_field(f).related_model) for f in self.list_select_related or ()]:
+            if model._meta.label == "magazines.Issue":
+                large += [f"{path}__{name}" if path else name for name in model.LARGE]
+
+        class Light(super().get_changelist(request, **kwargs)):
+            def get_queryset(self, *args, **kw):
+                return super().get_queryset(*args, **kw).defer(*large)
+        return Light
+
     def shown_panels(self, request, row):
         return self.panels(row)
 

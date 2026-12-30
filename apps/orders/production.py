@@ -493,12 +493,12 @@ def routine():
 
 # --- for the rest of the site ---------------------------------------------------------------------
 
-def copyable(order):
+def copyable(order, copies=None):
     """Whether the customer can order another copy of exactly these pages: once we allow it, for a copy that has been made, while its
     approved files are still kept. The files are read through before printing (see _copy); here it is enough that they are there."""
     from .models import PrintRates
 
-    if order.reprint_of_id or not order.sent or not PrintRates.objects.filter(pk=1, copies_open=True).exists():
+    if order.reprint_of_id or not order.sent or not (PrintRates.objects.filter(pk=1, copies_open=True).exists() if copies is None else copies):
         return False
     files = list(order.files.all())
     return len(files) == 2 and all(f.path.exists() and f.path.stat().st_size == f.size for f in files)

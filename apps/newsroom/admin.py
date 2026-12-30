@@ -28,15 +28,18 @@ class NewsroomAdmin(show.OnlyShown, ModelAdmin):
     def changelist_view(self, request, extra_context=None):
         if not self.has_view_permission(request):
             raise PermissionDenied
-        issues = with_costs(Issue.objects.order_by("-updated_at"))[:SHOWN]
-        rows = [dashboard.row(i) for i in issues]
+        large = [f for f in Issue.LARGE if f != "writing_failures"]
+        issues = list(with_costs(Issue.objects.defer(*large).order_by("-updated_at"))[:SHOWN])
+        known = dashboard.gather(issues)
+        rows = [dashboard.row(i, known[i.pk]) for i in issues]
         return TemplateResponse(request, "admin/newsroom.html", self._context(request, "Newsroom") | {"rows": rows} | (extra_context or {}))
 
     def magazine_view(self, request, pk):
         if not self.has_view_permission(request):
             raise PermissionDenied
         issue = get_object_or_404(with_costs(Issue.objects.all()), pk=pk)
-        pages = dashboard._pages(issue)
+        known = dashboard.gather([issue])[issue.pk]
+        pages = known["pages"]
         return TemplateResponse(request, "admin/newsroom.html", self._context(request, f"Newsroom: {issue.title}") | {
-            "one": dashboard.row(issue) | {"roles": dashboard.roles(issue, issue.ai_all or 0, pages=pages)}, "pages": pages,
+            "one": dashboard.row(issue, known), "pages": pages,
             "spreads": dashboard.spreads(pages), "production": dashboard.production(issue, pages)})

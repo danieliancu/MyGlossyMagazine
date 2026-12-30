@@ -2,6 +2,7 @@
 (amber) or had nothing to do (grey), what the magazine is doing now, and what its AI cost against the newsroom's target.
 Read from what is kept anyway: the last checkpoint of the writing, the pages, the versions and the AI costs."""
 from django.conf import settings
+from django.db.models import Count, OuterRef, Subquery
 
 from .models import Checkpoint
 from .saver import DjangoSaver
@@ -75,21 +76,40 @@ from apps.access.money import exact as money       # in pounds, as everywhere in
 STATUS = {"queued": "Waiting", "running": "Making", "done": "Ready", "failed": "Stopped", "cancelled": "Cancelled"}
 
 
-def written(issue):
-    """The last state of the writing of this magazine's latest job that wrote: {} if none is kept."""
-    jobs = {f"write:{pk}": at for pk, at in issue.jobs.values_list("pk", "created_at")}
-    threads = sorted(set(Checkpoint.objects.filter(thread__in=jobs).values_list("thread", flat=True)), key=lambda t: jobs[t])
-    if not threads:
-        return {}
-    found = DjangoSaver().get_tuple({"configurable": {"thread_id": threads[-1], "checkpoint_ns": ""}})
-    return dict(found.checkpoint.get("channel_values", {})) if found else {}
+def gather(issues):
+    """{magazine id: what `row` and `roles` tell of it}, read from the tables once for all of them."""
+    from apps.jobs.models import Job
+    from apps.magazines.models import Revision, Unit
+    from apps.magazines.services import photo_counts
+
+    ids = [i.pk for i in issues]
+    jobs, units = {pk: [] for pk in ids}, {pk: [] for pk in ids}
+    for job in Job.objects.filter(issue__in=ids).order_by("created_at"):
+        jobs[job.issue_id].append(job)
+    for unit in Unit.objects.filter(issue__in=ids).order_by("first_page"):
+        units[unit.issue_id].append(unit)
+    renewed = dict(Revision.objects.filter(issue__in=ids, label__startswith="We updated").order_by().values_list("issue").annotate(n=Count("pk")))
+    states, photos, costs = _written(jobs), photo_counts(issues), budget.by_roles(issues)
+    return {pk: {"job": jobs[pk][-1] if jobs[pk] else None, "state": states.get(pk, {}), "pages": _pages(units[pk]),
+                 "renewed": renewed.get(pk, 0), "photos": photos.get(pk, 0), "by_role": costs.get(pk, [])} for pk in ids}
 
 
-def _pages(issue):
+def _written(jobs):
+    """{magazine id: the last state of the writing of its latest job that wrote}, of those whose writing is kept.
+    `jobs`: those of each magazine, the latest last."""
+    names = {f"write:{job.pk}": pk for pk, mine in jobs.items() for job in mine}
+    kept = set(Checkpoint.objects.filter(thread__in=names).order_by().values_list("thread", flat=True).distinct())
+    last = [next((t for job in reversed(mine) if (t := f"write:{job.pk}") in kept), None) for mine in jobs.values()]
+    newest = Checkpoint.objects.filter(thread=OuterRef("thread"), ns="").order_by("-checkpoint_id").values("pk")[:1]
+    rows, read = Checkpoint.objects.filter(thread__in=[t for t in last if t], ns="", pk=Subquery(newest)), DjangoSaver().serde
+    return {names[c.thread]: dict(read.loads_typed((c.kind, bytes(c.data))).get("channel_values", {})) for c in rows}
+
+
+def _pages(units):
     from apps.layouts.schema import Content, Instance
     from apps.magazines import binding
     found = []
-    for unit in issue.units.order_by("first_page"):
+    for unit in units:
         content = Content.model_validate(unit.content)
         try:
             instance = Instance.model_validate(unit.instance) if unit.instance else None
@@ -102,18 +122,15 @@ def _pages(issue):
     return found
 
 
-def roles(issue, cost=None, state=None, pages=None):
-    """[{"role", "state", "said"}] for one magazine, in the order the newsroom works."""
-    state = written(issue) if state is None else state
-    pages = _pages(issue) if pages is None else pages
+def roles(issue, cost=None, known=None):
+    """[{"role", "state", "said"}] for one magazine, in the order the newsroom works. `known`: what `gather` read of it."""
+    known = known or gather([issue])[issue.pk]
+    state, pages, renewed, photos = known["state"], known["pages"], known["renewed"], known["photos"]
     plan, failures = state.get("plan") or {}, issue.writing_failures or []
     target = settings.AI_BUDGET["newsroom_target"] * 1_000_000
-    renewed = issue.revisions.filter(label__startswith="We updated").count()
     to_review, crowded = sum(p["review"] for p in pages), sum(p["crowded"] for p in pages)
     ours = sum(p["ours"] for p in pages)
     wrote = bool(state)
-    from apps.magazines.services import issue_photos
-    photos = issue_photos(issue).count()
 
     def one(role, kind, said):
         first, second = HEADS[role]
@@ -146,17 +163,17 @@ def roles(issue, cost=None, state=None, pages=None):
         # past the target nobody is stopped: every role still does its work, and here is who spent what
         one("Budget Manager", OVER if cost is not None and cost > target else GOOD if cost else IDLE,
             [f"{money(cost)} of {money(target)}", "Over the target: no work was stopped" if cost > target else "",
-             *(f"{who} {money(n)}" for who, n in budget.by_role(issue))] if cost else "No AI cost yet"),
+             *(f"{who} {money(n)}" for who, n in known["by_role"])] if cost else "No AI cost yet"),
     ]
     if cost:            # the Budget Manager as a small table: what was spent against the target, then who spent it
         found[-1] |= {"verdict": ("Over the target", OVER) if cost > target else ("Within the target", GOOD),
-                      "money": [("Spent", money(cost)), ("Target", money(target)), *((who, money(n)) for who, n in budget.by_role(issue))]}
+                      "money": [("Spent", money(cost)), ("Target", money(target)), *((who, money(n)) for who, n in known["by_role"])]}
     return found
 
 
 def production(issue, pages):
     """Small cards above the newsroom of one magazine: how long it took, what it asked of the AI and what that cost."""
-    from django.db.models import Count, Sum
+    from django.db.models import Sum
     from apps.access.models import AICost
     from apps.magazines.services import issue_photos
     job = issue.jobs.filter(kind="build", finished_at__isnull=False).order_by("-created_at").first()
@@ -188,13 +205,14 @@ def spreads(pages):
              "review": sum(f["review"] for f in units(g)), "crowded": sum(f["crowded"] for f in units(g))} for g in groups]
 
 
-def row(issue):
+def row(issue, known=None):
     """One magazine of the dashboard: its roles as dots, a status word and its cost against the target."""
-    job = issue.jobs.order_by("-created_at").first()
+    known = known or gather([issue])[issue.pk]
+    job = known["job"]
     cost, target = issue.ai_all or 0, settings.AI_BUDGET["newsroom_target"] * 1_000_000
     from apps.magazines.collections import find
     found = find(issue.look) if issue.look else None
-    return {"issue": issue, "look": found[1]["name"] if found else "", "roles": roles(issue, cost), "status": STATUS.get(job.status, job.status) if job else "Not made",
+    return {"issue": issue, "look": found[1]["name"] if found else "", "roles": roles(issue, cost, known), "status": STATUS.get(job.status, job.status) if job else "Not made",
             "stage": " ".join(filter(None, [f"{job.stage}...", job.message])) if job and job.status == "running" else "",
             "left": job.left if job else "", "pill": job.status if job else "none", "cost": money(cost), "target": money(target),
             "share": min(round(100 * cost / target), 100) if target else 0, "over": cost > target}

@@ -29,10 +29,10 @@ def _words():
 def _public():
     """[{group, name, href, words: what else people call it, text: the line under the name}]"""
     words = _words()
-    found = [{"group": group["name"], "name": page["name"], "href": reverse("collection", args=[page["slug"]]),
+    found = [{"group": group["name"], "name": page["name"], "href": reverse("collection", urlconf="config.urls", args=[page["slug"]]),
               "words": words["keywords"].get(page["slug"], ""), "text": page["intro"]}
              for group in collections() for page in group["pages"]]
-    found += [{"group": "By Person", "name": shelf["name"], "href": reverse("someone", args=[who]),
+    found += [{"group": "By Person", "name": shelf["name"], "href": reverse("someone", urlconf="config.urls", args=[who]),
                "words": words["people"].get(who, ""), "text": shelf["words"]} for who, shelf in everyone().items()]
     return [prepared(entry) for entry in found + [page | {"text": ""} for page in words["pages"]]]
 

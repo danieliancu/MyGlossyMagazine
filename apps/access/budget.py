@@ -82,14 +82,20 @@ def uncertain(entry):
     AICost.objects.filter(pk=entry.pk).update(state=AICost.UNCERTAIN)
 
 
-def by_role(issue):
-    """[(role, micro-USD)] of one magazine, the largest first: whose work the cost was."""
-    rows = AICost.objects.filter(issue=issue).exclude(state=AICost.RELEASED).values("role", "purpose").annotate(n=Sum("micro_usd"))
+def by_roles(issues):
+    """{magazine id: [(role, micro-USD)], the largest first}: whose work the cost of each was."""
+    rows = AICost.objects.filter(issue__in=[i.pk for i in issues]).exclude(state=AICost.RELEASED).order_by().values(
+        "issue_id", "role", "purpose").annotate(n=Sum("micro_usd"))
     found = {}
     for r in rows:
-        who = r["role"] or BY_DEFAULT.get(r["purpose"], r["purpose"])
-        found[who] = found.get(who, 0) + (r["n"] or 0)
-    return sorted(found.items(), key=lambda x: -x[1])
+        who, mine = r["role"] or BY_DEFAULT.get(r["purpose"], r["purpose"]), found.setdefault(r["issue_id"], {})
+        mine[who] = mine.get(who, 0) + (r["n"] or 0)
+    return {pk: sorted(mine.items(), key=lambda x: -x[1]) for pk, mine in found.items()}
+
+
+def by_role(issue):
+    """The same of one magazine."""
+    return by_roles([issue]).get(issue.pk, [])
 
 
 def report(issue=None):

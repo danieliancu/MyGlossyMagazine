@@ -124,6 +124,7 @@ def newsroom(issue, units):
 @admin.register(Unit)
 class UnitAdmin(show.OnlyShown, ModelAdmin):
     list_display = ("preview", "issue", "pages", "role")
+    list_defer = ("instance",)
     list_display_links = ("preview", "issue")
     list_select_related = ("issue",)
     search_fields = ("issue__title",)

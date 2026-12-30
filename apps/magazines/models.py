@@ -55,6 +55,9 @@ class Issue(models.Model):
     seen_at = models.DateTimeField(null=True, blank=True)     # without an account: last used; None: made before this was counted
     warned_at = models.DateTimeField(null=True, blank=True)   # with an account: when the email about its deletion was sent
 
+    # large, and never shown in a list of magazines or of what belongs to them
+    LARGE = ("selection", "edits", "copy", "brief", "writing_failures", "newsroom", "notes", "left_out")
+
     class Meta:
         ordering = ["-updated_at"]
 

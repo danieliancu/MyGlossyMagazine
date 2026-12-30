@@ -10,7 +10,7 @@ from dataclasses import replace
 from django.conf import settings
 from django.urls import reverse
 from django.db import transaction
-from django.db.models import Max, Q
+from django.db.models import Count, Max, Q
 from PIL import Image
 from pydantic import ValidationError
 
@@ -30,7 +30,7 @@ from . import binding, looks, state
 from .brief import facts
 from .composer import AUTOMATIC, SHORT, against_blind, bare_places, fill, no_more_than_blind, own_words, pics_from, framed, printed_cover_words, say, setting_from
 from .languages import get_language
-from .models import TITLE_LENGTH, Issue, Revision, Unit
+from .models import TITLE_LENGTH, Export, Issue, Revision, Unit
 from .placeholder import Filler
 
 ISSUE_FIELDS = ("title", "style_id", "bleed_mm", "page_count", "product", "edits", "story", "language")
@@ -55,6 +55,16 @@ def issue_photos(issue):
     if issue.origin == "folder" and issue.folder:
         mine |= Q(origin=Photo.FOLDER) & (Q(folder=issue.folder) | Q(folder__startswith=issue.folder + "/"))
     return Photo.objects.filter(mine, error="", missing=False)
+
+
+def photo_counts(issues):
+    """{magazine id: how many photographs `issue_photos` finds}, of several magazines."""
+    read = Photo.objects.filter(error="", missing=False).order_by()
+    own = dict(read.filter(origin=Photo.UPLOAD, folder__in=[str(i.pk) for i in issues]).values_list("folder").annotate(n=Count("pk")))
+    named = {i.pk for i in issues if i.origin == "folder" and i.folder}
+    inside = list(read.filter(origin=Photo.FOLDER).values_list("folder").annotate(n=Count("pk"))) if named else []
+    return {i.pk: own.get(str(i.pk), 0) + sum(n for f, n in inside if i.pk in named and (f == i.folder or f.startswith(i.folder + "/")))
+            for i in issues}
 
 
 def admitted_photos(issue):
@@ -123,13 +133,15 @@ def choose_photos(issue, ids):
 
 # --- resolving ----------------------------------------------------------------
 
-def setting_for(issue, contents):
-    """`contents`: iterable of (first_page, Content) for the whole issue."""
+def setting_for(issue, contents, known=None):
+    """`contents`: iterable of (first_page, Content) for the whole issue. `known`: ({id: photograph}, ai_reports) of the
+    magazine, when it is asked for page after page."""
     contents = list(contents)
     ids = {p.asset_id for _, c in contents for p in c.photos.values()}
-    photos = list(Photo.objects.filter(pk__in=ids))
+    photos = [known[0][i] for i in ids if i in known[0]] if known else list(Photo.objects.filter(pk__in=ids))
+    reports = known[1] if known else ai_reports(issue)
     setting = setting_from(
-        issue.style_id, issue.bleed_mm, issue.title, pics_from(photos, ai_reports(issue)),
+        issue.style_id, issue.bleed_mm, issue.title, pics_from(photos, reports),
         {str(p.pk): p.caption for p in photos if p.caption}, issue.edits,
         [(" ".join(plain(title).split()), page, " ".join(plain(_standfirst(c)).split())) for page, c in contents if c.chapter and (title := _headline(c))],
         issue.copy if issue.story else None, issue.language, issue.look)
@@ -219,10 +231,12 @@ def filled(issue, units):
     shows it as empty, and so Let us write it is offered there too. The blind text already there stays. Returns whether
     a page changed."""
     filler, changed = Filler(looks.cover_words(issue.look)), []
+    ids = {p["asset_id"] for u in units for p in u.content["photos"].values()}
+    known = {str(p.pk): p for p in Photo.objects.filter(pk__in=ids)}, ai_reports(issue)
     for unit in units:
         content = Content.model_validate(unit.content)
         template = registry.get_template(content.template_id)
-        setting = setting_for(issue, [(unit.first_page, content)])
+        setting = setting_for(issue, [(unit.first_page, content)], known)
         if not bare_places(template, content, setting, filler):
             continue
         fill(template, content, setting, unit.first_page, filler)
@@ -687,10 +701,22 @@ def _retell(issue, unit, content):
     return silent
 
 
+def ready_pdfs(issues):
+    """{magazine id: its print file as it is now}, of those whose file was made already."""
+    ids = {i.pk for i in issues}
+    if not ids:
+        return {}
+    now = dict(Revision.objects.filter(issue__in=ids).order_by().values_list("issue").annotate(n=Max("number")))
+    found = {}
+    for made in Export.objects.filter(issue__in=ids).defer("report"):
+        if made.revision == (now.get(made.issue_id) or 0):
+            found.setdefault(made.issue_id, made)
+    return {pk: made for pk, made in found.items() if (settings.OUTPUT_DIR / made.filename).exists()}
+
+
 def ready_pdf(issue):
     """The print file of the magazine as it is now, if it was made already."""
-    made = issue.exports.filter(revision=current_revision(issue)).first()
-    return made if made and (settings.OUTPUT_DIR / made.filename).exists() else None
+    return ready_pdfs([issue]).get(issue.pk)
 
 
 def words_of(issue):
@@ -787,11 +813,17 @@ def check_issue(issue, units=None):
 _drawing = [threading.Lock() for _ in range(32)]
 
 
-def previews(unit, draw=True):
+def pictured(units):
+    """The assets of every photograph on these pages, for `previews` of one after the other."""
+    return load_assets(e.get("asset_id") for u in units for e in u.instance["elements"] if e["type"] == "image")
+
+
+def previews(unit, draw=True, assets=None):
     """(key, [image path per page]), drawn by the same renderer as the print file and cached. Without `draw` they are drawn
-    when the browser asks for them."""
+    when the browser asks for them. `assets`: those of several pages, from `pictured`."""
     instance = Instance.model_validate(unit.instance)
-    assets = load_assets(e.asset_id for e in instance.elements if e.type == "image")
+    mine = {e.asset_id for e in instance.elements if e.type == "image" and e.asset_id}
+    assets = load_assets(mine) if assets is None else {i: assets[i] for i in mine if i in assets}
     stamp = json.dumps(unit.instance, sort_keys=True) + "".join(sorted(a.sha256 for a in assets.values())) + RENDERER_VERSION
     key = hashlib.sha256(stamp.encode()).hexdigest()[:24]
     paths = [settings.WORKING_DIR / "previews" / key[:2] / f"{key}_{i}.jpg" for i in range(instance.span)]

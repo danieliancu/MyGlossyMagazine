@@ -32,7 +32,8 @@ def own_magazines(request):
     """[(magazine or None, name)], as My Magazines lists them. A new visitor has none, and no session is started to find that out."""
     from apps.access.owners import is_local, own_issues
 
-    mine = own_issues(request) if request.user.is_authenticated or "owner" in request.session else []
+    # on every page, so only what is shown of them
+    mine = own_issues(request).only("title") if request.user.is_authenticated or "owner" in request.session else []
     return [(issue, issue.title) for issue in mine] + [
         (issue, issue.title if issue else name) for issue, name in (local_folders() if is_local(request) else [])]
 

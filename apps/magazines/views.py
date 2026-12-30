@@ -5,6 +5,7 @@ import uuid
 
 from django.conf import settings
 from django.contrib import messages
+from django.db.models import OuterRef, Subquery
 from django.http import FileResponse, Http404, HttpResponse, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.templatetags.static import static
@@ -95,20 +96,31 @@ def example(request, design, name):
 
 # --- first page and creation -------------------------------------------------------
 
-def _card(issue, folder=""):
-    row = {"folder": folder, "issue": issue}
-    if issue:
-        row["job"] = issue.jobs.filter(kind="build", status__in=[Job.QUEUED, Job.RUNNING]).first()
-        cover = issue.units.first()
-        if cover:
-            row["cover"], row["key"] = cover, services.previews(cover, draw=False)[0]
-    return row
+def _cards(pairs):
+    """[(magazine or None, folder)] as rows of My Magazines: what each needs is asked for once, for all of them."""
+    ids = [issue.pk for issue, _ in pairs if issue]
+    jobs, covers = {}, {}
+    for job in Job.objects.filter(issue__in=ids, kind="build", status__in=[Job.QUEUED, Job.RUNNING]):
+        jobs.setdefault(job.issue_id, job)
+    first = Unit.objects.filter(issue=OuterRef("issue")).order_by("first_page").values("pk")[:1]
+    for unit in Unit.objects.filter(issue__in=ids, pk=Subquery(first)):
+        covers[unit.issue_id] = unit
+    assets, rows = services.pictured(covers.values()), []
+    for issue, folder in pairs:
+        row = {"folder": folder, "issue": issue}
+        if issue:
+            row["job"] = jobs.get(issue.pk)
+            if cover := covers.get(issue.pk):
+                row["cover"], row["key"] = cover, services.previews(cover, draw=False, assets=assets)[0]
+        rows.append(row)
+    return rows
 
 
 def own_cards(request):
     """(the magazines made in the browser, those from folders on this computer), as My Magazines shows them"""
-    folders = local_folders() if is_local(request) else []
-    return [_card(issue) for issue in own_issues(request)], [_card(issue, name) for issue, name in folders]
+    mine = [(issue, "") for issue in own_issues(request)]
+    rows = _cards(mine + (local_folders() if is_local(request) else []))
+    return rows[:len(mine)], rows[len(mine):]
 
 
 def _reviews(local):
@@ -617,9 +629,9 @@ def _capacity(element, shown):
 
 def _prepare(issue, units, draw=True):
     assets = load_assets({p["asset_id"] for u in units for p in u.content["photos"].values()})
-    hints = get_language(issue.language).hints
+    hints, pictured = get_language(issue.language).hints, services.pictured(units)
     for unit in units:
-        unit.key = services.previews(unit, draw)[0]
+        unit.key = services.previews(unit, draw, pictured)[0]
         unit.pages = _spots(unit, assets, hints)
         unit.layouts = bool(services.layouts_for(issue, unit))       # Page layout offers others for it
         if enabled() and chat.chats(unit):                           # its chat: what the owner told us about it (only where we write)

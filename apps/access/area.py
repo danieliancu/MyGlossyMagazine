@@ -28,7 +28,7 @@ from apps.library.watcher import loose_photos
 from apps.magazines import countries
 from apps.magazines.models import Issue
 from apps.magazines.products import get_product, may_print
-from apps.magazines.services import ready_pdf
+from apps.magazines.services import ready_pdfs
 from apps.magazines.views import own_cards
 
 from apps.orders.models import Order
@@ -78,21 +78,25 @@ def _bought(user):
 
 @private
 def orders(request):
+    from apps.orders.models import PrintRates
+
+    paid = list(_bought(request.user).prefetch_related("orders__files"))
+    files, copies = ready_pdfs([p.issue for p in paid if p.issue]), PrintRates.objects.filter(pk=1, copies_open=True).exists()
     rows = [{"payment": p, "title": p.about, "edition": get_product(p.product).name, "country": countries.names().get(p.country, ""),
-             "amount": _amount(p), "printable": bool(p.issue) and may_print(p.issue), "file": p.issue and ready_pdf(p.issue),
-             "orders": [_copyable(o) for o in p.orders.all() if o.received_at]}
-            for p in _bought(request.user).prefetch_related("orders")]
+             "amount": _amount(p), "printable": bool(p.issue) and may_print(p.issue), "file": p.issue and files.get(p.issue.pk),
+             "orders": [_copyable(o, copies) for o in p.orders.all() if o.received_at]}
+            for p in paid]
     from apps.orders.invoices import ready
 
     return render(request, "account/orders.html", {"place": "orders", "rows": rows, "simulated": any(r["payment"].simulated for r in rows), "invoices": ready()})
 
 
-def _copyable(order):
-    from apps.orders.models import PrintRates
+def _copyable(order, copies):
+    """`copies`: whether other copies are sold now."""
     from apps.orders.production import copyable
 
-    order.can_copy = not order.reprint_of_id and copyable(order)
-    order.copies_closed = not order.can_copy and not order.reprint_of_id and order.sent and PrintRates.objects.filter(pk=1, copies_open=True).exists()
+    order.can_copy = not order.reprint_of_id and copyable(order, copies)
+    order.copies_closed = not order.can_copy and not order.reprint_of_id and order.sent and copies
     return order
 
 
