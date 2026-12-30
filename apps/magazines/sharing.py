@@ -5,9 +5,14 @@ import hashlib
 import io
 import json
 import secrets
+import threading
+import time
+from collections import OrderedDict
 from urllib.parse import quote, urlencode
 
 from django.conf import settings
+from django.db.models import TextField
+from django.db.models.functions import Cast
 from django.urls import reverse
 from PIL import Image, ImageColor, ImageDraw, ImageFilter, ImageFont
 
@@ -63,6 +68,38 @@ def about(request, issue):
     return {"title": f"{issue.title} | {NAME}", "shared": issue.title, "description": "A magazine made from photos. Leaf through it and make one from your own.",
             "address": origin(request) + reverse("shared", args=[issue.share]), "image": origin(request) + picture_path(issue, "card"),
             "listed": False, "data": ""}
+
+
+# --- the pages ------------------------------------------------------------------------------
+
+LAID = OrderedDict()         # {magazine: (stamp, when, pages)} of those looked at last: a browser asks for every page by itself
+LAID_FOR, LAID_MOST = 600, 16
+_laying = [threading.Lock() for _ in range(16)]
+
+
+def _stamp(issue):
+    """Changes with anything of the magazine that its pages are laid out from; read without opening the pages."""
+    rows = issue.units.order_by("first_page").annotate(c=Cast("content", TextField()), i=Cast("instance", TextField())).values_list("pk", "first_page", "c", "i")
+    own = [issue.updated_at, issue.style_id, issue.look, issue.title, issue.language, issue.product, issue.page_count, issue.bleed_mm, issue.story,
+           issue.access, issue.edits, issue.copy]
+    return hashlib.sha256(json.dumps([own, list(rows)], default=str).encode()).hexdigest()
+
+
+def printed(issue):
+    """The pages of a shared magazine as they are printed, without blind text; to be read only, nothing of this is saved.
+    Laid out once for all its pages, and again when the magazine changes."""
+    stamp = _stamp(issue)
+    with _laying[issue.pk.int % len(_laying)]:             # the first page asked for lays them out, the others wait for it
+        known = LAID.get(issue.pk)
+        if known and known[0] == stamp and time.monotonic() - known[1] < LAID_FOR:
+            return known[2]
+        units = list(issue.units.order_by("first_page"))
+        services.without_placeholders(issue, units)
+        LAID[issue.pk] = (stamp, time.monotonic(), units)
+        LAID.move_to_end(issue.pk)
+        while len(LAID) > LAID_MOST:
+            LAID.popitem(last=False)
+        return units
 
 
 # --- the pictures --------------------------------------------------------------------------

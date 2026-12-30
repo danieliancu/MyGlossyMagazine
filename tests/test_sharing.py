@@ -78,6 +78,25 @@ def test_the_shared_cover_follows_the_magazine_and_has_no_blind_text(client, set
     assert after["address"] == before["address"] and after["picture"] != before["picture"] and after["title"] == "Autumn"
 
 
+def test_the_pages_behind_a_link_are_laid_out_once_until_the_magazine_changes(client, settings, monkeypatch):
+    settings.AI = settings.AI | {"provider": "off"}
+    issue = make(client)
+    sharing.LAID.clear()
+    laid, real = [], services.without_placeholders
+    monkeypatch.setattr(services, "without_placeholders", lambda issue, units: laid.append(len(units)) or real(issue, units))
+    address = urlsplit(client.post(f"/magazine/{issue.pk}/share/").json()["address"]).path
+    of = lambda: re.search(r'data-pages="([^"]+)"', client.get(address).content.decode()).group(1).split()
+    count = lambda: sum(n == issue.units.count() for n in laid)                       # of the cover alone, for its picture, is another matter
+    pages = of()
+    assert all(client.get(p).status_code == 200 for p in pages) and count() == 1
+    cover = issue.units.first()
+    client.post(f"/magazine/{issue.pk}/text/{cover.pk}/", {"slot": "masthead", "value": "Autumn"})
+    assert client.get(pages[0])["Cache-Control"] == "no-store" and count() == 2       # an old address shows the page as it is now
+    assert of()[0] != pages[0] and count() == 2
+    client.post(f"/magazine/{issue.pk}/share/", {"stop": "1"})
+    assert client.get(pages[1]).status_code == 404                                    # kept or not, a link turned off shows nothing
+
+
 def test_a_wrong_or_empty_link_leads_nowhere(client):
     make(client)                                                                          # never shared: its token is empty
     assert client.get("/cover/").status_code == 404 and client.get("/cover/wrong/").status_code == 404

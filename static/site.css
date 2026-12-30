@@ -730,3 +730,10 @@ label.captions.details input { width: 100%; height: 44px; margin: 0; box-sizing:
 }
 @media (prefers-reduced-motion: no-preference) { .stage .cover { transition: transform .55s cubic-bezier(.45, 0, .2, 1), opacity .45s; } .stage .cover.jump { transition: none; } }
 @media (prefers-reduced-motion: no-preference) and (min-width: 1120px) { .stage .strip .on img { animation: lit .7s ease-out; }     /* lit: the small photograph fades in again as its frame turns red */ .stage .cover { transition: transform .9s cubic-bezier(.3, 0, .2, 1), opacity .8s ease; } }
+/* Coming soon under a cover, where the others say Make this magazine: no link, in the quiet colour. */
+.covers .not-yet { display: block; height: 36px; line-height: 36px; text-align: center; font-size: 12px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--quiet); }
+/* Inside the magazine, with the languages of its example pages */
+.tongues { position: relative; } .collection .acts > .tongues { padding: 0; } .tongues summary { list-style: none; display: block; width: 100%; padding: 15px 1.1em; font: inherit; font-weight: 600; text-align: center; white-space: nowrap; cursor: pointer; } .tongues summary::-webkit-details-marker { display: none; }
+.tongues summary svg { width: 11px; height: 8px; margin-left: 9px; vertical-align: 1px; fill: none; stroke: currentColor; stroke-width: 1.6; transition: transform .15s; } .tongues[open] summary svg { transform: rotate(180deg); }
+.tongues ul { position: absolute; z-index: 5; left: 0; right: 0; top: calc(100% + 4px); margin: 0; padding: 8px 0; list-style: none; text-align: left; background: var(--panel); border: 1px solid var(--line); border-radius: 4px; box-shadow: var(--shadow); font-size: 16px; } .tongues li a { display: block; padding: 9px 20px; text-decoration: none; } .tongues li a:is(:hover, :focus-visible) { text-decoration: underline; text-underline-offset: 3px; } .tongues li [aria-current] { font-weight: 600; }
+#inside h2 small { font: 400 .5em/1 Jost, sans-serif; color: var(--quiet); margin-left: .5em; }

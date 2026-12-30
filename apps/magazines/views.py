@@ -87,8 +87,8 @@ def _shelves(covers, boards=3, places=3):
 
 
 def example(request, design, name):
-    """A page of the finished example magazine that every template brings along; ?look= the one a look has of its own."""
-    path = next((p for p in registry.examples(design, request.GET.get("look", "")) if p.name == name), None)
+    """A page of the finished example magazine that every template brings along; ?look= the one a look has of its own, ?in= its language."""
+    path = next((p for p in registry.examples(design, request.GET.get("look", ""), request.GET.get("in", "en")) if p.name == name), None)
     if path is None:
         raise Http404
     return FileResponse(open(path, "rb"), content_type="image/jpeg")
@@ -267,17 +267,23 @@ def new(request):
         "max_mb": settings.MAX_PHOTO_BYTES // 2**20, "ai": enabled()})
 
 
+SHOWN_IN = ("en", "fr", "de", "es", "ro")          # the languages of the example pages, as "Inside the magazine" lists them
+
+
 def collection(request, slug):
-    """Wedding, Travel, Minimalist and the others: a cover, the pages inside and a text, at an address of their own."""
+    """Wedding, Travel, Minimalist and the others: a cover, the pages inside and a text, at an address of their own.
+    ?in=fr: its example pages in that language, where the collection has them."""
     found = find(slug)
     if found is None:
         raise Http404
     group, page = found
     design = registry.get_design(page["design"])
-    inside = [(p.name, registry.drawn(p)) for p in registry.examples(design.id, page["slug"])][1:-1]   # without the cover and the back
+    tongues = [get_language(i) for i in SHOWN_IN if registry.examples(design.id, page["slug"], i)]
+    tongue = next((t for t in tongues if t.id == request.GET.get("in")), get_language("en"))
+    inside = [(p.name, registry.drawn(p)) for p in registry.examples(design.id, page["slug"], tongue.id)][1:-1]   # without the cover and the back
     spreads = [(inside[i:i + 2], *words) for i, words in zip(range(0, len(inside), 2), page["inside"])]
     kin = someone(page.get("kin"))                 # Mother's Day and For Mum: two pages for the same gift lead to each other
-    return render(request, "collection.html", {"group": group, "page": page, "design": design, "spreads": spreads, "covers": _covers(), "people": _people(),
+    return render(request, "collection.html", {"group": group, "page": page, "design": design, "spreads": spreads, "tongues": tongues if len(tongues) > 1 else [], "tongue": tongue, "covers": _covers(), "people": _people(),
                                                "kin": kin and kin["name"].replace("For ", "for ", 1)})
 
 
@@ -1171,18 +1177,11 @@ def _shared(token):
     return issue
 
 
-def _printed(issue):
-    """The pages of a shared magazine as they are printed, without blind text. Nothing is saved."""
-    units = list(issue.units.order_by("first_page"))
-    services.without_placeholders(issue, units)
-    return units
-
-
 def shared(request, token):
     """What anyone with the link sees: the magazine, to leaf through from its cover."""
     issue = _shared(token)
     pages = []
-    for unit in _printed(issue):
+    for unit in sharing.printed(issue):
         key, paths = services.previews(unit, draw=False)
         pages += [reverse("shared_page", args=[token, unit.pk, half, key]) for half in range(len(paths))]
     return render(request, "shared.html", {"issue": issue, "pages": pages, "seo": sharing.about(request, issue)})
@@ -1190,7 +1189,7 @@ def shared(request, token):
 
 def shared_page(request, token, unit_pk, half, key):
     """One page of a shared magazine; the key names its exact look, so it may be kept."""
-    unit = next((u for u in _printed(_shared(token)) if u.pk == unit_pk), None)
+    unit = next((u for u in sharing.printed(_shared(token)) if u.pk == unit_pk), None)
     if unit is None:
         raise Http404
     now, paths = services.previews(unit)
