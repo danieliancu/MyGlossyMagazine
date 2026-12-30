@@ -1,5 +1,5 @@
 {# what to look at before printing, made in magazine.js from the pages themselves: gone when there is nothing #}
-<div class="edit issues unrolls" id="issues"{% if issue.story %} data-story="1"{% endif %} hidden><button type="button" class="unroll" aria-expanded="false" aria-controls="issues-list">
+<div class="edit issues unrolls" id="issues"{% if issue.story %} data-story="1"{% endif %} data-named="{{ named_json }}" hidden><button type="button" class="unroll" aria-expanded="false" aria-controls="issues-list">
   <svg class="stop" viewBox="0 0 24 24" aria-hidden="true"><path d="M8.2 2h7.6L22 8.2v7.6L15.8 22H8.2L2 15.8V8.2z"/><path d="M12 7v6M12 16.5v.5"/></svg><svg class="heed" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5L22.5 21h-21z" stroke-linejoin="round"/><path d="M12 9v5.5M12 17.5v.5"/></svg><span class="n"></span></button>
   <div class="my-list" id="issues-list" data-keep><ul></ul></div></div>
 {# the cover: Cover opens its colours, its layout and its bar code in a panel beside the pages (magazine.html) #}{% if colours %}

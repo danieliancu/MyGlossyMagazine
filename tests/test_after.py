@@ -346,6 +346,38 @@ def test_before_paying_places_without_words_are_said_once_and_nothing_is_held_up
     order = pay(reader, order)
     assert order.payment.state == "paid"                                        # nothing was held up
 
+
+def test_before_paying_the_list_of_the_editor_is_said_in_short_and_a_missing_name_is_on_it(reader, issue):
+    from html import unescape
+
+    from apps.magazines.views import to_check
+
+    for u in issue.units.all():                                                # nothing empty: only what is told below
+        u.content = u.content | {"edited": [*u.content.get("edited", []), *u.content.get("placeholder", {})]}
+        u.save(update_fields=["content"])
+    Issue.objects.filter(pk=issue.pk).update(brief={"details": "Zebulon, 24 September, Galați"})
+    issue.refresh_from_db()
+    assert not any("Not mentioned" in line for line in (to_check(issue) or {"lines": []})["lines"])       # not written by us yet: nothing could be
+    Issue.objects.filter(pk=issue.pk).update(story="1")
+    issue.refresh_from_db()
+    found = to_check(issue)
+    assert "Not mentioned in any text: Zebulon, 24 September, Galați" in found["lines"] and found["href"].endswith("&check=1")
+    paying = unescape(page(reader, f"/magazine/{issue.pk}/unlock/?country=GB"))
+    assert all(line in paying for line in found["lines"]) and found["href"] in paying
+    editor = unescape(page(reader, f"/magazine/{issue.pk}/"))
+    assert "\"root\": \"gala" in editor
+    unit = next(u for u in issue.units.order_by("first_page")[1:] if u.content["texts"])
+    slot = next(s for s in unit.content["texts"])
+    unit.content = unit.content | {"texts": unit.content["texts"] | {slot: "Zebulon în Galațiul lui, 24 septembrie"}}
+    unit.instance = unit.instance | {"elements": [e | ({"sample": False} if e.get("slot") == slot else {}) for e in unit.instance["elements"]], "crowded": [slot]}
+    unit.save(update_fields=["content", "instance"])
+    lines = to_check(issue)["lines"]
+    assert not any("Not mentioned" in line for line in lines) and any("too close" in line for line in lines)      # named now; and too close to another
+    order = order_it(reader, issue)
+    assert "too close" in unescape(page(reader, f"/order/{order.reference}/"))
+    assert pay(reader, order).payment.state == "paid"                           # nothing is held up
+
+
 # --- 11: the one reminder --------------------------------------------------------------------------
 
 def test_one_reminder_only_when_asked_for_and_confirmed(client, issue, mailing):

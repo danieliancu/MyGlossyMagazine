@@ -445,23 +445,33 @@ def echoes(texts, owned="", language="en"):
     return {key: reason for *_, key, reason in sorted(chosen, key=lambda c: c[2])}
 
 
+def _plain(word):
+    return "".join(c for c in unicodedata.normalize("NFD", word.lower()) if unicodedata.category(c) != "Mn")
+
+
+def sign_of(thing):
+    """How a thing is known in a text: {"digits": its numbers}, or {"root": the beginning of its longest word}. The editor's
+    list looks for the same signs in the words on the pages (magazine.js)."""
+    if digits := re.findall(r"\d+", thing):
+        return {"digits": digits}
+    longest = _plain(max(WORD.findall(thing), key=len, default=""))
+    return {"root": longest[:max(4, len(longest) - 2)]}         # "galat" of Galați, Galațiului, Galațiul
+
+
 def unnamed(things, texts):
     """Of the things the owner gave as names, place and date (brief.landmarks), those no text of the magazine names. A thing
     with numbers is named when its numbers are there ("24 septembre" by "24 septembrie"), one of words when its longest word
     is, whatever its ending ("Galați", "Galațiului")."""
     said = " ".join(texts)
-    plain = lambda w: "".join(c for c in unicodedata.normalize("NFD", w.lower()) if unicodedata.category(c) != "Mn")
-    told, numbers = {plain(x) for x in WORD.findall(said)}, set(re.findall(r"\d+", said))
+    told, numbers = {_plain(x) for x in WORD.findall(said)}, set(re.findall(r"\d+", said))
     missing = []
     for thing in things:
-        digits = re.findall(r"\d+", thing)
-        if digits:
-            if not all(d in numbers for d in digits):
+        sign = sign_of(thing)
+        if "digits" in sign:
+            if not all(d in numbers for d in sign["digits"]):
                 missing.append(thing)
-        elif longest := plain(max(WORD.findall(thing), key=len, default="")):
-            root = longest[:max(4, len(longest) - 2)]          # "galat" of Galați, Galațiului, Galațiul
-            if not any(w.startswith(root) for w in told):
-                missing.append(thing)
+        elif sign["root"] and not any(w.startswith(sign["root"]) for w in told):
+            missing.append(thing)
     return missing
 
 

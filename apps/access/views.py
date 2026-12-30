@@ -16,7 +16,7 @@ from django.views.decorators.http import require_POST
 from apps.magazines import countries
 from apps.magazines.models import Issue
 from apps.magazines.products import catalogue, get_product, may_print, product_ids
-from apps.magazines.services import empty_places, originals_missing, originals_of
+from apps.magazines.services import originals_missing, originals_of
 
 from . import letters, limits
 from .models import Payment, Profile, country_of, remember_country, rename
@@ -249,7 +249,7 @@ def unlock(request, pk):
     """preview -> checkout_pending -> unlocked. The offer is shown to everyone; an account is asked for when one chooses, and after it
     the choice goes on by itself. The PDF is paid from here, a printed copy needs an address first (apps/orders/views.py)."""
     from apps.magazines.services import photo_count
-    from apps.magazines.views import _editions
+    from apps.magazines.views import _editions, to_check
     from apps.orders import offers, payments
     from apps.orders.views import obstacles, pay
 
@@ -274,7 +274,7 @@ def unlock(request, pk):
             "countries": countries.names().items(), "country": country, "guess": not country and "country" not in request.GET, "guessed": guessed, "place": countries.said(country),
             "prints": offers.prints_to(country), "pending": waiting, "pending_name": waiting and get_product(waiting.product).name,
             "wrong": "" if originals_missing(issue) else obstacles(issue), "originals": originals | {"saved": originals["total"] - originals["left"], "needed": originals_missing(issue)},
-            "empty": None if may_print(issue) else empty_places(issue)})
+            "to_check": None if may_print(issue) else to_check(issue)})
     action, wanted, country = request.POST.get("action"), request.POST.get("product"), request.POST.get("country", "")
     if action == "start" and not signed:        # the account comes now, and then straight back to this choice
         if wanted not in (Payment.PDF, *product_ids()):

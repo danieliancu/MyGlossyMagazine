@@ -141,6 +141,10 @@ function editing() {
       if (faces.length) groups.push({ kind: "heed", words: `${plural(faces.length, "text covers", "texts cover")} a face. Move the photo a little, or shorten the words.`, spots: faces });
       if (close.length) groups.push({ kind: "heed", words: `${plural(close.length, "text stands", "texts stand")} too close to another. Shorten ${close.length === 1 ? "it" : "them"} a little.`, spots: close });
       if (review.length) groups.push({ kind: "heed", words: `${plural(review.length, "text", "texts")} may no longer match ${review.length === 1 ? "its" : "their"} photos.`, spots: review });
+      // the names, place and date the owner gave that no text names, by the signs the server knows them by (copy_editor.sign_of)
+      const missing = unnamed();
+      if (missing.length) groups.push({ kind: "heed", names: missing, spots: missing.map(() => home()).filter(Boolean),
+        words: missing.length === 1 ? `“${missing[0]}” is not mentioned in any text.` : `${missing.length} of the names, places or dates you gave us are not mentioned in any text.` });
       // what the owner told us beside photographs that have since left the spread: to keep or take back in its chat
       const changed_ = [...pages.querySelectorAll(".unit[data-chat][data-stale]")];
       if (changed_.length && $("told-open")) groups.push({ kind: "heed", story: true, chat: true, check: true, spots: changed_,
@@ -153,6 +157,16 @@ function editing() {
         words: issues.dataset.story ? `${plural(words.length, "place has", "places have")} no words yet.` : `No story yet: ${plural(words.length, "place shows", "places show")} sample text.` });
       return groups;
     }
+    const named = JSON.parse(issues.dataset.named || "[]");
+    function unnamed() {
+      if (!named.length) return [];
+      const said = [...pages.querySelectorAll(".spot.words:not(.sample)")].map(s => s.dataset.value)
+        .concat([...pages.querySelectorAll(".spot.photo[data-caption]:not([data-dummy])")].map(s => s.dataset.caption)).join(" ");
+      const plain = said.toLowerCase().normalize("NFD").replace(/\p{Mn}/gu, ""), numbers = new Set(said.match(/\d+/g));
+      return named.filter(n => n.digits ? !n.digits.every(d => numbers.has(d)) : n.root && !new RegExp(`(^|[^\\p{L}])${n.root}`, "u").test(plain)).map(n => n.thing);
+    }
+    // where a missing name would go: the first article's words, after the cover
+    const home = () => { const inside = [...pages.querySelectorAll(".unit:not(:first-child) .spot.words:not(.empty)")]; return inside.find(s => "heads" in s.dataset) || inside.find(s => s.dataset.long) || inside[0] || pages.querySelector(".spot.words"); };
     function go(spot) {
       const at = sheets().indexOf(spot.closest(".sheet"));
       if (at >= 0) flip.show(flip.wide ? Math.floor((at + 1) / 2) : at);
@@ -178,7 +192,7 @@ function editing() {
           inner.hidden = !open.has(key);
           head.setAttribute("aria-expanded", String(!inner.hidden));
           head.addEventListener("click", () => { inner.hidden = !inner.hidden; head.setAttribute("aria-expanded", String(!inner.hidden)); open[inner.hidden ? "delete" : "add"](key); });
-          inner.append(...group.spots.map(spot => {
+          inner.append(...group.spots.map((spot, i) => {
             const row = document.createElement("li"), button = document.createElement("button"), at = document.createElement("span"), what = document.createElement("span");
             at.className = "pill";
             if (group.chat) {                       // a spread: its pages, and its chat opened
@@ -191,9 +205,9 @@ function editing() {
               return row;
             }
             at.textContent = `Page ${page(spot)}`;
-            what.textContent = spot.classList.contains("photo") ? `${spot.dataset.name}, ${spot.dataset.ppi} PPI` : spot.dataset.label;
+            what.textContent = group.names ? `Add “${group.names[i]}” to these words` : spot.classList.contains("photo") ? `${spot.dataset.name}, ${spot.dataset.ppi} PPI` : spot.dataset.label;
             button.type = "button"; button.className = group.kind; button.append(at, what);
-            button.dataset.key = `${spot.closest(".unit")?.id}:${spot.dataset.slot}`; button.dataset.group = key;
+            button.dataset.key = group.names ? `name:${group.names[i]}` : `${spot.closest(".unit")?.id}:${spot.dataset.slot}`; button.dataset.group = key;
             button.addEventListener("click", () => go(spot));
             row.append(button);
             return row;
@@ -229,6 +243,11 @@ function editing() {
     new MutationObserver(again).observe(pages, { childList: true, subtree: true, attributes: true, attributeFilter: ["data-heard", "data-stale"] });
     if (coming) new MutationObserver(again).observe(coming.closest("[data-originals]"), { attributes: true, childList: true, subtree: true, characterData: true });
     show();
+    const address = new URLSearchParams(location.search);     // ?check=1: from the page where one pays, with the list open, once
+    if (address.has("check")) {
+      history.replaceState(history.state, "", location.pathname + location.search.replace(/[?&]check=1/, "").replace(/^&/, "?") + location.hash);
+      if (!issues.hidden) setTimeout(() => { if (!issues.classList.contains("unrolled")) issues.querySelector(".unroll").click(); });
+    }
   }
 
   async function leaf() {                    // after a change: the old picture stays until the new one is there

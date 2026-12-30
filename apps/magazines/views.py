@@ -32,7 +32,7 @@ from apps.marketing.sources import of as came_from
 from apps.rendering.images import load_assets, oriented
 from apps.rendering.text import clean, font_files, missing_glyphs, placed, plain
 
-from . import brief, chat, problems, services, sharing
+from . import brief, chat, copy_editor, problems, services, sharing
 from .collections import collections, everyone, find, someone, startable
 from .composer import fewest_photos, left_out_words, look_fewest
 from . import looks
@@ -87,8 +87,8 @@ def _shelves(covers, boards=3, places=3):
 
 
 def example(request, design, name):
-    """A page of the finished example magazine that every template brings along; ?look= the one a look has of its own, ?in= its language."""
-    path = next((p for p in registry.examples(design, request.GET.get("look", ""), request.GET.get("in", "en")) if p.name == name), None)
+    """A page of the finished example magazine that every template brings along; ?look= the one a look has of its own."""
+    path = next((p for p in registry.examples(design, request.GET.get("look", "")) if p.name == name), None)
     if path is None:
         raise Http404
     return FileResponse(open(path, "rb"), content_type="image/jpeg")
@@ -267,23 +267,17 @@ def new(request):
         "max_mb": settings.MAX_PHOTO_BYTES // 2**20, "ai": enabled()})
 
 
-SHOWN_IN = ("en", "fr", "de", "es", "ro")          # the languages of the example pages, as "Inside the magazine" lists them
-
-
 def collection(request, slug):
-    """Wedding, Travel, Minimalist and the others: a cover, the pages inside and a text, at an address of their own.
-    ?in=fr: its example pages in that language, where the collection has them."""
+    """Wedding, Travel, Minimalist and the others: a cover, the pages inside and a text, at an address of their own."""
     found = find(slug)
     if found is None:
         raise Http404
     group, page = found
     design = registry.get_design(page["design"])
-    tongues = [get_language(i) for i in SHOWN_IN if registry.examples(design.id, page["slug"], i)]
-    tongue = next((t for t in tongues if t.id == request.GET.get("in")), get_language("en"))
-    inside = [(p.name, registry.drawn(p)) for p in registry.examples(design.id, page["slug"], tongue.id)][1:-1]   # without the cover and the back
+    inside = [(p.name, registry.drawn(p)) for p in registry.examples(design.id, page["slug"])][1:-1]   # without the cover and the back
     spreads = [(inside[i:i + 2], *words) for i, words in zip(range(0, len(inside), 2), page["inside"])]
     kin = someone(page.get("kin"))                 # Mother's Day and For Mum: two pages for the same gift lead to each other
-    return render(request, "collection.html", {"group": group, "page": page, "design": design, "spreads": spreads, "tongues": tongues if len(tongues) > 1 else [], "tongue": tongue, "covers": _covers(), "people": _people(),
+    return render(request, "collection.html", {"group": group, "page": page, "design": design, "spreads": spreads, "covers": _covers(), "people": _people(),
                                                "kin": kin and kin["name"].replace("For ", "for ", 1)})
 
 
@@ -667,6 +661,55 @@ def _prepare(issue, units, draw=True):
     return units
 
 
+def to_check(issue):
+    """Before paying: what the editor's list "To check before printing" says of this magazine, in a few lines, with a link that
+    opens that list; None when there is nothing. The same findings as there (magazine.js), counted from the same places. The
+    originals still missing are told apart, where they hold the order up; nothing here does."""
+    units = list(issue.units.order_by("first_page"))
+    assets = load_assets({p["asset_id"] for u in units for p in u.content["photos"].values()})
+    hints, words, soft, stale, texts, first = get_language(issue.language).hints, dict.fromkeys(("bad", "covering", "crowded", "review"), 0), set(), 0, [], []
+    for unit in units:
+        for page in _spots(unit, assets, hints):
+            found = {(unit.pk, p["slot"]) for p in page["photos"] if p["level"] == "serious"}
+            soft |= found
+            texts += [p["caption"] for p in page["photos"] if p.get("caption") and not p.get("dummy")]
+            wrong = 0
+            for s in page["spots"]:
+                if not s["dummy"]:
+                    texts.append(s["value"])
+                for kind in ("bad",) if s["bad"] else ("covering", "crowded", "review"):
+                    words[kind] += (hit := bool(s[kind]))
+                    wrong += hit
+            if found or wrong:
+                first.append(page["number"])
+        if enabled() and chat.chats(unit):
+            content = Content.model_validate(unit.content)
+            if any(chat.stale(m, content) for m in chat.messages(issue, content.role)):
+                stale += 1
+                first.append(unit.first_page)
+    empty, lines = services.empty_places(issue), []
+    say = lambda n, one, more: lines.append(f"{n} {one if n == 1 else more}") if n else None
+    say(empty["count"] if empty else 0, "place has no words yet and will be empty in print", "places have no words yet and will be empty in print")
+    say(words["bad"], "text doesn’t fit its place", "texts don’t fit their places")
+    say(words["covering"], "text covers a face", "texts cover a face")
+    say(words["crowded"], "text stands too close to another", "texts stand too close to others")
+    say(words["review"], "text may no longer match its photos", "texts may no longer match their photos")
+    say(len(soft), "photo may look soft in print", "photos may look soft in print")
+    say(stale, "spread where what you told us may no longer match the photos", "spreads where what you told us may no longer match the photos")
+    if issue.story and (missing := copy_editor.unnamed(brief.landmarks(issue.brief), texts)):
+        lines.append(f"Not mentioned in any text: {', '.join(missing)}")
+    if not lines:
+        return None
+    at = empty["href"] if empty else f"{reverse('magazine', args=[issue.pk])}?page={min(first, default=1)}"
+    return {"lines": lines, "href": f"{at}&check=1"}
+
+
+def _named(issue):
+    """The names, place and date the owner gave, with the sign each is known by in a text: the editor's list says which of them
+    no text names. Only once we have written, as before that none could be."""
+    return [{"thing": t} | copy_editor.sign_of(t) for t in brief.landmarks(issue.brief)] if issue.story else []
+
+
 @require_POST
 def opened(request, pk):
     """Its owner's browser showed the cover (magazine.js says so once the picture is there): counted once. Preparing the page
@@ -723,7 +766,7 @@ def magazine(request, pk):
             for v, name in services.COLOURS.items() if v != "accent" or own]}
     return render(request, "magazine.html", _controls(request, issue) | {"colours": colours, "page_layouts": any(u.layouts for u in units), "chats": any(getattr(u, "chat", False) for u in units),
         "unwritten": not issue.story or told.STOPPED in (issue.notes or []),      # Write the inside pages: none yet, or it failed
-        "issue": issue, "units": units, "asks": brief.questions(issue.look, issue.brief), "voices": brief.VOICES, "record": record, "can_undo": bool(latest and latest.undo_to),
+        "issue": issue, "units": units, "named_json": json.dumps(_named(issue)), "asks": brief.questions(issue.look, issue.brief), "voices": brief.VOICES, "record": record, "can_undo": bool(latest and latest.undo_to),
         "used": len(used), "left_out": left_out, "notes": notes, "accent": looks.accent(issue.look), "active": active, "originals": originals, "missing_ids": {p["id"] for p in originals["missing"]}, "target": round(settings.PPI_TARGET), "soft": round(settings.PPI_SERIOUS)})
 
 

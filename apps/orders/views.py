@@ -399,10 +399,10 @@ def order_page(request, reference):
         return redirect("order", reference=reference)
     halves = [u["first_page"] + n for u in order.frozen["units"] for n in range(u["span"])]
     changed = bool(order.issue) and not order.copy_of_id and services.current_revision(order.issue) != order.revision
-    from apps.magazines.services import empty_places
+    from apps.magazines.views import to_check
 
     return render(request, "order.html", {"order": order, "product": product, "pages": halves, "changed": changed, "simulated": payments.provider() == "simulated",
-                                          "empty": empty_places(order.issue) if order.issue and not order.copy_of_id else None})
+                                          "to_check": to_check(order.issue) if order.issue and not order.copy_of_id else None})
 
 
 def _code(request, payment, order=None):

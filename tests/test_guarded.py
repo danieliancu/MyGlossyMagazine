@@ -35,7 +35,11 @@ def test_no_lifetime_limit_stops_the_writing(settings):
     assert budget.reserve(issue, AICost.TEXT, 1000, 1000).pk
 
 
-def test_after_many_wrong_passwords_the_admin_is_closed_for_a_while():
+def test_after_many_wrong_passwords_the_admin_is_closed_for_a_while(monkeypatch):
+    from types import SimpleNamespace
+
+    from apps.access import limits
+    monkeypatch.setattr(limits, "time", SimpleNamespace(time=lambda: 3600 * 500000 + 60))      # they are counted by the hour: none may begin meanwhile
     User.objects.create_superuser("boss", "boss@example.com", "correct-horse-9")
     client, good = Client(), {"username": "boss", "password": "correct-horse-9"}
     assert client.get("/login/", **HOST).status_code == 200
