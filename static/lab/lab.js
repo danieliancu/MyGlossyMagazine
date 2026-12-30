@@ -9,16 +9,16 @@ const round = v => Math.round(v * 10) / 10;
 // What can be drawn. Each becomes an element of apps/layouts/schema.py (the table in docs/laborator-layout.md).
 const TOOLS = [
   ["Poze", [["image", "Poză", {kind: "image"}]]],
+  // the roles of a collection's type (editorial_templates/rules.json, looks/<look>/typography.json)
   ["Texte", [
-    ["kicker", "Supratitlu", {kind: "text", slot: "kicker", style: "kicker", max_lines: 1}],
-    ["headline", "Titlu", {kind: "text", slot: "headline", style: "feature_headline", max_lines: 2}],
+    ["headline", "Titlu serif", {kind: "text", slot: "headline", style: "feature_headline", max_lines: 2}],
     ["standfirst", "Subtitlu", {kind: "text", slot: "standfirst", style: "standfirst"}],
-    ["body", "Text lung", {kind: "text", slot: "body", style: "body", max_lines: 200, subheads: 2}],
-    ["mark", "Ghilimele mari", {kind: "text", slot: "mark", style: "quote", max_lines: 1, default_text: "\u201c"}],
-    ["quote", "Citat", {kind: "text", slot: "quote", style: "quote"}],
-    ["glance_title", "Titlu listă", {kind: "text", slot: "glance_title", style: "label", max_lines: 1}],
-    ["glance", "Ziua pe scurt", {kind: "text", slot: "glance", style: "caption"}],
-    ["caption", "Legendă", {kind: "text", slot: "caption", style: "caption"}],
+    ["body", "Text serif (lung)", {kind: "text", slot: "body", style: "body", max_lines: 200, subheads: 2}],
+    ["glance_title", "Titlu light", {kind: "text", slot: "glance_title", style: "label", max_lines: 1}],
+    ["glance", "Text light", {kind: "text", slot: "glance", style: "caption"}],
+    ["caption", "Legendă foto", {kind: "text", slot: "caption", style: "caption"}],
+    ["quote", "Citat (liber)", {kind: "text", slot: "quote", style: "quote"}],
+    ["mark", "Ghilimele mari (liber)", {kind: "text", slot: "mark", style: "quote", max_lines: 1, default_text: "\u201c"}],
   ]],
   ["Elemente", [
     ["tip", "Bulină cu sfat", {kind: "tip", color: "accent"}],
@@ -45,7 +45,21 @@ let S = 2;                                       // pixels per millimetre on scr
 const width = () => state.kind === "spread" ? 2 * PAGE : PAGE;
 const design = () => state.data.designs[state.design];
 const selected = () => state.boxes.find(b => b.id === state.sel);
-const label = b => (b.kind === "text" ? (b.slot || b.id) : b.id) + (b.style ? ` · ${b.style}` : "");
+const collection = () => state.data.collections.find(c => c.slug === state.look) || {};
+const ruled = () => !!collection().rules;          // the collection is drawn on the magazine's rules
+const RULES = () => state.data.rules.rules;
+const columnsNow = () => state.data.rules.columns[state.kind];
+// the role a text plays in the collection's type (apps/layouts/rules.py role_of)
+function roleOf(b) {
+  if (b.kind !== "text") return "";
+  if ((b.slot || "").startsWith("caption_")) return "caption";
+  return {body: "text_serif", caption: "text_light", label: "title_light", feature_headline: "title_serif", chapter_title: "title_serif",
+          standfirst: "subtitle"}[b.style] || "";
+}
+const FREE = new Set(["text_light", "title_light", "caption", ""]);
+// what goes onto the columns: photographs, rules and the texts that are not placed freely
+const onColumns = b => b.kind === "image" || b.kind === "rule" || (b.kind === "text" && !FREE.has(roleOf(b)) && !(b.slot || "").startsWith("tip"));
+const label = b => (b.kind === "text" ? (b.slot || b.id) : b.id) + (b.kind === "text" && roleOf(b) ? ` · ${state.data.roles[roleOf(b)]}` : b.style ? ` · ${b.style}` : "");
 
 function toast(message, long) {
   const t = $("toast");
@@ -130,7 +144,16 @@ function guides() {
   const W = width(), grid = design().grid, pages = state.kind === "spread" ? [0, PAGE] : [0];
   let lines = `<rect x="${-BLEED}" y="${-BLEED}" width="${W + 2 * BLEED}" height="${H + 2 * BLEED}" fill="none" stroke="#43a047" stroke-width=".35"/>`;
   lines += `<rect x="0" y="0" width="${W}" height="${H}" fill="none" stroke="#000" stroke-width=".25"/>`;
-  for (const p of pages) {
+  if (ruled()) {
+    // the type area, its columns and the baseline grid of the running text, as the rules have them
+    const R = RULES(), top = R.type_area.top_mm, bottom = H - R.type_area.bottom_mm, step = collection().step_mm;
+    for (const [l, r] of columnsNow())
+      lines += `<rect x="${l}" y="${top}" width="${r - l}" height="${bottom - top}" fill="#2962ff12" stroke="#2962ff" stroke-width=".2"/>`;
+    if (step) for (let y = top + step; y <= bottom + 0.01; y += step)
+      lines += `<line x1="0" y1="${y}" x2="${W}" y2="${y}" stroke="#00acc1" stroke-opacity=".28" stroke-width=".15"/>`;
+    for (const y of [R.running.head_from_trim_mm, H - R.running.folio_from_trim_mm - 5])
+      lines += `<rect x="0" y="${y}" width="${W}" height="5" fill="#ffab0014"/>`;
+  } else for (const p of pages) {
     const left = p + SAFE, right = p + PAGE - SAFE;
     lines += `<rect x="${left}" y="${SAFE}" width="${right - left}" height="${H - 2 * SAFE}" fill="none" stroke="#00bcd4" stroke-width=".35" stroke-dasharray="2 1.5"/>`;
     const m = grid.margin_mm, col = (PAGE - 2 * m - (grid.columns - 1) * grid.gap_mm) / grid.columns;
@@ -201,6 +224,15 @@ function warnings() {
   texts.forEach((a, i) => texts.slice(i + 1).forEach(b => {
     if (a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h) found.push(["warn", `${a.id} și ${b.id}: două texte unul peste altul`]);
   }));
+  if (ruled()) {
+    const edges = columnsNow().flat(), on = v => edges.some(e => Math.abs(e - v) <= 0.6) || [0, PAGE, W].some(e => Math.abs(e - v) <= 0.6);
+    for (const b of state.boxes) {
+      if (onColumns(b) && !(on(b.x) && on(b.x + b.w))) found.push(["warn", `${b.id}: nu stă pe coloane (Aliniază)`]);
+      if (b.kind === "text" && b.color === "accent" && !RULES().accent.roles.includes(roleOf(b)))
+        found.push(["warn", `${b.id}: culoarea dominantă e doar pentru titlu, intertitlu și letrină`]);
+      if (b.kind === "text" && roleOf(b) === "text_serif" && b.align === "center") found.push(["warn", `${b.id}: textul lung nu se centrează`]);
+    }
+  }
   const slots = state.boxes.map(b => b.slot).filter(Boolean);
   for (const s of new Set(slots.filter((s, i) => slots.indexOf(s) !== i))) found.push(["err", `Locul „${s}” apare de două ori`]);
   return found;
@@ -286,6 +318,10 @@ function side() {
   if (b) {
     html += `<h2>${KIND_NAMES[b.kind] || b.kind} · ${b.id}</h2>`;
     html += `<div class="row">${["x", "y", "w", "h"].map(k => field(k, `${k} mm`, b[k], "number")).join("")}</div>`;
+    if (ruled() && onColumns(b)) html += b.grid
+      ? `<div class="ok">Pe coloanele ${b.grid.cols[0]}–${b.grid.cols[1]}${b.grid.edges?.length ? `, până la marginea paginii (${b.grid.edges.map(e => e === "left" ? "stânga" : "dreapta").join(", ")})` : ""}</div>`
+      : `<div class="warn">Nu stă pe coloane: „Aliniază” (sau previzualizarea, cu lipirea pornită) o pune pe cele mai apropiate.</div>`;
+    if (ruled() && b.kind === "text") html += `<div class="info">Rolul: ${roleOf(b) ? state.data.roles[roleOf(b)] : "în afara rolurilor"}${FREE.has(roleOf(b)) ? " · așezat liber, în afara grilei" : ""}</div>`;
     if (b.kind === "image") {
       html += `<div class="row two">${field("slot", "Locul", b.slot)}${field("weight", "Greutate", b.weight || 1, "text", [1, 2, 3])}</div>`;
     }
@@ -347,6 +383,7 @@ function edit(name, value) {
   remember();
   if (["x", "y", "w", "h"].includes(name)) {
     b[name] = round(Math.max(name === "w" || name === "h" ? 1 : -50, Number(value)));
+    if (name === "x" || name === "w") delete b.grid;
     if ((b.kind === "tip" || b.kind === "circle") && (name === "w" || name === "h")) b.w = b.h = b[name];
   } else if (name === "size_min" || name === "size_max") {
     const range = b.size_pt ? [...b.size_pt] : ["", ""];
@@ -393,6 +430,7 @@ function act(action) {
   if (action === "delete") { state.boxes.splice(i, 1); state.sel = null; }
   if (action === "copy") {
     const copy = {...structuredClone(b), x: b.x + 5, y: b.y + 5};
+    delete copy.grid;
     if (copy.slot) copy.slot = unique(copy.slot, "slot");
     copy.id = unique(copy.slot || b.id);
     state.boxes.push(copy);
@@ -407,9 +445,14 @@ function act(action) {
 function targets(except) {
   const W = width(), xs = [0, W, SAFE, W - SAFE], ys = [0, H, SAFE, H - SAFE];
   if (state.kind === "spread") xs.push(PAGE, PAGE - GUTTER, PAGE + GUTTER, PAGE + SAFE, PAGE - SAFE);
-  const grid = design().grid, col = (PAGE - 2 * grid.margin_mm - (grid.columns - 1) * grid.gap_mm) / grid.columns;
-  for (const p of state.kind === "spread" ? [0, PAGE] : [0])
-    for (let i = 0; i < grid.columns; i++) { const x = p + grid.margin_mm + i * (col + grid.gap_mm); xs.push(x, x + col); }
+  if (ruled()) {
+    for (const [l, r] of columnsNow()) xs.push(l, r);
+    ys.push(RULES().type_area.top_mm, H - RULES().type_area.bottom_mm);
+  } else {
+    const grid = design().grid, col = (PAGE - 2 * grid.margin_mm - (grid.columns - 1) * grid.gap_mm) / grid.columns;
+    for (const p of state.kind === "spread" ? [0, PAGE] : [0])
+      for (let i = 0; i < grid.columns; i++) { const x = p + grid.margin_mm + i * (col + grid.gap_mm); xs.push(x, x + col); }
+  }
   for (const o of state.boxes) if (o !== except) { xs.push(o.x, o.x + o.w); ys.push(o.y, o.y + o.h); }
   return {xs, ys};
 }
@@ -465,7 +508,7 @@ $("canvas").addEventListener("mousedown", event => {
       }
       Object.assign(el.style, {left: `${b.x * S}px`, top: `${b.y * S}px`, width: `${b.w * S}px`, height: `${b.h * S}px`});
     };
-    const up = () => { removeEventListener("mousemove", move); removeEventListener("mouseup", up); if (!moved) state.history.pop(); else tidy(b); draw(); };
+    const up = () => { removeEventListener("mousemove", move); removeEventListener("mouseup", up); if (!moved) state.history.pop(); else { delete b.grid; tidy(b); } draw(); };
     addEventListener("mousemove", move);
     addEventListener("mouseup", up);
     event.preventDefault();
@@ -526,6 +569,7 @@ addEventListener("keydown", event => {
   if (d) {
     if (!event.repeat) remember();
     b[d[0]] = round(b[d[0]] + d[1]);
+    if (d[0] === "x") delete b.grid;          // off its columns until it is aligned again
     tidy(b);
     draw();
     event.preventDefault();

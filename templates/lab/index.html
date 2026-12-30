@@ -8,13 +8,15 @@
 </head>
 <body>
 <header>
-  <h1>Laboratorul de layout</h1>
+  <h1>Laboratorul de layout <small>ediția 2 · pe reguli</small></h1>
   <label>Colecția <select id="look"></select></label>
   <label>Felul <select id="kind"><option value="spread">spread</option><option value="single_page">pagină simplă</option></select></label>
   <label>Poziția <select id="position"></select></label>
   <label>Exemplul <select id="example"></select></label>
   <label class="file">Încarcă exemplul<input type="file" id="upload" accept="image/png,image/jpeg"></label>
   <span class="grow"></span>
+  <button id="general" class="quiet" title="Regulile pe care le păstrează toate colecțiile">Reguli generale</button>
+  <button id="collection" class="quiet" title="Tipografia colecției alese: fonturi, mărimi, culoare">Setări colecție</button>
   <label>Deschide <select id="open"></select></label>
   <button id="new" class="quiet">Nou</button>
 </header>
@@ -41,5 +43,6 @@
 <input type="hidden" name="csrfmiddlewaretoken" value="{{ csrf }}">
 <script>const LAB = {designs: "{% url 'lab_designs' %}", root: "{% url 'lab' %}"};</script>
 <script src="{% static 'lab/lab.js' %}?v={{ version }}"></script>
+<script src="{% static 'lab/indesign.js' %}?v={{ version }}"></script>
 </body>
 </html>

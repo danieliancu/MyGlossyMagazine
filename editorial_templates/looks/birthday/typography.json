@@ -1,0 +1,117 @@
+{
+  "schema_version": 1,
+  "look": "birthday",
+  "about": "Birthday on the magazine rules: its design (modern_visual) as it was, with a serif running text and drop cap (VidaRo).",
+  "accent": "#141414",
+  "paragraph": "indent",
+  "text_serif": {
+    "styles": [
+      "body"
+    ],
+    "font": "VidaRo-Regular",
+    "faces": [],
+    "size_pt": [
+      9.0,
+      9.0
+    ],
+    "leading": 1.3333,
+    "tracking": 0.0,
+    "uppercase": false,
+    "color": null,
+    "note": "the running text; its leading is the step of the baseline grid"
+  },
+  "text_light": {
+    "styles": [],
+    "font": "FiraSans-Regular",
+    "faces": [],
+    "size_pt": [
+      7.4,
+      7.6
+    ],
+    "leading": 1.35,
+    "tracking": 0.0,
+    "uppercase": false,
+    "color": null,
+    "note": "the words of a Top tip in its circle, a box's words: placed freely, off the grid (the caption style)"
+  },
+  "title_serif": {
+    "styles": [
+      "feature_headline",
+      "chapter_title"
+    ],
+    "font": "FiraSans-Light",
+    "faces": [
+      "VidaRo-Regular"
+    ],
+    "size_pt": null,
+    "leading": null,
+    "tracking": null,
+    "uppercase": false,
+    "color": null,
+    "note": "each layout's title keeps the face and size its example had, from these"
+  },
+  "title_light": {
+    "styles": [
+      "label"
+    ],
+    "font": "FiraSans-Medium",
+    "faces": [],
+    "size_pt": [
+      8.5,
+      8.5
+    ],
+    "leading": 1.15,
+    "tracking": 0.0,
+    "uppercase": false,
+    "color": null,
+    "note": "the title of a Top tip, of a box"
+  },
+  "subtitle": {
+    "styles": [
+      "standfirst"
+    ],
+    "font": "FiraSans-Regular",
+    "faces": [
+      "PlayfairDisplay-Italic"
+    ],
+    "size_pt": [
+      10.0,
+      11.0
+    ],
+    "leading": 1.45,
+    "tracking": 0.0,
+    "uppercase": false,
+    "color": null,
+    "note": "the standfirst under a title"
+  },
+  "crosshead": {
+    "font": "FiraSans-Medium",
+    "scale": 1.15,
+    "uppercase": false,
+    "note": "in the running text, one free line above it, in the accent"
+  },
+  "drop_cap": {
+    "font": "VidaRo-Regular",
+    "note": "three lines of the running text, in the accent"
+  },
+  "caption": {
+    "styles": [
+      "caption"
+    ],
+    "font": "FiraSans-Regular",
+    "faces": [],
+    "size_pt": [
+      7.4,
+      7.6
+    ],
+    "leading": 1.35,
+    "tracking": 0.0,
+    "uppercase": false,
+    "color": null,
+    "note": "on its photograph"
+  },
+  "free": [
+    "quote",
+    "badge"
+  ]
+}

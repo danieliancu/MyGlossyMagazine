@@ -2061,7 +2061,7 @@ def test_each_magazine_says_something_of_its_own_beside_its_pages(client):
 
     pages = [p for g in collections() for p in g["pages"]]
     texts = [text for p in pages for _, text in p["inside"]]
-    assert len(texts) == len(set(texts)) and all(5 <= len(p["inside"]) <= (21 if p["slug"] == "wedding" else 7) for p in pages)    # Wedding: every spread of its own, its light pages too
+    assert len(texts) == len(set(texts)) and all(5 <= len(p["inside"]) <= {"wedding": 21, "birthday": 8}.get(p["slug"], 7) for p in pages)    # Wedding: every spread of its own, its light pages too; Birthday: every spread of its example
     for page in pages:
         shown = client.get(f"/magazines/{page['slug']}/").content.decode()
         assert "Look inside" not in shown and '<dialog class="look"' not in shown and shown.count(f'look={page["slug"]}">Make your {page["name"]} magazine'.replace("'", "&#x27;")) == 2 and "Free to start." in shown and "pages, up to" not in shown

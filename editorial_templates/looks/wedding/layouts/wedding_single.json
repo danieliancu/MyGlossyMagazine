@@ -22,6 +22,16 @@
         "y": 12.0,
         "w": 210.0,
         "h": 273.0
+      },
+      "grid": {
+        "cols": [
+          4,
+          6
+        ],
+        "edges": [
+          "left",
+          "right"
+        ]
       }
     },
     {
@@ -37,10 +47,20 @@
         "left"
       ],
       "frame_mm": {
-        "x": 0,
+        "x": 0.0,
         "y": 12.0,
         "w": 210.0,
         "h": 273.0
+      },
+      "grid": {
+        "cols": [
+          1,
+          3
+        ],
+        "edges": [
+          "left",
+          "right"
+        ]
       }
     },
     {
@@ -52,15 +72,21 @@
       "color": "dark",
       "font": "DMSerifDisplay-Italic",
       "frame_mm": {
-        "x": 18.1,
+        "x": 12.0,
         "y": 37.6,
-        "w": 131.4,
+        "w": 122.333,
         "h": 42.3
       },
       "overlaps": [
         "a"
       ],
-      "capacity": 109
+      "capacity": 96,
+      "grid": {
+        "cols": [
+          1,
+          2
+        ]
+      }
     },
     {
       "id": "standfirst",
@@ -70,15 +96,21 @@
       "max_lines": 5,
       "color": "dark",
       "frame_mm": {
-        "x": 18.1,
+        "x": 12.0,
         "y": 85.6,
-        "w": 63.2,
+        "w": 58.667,
         "h": 38.8
       },
       "overlaps": [
         "a"
       ],
-      "capacity": 164
+      "capacity": 144,
+      "grid": {
+        "cols": [
+          1,
+          1
+        ]
+      }
     }
   ],
   "photo_captions": true

@@ -300,7 +300,10 @@ class PdfRenderer:
     def _rect(self, canvas, space, e):
         canvas.setFillColor(HexColor(e.color))
         canvas.setFillAlpha(e.opacity)
-        canvas.rect(*space.rect(e.frame_mm), stroke=0, fill=1)
+        if e.radius_mm:
+            canvas.roundRect(*space.rect(e.frame_mm), pt(e.radius_mm), stroke=0, fill=1)
+        else:
+            canvas.rect(*space.rect(e.frame_mm), stroke=0, fill=1)
 
     def _barcode(self, canvas, space, e):
         """EAN-13 on a white label: the first digit beside the bars, six under each half, guard bars a little longer.

@@ -13,4 +13,8 @@ urlpatterns = [
     path("align/", views.align, name="lab_align"),
     path("preview/", views.preview, name="lab_preview"),
     path("save/", views.save, name="lab_save"),
+    path("rules/", views.general, name="lab_rules"),
+    path("collection/<slug:look>/", views.collection, name="lab_collection"),
+    path("audit/<slug:look>/", views.audit, name="lab_audit"),
+    path("specimen/<slug:look>/", views.specimen, name="lab_specimen"),
 ]

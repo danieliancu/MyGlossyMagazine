@@ -63,9 +63,24 @@ class Link(Strict):
     gap_mm: Annotated[float, Field(ge=0, le=80)] = 4
 
 
+class GridPlace(Strict):
+    """Where a place stands across the columns of the type area (editorial_templates/rules.json), numbered from 1 on the left
+    of the page or the spread: the library sets its x and width from them, so that it follows the rules. `edges`: the sides
+    that run out past the type area to the page's edge, the trim or the fold (a photograph's)."""
+    cols: tuple[Annotated[int, Field(ge=1, le=12)], Annotated[int, Field(ge=1, le=12)]]
+    edges: list[Literal["left", "right"]] = []
+
+    @model_validator(mode="after")
+    def check(self):
+        if self.cols[0] > self.cols[1]:
+            raise ValueError("grid.cols: the first column comes before the last")
+        return self
+
+
 class Element(Strict):
     id: Id
     frame_mm: Frame
+    grid: GridPlace | None = None    # on the columns: x and width follow from them
     overlaps: list[Id] = []          # intentional overlaps, by element id
     shown_with: Id | None = None     # draw only when this slot has content, or this contents element has rows
     outer: bool = False              # mirror horizontally on left-hand pages
@@ -150,6 +165,7 @@ class RectElement(Element):
     type: Literal["rect"]
     color: Colour
     opacity: Unit01 = 1
+    radius_mm: Annotated[float, Field(ge=0, le=20)] = 0     # rounded corners: a panel behind words over a photograph
     bleed_edges: list[Edge] = []
 
 
@@ -502,6 +518,7 @@ class DrawnRect(Drawn):
     type: Literal["rect"]
     color: Hex
     opacity: Unit01
+    radius_mm: float = 0
 
 
 class DrawnCircle(Drawn):

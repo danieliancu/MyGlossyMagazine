@@ -449,12 +449,13 @@ def lay_out(text, font, size, leading, tracking, width_mm, height_mm, *,
     return Layout(tuple(set_lines), height, fits, len(lines), cap)
 
 
-def fit(text, font, sizes, leading_ratio, tracking, width_mm, height_mm, **options):
-    """Largest size in the permitted range that fits. Never goes below it and never cuts text."""
+def fit(text, font, sizes, leading_ratio, tracking, width_mm, height_mm, leading_pt=None, **options):
+    """Largest size in the permitted range that fits. Never goes below it and never cuts text. `leading_pt`: the same
+    leading at every size (running text on the baseline grid), in place of `leading_ratio`."""
     low, high = sizes
     size = high
     while True:
-        layout = lay_out(text, font, size, size * leading_ratio, tracking, width_mm, height_mm, **options)
+        layout = lay_out(text, font, size, leading_pt or size * leading_ratio, tracking, width_mm, height_mm, **options)
         if layout.fits or size <= low:
             return size, layout
         size = max(low, size - (0.25 if size <= 14 else 1))

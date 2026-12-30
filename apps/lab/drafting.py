@@ -34,7 +34,7 @@ TIP_SQUARE = 0.69          # the words of a badge stand in the square inside its
 # What the lab manages itself; everything else of an element is kept in "extra".
 MANAGED = {"id", "type", "frame_mm", "parts", "drawn_w", "slot", "style", "align", "color", "max_lines", "columns", "subheads",
            "size_pt", "capacity", "weight", "bleed_edges", "aspect_range", "overlaps", "src", "numbers", "first", "count", "valign",
-           "default_text", "font", "uppercase", "subheads_upper", "lines_up"}
+           "default_text", "font", "uppercase", "subheads_upper", "lines_up", "grid"}
 
 
 class LabError(ValueError):
@@ -165,6 +165,13 @@ def template_from(spec):
             e["type"] = k                         # drawn by the design itself: kept as it was
         else:
             raise LabError(f"{b['id']}: unknown kind {k}")
+        from .ruled import grid_of
+        grid = grid_of(b, kind)
+        if grid:            # on the columns: its x and width as the rules give them (the library sets them so again)
+            from apps.layouts import rules
+            x, w = rules.grid_x(rules.rules(), 2 if kind == "spread" else 1, tuple(grid["cols"]), tuple(grid.get("edges") or ()))
+            frame["x"], frame["w"] = round(x, 3), round(w, 3)
+            e["grid"] = grid
         e["frame_mm"] = frame
         elements.append(e)
         if k == "tip" and b.get("parts"):
@@ -357,7 +364,7 @@ def boxes_from(raw):
         b = {"id": e["id"], "kind": "tip" if e["id"] in tipped else e["type"], "x": f["x"], "y": f["y"], "w": f["w"], "h": f["h"]}
         for field in ("slot", "style", "align", "color", "max_lines", "columns", "subheads", "size_pt", "capacity", "weight", "src",
                       "numbers", "first", "count", "valign", "default_text", "bleed_edges", "aspect_range", "font", "uppercase",
-                      "subheads_upper", "lines_up"):
+                      "subheads_upper", "lines_up", "grid"):
             if field in e:
                 b[field] = e[field]
         if e["type"] == "image":
@@ -414,8 +421,13 @@ class Photos:
 
 
 def sample_folder(look):
-    own = SAMPLE_PHOTOS / look if look and NAME.match(look.replace("-", "_")) else None
-    return own if own and own.is_dir() and any(own.glob("*.jpg")) else SAMPLE_PHOTOS / "wedding"
+    """The photographs a collection's pages are previewed with: the lab's own (docs/exemple/<look>/photos, kept out of the
+    repository: the owner's samples, never published), else those of its example magazine, else Wedding's."""
+    if look and NAME.match(look.replace("-", "_")):
+        for own in (EXAMPLES / look / "photos", SAMPLE_PHOTOS / look):
+            if own.is_dir() and any(own.glob("*.jpg")):
+                return own
+    return SAMPLE_PHOTOS / "wedding"
 
 
 def _photos_for(template, photos):
@@ -453,7 +465,7 @@ def _pt(value):
 def _words(e, filler):
     slot = re.sub(r"_\d+$", "", e.slot)          # a second badge or a second title says what the first one says
     if slot in TITLES and e.max_lines > 1:
-        return TITLE                    # cut by the preview to as much as the title's lines hold
+        return e.default_text or TITLE  # its own title, else ours, cut by the preview to as much as the title's lines hold
     if slot in SHORT:
         return SHORT[slot] or e.default_text
     if e.capacity:
@@ -483,7 +495,7 @@ def preview(spec, look=""):
     setting = Setting(spec["design"], title=(looks.looks().get(look) or {}).get("name") or "Wedding", accent=looks.accent(look or "wedding"),
                       contents=[(t, p) for t, p in zip(("The aisle", "True passion", "The ceremony", "Country charm", "The details",
                                                         "The party", "Golden hour", "The day after"), range(4, 40, 4))],
-                      facts={n: Facts(*sizes[n]) for n in assets})
+                      facts={n: Facts(*sizes[n]) for n in assets}, look=look or "wedding", masthead=looks.masthead(look or "wedding"))
     filler = Filler()
     # The captions the design adds to every photograph show only what the owner writes: none in the preview.
     # The title of the magazine and the page numbers are the library's own, as on every page.
@@ -540,11 +552,14 @@ def preview(spec, look=""):
 
     findings = [{"code": f.code, "message": f.message, "box": owner(f.element)} for f in check(instance, assets, first_page)
                 if f.code != "low_ppi"]
+    from .ruled import findings as against_rules         # a collection on the magazine's rules: what the boxes do against them
+    findings += [f | {"box": owner(f["box"])} for f in against_rules(spec | {"look": look})]
     # nothing drawn in the lab goes missing without a word: a box with no room left for it is named
     drawn = {owner(e.id) for e in instance.elements}
     findings += [{"code": "missing", "message": "This box is not on the page: nothing of it had room. Make it larger.", "box": i}
                  for i in sorted(lab_ids - drawn)
-                 if not (next(b for b in spec["boxes"] if b["id"] == i).get("slot") in RUNNING)]
+                 if not (next(b for b in spec["boxes"] if b["id"] == i).get("slot") in RUNNING
+                         or (next(b for b in spec["boxes"] if b["id"] == i).get("extra") or {}).get("own_only"))]   # the customer's words only
     # a place where not even a word fits would never be written into: the page would go to print without it
     findings += [{"code": "no_room", "message": "Not even one word fits in this box, so we could never write there. Make it larger.",
                   "box": owner(e.id)} for e in template.texts if e.slot in long and not final.get(e.slot)]

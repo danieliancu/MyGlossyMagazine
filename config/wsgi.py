@@ -29,3 +29,4 @@ def warm(path="/"):
 
 if os.environ.get("WARM", "1") == "1":
     warm()
+    warm("/new/")          # the page to make a magazine: what each look needs at least, worked out once here

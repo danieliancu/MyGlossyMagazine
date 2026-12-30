@@ -90,6 +90,13 @@ def test_a_new_template_needs_only_a_folder(settings, tmp_path):
     library = tmp_path / "library"
     shutil.copytree(settings.TEMPLATE_LIBRARY, library)
     shutil.copytree(library / "modern_visual", library / "third")
+    # the pages a look keeps for itself (Birthday's) stay with that look: the copy is the design alone
+    own = {i for look in (library / "looks").glob("*/look.json") for page in [json.loads(look.read_text("utf-8"))]
+           for i in [*page.get("layouts", []), *page.get("cover", "").split()]}
+    design = json.loads((library / "third" / "design.json").read_text("utf-8"))
+    for position in design["front"] + design["back"] + sum(design["modules"], []):
+        position["layouts"] = [i for i in position["layouts"] if i not in own]
+    (library / "third" / "design.json").write_text(json.dumps(design), "utf-8")
     for path in (library / "third").rglob("*.json"):
         path.write_text(path.read_text("utf-8").replace("modern_visual", "third"), "utf-8")
     settings.TEMPLATE_LIBRARY = library
@@ -404,6 +411,21 @@ def test_one_large_letter_a_spread_even_with_running_text_on_both_pages():
         drawn = {e.slot: e for e in resolve(content, Setting("editorial_classic", title="x"), 3).elements if e.type == "text"}
         assert drawn["body"].drop and drawn["body"].font == style.text_styles["body"].font
         assert drawn["body_2"].drop is None and drawn["body_2"].font == style.text_styles["caption"].font
+
+
+def test_on_a_dark_page_the_large_letter_and_the_running_head_are_light():
+    """White words on a dark page (Birthday's night collage): the large letter takes their colour instead of the design's
+    dark one, and the magazine's name at the top is white where no photograph is beneath it."""
+    long = PROSE[:400].strip()
+    from apps.lab import drafting
+    page = drafting.parsed({"schema_version": 1, "id": "modern_visual_dark", "name": "Dark", "kind": "single_page", "background": "dark",
+                            "elements": [{"id": "body", "type": "text", "slot": "body", "style": "body", "max_lines": 200, "color": "on_dark",
+                                          "frame_mm": {"x": 14, "y": 40, "w": 120, "h": 120}}]})
+    content = Content(template_id=page.id, texts={"body": long})
+    drawn = [e for e in resolve(content, Setting("modern_visual", title="Birthday"), 3, template=page).elements if e.type == "text"]
+    body = next(e for e in drawn if e.slot == "body")
+    assert body.drop and body.drop.color.upper() == "#FFFFFF"
+    assert all(e.color.upper() == "#FFFFFF" for e in drawn if e.slot in RUNNING)
 
 
 def test_a_top_tip_has_a_large_title_in_capitals_and_words_as_heavy_as_the_subheads():

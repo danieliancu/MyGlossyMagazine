@@ -30,13 +30,17 @@ _cache = {}
 
 
 def _load(kind, pattern, parse):
-    """Parsed files, read again when one changes. The folder is looked at once a second at most."""
+    """Parsed files, read again when one changes. The folder is looked at once a second at most, and never more often than
+    ten times as long as looking takes: on a slow disk (a Docker folder shared from Windows, a millisecond a file) looking
+    took longer than the second, so every layout asked for looked again and the page to make a magazine took minutes."""
     cached = _cache.get(kind)
-    if cached and time.monotonic() - cached[2] < 1:
+    if cached and time.monotonic() - cached[2] < cached[3]:
         return cached[1]
+    started = time.monotonic()
     signature = _signature(pattern)
+    pause = max(1, 10 * (time.monotonic() - started))
     if cached and cached[0] == signature:
-        _cache[kind] = (*cached[:2], time.monotonic())
+        _cache[kind] = (*cached[:2], time.monotonic(), pause)
         return cached[1]
     found = {}
     for path, _ in signature:
@@ -45,7 +49,7 @@ def _load(kind, pattern, parse):
         if item.id in found:
             raise TemplateError(f"Duplicate id {item.id} in {path}")
         found[item.id] = item
-    _cache[kind] = (signature, found, time.monotonic())
+    _cache[kind] = (signature, found, time.monotonic(), pause)
     return found
 
 
@@ -139,7 +143,7 @@ def captioned(template):
     return Template.model_validate(template.model_dump() | {"elements": [e.model_dump() for e in elements]})
 
 
-HEAD_MM, FOLIO_MM, HEAD_W, FOLIO_W = 6, 6, 80, 20   # from the trim to the title and to the numbers; their widths
+HEAD_W, FOLIO_W = 80, 20   # the widths of the running head and of the page numbers (their place: rules.json)
 
 
 def running(template):
@@ -149,10 +153,13 @@ def running(template):
     a layout without them (running false, the Wedding Thank you) has none."""
     if template.kind == "cover" or not template.running:
         return template
+    from . import rules
+    running_rules = rules.rules().running          # their place, the same for every collection (rules.json)
     W, H, safe = template.canvas_width, template.trim_mm.height, template.safe_margin_mm
     elements = [e for e in template.elements if not (e.type == "text" and e.slot in RUNNING)]
     images = [e for e in elements if e.type == "image"]
-    head_y, folio_y = max(HEAD_MM, RUNNING_EDGE_MM), H - max(FOLIO_MM, RUNNING_EDGE_MM) - 5
+    head_y = max(running_rules.head_from_trim_mm, RUNNING_EDGE_MM)
+    folio_y = H - max(running_rules.folio_from_trim_mm, RUNNING_EDGE_MM) - 5
     if template.span == 2:
         places = [("running_head", "kicker", safe, head_y, HEAD_W, "left", False),
                   ("running_head_right", "kicker", W - safe - HEAD_W, head_y, HEAD_W, "right", False),
@@ -175,11 +182,29 @@ def running(template):
     return Template.model_validate(template.model_dump() | {"elements": [e.model_dump() for e in elements]})
 
 
+def on_columns(template):
+    """Every place drawn on the columns (grid) gets its x and width from the rules, as they are now."""
+    if not any(e.grid for e in template.elements):
+        return template
+    from . import rules
+    r, elements = rules.rules(), []
+    for e in template.elements:
+        if e.grid:
+            try:
+                x, w = rules.grid_x(r, template.span, e.grid.cols, e.grid.edges)
+            except ValueError as exc:
+                raise TemplateError(f"{e.id}: {exc}") from None
+            f = e.frame_mm
+            e = e.model_copy(update={"frame_mm": Frame(x=round(x, 3), y=f.y, w=round(w, 3), h=f.h)})
+        elements.append(e.model_dump())
+    return Template.model_validate(template.model_dump() | {"elements": elements})
+
+
 def parse_template(raw):
     if len(raw.encode() if isinstance(raw, str) else raw) > MAX_TEMPLATE_BYTES:
         raise TemplateError("The file is too large to be a template.")
     try:
-        template = Template.model_validate_json(raw)
+        template = on_columns(Template.model_validate_json(raw))
     except ValidationError as exc:
         raise TemplateError(readable(exc)) from exc
     known = set.intersection(*(set(s.text_styles) for s in styles().values()))
@@ -225,6 +250,15 @@ def styles():
 
 
 def templates():
+    # the layouts on the columns follow the rules: a change of editorial_templates/rules.json loads them again, looked at
+    # only when the layouts' own folders are (never for every layout asked for: a page asks for thousands)
+    cached = _cache.get("templates")
+    if not cached or time.monotonic() - cached[2] >= cached[3]:
+        path = settings.TEMPLATE_LIBRARY / "rules.json"
+        stamp = path.stat().st_mtime_ns if path.exists() else None
+        if _cache.get("rules_stamp") != stamp:
+            _cache.pop("templates", None)
+            _cache["rules_stamp"] = stamp
     return _load("templates", LAYOUTS, parse_template)
 
 

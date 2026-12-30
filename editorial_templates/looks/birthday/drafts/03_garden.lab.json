@@ -1,0 +1,160 @@
+{
+  "collection": "birthday",
+  "example": "03_garden_party.png",
+  "position": "",
+  "note": "A night to remember, in the garden: one photograph over the spread, the words on white panels.",
+  "kind": "spread",
+  "boxes": [
+    {
+      "id": "hero",
+      "kind": "image",
+      "slot": "hero",
+      "weight": 3,
+      "x": 0.0,
+      "y": 0,
+      "w": 420.0,
+      "h": 297,
+      "grid": {
+        "cols": [
+          1,
+          4
+        ],
+        "edges": [
+          "left",
+          "right"
+        ]
+      }
+    },
+    {
+      "id": "panel_title",
+      "kind": "rect",
+      "color": "paper",
+      "x": 5,
+      "y": 30,
+      "w": 148,
+      "h": 56,
+      "extra": {
+        "radius_mm": 4
+      }
+    },
+    {
+      "id": "panel_standfirst",
+      "kind": "rect",
+      "color": "paper",
+      "x": 5,
+      "y": 84,
+      "w": 136.333,
+      "h": 36,
+      "extra": {
+        "radius_mm": 4
+      }
+    },
+    {
+      "id": "headline",
+      "kind": "text",
+      "slot": "headline",
+      "style": "feature_headline",
+      "x": 12.0,
+      "y": 37,
+      "w": 122.333,
+      "h": 48,
+      "max_lines": 2,
+      "size_pt": [
+        40,
+        68
+      ],
+      "align": "left",
+      "font": "VidaRo-Regular",
+      "uppercase": true,
+      "color": "ink",
+      "default_text": "A night to remember",
+      "grid": {
+        "cols": [
+          1,
+          2
+        ]
+      }
+    },
+    {
+      "id": "standfirst",
+      "kind": "text",
+      "slot": "standfirst",
+      "style": "standfirst",
+      "x": 12.0,
+      "y": 88,
+      "w": 122.333,
+      "h": 25,
+      "max_lines": 3,
+      "size_pt": [
+        16,
+        16
+      ],
+      "align": "left",
+      "font": "PlayfairDisplay-Italic",
+      "color": "ink",
+      "grid": {
+        "cols": [
+          1,
+          2
+        ]
+      }
+    },
+    {
+      "id": "panel_body",
+      "kind": "rect",
+      "color": "paper",
+      "x": 278.667,
+      "y": 211,
+      "w": 136.33300000000003,
+      "h": 60.6,
+      "extra": {
+        "radius_mm": 4
+      }
+    },
+    {
+      "id": "body",
+      "kind": "text",
+      "slot": "body",
+      "style": "body",
+      "x": 285.667,
+      "y": 218,
+      "w": 122.333,
+      "h": 46.6,
+      "max_lines": 22,
+      "columns": 2,
+      "align": "left",
+      "color": "ink",
+      "extra": {
+        "column_gap_mm": 5
+      },
+      "grid": {
+        "cols": [
+          5,
+          6
+        ]
+      }
+    },
+    {
+      "id": "caption_hero",
+      "kind": "text",
+      "slot": "caption_hero",
+      "style": "caption",
+      "x": 12,
+      "y": 277,
+      "w": 40,
+      "h": 8,
+      "max_lines": 2,
+      "capacity": 40,
+      "size_pt": [
+        7.5,
+        8
+      ],
+      "color": "on_dark",
+      "align": "left",
+      "valign": "bottom",
+      "extra": {
+        "own_only": true
+      }
+    }
+  ]
+}

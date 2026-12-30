@@ -1,0 +1,214 @@
+{
+ "design": "modern_visual",
+ "title": "Birthday",
+ "contents": [
+  [
+   "Thirty, and not a minute too soon",
+   4,
+   "The drive out, the balloons and the first guests."
+  ],
+  [
+   "Among friends",
+   6,
+   "A long table under the lights."
+  ],
+  [
+   "Gifts, cake and one wish",
+   8,
+   "Thirty candles and one breath."
+  ],
+  [
+   "A night to remember",
+   10,
+   "Music, sparklers and nobody going home."
+  ],
+  [
+   "The red dress",
+   12,
+   "The next morning in the park."
+  ],
+  [
+   "The last toast",
+   14,
+   "Before the taxis came."
+  ],
+  [
+   "What we keep",
+   17,
+   "The rest stays here."
+  ]
+ ],
+ "pages": [
+  {
+   "template": "modern_visual_cover_birthday",
+   "role": "cover",
+   "photos": {
+    "hero": "cover.jpg"
+   },
+   "texts": {
+    "masthead": "Birthday",
+    "issue_label": "",
+    "headline": "The night\nwe turned\nthirty",
+    "subtitle": "and danced until",
+    "subtitle_more": "the candles ran out",
+    "teaser_three": "The wobbly\ncake",
+    "teaser_three_note": "Three layers,\none brave pair of hands",
+    "teaser_four": "Who\ncame",
+    "teaser_four_note": "Old friends,\nnew faces",
+    "teaser_one": "Surprise!",
+    "teaser_one_note": "How we kept\nthe secret for weeks",
+    "teaser_two": "The\ntoast",
+    "teaser_two_note": "Dad's speech,\nmercifully short",
+    "teaser_five": "Last\nsong",
+    "teaser_five_note": "At two in the\nmorning, everyone\nsang"
+   }
+  },
+  {
+   "template": "modern_visual_plate",
+   "role": "plate",
+   "photos": {
+    "hero": "plate.jpg"
+   }
+  },
+  {
+   "template": "modern_visual_contents",
+   "role": "letter",
+   "photos": {
+    "a": "contents_a.jpg",
+    "b": "toast.jpg",
+    "c": "balloon_30.jpg",
+    "d": "gift.jpg"
+   },
+   "texts": {
+    "contents_title": "Contents",
+    "issue_line": "{date}"
+   }
+  },
+  {
+   "template": "modern_visual_opener_white",
+   "role": "opener",
+   "photos": {
+    "hero": "opener.jpg"
+   },
+   "texts": {
+    "headline": "Thirty, and not a minute too soon",
+    "standfirst": "We drove out of the city on a Saturday afternoon with a car full of balloons and a cake on the back seat. By sunset everyone was there."
+   }
+  },
+  {
+   "template": "modern_visual_garden",
+   "role": "story",
+   "photos": {
+    "hero": "garden.jpg"
+   },
+   "texts": {
+    "headline": "Among friends",
+    "standfirst": "A long table under the lights, and everyone we love around it.",
+    "body": "We had planned something small: a table in the garden, a few lights in the trees and dinner for twelve. Twenty-six came. Chairs were borrowed from the neighbours, a second table appeared from the shed and nobody minded sitting close.\nThe food came out in waves, the stories got longer and louder, and somewhere between the main course and the cake Maya stopped checking the time. Her sister had flown in that morning without telling anyone. When she walked through the gate, the whole table stood up.\nIt was the kind of evening you only plan by accident."
+   }
+  },
+  {
+   "template": "modern_visual_gallery_3",
+   "role": "gallery",
+   "photos": {
+    "a": "gift_woman.jpg",
+    "b": "happy_banner.jpg",
+    "c": "cake_candles.jpg"
+   },
+   "texts": {
+    "headline": "Gifts, cake and one wish",
+    "caption_a": "A box tied with too much ribbon.",
+    "caption_b": "Everyone sang, nobody in tune.",
+    "caption_c": "Thirty candles, one breath."
+   }
+  },
+  {
+   "template": "modern_visual_night",
+   "role": "story",
+   "photos": {
+    "a": "night_a.jpg",
+    "b": "night_b.jpg",
+    "d": "night_d.jpg",
+    "e": "night_e.jpg",
+    "f": "night_f.jpg",
+    "hero": "night_hero.jpg",
+    "i": "night_i.jpg",
+    "j": "night_j.jpg",
+    "k": "night_k.jpg",
+    "l": "night_l.jpg",
+    "n": "night_n.jpg"
+   },
+   "texts": {
+    "headline": "A night to remember",
+    "standfirst": "When the plates were cleared, the music went up and nobody went home.",
+    "body": "Someone found the playlist from our first year at university and that was it: the tables were pushed back and the garden became a dance floor. Maya danced with her father, then with everyone else.\nAt midnight the sparklers came out. At one, her friends sang the song they had practised in secret for a month, badly and with great feeling. At two, the neighbours came over, not to complain but to join in.\nThe last guests left when the sky was getting light, carrying balloons to their cars.",
+    "caption_b": "The photo booth never had a queue.",
+    "caption_d": "Cheers to the next ten.",
+    "caption_hero": "Hands up for the chorus.",
+    "caption_i": "The dress came out at midnight.",
+    "caption_j": "Sparklers at twelve.",
+    "caption_l": "The second cake."
+   }
+  },
+  {
+   "template": "modern_visual_rhythm_4",
+   "role": "rhythm",
+   "photos": {
+    "a": "red_1.jpg",
+    "b": "red_2.jpg",
+    "c": "red_3.jpg",
+    "d": "red_4.jpg"
+   },
+   "texts": {
+    "headline": "The red dress, the next morning",
+    "caption_a": "Back in the park the next day, flowers and all.",
+    "caption_b": "Her grandmother's roses, kept in water overnight.",
+    "caption_c": "One more spin for the camera.",
+    "caption_d": "Thirty, and it suits her."
+   }
+  },
+  {
+   "template": "modern_visual_duo_2",
+   "role": "duo",
+   "photos": {
+    "a": "duo_a.jpg",
+    "b": "duo_b.jpg"
+   },
+   "texts": {
+    "caption_a": "The laugh we will remember most.",
+    "caption_b": "One last toast before the taxis."
+   }
+  },
+  {
+   "template": "modern_visual_quote",
+   "role": "quote",
+   "photos": {
+    "photo": "confetti.jpg"
+   },
+   "texts": {
+    "quote": "I wanted a quiet dinner. I got the best night of my life."
+   }
+  },
+  {
+   "template": "modern_visual_closing_1",
+   "role": "closing",
+   "photos": {
+    "a": "cake_grass.jpg"
+   },
+   "texts": {
+    "headline": "What we keep",
+    "standfirst": "The cake was gone by midnight, the balloons by Monday. The rest stays here, on these pages."
+   }
+  },
+  {
+   "template": "modern_visual_back_1",
+   "role": "back",
+   "photos": {
+    "hero": "balloons_back.jpg"
+   },
+   "texts": {
+    "line": "Here's to the next thirty."
+   }
+  }
+ ]
+}

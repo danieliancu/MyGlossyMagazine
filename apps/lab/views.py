@@ -6,13 +6,13 @@ from django.contrib.admin.views.decorators import staff_member_required
 from django.http import FileResponse, HttpResponse, JsonResponse
 from django.middleware.csrf import get_token
 from django.template.loader import render_to_string
-from django.views.decorators.http import require_GET, require_POST
+from django.views.decorators.http import require_GET, require_http_methods, require_POST
 
 from apps.layouts import registry
 from apps.magazines import looks
 from apps.rendering.text import font_files
 
-from . import detect, drafting
+from . import detect, drafting, ruled
 from .drafting import LabError
 
 
@@ -39,7 +39,7 @@ def _spec(request):
 @require_GET
 def page(request):
     # Drawn without the site's context processors: they name addresses the admin's host does not have.
-    files = [settings.BASE_DIR / "static" / "lab" / name for name in ("lab.js", "lab.css")]
+    files = [settings.BASE_DIR / "static" / "lab" / name for name in ("lab.js", "indesign.js", "lab.css")]
     version = max(int(f.stat().st_mtime) for f in files)          # a changed lab is loaded at once, not from the cache
     return HttpResponse(render_to_string("lab/index.html", {"csrf": get_token(request), "version": version}))
 
@@ -60,7 +60,9 @@ def _positions(design):
 def designs(request):
     """What the lab chooses from: the collections and their design, the positions of each design, its text styles and
     colours, the layouts and drafts that can be opened and the examples on this computer."""
-    collections = [{"slug": page["slug"], "name": page["name"], "design": page["design"]}
+    collections = [{"slug": page["slug"], "name": page["name"], "design": page["design"], "rules": ruled.on_rules(page["slug"]),
+                    "accent": looks.accent(page["slug"]), "masthead": (page.get("masthead") or {}).get("font", ""),
+                    "step_mm": ruled.step_mm(page["slug"])}
                    for page in looks.looks().values() if page.get("design")]
     out = {}
     for design_id, design in registry.designs().items():
@@ -76,7 +78,8 @@ def designs(request):
             "layouts": sorted(i for i in registry.templates() if i.startswith(design_id + "_")),
             "art": sorted(p.name for p in (settings.TEMPLATE_LIBRARY / design_id / "art").glob("*.png")),
         }
-    return JsonResponse({"collections": collections, "designs": out, "drafts": drafting.drafts(), "examples": drafting.examples()})
+    return JsonResponse({"collections": collections, "designs": out, "drafts": drafting.drafts(), "examples": drafting.examples(),
+                         "rules": ruled.rules_now(), "fonts": sorted(font_files()), "roles": ruled.ROLE_NAMES})
 
 
 @staff_member_required
@@ -129,7 +132,8 @@ def propose(request, look, name):
     try:
         path = drafting.example_path(look, name)
         design = (looks.looks().get(look) or {}).get("design")
-        return JsonResponse({"boxes": detect.propose(path, "spread" if kind == "spread" else "single_page", design)})
+        kind = "spread" if kind == "spread" else "single_page"
+        return JsonResponse({"boxes": ruled.snap(detect.propose(path, kind, design), kind, look)})
     except LabError as exc:
         return _refused(exc)
 
@@ -141,7 +145,8 @@ def align(request):
     try:
         spec = _spec(request)
         design = (looks.looks().get(spec.get("look", "")) or {}).get("design") or spec.get("design")
-        return JsonResponse({"boxes": detect.align(spec["boxes"], "spread" if spec.get("kind") == "spread" else "single_page", design)})
+        kind = "spread" if spec.get("kind") == "spread" else "single_page"
+        return JsonResponse({"boxes": ruled.snap(detect.align(spec["boxes"], kind, design), kind, spec.get("look", ""))})
     except LabError as exc:
         return _refused(exc)
 
@@ -164,3 +169,60 @@ def save(request):
     except LabError as exc:
         return _refused(exc)
     return JsonResponse({"saved": "/".join(path.parts[-4:])})
+
+
+# --- the rules (the lab's second edition) -----------------------------------------------------------------------------
+
+def _body(request):
+    try:
+        data = json.loads(request.body)
+    except ValueError as exc:
+        raise LabError("The lab sent something that is not JSON.") from exc
+    if not isinstance(data, dict):
+        raise LabError("The lab sent no settings.")
+    return data
+
+
+@staff_member_required
+@require_http_methods(["GET", "POST"])
+def general(request):
+    """The rules every collection keeps (editorial_templates/rules.json): read, or saved with what the collections' layouts
+    then do against them."""
+    if request.method == "POST":
+        try:
+            return JsonResponse({"audit": ruled.save_rules(_body(request)), **ruled.rules_now()})
+        except LabError as exc:
+            return _refused(exc)
+    return JsonResponse(ruled.rules_now())
+
+
+@staff_member_required
+@require_http_methods(["GET", "POST"])
+def collection(request, look):
+    """A collection's own type (editorial_templates/looks/<look>/typography.json): read (Wedding's as the start of a new one),
+    or saved with what its layouts then do against the rules."""
+    if look not in looks.looks():
+        return _missing("No such collection.")
+    try:
+        if request.method == "POST":
+            return JsonResponse({"audit": ruled.save_typography(look, _body(request)), **ruled.typography_now(look)})
+        return JsonResponse(ruled.typography_now(look))
+    except LabError as exc:
+        return _refused(exc)
+
+
+@staff_member_required
+@require_GET
+def audit(request, look):
+    if look not in looks.looks():
+        return _missing("No such collection.")
+    return JsonResponse({"audit": ruled.audit(look) if ruled.on_rules(look) else {}})
+
+
+@staff_member_required
+@require_POST
+def specimen(request, look):
+    try:
+        return JsonResponse(ruled.specimen(look, _body(request) if request.body else None))
+    except LabError as exc:
+        return _refused(exc)

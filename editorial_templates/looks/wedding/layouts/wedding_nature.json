@@ -20,10 +20,20 @@
         "bottom"
       ],
       "frame_mm": {
-        "x": 0,
+        "x": 0.0,
         "y": 0,
         "w": 210.0,
         "h": 297
+      },
+      "grid": {
+        "cols": [
+          1,
+          3
+        ],
+        "edges": [
+          "left",
+          "right"
+        ]
       }
     },
     {
@@ -32,14 +42,20 @@
       "slot": "c",
       "weight": 1,
       "aspect_range": [
-        0.62,
-        2.04
+        0.79,
+        2.59
       ],
       "frame_mm": {
-        "x": 230.0,
+        "x": 222.0,
         "y": 12.0,
-        "w": 96.5,
+        "w": 122.333,
         "h": 85.0
+      },
+      "grid": {
+        "cols": [
+          4,
+          5
+        ]
       }
     },
     {
@@ -48,14 +64,20 @@
       "slot": "d",
       "weight": 1,
       "aspect_range": [
-        0.98,
-        3.19
+        1.02,
+        3.33
       ],
       "frame_mm": {
-        "x": 230.0,
+        "x": 222.0,
         "y": 101.0,
-        "w": 178.0,
+        "w": 186.0,
         "h": 100.3
+      },
+      "grid": {
+        "cols": [
+          4,
+          6
+        ]
       }
     },
     {
@@ -64,21 +86,27 @@
       "slot": "f",
       "weight": 1,
       "aspect_range": [
-        0.44,
-        1.44
+        0.33,
+        1.09
       ],
       "bleed_edges": [
         "top"
       ],
       "frame_mm": {
-        "x": 330.5,
+        "x": 349.333,
         "y": 0,
-        "w": 77.5,
+        "w": 58.667,
         "h": 97.0
+      },
+      "grid": {
+        "cols": [
+          6,
+          6
+        ]
       }
     },
     {
-      "column_gap_mm": 5.9,
+      "column_gap_mm": 5.0,
       "id": "body",
       "type": "text",
       "slot": "body",
@@ -89,13 +117,19 @@
       "columns": 3,
       "subheads": 3,
       "frame_mm": {
-        "x": 230.0,
+        "x": 222.0,
         "y": 206.3,
-        "w": 178.0,
+        "w": 186.0,
         "h": 78.0
       },
       "optional": false,
-      "capacity": 1638
+      "capacity": 1638,
+      "grid": {
+        "cols": [
+          4,
+          6
+        ]
+      }
     },
     {
       "id": "headline",
@@ -106,15 +140,21 @@
       "align": "center",
       "color": "paper",
       "frame_mm": {
-        "x": 40.5,
+        "x": 12.0,
         "y": 178.0,
-        "w": 138.0,
+        "w": 186.0,
         "h": 48.0
       },
       "overlaps": [
         "hero"
       ],
-      "capacity": 109
+      "capacity": 109,
+      "grid": {
+        "cols": [
+          1,
+          3
+        ]
+      }
     },
     {
       "id": "standfirst",
@@ -125,15 +165,21 @@
       "align": "center",
       "color": "paper",
       "frame_mm": {
-        "x": 50.5,
+        "x": 75.667,
         "y": 230.0,
-        "w": 118.0,
+        "w": 122.333,
         "h": 23.5
       },
       "overlaps": [
         "hero"
       ],
-      "capacity": 188
+      "capacity": 188,
+      "grid": {
+        "cols": [
+          2,
+          3
+        ]
+      }
     }
   ],
   "photo_captions": true

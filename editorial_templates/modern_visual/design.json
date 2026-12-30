@@ -14,7 +14,8 @@
       "role": "cover",
       "layouts": [
         "modern_visual_cover_white",
-        "modern_visual_cover_ink"
+        "modern_visual_cover_ink",
+        "modern_visual_cover_birthday"
       ],
       "photos": 1
     },
@@ -29,7 +30,8 @@
       "role": "letter",
       "layouts": [
         "modern_visual_letter_0",
-        "modern_visual_letter_1"
+        "modern_visual_letter_1",
+        "modern_visual_contents"
       ],
       "photos": 1,
       "texts": {
@@ -52,7 +54,10 @@
         "modern_visual_story_1",
         "modern_visual_story_2",
         "modern_visual_story_3",
-        "modern_visual_story_4"
+        "modern_visual_story_4",
+        "modern_visual_garden",
+        "modern_visual_night",
+        "modern_visual_night_v"
       ],
       "photos": 2,
       "chapter": true
@@ -137,7 +142,10 @@
           "modern_visual_story_1_b",
           "modern_visual_story_2_b",
           "modern_visual_story_3_b",
-          "modern_visual_story_4_b"
+          "modern_visual_story_4_b",
+          "modern_visual_garden",
+          "modern_visual_night",
+          "modern_visual_night_v"
         ],
         "photos": 2,
         "chapter": true

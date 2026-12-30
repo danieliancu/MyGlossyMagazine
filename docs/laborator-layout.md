@@ -71,6 +71,65 @@ Soluția este o foaie de calc. Exemplul stă dedesubt, la mărimea exactă a pag
 5. Ajustări mici prin laborator sau în chat, de preferat în milimetri: „poza cu 5 mm mai jos”.
 6. Abia când pagina e bună: toate testele, apoi pe site. Nimic nu se comite fără cerere.
 
+## Ediția 2: pe reguli (decembrie 2026)
+
+Laboratorul lucrează la fel ca până acum: încarci un exemplu, propui casetele, le corectezi, previzualizezi și salvezi ciorna. Diferența este că, pentru o colecție trecută pe reguli (Wedding, până acum), totul se așază după regulile tipografice ale revistei, nu după exemplu.
+
+**Unde stau regulile**
+- `editorial_templates/rules.json` conține **regulile generale**, impuse tuturor colecțiilor:
+  - oglinda paginii (12 mm de jur împrejur, 12 mm la cotor);
+  - 3 coloane pe pagină, cu 5 mm între ele;
+  - capul de pagină și numărul paginii: același loc și același corp (8 pt), în fontul logo-ului colecției; capul de pagină arată numele capitolului;
+  - grila de rânduri pentru textul serif și intertitluri;
+  - încadrarea: textul scade cel mult 1 pt, iar interlinia rămâne;
+  - interlinia titlurilor: 100–115%;
+  - un rând liber deasupra intertitlului;
+  - letrina pe 3 rânduri;
+  - culoarea dominantă doar pe titlu, intertitlu și letrină;
+  - pozele: aliniate la coloane sau ieșite până la marginea paginii; când ajung sus, stau pe marginea de sus a oglinzii.
+- `editorial_templates/looks/<colecție>/typography.json` conține **setările colecției**, pentru cele 8 roluri:
+  - text serif, text light, titlu serif, titlu light, subtitlu, intertitlu, letrină, legendă foto;
+  - pentru fiecare: fontul, corpul, interlinia, spațierea și majusculele;
+  - plus culoarea dominantă și felul paragrafului.
+  - Corpul textului serif e unul singur: grila de rânduri îl urmează.
+  - Citatul și bulina rămân libere.
+- Coperta și cuprinsul își păstrează regulile lor.
+
+**În laborator**
+- **Reguli generale** și **Setări colecție** deschid același spațiu de lucru, organizat ca în InDesign (`static/lab/indesign.js`):
+  - **meniul** File / Edit / Layout / Type / View / Window;
+  - **documentul**: un spread cu ghidajele în culorile InDesign (oglinda magenta, coloanele violet, grila de rânduri albastru deschis); pe pagina din dreapta, mostra desenată de motorul revistei;
+  - **panourile** Paragraph Styles (rolurile: text serif, text light, titlu serif, titlu light, subtitlu, intertitlu, legendă foto, plus grupul „Libere”), Character Styles (letrina) și Swatches (accentul colecției);
+  - **Preflight** la baza documentului: câte abateri au machetele colecției față de reguli; un clic arată lista.
+- **Regulile generale** (scrise în `rules.json`):
+  - File → Document Setup: formatul, doar de citit;
+  - Layout → Margins and Columns: oglinda și coloanele, cu Preview pe ghidaje;
+  - Layout → Numbering & Section Options: capul de pagină și numărul;
+  - Edit → Preferences: Composition (încadrarea, aliniatul stânga-dreapta, interlinia titlurilor, intertitlul, letrina), Grids (grila de rânduri), Guides & Pasteboard (lipirea pozelor sus);
+  - salvarea (OK) e refuzată dacă vreo machetă n-ar mai încăpea.
+- **Stilurile colecției** (scrise în `looks/<colecție>/typography.json`):
+  - dublu clic pe un stil deschide Paragraph Style Options, cu paginile InDesign în stânga; unitățile sunt cele din InDesign (pt, interlinia în pt, tracking-ul în miimi de em);
+  - ce impun regulile generale apare gri, la locul unde s-ar seta;
+  - Preview redesenează mostra din setările încă nesalvate; OK le salvează;
+  - o colecție care nu e încă pe reguli pornește de la fonturile de azi ale designului ei, iar primul OK o trece pe reguli.
+- **Pe pagină:**
+  - liniile de lucru arată oglinda, cele 3 coloane ale fiecărei pagini, grila de rânduri și locul capului de pagină și al numărului;
+  - lipirea se face pe marginile coloanelor.
+- **Propune casetele și Aliniază** pun casetele pe cele mai apropiate coloane:
+  - fiecare primește `grid` (prima și ultima coloană, plus marginile până la care iese o poză);
+  - poza care ajunge sus urcă pe marginea oglinzii;
+  - bulinele, legendele, textul light, titlul light și accesoriile rămân libere.
+- O casetă mutată cu mâna își pierde coloanele până la următoarea aliniere. Cu lipirea pornită, previzualizarea și salvarea o aliniază singure.
+- **Previzualizarea** arată și ce nu respectă regulile: nu stă pe coloane, culoarea dominantă pe alt rol, text lung centrat.
+
+**În machete**
+- Un element cu `grid` își primește x-ul și lățimea din reguli de fiecare dată când se încarcă (`registry.on_columns`). Dacă se schimbă distanța dintre coloane sau oglinda, machetele o urmează singure.
+- `tools/grid_layouts.py <colecție>` trece machetele unei colecții pe coloane:
+  - le ține cât mai aproape de cum erau și nu pune nimic peste ce stătea liber;
+  - textul lung curge în coloanele grilei;
+  - capacitatea textelor se micșorează cât e nevoie ca să încapă.
+- `manage.py layout_rules <colecție>` raportează abaterile. Aceleași abateri apar ca avertismente la pornirea serverului (`manage.py check`).
+
 ## Ce face laboratorul (prima versiune)
 
 Adresa este `/lab/`, deschisă doar conturilor de staff, și numai local sau pe `admin.`. Local rulează în Docker, ca restul site-ului: `http://admin.localhost:8010/lab/`, sau portul 8020 pentru `main`. Se lucrează pe calculator; pentru telefon nu se face.

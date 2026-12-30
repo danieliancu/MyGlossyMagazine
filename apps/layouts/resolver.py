@@ -9,7 +9,7 @@ from apps.rendering.images import best_anchor, crop_box, oriented, turned_box, t
 from apps.rendering.text import HEAD, Head, block_height, cap_height, clean, fit, may_drop, plain, width_pt
 from apps.rendering.units import mm
 
-from . import art, spacing
+from . import art, rules, spacing
 from .constraints import intersect
 from .registry import get_style, get_template
 from .schema import RUNNING
@@ -48,6 +48,7 @@ class Setting:
     day: str = ""                                  # the day most photographs were taken ("14 June"); "" when the cameras do not say
     accents: tuple = ()                            # the look's accent and its alternatives, for titles that follow a photograph
     horizon: object = None                         # asset id -> height of its horizon (0..1), or None; None: not known
+    look: str = ""                                 # the collection: its typography (rules.py), when it has one
 
 
 @lru_cache(maxsize=64)
@@ -106,13 +107,60 @@ def text_for(element, content, setting, first_page):
         return str(first_page)
     if slot == "folio_right":
         return str(first_page + 1)
-    if slot in ("running_head", "running_head_right"):     # the name on the cover, as the owner last wrote it
-        return setting.title
+    if slot in ("running_head", "running_head_right"):
+        # the name on the cover, as the owner last wrote it, in the face of its logo; the name of the chapter the page is
+        # in only where the rules ask for it
+        return _chapter(setting, first_page) if rules.typography(setting.look) and rules.rules().running.words == "chapter" else setting.title
     if slot == "running_title":
         return setting.title
     if element.day and setting.day:
         return setting.day
     return content.placeholder.get(slot) or element.default_text
+
+
+def _chapter(setting, page):
+    """The title of the chapter a page belongs to: the last one that begins on it or before; the name on the cover before
+    the first."""
+    begun = [row for row in setting.contents if row[1] <= page and row[0]]
+    return max(begun, key=lambda row: row[1])[0] if begun else setting.title
+
+
+def _snapped(frame, size, ascent, step_mm, top, valign, room_bottom):
+    """The frame of running text moved so that its first baseline stands on the baseline grid (lines `step_mm` apart from
+    the top of the type area): down to the next line, or up when going down would take it past what is beneath."""
+    import math
+    rise = mm(ascent * size)
+    first = frame.y + rise
+    k = (first - top) / step_mm
+    down, up = top + math.ceil(k - 1e-6) * step_mm, top + math.floor(k + 1e-6) * step_mm
+    room_above = up >= top + rise - 0.01           # going up never takes its letters above the type area
+    shift = up - first if room_above and (valign == "bottom" or frame.bottom + down - first > room_bottom + 0.01) else down - first
+    return Frame(x=frame.x, y=frame.y + shift, w=frame.w, h=frame.h)
+
+
+def _on_grid(drawn, ids, step_mm, top, bottom):
+    """The running text on the baseline grid once everything has found its place (a band gone down beneath its photographs,
+    words moved off a face or off another text): each first baseline on the line nearest to it that keeps it clear of what
+    it was clear of, down first, never out of the type area."""
+    import math
+    out = list(drawn)
+    for index, d in enumerate(out):
+        if d.id not in ids or d.overflow:
+            continue
+        f, rise = d.frame_mm, mm(d.ascent * d.size_pt)
+        k = (f.y + rise - top) / step_mm
+        if abs(k - round(k)) < 1e-4:
+            continue
+        clear = [o.frame_mm for o in out if o is not d and o.id not in d.overlaps and d.id not in o.overlaps and o.frame_mm.h > 0.01
+                 and o.type in ("text", "image", "art", "contents", "circle") and not intersect(o.frame_mm, f)]
+        options = sorted({math.ceil(k), math.floor(k)}, key=lambda n: (n < k, abs(n - k)))
+        for n in options:
+            y = top + n * step_mm - rise
+            moved = Frame(x=f.x, y=y, w=f.w, h=f.h)
+            if y >= top - 0.01 and moved.bottom <= bottom + 0.01 and not any(intersect(moved, c) for c in clear):
+                out[index] = d.model_copy(update={"frame_mm": moved})
+                break
+    return out
 
 
 def _sample(slot, value, content):
@@ -137,6 +185,12 @@ def _drop_cap(e, value, align, style, leads=None):
     if not main_text(e) and (align != "left" or e.valign != "top" or len(value) < LONG):
         return None
     return cap.model_copy(update={"color": style.colour(cap.color)})
+
+
+def _light(colour):
+    """Whether a colour (#RRGGBB) is a light one, as white words on a dark page."""
+    r, g, b = (int(colour[i:i + 2], 16) for i in (1, 3, 5))
+    return 0.2126 * r + 0.7152 * g + 0.0722 * b > 140
 
 
 def main_text(e):
@@ -683,12 +737,18 @@ def _anchor(placement, frame, edges, setting, flip, protect=True):
 def resolve(content: Content, setting: Setting, first_page: int, template=None) -> Instance:
     """`template`: a layout not in the library yet, such as a draft of the layout lab; otherwise content.template_id."""
     template = template or get_template(content.template_id)
-    style = get_style(setting.style_id)
+    typography = rules.typography(setting.look)
+    # a collection on the magazine's rules: its own type and the baseline grid of its running text on its pages inside (the
+    # cover and the contents keep their own ways)
+    grid = bool(typography) and template.kind != "cover" and not any(e.type == "contents" for e in template.elements)
+    style = rules.styled(get_style(setting.style_id), setting.look) if grid else get_style(setting.style_id)
+    step_pt, area_top = (typography.step_pt, rules.rules().type_area.top_mm) if grid else (None, 0)
     if setting.accent:
         style = style.model_copy(update={"palette": style.palette | {"accent": setting.accent}})
     width = template.canvas_width
     mirrored = template.span == 1 and first_page % 2 == 0
     boxes, drawn, missing, shaded = {}, [], [], None
+    gridded_ids = set()             # the running text set on the baseline grid
     sinks = {}                      # text id -> how far its last baseline stands above the bottom of its box, mm
 
     # the photographs under the big numbers of a contents first, so their captions are those of the photographs shown there,
@@ -768,6 +828,12 @@ def resolve(content: Content, setting: Setting, first_page: int, template=None) 
             if tip_sizes:
                 spec = spec.model_copy(update=tip_sizes[1])
             colour, even = style.colour(e.color or spec.color), False
+            gridded = grid and e.style == "body"
+            if typography and e.slot in RUNNING and setting.masthead:
+                # the running head and the folio: in the face of the name on the cover, at one size on every page
+                size = rules.rules().running.size_pt
+                spec = spec.model_copy(update={"font": setting.masthead["font"], "size_pt": (size, size), "tracking": 0.02,
+                                               "uppercase": bool(setting.masthead.get("uppercase"))})
             if e.slot == "masthead" and setting.masthead:
                 # a look's name on the cover is always spaced by eye (optical.py): a rule for every collection's masthead
                 m = setting.masthead
@@ -809,11 +875,17 @@ def resolve(content: Content, setting: Setting, first_page: int, template=None) 
                 # the example has them and the words beneath keep their place ("ÎN ȘI CÂND" fits as "IN SI CAND" does)
                 lift = min(mm((ascent - spec.ascent) * max(sizes)), max(frame.y - template.safe_margin_mm, 0))   # never into the margin
                 frame = Frame(x=frame.x, y=frame.y - lift, w=frame.w, h=frame.h + lift)
-            options = dict(ascent=ascent, descent=descent, columns=e.columns, gap_mm=e.column_gap_mm, max_lines=e.max_lines, even=even)
+            options = dict(ascent=ascent, descent=descent, columns=e.columns, gap_mm=e.column_gap_mm, max_lines=e.max_lines, even=even,
+                           leading_pt=step_pt if gridded else None)
             head = _subhead(e, value, style)
+            if head and grid:               # the collection's crosshead
+                head = head.model_copy(update={"font": typography.crosshead.font, "scale": typography.crosshead.scale,
+                                               "uppercase": head.uppercase or typography.crosshead.uppercase})
             if head:
                 options["head"] = Head(head.font, head.scale, head.uppercase, head.color)
             drop = _drop_cap(e, value, align, style, leads)
+            if drop and _light(colour) and not _light(drop.color):
+                drop = drop.model_copy(update={"color": colour})    # light words on a dark page: a dark letter would not show
             if drop and not main_text(e):   # not where it would stand taller than the text beside it, nor at the cost of words
                 with_cap = fit(value, spec.font, sizes, spec.leading, spec.tracking, frame.w, _room(e, frame, template, mirrored, texts, content).h, drop=drop, **options)[1]
                 if with_cap.line_count < (drop.lines + 2) * e.columns or not with_cap.fits:
@@ -829,6 +901,7 @@ def resolve(content: Content, setting: Setting, first_page: int, template=None) 
                     more = fit(value, spec.font, (sizes[0], sizes[0]), spec.leading, spec.tracking, grown.w, grown.h, **options)
                     if more[1].fits:
                         (size, layout), frame = more, grown
+            reach = max(frame.bottom, frame.y + room)
             if not layout.fits and _proposed(e.slot, content, setting) and not ghost:
                 boxes[e.id] = Frame(x=frame.x, y=frame.y, w=frame.w, h=0.001)
                 continue
@@ -836,6 +909,9 @@ def resolve(content: Content, setting: Setting, first_page: int, template=None) 
                 height = min(layout.height_mm + 0.02, frame.h)
                 y = frame.bottom - height if valign == "bottom" else frame.y
                 frame = Frame(x=frame.x, y=y, w=frame.w, h=height)
+                if gridded:     # its first baseline on the grid, and every line after it (the leading is the step)
+                    frame = _snapped(frame, size, ascent, mm(step_pt), area_top, valign, reach)
+                    gridded_ids.add(e.id)
             if ghost:
                 boxes[e.id] = frame
                 continue
@@ -851,6 +927,8 @@ def resolve(content: Content, setting: Setting, first_page: int, template=None) 
                     seen = [beneath] if isinstance(beneath[0], (int, float)) else beneath
                     if legible(colour, seen) < READABLE and legible(WHITE, seen) > legible(colour, seen):
                         colour = WHITE
+                elif not _light(style.colour(template.background)) and not _light(colour):
+                    colour = WHITE          # on a dark page, with no photograph beneath
             elif e.slot == "masthead":
                 from apps.magazines.looks import READABLE, legible, readable
                 beneath = _beneath(frame, drawn, setting)     # the name is read first: it has to stand out where it stands
@@ -859,7 +937,7 @@ def resolve(content: Content, setting: Setting, first_page: int, template=None) 
                         and not template.colours:      # there the letters get a shadow of their own
                     shaded = e.id           # too busy for any colour: it gets a soft shade once all words are in place
             drawn.append(DrawnText(
-                type="text", slot=e.slot, text=value, font=spec.font, size_pt=size, leading_pt=size * spec.leading,
+                type="text", slot=e.slot, text=value, font=spec.font, size_pt=size, leading_pt=step_pt if gridded else size * spec.leading,
                 tracking=spec.tracking, color=colour, align=align, valign=valign,
                 overflow=not layout.fits, sample=sample, drop=drop, frame_mm=frame, room_mm=room,
                 columns=e.columns, column_gap_mm=e.column_gap_mm, max_lines=e.max_lines, ascent=ascent,
@@ -897,7 +975,7 @@ def resolve(content: Content, setting: Setting, first_page: int, template=None) 
             if e.numbers == "left" and e.title_style:
                 drawn[-1] = _noted(drawn[-1], e, style, notes)
         elif e.type == "rect":
-            drawn.append(DrawnRect(type="rect", color=style.colour(e.color), opacity=e.opacity,
+            drawn.append(DrawnRect(type="rect", color=style.colour(e.color), opacity=e.opacity, radius_mm=e.radius_mm,
                                    frame_mm=bled(frame, e.bleed_edges, setting.bleed_mm, flip), **base))
         elif e.type == "repeat":
             if e.id not in repeats or frame.h < e.min_h_mm:
@@ -958,6 +1036,9 @@ def resolve(content: Content, setting: Setting, first_page: int, template=None) 
     drawn = art.horizons(drawn, template, setting, own)           # facing horizons at one height,
     drawn = art.varied(drawn, content.variation, setting.accent or style.colour("accent"), style.colour("ink"))     # a repeat, otherwise
     drawn, crowded = spacing.space(drawn, template, RUNNING)      # and no two texts run into each other
+    if grid:
+        a = rules.rules()
+        drawn = _on_grid(drawn, gridded_ids, mm(step_pt), area_top, a.trim_mm.height - a.type_area.bottom_mm)
     if template.colours:
         accent = (setting.masthead or {}).get("color") or style.colour("accent")
         drawn = _coloured(drawn, template, setting, accent)

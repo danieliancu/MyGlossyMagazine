@@ -22,10 +22,20 @@
         "bottom"
       ],
       "frame_mm": {
-        "x": 0,
+        "x": 0.0,
         "y": 0,
         "w": 420.0,
         "h": 297.0
+      },
+      "grid": {
+        "cols": [
+          1,
+          6
+        ],
+        "edges": [
+          "left",
+          "right"
+        ]
       }
     },
     {
@@ -42,15 +52,21 @@
         44.0
       ],
       "frame_mm": {
-        "x": 22.0,
+        "x": 12.0,
         "y": 32.0,
-        "w": 172.0,
+        "w": 186.0,
         "h": 34.0
       },
       "overlaps": [
         "hero"
       ],
-      "capacity": 47
+      "capacity": 47,
+      "grid": {
+        "cols": [
+          1,
+          3
+        ]
+      }
     },
     {
       "id": "body",
@@ -62,15 +78,21 @@
       "optional": false,
       "lines_up": "top",
       "frame_mm": {
-        "x": 22.0,
+        "x": 12.0,
         "y": 74.0,
-        "w": 84.0,
+        "w": 58.667,
         "h": 96.0
       },
       "overlaps": [
         "hero"
       ],
-      "capacity": 1186
+      "capacity": 786,
+      "grid": {
+        "cols": [
+          1,
+          1
+        ]
+      }
     },
     {
       "id": "quote",
@@ -107,15 +129,21 @@
         "gap_mm": 4
       },
       "frame_mm": {
-        "x": 116.0,
+        "x": 139.333,
         "y": 104.0,
-        "w": 80.0,
+        "w": 58.667,
         "h": 66.0
       },
       "overlaps": [
         "hero"
       ],
-      "capacity": 788
+      "capacity": 548,
+      "grid": {
+        "cols": [
+          3,
+          3
+        ]
+      }
     }
   ]
 }

@@ -1,0 +1,50 @@
+{
+  "schema_version": 1,
+  "look": "wedding",
+  "about": "Wedding's own type, in the eight roles of rules.json. The faces, sizes, tracking and capitals are the collection's; where a role covers several text styles of the design, it sets them alike.",
+  "accent": "#C75990",
+  "paragraph": "indent",
+  "text_serif": {
+    "styles": ["body"],
+    "font": "IBMPlexSerif-Regular",
+    "size_pt": [9, 9],
+    "leading": 1.3333,
+    "tracking": 0,
+    "note": "the running text; its leading is the step of the baseline grid"
+  },
+  "text_light": {
+    "styles": [],
+    "font": "Barlow-Regular",
+    "note": "the words of a Top tip in its circle, a box's words: placed freely, off the grid (the caption style)"
+  },
+  "title_serif": {
+    "styles": ["feature_headline", "chapter_title"],
+    "faces": ["DMSerifDisplay-Italic", "PlayfairDisplay-Regular", "PlayfairDisplay-Italic", "VidaRo-Regular"],
+    "note": "each layout's title keeps the face and size its example had, from these"
+  },
+  "title_light": {
+    "styles": ["label"],
+    "faces": ["IBMPlexSerif-Italic"],
+    "leading": 1.1,
+    "note": "the title of a Top tip, of a box"
+  },
+  "subtitle": {
+    "styles": ["standfirst"],
+    "note": "the standfirst under a title"
+  },
+  "crosshead": {
+    "font": "Barlow-SemiBold",
+    "scale": 1.15,
+    "uppercase": false,
+    "note": "in the running text, one free line above it, in the accent"
+  },
+  "drop_cap": {
+    "font": "DMSerifDisplay-Regular",
+    "note": "three lines of the running text, in the accent"
+  },
+  "caption": {
+    "styles": ["caption"],
+    "note": "on its photograph"
+  },
+  "free": ["quote", "badge"]
+}

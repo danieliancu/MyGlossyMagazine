@@ -1,0 +1,203 @@
+{
+  "schema_version": 1,
+  "id": "modern_visual_03_garden",
+  "name": "03 garden",
+  "kind": "spread",
+  "background": "paper",
+  "elements": [
+    {
+      "id": "hero",
+      "type": "image",
+      "slot": "hero",
+      "weight": 3,
+      "aspect_range": [
+        0.78,
+        2.55
+      ],
+      "bleed_edges": [
+        "left",
+        "top",
+        "right",
+        "bottom"
+      ],
+      "grid": {
+        "cols": [
+          1,
+          4
+        ],
+        "edges": [
+          "left",
+          "right"
+        ]
+      },
+      "frame_mm": {
+        "x": 0.0,
+        "y": 0,
+        "w": 420.0,
+        "h": 297
+      }
+    },
+    {
+      "radius_mm": 4,
+      "id": "panel_title",
+      "type": "rect",
+      "color": "paper",
+      "frame_mm": {
+        "x": 5.0,
+        "y": 30.0,
+        "w": 148.0,
+        "h": 56.0
+      },
+      "overlaps": [
+        "hero"
+      ]
+    },
+    {
+      "radius_mm": 4,
+      "id": "panel_standfirst",
+      "type": "rect",
+      "color": "paper",
+      "frame_mm": {
+        "x": 5.0,
+        "y": 84.0,
+        "w": 136.33,
+        "h": 36.0
+      },
+      "overlaps": [
+        "hero",
+        "panel_title"
+      ]
+    },
+    {
+      "id": "headline",
+      "type": "text",
+      "slot": "headline",
+      "style": "feature_headline",
+      "max_lines": 2,
+      "align": "left",
+      "color": "ink",
+      "default_text": "Among friends",
+      "font": "VidaRo-Regular",
+      "uppercase": true,
+      "size_pt": [
+        40.0,
+        68.0
+      ],
+      "grid": {
+        "cols": [
+          1,
+          2
+        ]
+      },
+      "frame_mm": {
+        "x": 12.0,
+        "y": 37.0,
+        "w": 122.333,
+        "h": 48.0
+      },
+      "overlaps": [
+        "hero",
+        "panel_title",
+        "panel_standfirst"
+      ]
+    },
+    {
+      "id": "standfirst",
+      "type": "text",
+      "slot": "standfirst",
+      "style": "standfirst",
+      "max_lines": 3,
+      "align": "left",
+      "color": "ink",
+      "font": "PlayfairDisplay-Italic",
+      "size_pt": [
+        16.0,
+        16.0
+      ],
+      "grid": {
+        "cols": [
+          1,
+          2
+        ]
+      },
+      "frame_mm": {
+        "x": 12.0,
+        "y": 88.0,
+        "w": 122.333,
+        "h": 25.0
+      },
+      "overlaps": [
+        "hero",
+        "panel_standfirst"
+      ]
+    },
+    {
+      "radius_mm": 4,
+      "id": "panel_body",
+      "type": "rect",
+      "color": "paper",
+      "frame_mm": {
+        "x": 278.67,
+        "y": 211.0,
+        "w": 136.33,
+        "h": 60.6
+      },
+      "overlaps": [
+        "hero"
+      ]
+    },
+    {
+      "column_gap_mm": 5,
+      "id": "body",
+      "type": "text",
+      "slot": "body",
+      "style": "body",
+      "max_lines": 22,
+      "align": "left",
+      "color": "ink",
+      "columns": 2,
+      "grid": {
+        "cols": [
+          5,
+          6
+        ]
+      },
+      "frame_mm": {
+        "x": 285.667,
+        "y": 218.0,
+        "w": 122.333,
+        "h": 46.6
+      },
+      "overlaps": [
+        "hero",
+        "panel_body"
+      ]
+    },
+    {
+      "own_only": true,
+      "id": "caption_hero",
+      "type": "text",
+      "slot": "caption_hero",
+      "style": "caption",
+      "max_lines": 2,
+      "align": "left",
+      "color": "on_dark",
+      "valign": "bottom",
+      "capacity": 40,
+      "size_pt": [
+        7.5,
+        8.0
+      ],
+      "frame_mm": {
+        "x": 12.0,
+        "y": 277.0,
+        "w": 40.0,
+        "h": 8.0
+      },
+      "overlaps": [
+        "hero"
+      ]
+    }
+  ],
+  "photo_captions": true
+}

@@ -3,14 +3,25 @@
   "design": "modern_visual",
   "masthead": {
     "even": true,
-    "font": "AlegreyaSans-Bold",
+    "font": "BodoniModa",
+    "uppercase": true,
     "color": "#FFD166"
   },
   "cover_words": {
-    "headline": "Another year, beautifully",
-    "subtitle": "The people, the laughter and the moments worth keeping",
+    "issue_label": "",
+    "headline": "Make a\nwish",
+    "subtitle": "Candles, cake",
+    "subtitle_more": "and everyone who came",
     "teaser_one": "A year in pictures",
-    "teaser_two": "The faces we love"
+    "teaser_one_note": "Every moment worth keeping",
+    "teaser_two": "The\ncake",
+    "teaser_two_note": "Candles and one wish",
+    "teaser_three": "The faces we love",
+    "teaser_three_note": "Everyone who came",
+    "teaser_four": "The\ngifts",
+    "teaser_four_note": "Wrapped with love",
+    "teaser_five": "Last\ndance",
+    "teaser_five_note": "The night,\nuntil the end"
   },
   "moments": [
     [
@@ -45,5 +56,13 @@
       "music",
       "night"
     ]
-  ]
+  ],
+  "layouts": [
+    "modern_visual_contents",
+    "modern_visual_night",
+    "modern_visual_night_v",
+    "modern_visual_garden"
+  ],
+  "mixed": true,
+  "cover": "modern_visual_cover_birthday"
 }

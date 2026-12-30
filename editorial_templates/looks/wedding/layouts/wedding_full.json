@@ -11,8 +11,8 @@
       "slot": "hero",
       "weight": 3,
       "aspect_range": [
-        0.44,
-        1.45
+        0.4,
+        1.32
       ],
       "bleed_edges": [
         "top",
@@ -20,10 +20,20 @@
         "bottom"
       ],
       "frame_mm": {
-        "x": 190.0,
+        "x": 210.0,
         "y": 0,
-        "w": 230.0,
+        "w": 210.0,
         "h": 297.0
+      },
+      "grid": {
+        "cols": [
+          4,
+          6
+        ],
+        "edges": [
+          "left",
+          "right"
+        ]
       }
     },
     {
@@ -41,10 +51,16 @@
       "frame_mm": {
         "x": 12.0,
         "y": 23.3,
-        "w": 172.5,
+        "w": 186.0,
         "h": 77.54
       },
-      "capacity": 38
+      "capacity": 38,
+      "grid": {
+        "cols": [
+          1,
+          3
+        ]
+      }
     },
     {
       "id": "standfirst",
@@ -61,13 +77,19 @@
       "frame_mm": {
         "x": 12.0,
         "y": 100.2,
-        "w": 172.5,
+        "w": 186.0,
         "h": 22.57
       },
       "overlaps": [
         "headline"
       ],
-      "capacity": 205
+      "capacity": 205,
+      "grid": {
+        "cols": [
+          1,
+          3
+        ]
+      }
     },
     {
       "id": "body",
@@ -79,12 +101,20 @@
       "subheads": 1,
       "optional": false,
       "frame_mm": {
-        "x": 45.0,
+        "x": 12.0,
         "y": 134.8,
-        "w": 108.5,
+        "w": 122.333,
         "h": 140.0
       },
-      "capacity": 2123
+      "capacity": 2123,
+      "grid": {
+        "cols": [
+          1,
+          2
+        ]
+      },
+      "columns": 2,
+      "column_gap_mm": 5.0
     }
   ],
   "photo_captions": true

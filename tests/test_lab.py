@@ -335,3 +335,17 @@ def test_the_photographs_beside_a_room_grow_into_it_never_over_another():
     assert page[1]["aspect_range"] == [2.2, 5]       # 4:1, never past 5
 
     assert not drafting.grow_into([image("far", 10, 10, 50, 50)], {"x": 100, "y": 100, "w": 50, "h": 50})
+
+
+def test_a_collection_is_previewed_with_the_lab_s_own_photographs_first(settings, tmp_path, monkeypatch):
+    """docs/exemple/<look>/photos (out of the repository) comes before the example magazine's photographs, then Wedding's."""
+    from apps.lab import drafting
+    examples, samples = tmp_path / "exemple", tmp_path / "examples"
+    for folder in (examples / "birthday" / "photos", samples / "birthday", samples / "wedding", samples / "travel"):
+        folder.mkdir(parents=True)
+        (folder / "x.jpg").write_bytes(b"")
+    monkeypatch.setattr(drafting, "EXAMPLES", examples)
+    monkeypatch.setattr(drafting, "SAMPLE_PHOTOS", samples)
+    assert drafting.sample_folder("birthday") == examples / "birthday" / "photos"
+    assert drafting.sample_folder("travel") == samples / "travel"
+    assert drafting.sample_folder("pets") == samples / "wedding"

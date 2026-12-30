@@ -133,6 +133,14 @@ def for_look(design, look, seed="", strict=False, limit=None, target=None, stand
     if not kept:
         return design
     get = registry.get_template
+    if looks.mixed(look):       # its own pages stand among the design's, listed after them where they fit
+        def keep(p, front=False):
+            layouts = [i for i in p.layouts if i not in kept or i in mine] or p.layouts
+            own = [get(i).photo_slots for i in layouts if i in mine]
+            # in the front the place prefers its busiest own page (the night's collage), taken where the photographs allow
+            return p.model_copy(update={"layouts": layouts, **({"photos": max(own)} if front and own else {})})
+        return design.model_copy(update={"front": [keep(p, True) for p in design.front], "back": [keep(p) for p in design.back],
+                                         "modules": [[keep(p) for p in module] for module in design.modules]})
     pick_of = lambda texted, role: texted[int(hashlib.sha256(f"{seed}|{role}".encode()).hexdigest(), 16) % len(texted)]
 
     def adapted(position):
@@ -337,9 +345,23 @@ def fewest_photos(design, pages):
     return min((o[2] for o in sizes(design, pages)), default=0)
 
 
+_fewest = {}
+
+
 def look_fewest(design, look, pages):
-    """Without this many there is no magazine of this look: its own pages, as the magazine is made (look_design)."""
-    return fewest_photos(for_look(design, look, strict=True) if look else design, pages)
+    """Without this many there is no magazine of this look: its own pages, as the magazine is made (look_design).
+    Remembered for these layouts and this design as loaded (a change of either loads new ones): the page to make a
+    magazine asks it for every look and every edition."""
+    layouts = registry.templates()
+    key = (id(design), id(layouts), look, tuple(pages))
+    found = _fewest.get(key)
+    if found and found[0] is design and found[1] is layouts:
+        return found[2]
+    if len(_fewest) > 500:
+        _fewest.clear()
+    least = fewest_photos(for_look(design, look, strict=True) if look else design, pages)
+    _fewest[key] = (design, layouts, least)
+    return least
 
 
 def plan_size(design, photos, pages):
@@ -428,8 +450,16 @@ def faces_covered(pic, f, words):
 def words_on(template, element, captions=True):
     """The texts printed on this photograph. Without `captions`: only those that need a calm photograph, its titles and
     running text, as a caption has a shade of its own beneath it and a page number or running head is a small line at the edge."""
-    return [e for e in template.texts if element.id in e.overlaps and not e.own_only
+    return [e for e in template.texts if element.id in e.overlaps and not e.own_only and not on_panel(template, e)
             and (captions or not (e.slot.startswith("caption_") or e.slot in AUTOMATIC))]
+
+
+def on_panel(template, text):
+    """Whether these words stand on a solid panel laid over the photograph (Birthday's garden: white rounded cards), so
+    the photograph beneath them is never what they are read on."""
+    f = text.frame_mm
+    return any(r.type == "rect" and r.opacity >= 0.9 and r.frame_mm.x <= f.x and r.frame_mm.y <= f.y
+               and r.frame_mm.right >= f.right and r.frame_mm.bottom >= f.bottom for r in template.elements)
 
 
 def unrest(pic, template, element, captions=True):
@@ -773,7 +803,7 @@ def setting_from(design_id, bleed, title, pics, captions, edits, contents=(), co
                    suggested={p.id: text for p in pics if (text := (copy or {}).get(caption_key(p, language)))},
                    everywhere=(edits or {}).get("captions") is True,
                    masthead=looks.masthead(look), accent=looks.accent(look), tone=looks.photo_tone, barcode=(edits or {}).get("barcode", True) is not False,
-                   accents=looks.accents(look), horizon=looks.horizon,
+                   accents=looks.accents(look), horizon=looks.horizon, look=look or "",
                    colours=(edits or {}).get("colours", ""), day=photo_day(pics, language) if not look or looks.reading(look) == "day" else "")
 
 
@@ -1044,7 +1074,8 @@ def compose(design, pics, order, progress=lambda fraction: None):
         template, photos = group[0], {}
         if role not in FIXED and template.id in looks.kept_layouts() and chosen_layouts.get(role) != template.id:
             # a look's title or text only on a photograph calm enough (never instead of what the owner chose)
-            steadier = steady(template, list(placed[i].values()), [*position.layouts, *(
+            # a look whose pages stand among the design's (Birthday) keeps one of its own, never the design's older page
+            steadier = steady(template, list(placed[i].values()), [*([] if looks.mixed(order.look) else position.layouts), *(
                 l for l in looks.own_layouts(order.look) if l not in looks.only_with_subject(order.look))], used, before)
             if steadier is not template:
                 placed[i], group, template = dict(zip((e.slot for e in steadier.images), placed[i].values())), [steadier], steadier
