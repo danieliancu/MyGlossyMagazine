@@ -8,7 +8,6 @@ lines, the accent only on titles, crossheads and drop caps. Chosen by the collec
 of its eight roles, its paragraph style and its accent. The cover and the contents page keep their own ways.
 """
 import contextvars
-import json
 import time
 from contextlib import contextmanager
 from typing import Annotated, Literal
@@ -283,17 +282,6 @@ def named_size(element, look):
     """The range of the size this text asks for by name in the collection's typography, or None."""
     role, t = role_of(element), typography(look)
     return getattr(t, role).sizes.get(element.size) if t and role and element.size else None
-
-
-def look_of_template(template_id):
-    """The look whose own folder holds this layout (Wedding's pages), or ''."""
-    for path in (settings.TEMPLATE_LIBRARY / "looks").glob("*/layouts/*.json"):
-        try:
-            if json.loads(path.read_text(encoding="utf-8")).get("id") == template_id:
-                return path.parent.parent.name
-        except ValueError:
-            continue
-    return ""
 
 
 def styled(style, look):

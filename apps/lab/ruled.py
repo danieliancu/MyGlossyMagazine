@@ -12,6 +12,7 @@ from pydantic import ValidationError
 
 from apps.layouts import registry, rules
 from apps.layouts.schema import Template
+from apps.rendering.pdf import write_atomic
 from apps.rendering.text import font_files
 
 from .drafting import LabError
@@ -110,7 +111,7 @@ def save_rules(data):
         raise LabError(registry.readable(exc)) from exc
     path = settings.TEMPLATE_LIBRARY / "rules.json"
     before = path.read_text(encoding="utf-8")
-    path.write_text(json.dumps(model.model_dump(), indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+    write_atomic(path, (json.dumps(model.model_dump(), indent=2, ensure_ascii=False) + "\n").encode())
     rules._cache.clear()
     try:
         for layout in (p for pattern in registry.LAYOUTS for p in settings.TEMPLATE_LIBRARY.glob(pattern)):
@@ -119,7 +120,7 @@ def save_rules(data):
             except (registry.TemplateError, ValueError) as exc:
                 raise LabError(f"{layout.stem}: {exc}. The rules stay as they were.") from exc
     except LabError:
-        path.write_text(before, encoding="utf-8")
+        write_atomic(path, before.encode())
         rules._cache.clear()
         raise
     registry._cache.clear()
@@ -178,7 +179,7 @@ def valid_typography(look, data):
 def save_typography(look, data):
     model = valid_typography(look, data)
     path = settings.TEMPLATE_LIBRARY / "looks" / look / "typography.json"
-    path.write_text(json.dumps(model.model_dump(exclude_defaults=False), indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+    write_atomic(path, (json.dumps(model.model_dump(exclude_defaults=False), indent=2, ensure_ascii=False) + "\n").encode())
     return audit(look)
 
 

@@ -65,7 +65,8 @@ Contabilul spune ce se pune la `PRINT_VAT_PERCENT` și `PRINT_COST_VAT_PERCENT` 
 
 - O comandă cu cardul de test Stripe: plata, emailul de confirmare, comanda în admin.
 - Admin → Printing → Set-up: tot ce lipsește e listat acolo.
-- Backup: snapshot-uri la IONOS și o copie a volumului `/app/data` în afara serverului.
+- Backup: snapshot-uri la IONOS și o copie a volumului `/app/data` în afara serverului. Baza de date nu se copiază ca fișier cât timp site-ul merge (copia poate ieși stricată): întâi `sqlite3 <baza> ".backup <copia>"`, apoi se copiază copia.
+- Redenumirea unui layout: numele vechi se trece în `editorial_templates/renamed.json`, altfel testele și pornirea o refuză.
 - Abia la sfârșit: cheile Stripe live și `PRINT_LIVE=1`, apoi comutatorul SEO din admin, ca Google să găsească site-ul.
 
 ## Cum rulează pe server

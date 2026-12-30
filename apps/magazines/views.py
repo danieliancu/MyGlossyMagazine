@@ -361,11 +361,23 @@ def create(request):
         language = _choice(request.POST.get("language", "en"), languages(), "Choose a language from the list.")
     except ValueError as exc:
         return JsonResponse({"error": str(exc)}, status=422)
-    issue = Issue.objects.create(
+    begun = None
+    if request.POST.get("made"):            # its photographs did not all arrive and something above was corrected: the same magazine goes on
+        try:
+            begun = get_issue(request, uuid.UUID(request.POST["made"]))
+        except (ValueError, Http404):
+            pass
+    if begun and not begun.units.exists() and not begun.jobs.exists():
+        Issue.objects.filter(pk=begun.pk).update(source=source, title=title, style_id=design, look=look, product=product, language=language)
+        return _begun(begun)
+    return _begun(Issue.objects.create(
         origin="upload", source=source, title=title, style_id=design, look=look, product=product, language=language,
         story=request.POST.get("story") == "1" and enabled(), edits={"captions": True} if request.POST.get("captions") == "1" else {}, brief=brief.answers(request.POST), voice=brief.voice(request.POST),
         owner=request.user if request.user.is_authenticated else None, owner_token=session_token(request), seen_at=timezone.now(),
-        came_from=came_from(request))
+        came_from=came_from(request)))
+
+
+def _begun(issue):
     return JsonResponse({"id": str(issue.pk), "upload": reverse("upload", args=[issue.pk]),
                          "build": reverse("build", args=[issue.pk]), "make": reverse("make", args=[issue.pk]), "limit": photo_limit(issue)}, status=201)
 
@@ -726,7 +738,7 @@ def _turns(issue):
 
 def _controls(request, issue):
     product = get_product(issue.product)
-    return {"designs": _designs(), "design": registry.get_design(issue.style_id), "products": catalogue().products,
+    return {"design": registry.get_design(issue.style_id), "products": catalogue().products,
             "product": product, "printable": may_print(issue), "limit": photo_limit(issue), "admitted": issue.admitted.count(),
             "turns": _turns(issue), "larger": catalogue().products[-1], "counted": services.photo_count(issue), "ai": enabled(), "payments": settings.SIMULATED_PAYMENTS,
             "over": too_many(issue) or issue.selection is None and issue.origin == "folder"
@@ -769,22 +781,24 @@ def photo_image(request, pk, photo_pk):
     return _picture(working_copy(photo.pk) if request.GET.get("size") == "large" else derived_path(photo.pk, "thumb"))
 
 
-def _picture(path):
+def _picture(path, exact=True):
+    """`exact`: its address names just this picture, so the browser may keep it for good."""
     if not path.exists():
         raise Http404
     response = FileResponse(open(path, "rb"), content_type="image/webp" if path.suffix == ".webp" else "image/jpeg")
-    response["Cache-Control"] = "private, max-age=31536000, immutable"
+    response["Cache-Control"] = "private, max-age=31536000, immutable" if exact else "no-store"
     return response
 
 
 def page_image(request, pk, unit_pk, half, key):
-    """The key names the exact content, so the browser may keep the picture."""
+    """The key names the exact content, so the browser may keep the picture; asked with the key of an earlier one, the page
+    is shown as it is now and not kept under that name."""
     issue = get_issue(request, pk)
     unit = get_object_or_404(Unit, pk=unit_pk, issue=issue)
-    _, paths = services.previews(unit)
+    now, paths = services.previews(unit)
     if half >= len(paths):
         raise Http404
-    return _picture(services.small(paths[half]) if request.GET.get("size") == "small" else paths[half])
+    return _picture(services.small(paths[half]) if request.GET.get("size") == "small" else paths[half], key == now)
 
 
 def cover_choice(request, pk, unit_pk, kind, value):
@@ -804,7 +818,7 @@ def above(request, pk, unit_pk, half, key):
     if picture is None:
         raise Http404
     response = HttpResponse(picture, content_type="image/png")
-    response["Cache-Control"] = "private, max-age=31536000, immutable"
+    response["Cache-Control"] = "private, max-age=31536000, immutable" if key == services.previews(unit, draw=False)[0] else "no-store"
     return response
 
 
@@ -926,7 +940,7 @@ def told(request, pk, unit_pk):
         issue.refresh_from_db()
     role = Content.model_validate(unit.content).role
     shown = chat.shown(issue, unit)
-    return render(request, "spread_chat.html", {"issue": issue, "unit": unit, "messages_": shown, "reply": reply, "own": any(not m["whole"] for m in shown),
+    return render(request, "spread_chat.html", {"issue": issue, "unit": unit, "messages_": shown, "reply": reply,
                                                 "left": chat.rewrites_left(issue, role), "ai": enabled(),
                                                 "spread": f"{'page' if unit.span == 1 else 'pages'} {unit.label}"})
 
@@ -1179,11 +1193,11 @@ def shared_page(request, token, unit_pk, half, key):
     unit = next((u for u in _printed(_shared(token)) if u.pk == unit_pk), None)
     if unit is None:
         raise Http404
-    _, paths = services.previews(unit)
+    now, paths = services.previews(unit)
     if half >= len(paths) or not paths[half].exists():
         raise Http404
     response = FileResponse(open(paths[half], "rb"), content_type="image/jpeg")
-    response["Cache-Control"] = "public, max-age=31536000, immutable"
+    response["Cache-Control"] = "public, max-age=31536000, immutable" if key == now else "no-store"
     return response
 
 

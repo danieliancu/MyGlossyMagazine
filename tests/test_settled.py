@@ -14,7 +14,7 @@ from apps.layouts import registry
 from apps.magazines import services
 from apps.magazines.models import Issue, Unit
 
-from .test_acceptance import make
+from .test_acceptance import make, send, start, tiny
 
 pytestmark = pytest.mark.django_db
 
@@ -77,3 +77,52 @@ def test_an_account_is_made_and_signed_in_though_no_email_goes_out(settings, mon
     letters.confirm_later()
     letters.confirm_later()
     assert len(outbox.outbox) == 1 and "https://www.example.com/confirm/" in outbox.outbox[0].body and Profile.objects.get().confirm_again_at is None
+
+
+def test_a_title_corrected_after_a_stopped_upload_goes_to_the_same_magazine(client):
+    pk = start(client, title="Sumer")
+    send(client, pk, tiny(1))
+    fields = {"title": "Summer in Rome", "design": "starter_classic", "product": "standard", "language": "it", "made": pk}
+    assert client.post("/new/create/", fields).json()["id"] == pk
+    issue = Issue.objects.get()
+    assert (issue.title, issue.language) == ("Summer in Rome", "it") and services.photo_count(issue) == 1
+    other = Client().post("/new/create/", fields).json()["id"]                 # someone else's is never touched
+    assert other != pk and Client().post("/new/create/", fields | {"made": "x"}).status_code == 201
+
+
+def test_a_picture_asked_with_an_older_address_is_not_kept_under_it(client, issue):
+    unit = issue.units.get(first_page=1)
+    key = services.previews(unit)[0]
+    at = lambda k: client.get(f"/magazine/{issue.pk}/page/{unit.pk}-0-{k}.jpg")
+    exact, older = at(key), at("0" * len(key))
+    assert exact.status_code == older.status_code == 200
+    assert "immutable" in exact["Cache-Control"] and older["Cache-Control"] == "no-store"
+
+
+def test_a_photo_cut_short_in_a_report_is_told(settings):
+    from django.core.files.uploadedfile import SimpleUploadedFile
+
+    from apps.orders.views import Problem
+
+    whole = tiny(3)
+    form = lambda data: Problem({"kind": Problem.base_fields["kind"].choices[0][0], "text": "Torn"}, {"photo": SimpleUploadedFile("a.jpg", data, "image/jpeg")})
+    assert form(whole).is_valid()
+    cut = form(whole[:len(whole) // 2])
+    assert not cut.is_valid() and "could not be read" in str(cut.errors)
+
+
+def test_a_drawing_made_again_makes_a_new_picture_of_the_pages_that_show_it(settings, tmp_path):
+    import os
+    from types import SimpleNamespace as Any
+
+    from apps.rendering.pdf import drawings
+
+    settings.TEMPLATE_LIBRARY = tmp_path
+    (tmp_path / "bow.png").write_bytes(b"one")
+    page, plain = Any(elements=[Any(type="art", src="bow.png")]), Any(elements=[Any(type="text")])
+    first = drawings(page)
+    os.utime(tmp_path / "bow.png", (1, 1))
+    assert first and drawings(page) == first and drawings(plain) == ""         # another date alone changes nothing
+    (tmp_path / "bow.png").write_bytes(b"two")
+    os.utime(tmp_path / "bow.png", (2, 2))
+    assert drawings(page) != first

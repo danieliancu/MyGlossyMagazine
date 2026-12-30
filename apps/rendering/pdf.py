@@ -6,6 +6,7 @@ import os
 import threading
 import time
 from dataclasses import dataclass
+from functools import lru_cache
 from pathlib import Path
 
 import numpy as np
@@ -24,10 +25,25 @@ rl_config.useA85 = 0
 def renderer_version():
     """Changes whenever drawing code changes, so cached previews can never disagree with an export."""
     folder = Path(__file__).parent
-    return hashlib.sha256(b"".join((folder / f"{n}.py").read_bytes() for n in ("pdf", "text", "images", "units"))).hexdigest()[:12]
+    return hashlib.sha256(b"".join((folder / f"{n}.py").read_bytes() for n in ("pdf", "text", "images", "units", "optical"))).hexdigest()[:12]
 
 
 RENDERER_VERSION = renderer_version()
+
+
+@lru_cache(maxsize=256)
+def _file_hash(path, changed):
+    return hashlib.sha256(Path(path).read_bytes()).hexdigest()[:12]
+
+
+def drawings(instance):
+    """Names the drawings on a page as they are now ("" without any): one drawn again under the same name makes a new picture of
+    the page. By what is in the file, never by its date: a new version of the site gives every file another date."""
+    from django.conf import settings
+    paths = [settings.TEMPLATE_LIBRARY / e.src for e in instance.elements if e.type == "art"]
+    return "".join(_file_hash(str(p), p.stat().st_mtime_ns) for p in paths if p.is_file())
+
+
 PDFIUM = threading.Lock()  # PDFium is not thread-safe
 
 

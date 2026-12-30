@@ -20,6 +20,7 @@ from django.utils import timezone
 from django.utils.dateparse import parse_datetime
 from django.views.decorators.csrf import csrf_exempt
 from django.views.decorators.http import require_POST
+from PIL import Image
 
 from apps.access import limits
 from apps.access.area import private
@@ -231,6 +232,11 @@ class Problem(forms.Form):
         photo = self.cleaned_data.get("photo")
         if photo and photo.size > 10 * 1024 * 1024:
             raise forms.ValidationError("The photo is larger than 10 MB.")
+        if photo:
+            try:
+                self.kept = _kept(photo)            # read whole here: a file cut short on its way is told, not an error page
+            except (OSError, ValueError, SyntaxError, Image.DecompressionBombError):
+                raise forms.ValidationError("This photo could not be read. Please send it again, or another one.") from None
         return photo
 
 
@@ -238,7 +244,7 @@ def _kept(photo):
     """The photo made again as a plain JPEG, without what the camera wrote in it, no larger than needed to see the problem."""
     import uuid
 
-    from PIL import Image, ImageOps
+    from PIL import ImageOps
 
     name, folder = f"{uuid.uuid4().hex}.jpg", settings.ORDERS_DIR / "reports"
     folder.mkdir(parents=True, exist_ok=True)
@@ -275,8 +281,7 @@ def problem(request, reference):
         except limits.Refused as exc:
             messages.error(request, str(exc))
             return redirect("orders")
-        photo = form.cleaned_data["photo"]
-        report = Report.objects.create(order=order, kind=form.cleaned_data["kind"], text=form.cleaned_data["text"], photo=_kept(photo) if photo else "")
+        report = Report.objects.create(order=order, kind=form.cleaned_data["kind"], text=form.cleaned_data["text"], photo=getattr(form, "kept", ""))
         order.tell(f"The customer reports: {report.get_kind_display().lower()}.", "bad")
         messages.success(request, "Thank you. We look at it and write to you by email.")
         return redirect("orders")

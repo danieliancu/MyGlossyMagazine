@@ -28,9 +28,9 @@ def test_the_chat_keeps_what_is_told_answers_by_code_and_points_elsewhere_for_wh
     reply = client.post(url, {"text": "Uncle Mihai played the violin until  two in the morning."}).content.decode()
     assert 'class="reply"' not in reply and "Uncle Mihai played the violin until two in the morning." in reply
     reply = client.post(url, {"text": "How much does the printed copy cost?"}).content.decode()
-    assert "see Order" in reply and "How much" not in reply           # not a fact: not kept
+    assert "Get your Magazine" in reply and "How much" not in reply           # not a fact: not kept
     reply = client.post(url, {"text": "Ana and Mihai got married in Sibiu, this is for the whole magazine."}).content.decode()
-    assert "For the whole magazine" in reply
+    assert "For the whole magazine" in reply and "Noted for the whole magazine" in reply
     issue.refresh_from_db()
     role = Content.model_validate(unit.content).role
     assert brief.facts(issue.edits, role) == ["Uncle Mihai played the violin until two in the morning."]
@@ -71,6 +71,23 @@ def test_write_it_with_this_writes_only_that_spread_from_what_was_told_three_tim
     client.post(f"/magazine/{issue.pk}/undo/")
     issue.refresh_from_db()
     assert brief.facts(issue.edits, content.role) == [told] and issue.edits["told_writes"][content.role] == 3
+
+
+def test_what_is_told_for_the_whole_magazine_writes_any_spread(client, db, monkeypatch):
+    issue = made(client, look="wedding", story="1")
+    unit = spread(issue)
+    other = next(u for u in issue.units.order_by("first_page") if u.pk != unit.pk and chat.chats(u) and chat.ours(Content.model_validate(u.content)))
+    monkeypatch.setattr("apps.magazines.views.enabled", lambda: True)
+    at = lambda u: f"/magazine/{issue.pk}/told/{u.pk}/"
+    assert "disabled" in client.get(at(other)).content.decode()
+    told = "In the whole magazine, call our dog Pufi."
+    client.post(at(unit), {"text": told})
+    page = client.get(at(other)).content.decode()
+    assert "disabled" not in page and "Pufi" in page and "For the whole magazine" in page
+    asked = []
+    monkeypatch.setattr(writer, "write_story", lambda issue, places, *a, **k: asked.append(places) or {p["key"]: "Pufi came along." for p in places})
+    assert client.post(at(other) + "write/").status_code == 200
+    assert all(p["told"] == [told] for p in asked[0])
 
 
 def test_what_was_told_goes_with_the_spreads_texts_when_the_story_is_written_and_stays_when_the_magazine_is_made_again(client, db, monkeypatch):

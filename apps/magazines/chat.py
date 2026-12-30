@@ -24,17 +24,17 @@ REWRITES = 3        # times a spread is written again from its chat
 KEPT = 30           # messages kept for one spread
 
 GOT_IT = ""         # a fact is simply kept: it shows in the chat, with no reply
-FOR_ALL = "Got it: this is for the whole magazine. We use it wherever it fits when your story is written again (Pages > Rewrite my story)."
+FOR_ALL = "Noted for the whole magazine. Press “Write it with this” on the pages you want written again."
 # What the chat does not do, found by plain words in the languages we write: the button that does it. Not kept as a fact.
 ELSEWHERE = [
     (r"\b(price|cost|pay|paid|payment|order|deliver\w*|shipping|post|courier|pre[tț]|cost[aă]|pl[aă]t\w*|comand\w*|livr\w*|curier|prix|livraison|preis|lieferung|prezzo|spedizione|precio|env[ií]o)\b",
-     "For the price, the print and the delivery, see Order at the top of the page."),
+     "For the price, the print and the delivery, see Get your Magazine at the top of the page, or My Magazines once you have paid."),
     (r"\b(crop|zoom|rotate|swap|replace|bigger photo|smaller photo|decup\w*|rote[sș]te|schimb[aă] poza|înlocu\w*)\b",
      "To change a photograph, click it on the page: you can replace, crop or move it there."),
     (r"\b(layout|arrangement|aranjament\w*|a[sș]ezare\w*|mise en page)\b",
      "To arrange these pages another way, use More layouts above them."),
     (r"\b(font|colou?r|culoare|culori)\b",
-     "Colours and type come with the look: Edit cover changes the cover’s colours."),
+     "Colours and type come with the look: Cover style changes the cover’s colours."),
 ]
 WHOLE_CUES = r"\b(whole magazine|every page|all (the )?pages|in the magazine|toat[aă] revista|toate paginile|în revist[aă]|tout le magazine|toutes les pages|ganze[nm]? magazin|alle seiten|tutta la rivista|toda la revista)\b"
 QUESTION = r"^\s*(how|can|could|where|when|what|why|do|does|is|are|cât|cum|pot|unde|când|ce|de ce|se poate|combien|comment|wie|kann|wo|cuánto|cómo|dónde|quanto|come|dove)\b"
@@ -120,11 +120,12 @@ def stale(message, content):
 
 
 def shown(issue, unit):
-    """[{id, text, whole, stale}] what the chat shows: this spread's messages, and those for the whole magazine told from it."""
+    """[{id, text, whole, stale}] what the chat shows: this spread's messages, then those for the whole magazine, wherever they
+    were told: any spread may be written with them."""
     content = Content.model_validate(unit.content)
     role = content.role
     return [{"id": m["id"], "text": m["text"], "whole": False, "stale": stale(m, content)} for m in messages(issue, role)] + [  # its own first
-        {"id": m["id"], "text": m["text"], "whole": True, "stale": False} for m in messages(issue, WHOLE) if m.get("from") == role]
+        {"id": m["id"], "text": m["text"], "whole": True, "stale": False} for m in messages(issue, WHOLE)]
 
 
 @transaction.atomic
@@ -201,7 +202,8 @@ def write(issue, unit):
     from apps.analysis import writer
     from apps.jobs.models import Job
     content = Content.model_validate(unit.content)
-    said = facts(issue.edits, content.role)
+    # its own messages; without any, those for the whole magazine (beside its own, the Writer has these from writer._context)
+    said = facts(issue.edits, content.role) or facts(issue.edits, WHOLE)
     if content.role in FIXED_ROLES:
         raise EditError("These pages are ours.")
     if not said:

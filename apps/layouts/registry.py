@@ -333,10 +333,12 @@ def templates():
     # only when the layouts' own folders are (never for every layout asked for: a page asks for thousands)
     cached = _cache.get("templates")
     if not cached or time.monotonic() - cached[2] >= cached[3]:
+        from . import rules
         path = settings.TEMPLATE_LIBRARY / "rules.json"
         stamp = (path.stat().st_mtime_ns if path.exists() else None, _signature("looks/*/custom_styles.json"))
         if _cache.get("rules_stamp") != stamp:
             _cache.pop("templates", None)
+            rules._cache.pop(path, None)            # the rules themselves may still be the ones read a moment ago
             _cache["rules_stamp"] = stamp
     return _load("templates", LAYOUTS, parse_template)
 
@@ -386,9 +388,24 @@ def places():
     return {json.loads(p.read_text(encoding="utf-8"))["id"]: p.parent.parent for pattern in LAYOUTS for p in settings.TEMPLATE_LIBRARY.glob(pattern)}
 
 
+def renamed():
+    """{a layout's former name: the one that took its place} (renamed.json): magazines made with it are still opened and changed."""
+    path = settings.TEMPLATE_LIBRARY / "renamed.json"
+    stamp = path.stat().st_mtime_ns if path.is_file() else None
+    if _renamed.get("stamp", 0) != (path, stamp):
+        _renamed.update(stamp=(path, stamp), names=json.loads(path.read_text(encoding="utf-8")) if stamp else {})
+    return _renamed["names"]
+
+
+_renamed = {}
+
+
 def get_template(template_id):
+    known = templates()
+    if template_id not in known:
+        template_id = renamed().get(template_id, template_id)
     try:
-        return templates()[template_id]
+        return known[template_id]
     except KeyError:
         raise TemplateError(f"Template {template_id} does not exist") from None
 

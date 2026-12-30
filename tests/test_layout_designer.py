@@ -62,3 +62,18 @@ def test_generous_and_busy_spreads_take_turns():
             assert len(set(kinds)) >= 2, own
             varied.append(len(set(kinds)) >= 3)
     assert sum(varied) > len(varied) / 2            # and mostly more than two kinds
+
+
+def test_no_page_of_a_collection_is_left_unused():
+    """The spreads of seven and eight photographs were never the nearest to an average, so they were never dealt."""
+    from apps.magazines import looks
+    from apps.magazines.composer import FIXED, Order, Pic, look_design
+    from apps.layouts import registry
+    dealt = set()
+    for n in (30, 45, 60):
+        for title in ("Teo & Carlos", "Clara & Tom", "Ana & Dan", "May", "June", "Our day", "Mia", "Leo"):
+            pics = [Pic(f"p{i}", 4000, 2700, f"p{i:03}.jpg") for i in range(n)]
+            design, _ = look_design(registry.get_design("wedding"), Order(title, "May 2027", [24, 32, 40, 48], look="wedding"), pics)
+            dealt |= {p.layouts[0] for p in [*design.front, *sum(design.modules, []), *design.back] if p.role not in FIXED}
+    spreads = {i for i in looks.own_layouts("wedding") if registry.get_template(i).span == 2 and not i.endswith("_v")}
+    assert spreads - dealt <= set(looks.only_with_subject("wedding"))

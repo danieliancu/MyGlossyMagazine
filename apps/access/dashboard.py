@@ -117,6 +117,11 @@ def dashboard_callback(request, context):
     if stuck:
         todo.append({"icon": "hourglass_top", "count": stuck, "text": "AI reservation held over an hour" if stuck == 1 else "AI reservations held over an hour",
                      "href": _admin("access_aicost_changelist", query="?state__exact=reserved")})
+    from apps.access import budget
+
+    for what, share in budget.near():
+        todo.append({"icon": "savings", "count": f"{min(share, 1):.0%}", "text": f"of today's AI limit used for {what}: once it is reached, nothing is described or written",
+                     "href": _admin("access_aicost_changelist")})
     if problems:
         todo.append({"icon": "report", "count": problems, "text": "magazine that could not be made" if problems == 1 else "magazines that could not be made",
                      "href": _admin("magazines_issue_changelist")})

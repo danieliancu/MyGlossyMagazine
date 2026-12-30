@@ -9,11 +9,11 @@ from urllib.parse import quote, urlencode
 
 from django.conf import settings
 from django.urls import reverse
-from PIL import Image, ImageDraw, ImageFilter, ImageFont
+from PIL import Image, ImageColor, ImageDraw, ImageFilter, ImageFont
 
 from apps.layouts.schema import Instance
 from apps.rendering.images import LibrarySource, load_assets
-from apps.rendering.pdf import RENDERER_VERSION, rasterise, render_bytes, write_atomic
+from apps.rendering.pdf import RENDERER_VERSION, drawings, rasterise, render_bytes, write_atomic
 
 from . import services
 from .models import Issue
@@ -22,8 +22,9 @@ from .seo import NAME, origin
 CARD = (1200, 630)           # beside a link on Facebook, WhatsApp, X...
 POST = (1080, 1350)          # a picture to post: the tallest that Instagram shows whole, and fine everywhere else
 KINDS = ("card", "post")
-DRAWN = "2"                  # changes when the pictures below are drawn differently
-PAPER, INK, QUIET, SILVER = "#eceef0", "#12212b", "#5c6168", "#808790"
+DRAWN = "3"                  # changes when the pictures below are drawn differently
+PAPER, INK, QUIET = "#eceef0", "#12212b", "#5c6168"
+METAL = ((0, "#86652a"), (.2, "#ab843a"), (.4, "#8f6f35"), (.54, "#a3967c"), (.68, "#70777f"), (.84, "#9aa1a9"), (1, "#6a7179"))    # as .brand in site.css
 
 
 # --- the link ------------------------------------------------------------------------------
@@ -77,7 +78,7 @@ def _cover(issue):
 def key(issue, cover=None):
     """Names the exact look of the cover, so that the networks fetch a new picture after a change."""
     instance, assets = cover or _cover(issue)
-    stamp = [instance.model_dump_json(), issue.title, *sorted(a.sha256 for a in assets.values()), RENDERER_VERSION, DRAWN]
+    stamp = [instance.model_dump_json(), issue.title, *sorted(a.sha256 for a in assets.values()), RENDERER_VERSION, DRAWN, drawings(instance)]
     return hashlib.sha256(json.dumps(stamp).encode()).hexdigest()[:16]
 
 
@@ -154,18 +155,28 @@ GAP = 4                        # a little room between CHIQUE and MAGAZINE, as .
 
 
 def _brand():
-    """The two halves of the name, joined as in the logo of the site, the second in silver."""
+    """The two halves of the name, joined as in the logo of the site."""
     face = font("cormorantgaramond/CormorantGaramond.woff2", 46, 600)
-    return [("CHIQUE", face, INK), ("MAGAZINE", face, SILVER)]
+    return [("CHIQUE", face), ("MAGAZINE", face)]
+
+
+def _metal(at):
+    (a, one), (b, two) = next((p, q) for p, q in zip(METAL, METAL[1:]) if at <= q[0])
+    share = (at - a) / (b - a)
+    return tuple(round(m + (n - m) * share) for m, n in zip(ImageColor.getrgb(one), ImageColor.getrgb(two)))
 
 
 def brand_width(draw):
-    return sum(draw.textlength(half, font=face) for half, face, _ in _brand()) + GAP
+    return sum(draw.textlength(half, font=face) for half, face in _brand()) + GAP
 
 
 def brand(draw, x, y):
-    for half, face, ink in _brand():
-        draw.text((x, y), half, font=face, fill=ink)
+    """Gold that turns to silver from the first letter to the last."""
+    left, wide = x, brand_width(draw)
+    for half, face in _brand():
+        for i, letter in enumerate(half):
+            at = x + draw.textlength(half[:i + 1], font=face) - draw.textlength(letter, font=face)       # as set in the word, closer pairs too
+            draw.text((at, y), letter, font=face, fill=_metal((at + draw.textlength(letter, font=face) / 2 - left) / wide))
         x += draw.textlength(half, font=face) + GAP
 
 

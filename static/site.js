@@ -1,4 +1,4 @@
-import { begin, end } from "./wait.js";
+import { begin, end, over } from "./wait.js";
 
 // --- messages at the bottom: they go by themselves or with a click; those that ask for something stay until they are closed
 const toasts = document.getElementById("toasts");
@@ -133,6 +133,8 @@ document.addEventListener("submit", e => {
   if (!leaves(form) || form.hasAttribute("data-download") || form.method === "dialog") return;
   setTimeout(() => { if (!e.defaultPrevented) begin(); });
 });
+// The browser asked whether to leave and the person stays: nothing is being waited for any more. (While it asks, no timer runs.)
+addEventListener("beforeunload", e => setTimeout(() => { if (e.defaultPrevented) over(); }));
 // htmx: only what was asked for with a click or a form, never the lists that refresh themselves
 document.addEventListener("htmx:beforeRequest", e => {
   const asked = e.detail.requestConfig?.triggeringEvent?.type;

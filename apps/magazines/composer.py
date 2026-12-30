@@ -40,6 +40,7 @@ RHYTHM = 0.5             # photographs a look's page may differ by, so that two 
 TURNS = 2.5              # photographs a look's spread may differ by, so that two spreads of one weight (kind_of) do not
                          # follow each other while the dealing goes on (the Layout Designer's and the Art Director's)
 STEPS = (1, 2, 4, 6)     # photographs where a spread's weight steps up: one photograph, a few, some, many
+FULL = 6                 # a page of this many photographs or more suits a busy turn just as well: one of seven or eight was never the nearest
 REUSE = 0.8              # photographs a page's turn is worth: one that suits the average may come again before all have come
 SPREAD_AVERAGE = 3.5     # photographs a look's spread takes on average at least, when generous and busy spreads take turns
 DENSE_AVERAGE = 5        # the same, when too few photographs are large enough to fill a page on their own
@@ -189,7 +190,7 @@ def for_look(design, look, seed="", strict=False, limit=None, target=None, stand
             # with an average, a page that suits it may come again (REUSE for each time it came) rather than one of eight
             # photographs dealt to a magazine of few only because its turn had come; never the one just dealt
             pick = min((i for i in queue[0] if not queue[2] or i != queue[2][-1]) or queue[0], key=lambda i: (
-                abs(get(i).photo_slots - want) + THEMED * (rank(i) - 1) + REUSE * queue[2].count(i)
+                abs(min(get(i).photo_slots, FULL) - want) + THEMED * (rank(i) - 1) + REUSE * queue[2].count(i)
                 + TURNS * (last[0] is not None and kind_of(get(i).photo_slots) == kind_of(last[0])),
                 queue[0].index(i)))
         else:

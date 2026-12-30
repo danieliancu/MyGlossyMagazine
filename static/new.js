@@ -10,7 +10,7 @@ const error = document.getElementById("error"), status = document.getElementById
 const progress = document.getElementById("progress"), go = document.getElementById("go");
 const stay = document.getElementById("stay");
 let busy = false;
-let made = null, sending = null;     // after a failed upload the same magazine is continued, not started again
+let made = null, sending = null, begun = "";     // after a failed upload the same magazine is continued, not started again
 
 form.addEventListener("submit", async event => {
   event.preventDefault();
@@ -20,11 +20,13 @@ form.addEventListener("submit", async event => {
     await picker.drawing;                          // until then it is not known which photos are too small
     const files = picker.chosen;
     if (files.length < fewest()) return;
-    if (!made) {
-      const reply = await post(form.action, Object.fromEntries(new FormData(form)));
+    const fields = Object.fromEntries([...new FormData(form)].filter(([, value]) => typeof value === "string")), now = JSON.stringify(fields);
+    if (!made || now !== begun) {                  // the title or the language corrected meanwhile goes with it
+      const reply = await post(form.action, made ? { ...fields, made: made.id } : fields);
       if (!reply.ok) { error.textContent = reply.error; return; }
+      if (made?.id !== reply.data.id) sending = new Sending(reply.data.upload, document.getElementById("toasts"));
       made = reply.data;
-      sending = new Sending(made.upload, document.getElementById("toasts"));
+      begun = now;
     }
     progress.hidden = stay.hidden = false;
     const on = await sending.send(picker.chosen, fewest(), (done, total) => {

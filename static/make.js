@@ -2,6 +2,8 @@
 // an edition the photos cannot make is not offered, and the details we ask for are all optional: they never hold it up.
 // The three parts are chosen, not guessed: the button waits until each of them is.
 
+import { send } from "./api.js";
+
 const form = document.getElementById("make"), go = document.getElementById("go"), error = document.getElementById("error");
 const brief = document.getElementById("brief"), pick = document.getElementById("cover-pick");
 const checked = name => form.querySelector(`[name=${name}]:checked`);
@@ -49,15 +51,13 @@ ready();
 // --- too few different photos for any edition: more can be added here, and the screen counts again
 const more = document.getElementById("more-photos");
 more?.addEventListener("change", async () => {
-  const token = form.querySelector("[name=csrfmiddlewaretoken]").value, failed = [];
+  const failed = [];
   let sent = 0;
   more.disabled = true;
   for (const file of more.files) {
-    const data = new FormData();
-    data.append("photo", file);
-    const reply = await fetch(more.dataset.upload, { method: "POST", body: data, headers: { "X-CSRFToken": token } }).catch(() => null);
-    if (reply?.ok) sent++;
-    else failed.push((await reply?.json().catch(() => null))?.error || `${file.name} could not be sent.`);
+    const reply = await send(more.dataset.upload, { file });          // made smaller, and its original kept for print, as on the page before
+    if (reply.ok) sent++;
+    else failed.push(reply.error || `${file.name} could not be sent.`);
   }
   if (sent && !failed.length) return location.reload();
   more.disabled = false;

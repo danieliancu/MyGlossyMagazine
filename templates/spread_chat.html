@@ -5,5 +5,5 @@
   {% if reply %}<p class="reply">{{ reply }}</p>{% endif %}
 </div>
 <form class="told-form" data-address="{% url 'told' issue.pk unit.pk %}"><div class="told-box"><textarea name="text" maxlength="500" rows="1" aria-label="Tell us about {{ spread }}" placeholder="Who is here, what happened…"></textarea><button class="send" aria-label="Send" title="Send"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5M5.5 11.5L12 5l6.5 6.5"/></svg></button></div></form>
-{% if ai %}<div class="told-go"><button type="button" class="told-write" data-address="{% url 'told_write' issue.pk unit.pk %}"{% if not left or not own %} disabled{% endif %}>Write it with this</button>
+{% if ai %}<div class="told-go"><button type="button" class="told-write" data-address="{% url 'told_write' issue.pk unit.pk %}"{% if not left or not messages_ %} disabled{% endif %}>Write it with this</button>
   <span class="small">{{ left }} of 3 left</span></div>{% endif %}

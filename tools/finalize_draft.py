@@ -10,9 +10,11 @@ import json
 import os
 import re
 import sys
+from pathlib import Path
 
 import django
 
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 os.environ.setdefault("DJANGO_SETTINGS_MODULE", "config.settings")
 django.setup()
 
@@ -22,6 +24,7 @@ from apps.lab import detect, drafting  # noqa: E402
 from apps.layouts import registry  # noqa: E402
 from apps.layouts.resolver import Setting, resolve  # noqa: E402
 from apps.layouts.schema import Content, PhotoPlacement  # noqa: E402
+from apps.magazines import looks  # noqa: E402
 from apps.magazines.placeholder import BODY, HEADLINES, STANDFIRSTS, TIPS  # noqa: E402
 
 RUNNING_TEXT = "\n".join(BODY * 4)
@@ -81,7 +84,8 @@ def finalise(design, draft, name, title, write=False, plain=False):
             "example": note.get("example", ""), "boxes": boxes}
     raw = drafting.template_from(spec)
     template = drafting.parsed(raw)
-    setting = Setting(design)
+    look = registry.look_of(folder / "layouts" / "x.json")         # measured in the collection's own type (typography.json)
+    setting = Setting(design, look=look, masthead=looks.masthead(look))
     measured = {e.slot: capacity(template, e, setting) for e in template.texts
                 if not e.own_only and e.slot not in drafting.RUNNING and not e.slot.startswith("caption_")}
     # a badge's title is measured again beside its words at their longest: both are drawn in the one badge

@@ -1,7 +1,7 @@
 """The Photo Editor: a page with a subject of its own (Wedding's Sweet things, The music, Getting ready) gets the photographs
 that show it. What a photograph shows is read from what we already know about it (our description, its details and tags,
 the owner's own words for it), so nothing is asked of the AI. The subjects are the look's `themes` in
-config/collections.json: for each of its layouts, the words a photograph of that subject is described with."""
+its look.json: for each of its layouts, the words a photograph of that subject is described with."""
 import re
 from functools import lru_cache
 

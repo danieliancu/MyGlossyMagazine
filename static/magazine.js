@@ -30,6 +30,7 @@ if (adding) {
   const sending = new Sending(adding.dataset.upload, $("adding-told"));      // inside the dialog: what lies under it cannot be clicked
   $("add").addEventListener("click", () => adding.showModal());
   $("adding-close").addEventListener("click", () => adding.close());
+  adding.addEventListener("close", () => sending.stop());          // Cancel or Esc: no more photos are sent, and nothing is made again
   $("adding-go").addEventListener("click", async event => {
     const files = picker.chosen, error = $("adding-error");
     error.textContent = files.length ? "" : "Choose some photos first.";
@@ -38,10 +39,11 @@ if (adding) {
     if (larger && !larger.checked) { error.textContent = "Tick Premium, or choose fewer photos."; return; }
     event.target.disabled = true;
     const on = await sending.send(files, 1, (done, total) => { $("adding-status").textContent = `Uploading your photos... ${done} of ${total}`; });
-    event.target.disabled = false;
     $("adding-status").textContent = "";
-    if (!on) return;
+    if (!on) { event.target.disabled = false; return; }
+    $("adding-close").disabled = true;
     const reply = await post(adding.dataset.build, larger ? { product: larger.value } : {});
+    event.target.disabled = $("adding-close").disabled = false;
     if (reply.ok) location.href = reply.data.job; else if (reply.data?.choose) location.href = reply.data.choose; else error.textContent = reply.error;
   });
 }
@@ -342,7 +344,7 @@ function editing() {
     const named = pages => pages.length === 1 ? `page ${pages[0]}` : `pages ${pages.slice(0, -1).join(", ")} and ${pages.at(-1)}`;
     // the message at the bottom says, in numbers, what the list of things to check says: how many texts on how many pages, that
     // they are being updated, how far, and when it is done
-    const batch = { units: new Set(), done: new Set(), texts: 0, pages: [] };
+    const batch = { units: new Set(), done: new Set(), texts: 0, pages: [], written: 0, on: [], failed: [] };
     const say = (text, undo) => {
       let note = $("renewed");
       if (!note) {
@@ -352,7 +354,7 @@ function editing() {
         $("toasts").append(note);
       }
       note.className = undo === undefined ? "toast stay" : "toast";       // it stays while the work goes on, and goes when it is done
-      note.querySelector(".mark").className = undo === undefined ? "mark work" : "mark done";     // a spinner, then a green tick
+      note.querySelector(".mark").className = undo === undefined ? "mark work" : batch.written ? "mark done" : "mark";     // a spinner, then a green tick
       note.querySelector("p").textContent = text;
       note.querySelector(".ways").hidden = !undo;
     };
@@ -364,8 +366,13 @@ function editing() {
       if (batch.units.size) {
         const left = batch.units.size - batch.done.size;
         if (left) { say(`Updating ${plural(batch.texts, "text", "texts")} on ${named(batch.pages)} to match the new photos: ${batch.done.size} of ${batch.units.size} ${batch.units.size === 1 ? "page" : "pages"} done...`); return; }
-        say(`Done: we updated ${plural(batch.texts, "text", "texts")} on ${named(batch.pages)} to match the new photos.`, batch.units.size === 1);
-        Object.assign(batch, { units: new Set(), done: new Set(), texts: 0, pages: [] });
+        // only what really changed is said, and Undo is offered for nothing else
+        const { written, on, failed } = batch, one = batch.units.size === 1;
+        const sorry = failed.length ? `We couldn’t update the texts on ${named(failed)} just now. You can change them by clicking them.` : "";
+        if (written) say(`Done: we updated ${plural(written, "text", "texts")} on ${named(on)} to match the new photos.${sorry && ` ${sorry}`}`, one);
+        else if (sorry) say(sorry, false);
+        else $("renewed")?.remove();
+        Object.assign(batch, { units: new Set(), done: new Set(), texts: 0, pages: [], written: 0, on: [], failed: [] });
         return;
       }
       const { texts, pages } = pending();
@@ -386,8 +393,12 @@ function editing() {
         if (!found || tried.get(id) === found) { finish(); return; }
         if (open?.unit === id) { batch.units.delete(id); later(id); return; }          // not under the owner's hands
         tried.set(id, found);
-        const reply = await post(unit.dataset.renew, {});
-        if (reply.ok && reply.status !== 204 && reply.text) await redraw(reply.text);
+        const mine = pagesOf(spotsOf(unit)), reply = await post(unit.dataset.renew, {});
+        if (reply.ok && reply.status !== 204 && reply.text) {
+          batch.written += +(/\d+/.exec(reply.note)?.[0] ?? 1);
+          batch.on = [...new Set([...batch.on, ...mine])];
+          await redraw(reply.text);
+        } else batch.failed = [...new Set([...batch.failed, ...mine])];
         finish();
       });
     };
@@ -931,8 +942,10 @@ function editing() {
     tray.hidden = !tray.hidden;
     if (tray.hidden) return;
     tray.textContent = "Loading...";
-    const target = open, { photos, admitted, room, full, premium } = await wait(fetch(picture.dataset.photos).then(r => r.json()));
+    const target = open, found = await wait(fetch(picture.dataset.photos).then(r => r.ok ? r.json() : null).catch(() => null));
     if (open !== target) return;
+    if (!found) { tray.textContent = "We can’t show your photos right now. Check your connection, then press Replace again."; return; }
+    const { photos, admitted, room, full, premium } = found;
     if (!forewarned && (!room || premium)) {      // told before a photo is sent
       forewarned = true;
       refused(room ? `A new photo would make ${admitted + 1}. That is more than Standard holds, so the next time we arrange your pages we will ask you to choose Premium or fewer photos.` : `${full} You can still choose one of the photos already in it.`);
@@ -1012,7 +1025,7 @@ function editing() {
     if (changed() && !await keep()) { undo(); return; }
     close();
     const reply = await wait(post(address, { [name]: input.value }));
-    if (!reply.ok) { undo(); return; }
+    if (!reply.ok) { undo(); refused(reply.error); return; }
     list.querySelectorAll("input").forEach(i => { i.defaultChecked = i === input; });
     redraw(reply.text);
     renew();
@@ -1040,7 +1053,7 @@ function editing() {
     close();
     const reply = await wait(post(barcodeOn.dataset.barcode, { on: barcodeOn.checked ? "1" : "" }));
     if (reply.ok) { redraw(reply.text); renew(); }
-    else barcodeOn.checked = !barcodeOn.checked;
+    else { barcodeOn.checked = !barcodeOn.checked; refused(reply.error); }
   });
   // More layouts: the open spread in the look's other pages, each a small picture of it so laid out, as the cover's panel. The
   // words that fit stay, ours too long are shortened, those of a place it lacks are kept for a layout that has it again, and
@@ -1057,8 +1070,17 @@ function editing() {
       if (sign === showing) return;
       showing = sign;
       if (!unit) { where.textContent = "These pages keep their layout. Turn to another spread to change its layout."; list.replaceChildren(); return; }
-      const reply = await (await fetch(unit.dataset.layouts, { headers: { Accept: "application/json" } })).json();
+      let reply = null;
+      try {
+        const answer = await fetch(unit.dataset.layouts, { headers: { Accept: "application/json" } });
+        if (answer.ok) reply = await answer.json();
+      } catch { /* no connection */ }
       if (showing !== sign) return;
+      if (!reply) {                                 // asked again when the panel is opened or the page turned
+        showing = ""; list.replaceChildren();
+        where.textContent = "We can’t show the other layouts right now. Check your connection, then open this again.";
+        return;
+      }
       where.textContent = reply.label;
       list.dataset.address = reply.address; list.dataset.unit = unit.id;
       list.replaceChildren(...reply.choices.map(c => {
@@ -1143,10 +1165,19 @@ function editing() {
     const body = $("told-body");
     const on = () => told.classList.contains("unfolded");
     const shownUnit = () => [...pages.querySelectorAll(".sheet.shown")].map(s => s.closest(".unit")).find(u => u?.dataset.chat);
-    let unitId = "";
+    let unitId = "", drawn = "";                 // the spread in view, and the one whose chat is shown
+    const drafts = new Map();                    // what was typed and not sent, for each spread: turning the page does not lose it
     const title = told.querySelector("header b");
+    const grow = box => {
+      box.style.height = "auto";
+      box.style.height = `${box.scrollHeight + 2}px`;
+      box.style.overflowY = box.scrollHeight > 180 ? "auto" : "hidden";
+    };
     const draw = html => {
       body.innerHTML = html;
+      drawn = unitId;
+      const box = body.querySelector(".told-form textarea");
+      if (box && drafts.get(drawn)) { box.value = drafts.get(drawn); grow(box); }
       title.textContent = body.querySelector(".told-where")?.textContent || "Tell us about these pages";
       const log = body.querySelector(".told-log");
       log.scrollTop = log.scrollHeight;
@@ -1156,8 +1187,16 @@ function editing() {
       if (!unit) { unitId = ""; title.textContent = "Tell us about these pages"; body.innerHTML = '<p class="told-hint">These pages are ours. Turn to another spread to tell us about it.</p>'; return; }
       if (!force && unit.id === body.dataset.unit) return;
       unitId = unit.id; body.dataset.unit = unit.id;
-      const reply = await fetch(unit.dataset.chat, { headers: { Accept: "text/html" } });
-      if (reply.ok && unitId === unit.id) draw(await reply.text());
+      let text = "";
+      try {
+        const reply = await fetch(unit.dataset.chat, { headers: { Accept: "text/html" } });
+        if (reply.ok) text = await reply.text();
+      } catch { /* no connection */ }
+      if (unitId !== unit.id) return;                       // turned further meanwhile
+      if (text) { draw(text); return; }
+      delete body.dataset.unit; drawn = "";                 // never the words of another spread under these pages
+      title.textContent = "Tell us about these pages";
+      body.innerHTML = '<p class="told-hint">We can’t open this right now. Check your connection, then turn the page or open it again.</p>';
     };
     const show = yes => {
       if (yes) { told.hidden = false; void told.offsetWidth; }
@@ -1203,12 +1242,13 @@ function editing() {
       e.preventDefault();
       const form = e.target, text = form.querySelector("textarea").value.trim();
       if (!text) return;
+      const from = drawn;
       form.querySelector(".send").disabled = true;
       const reply = await post(form.dataset.address, { text });
       form.querySelector(".send").disabled = false;
       if (!reply.ok) { refused(reply.error); return; }
-      draw(reply.text);
-      heard();
+      if (drafts.get(from)?.trim() === text) drafts.delete(from);
+      answered(from, reply.text);
     });
     body.addEventListener("keydown", e => {
       if (e.key === "Enter" && !e.shiftKey && e.target.matches(".told-form textarea")) { e.preventDefault(); e.target.form.requestSubmit(); }
@@ -1217,15 +1257,19 @@ function editing() {
     body.addEventListener("input", e => {
       const box = e.target.closest(".told-form textarea");
       if (!box) return;
-      box.style.height = "auto";
-      box.style.height = `${box.scrollHeight + 2}px`;
-      box.style.overflowY = box.scrollHeight > 180 ? "auto" : "hidden";
+      drafts.set(drawn, box.value);
+      grow(box);
     });
-    // the spread's mark that something was told: the page keeps it without being drawn again
-    const heard = () => {
-      const unit = $(unitId), n = body.querySelectorAll(".said:not(.whole)").length;
+    // The answer to what was sent from a spread's chat: shown if it is still the one in view, and its marks (something was
+    // told, something may no longer match) kept on its pages, which are not drawn again
+    const answered = (from, html) => {
+      if (from === unitId) draw(html);
+      const unit = $(from), page = new DOMParser().parseFromString(html, "text/html");
       if (!unit) return;
-      if (n) unit.dataset.heard = n; else delete unit.dataset.heard;
+      for (const [mark, found] of [["heard", ".said:not(.whole)"], ["stale", ".said.stale"]]) {
+        const n = page.querySelectorAll(found).length;
+        if (n) unit.dataset[mark] = n; else delete unit.dataset[mark];
+      }
     };
     const write = async () => {
       const button = body.querySelector(".told-write");
@@ -1244,21 +1288,14 @@ function editing() {
     body.addEventListener("click", async e => {
       const kept = e.target.closest("[data-keep]");
       if (kept) {                                   // it still holds for the photos now here
-        const reply = await post(body.querySelector(".told-form").dataset.address, { keep: kept.dataset.keep });
-        if (!reply.ok) { refused(reply.error); return; }
-        draw(reply.text);
-        const unit = $(unitId), n = body.querySelectorAll(".said.stale").length;
-        if (unit) { if (n) unit.dataset.stale = n; else delete unit.dataset.stale; }
+        const from = drawn, reply = await post(body.querySelector(".told-form").dataset.address, { keep: kept.dataset.keep });
+        if (reply.ok) answered(from, reply.text); else refused(reply.error);
         return;
       }
       const gone = e.target.closest("[data-forget]");
       if (gone) {
-        const reply = await post(body.querySelector(".told-form").dataset.address, { forget: gone.dataset.forget });
-        if (!reply.ok) { refused(reply.error); return; }
-        draw(reply.text);
-        heard();
-        const unit = $(unitId), n = body.querySelectorAll(".said.stale").length;
-        if (unit) { if (n) unit.dataset.stale = n; else delete unit.dataset.stale; }
+        const from = drawn, reply = await post(body.querySelector(".told-form").dataset.address, { forget: gone.dataset.forget });
+        if (reply.ok) answered(from, reply.text); else refused(reply.error);
         return;
       }
       if (e.target.closest(".told-write")) write();

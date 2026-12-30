@@ -192,7 +192,7 @@ Adresa este `/lab/`, deschisă doar conturilor de staff, și numai local sau pe 
 7. **Salvare**
    - scrie o ciornă în folderul colecției, `editorial_templates/looks/<colecție>/drafts/<nume>.json`, cu schema templateurilor;
    - în ciornă se trec doar numele exemplului din `docs/exemple/<colectie>/` și o notă scurtă: colecția, poziția, ce contează. Imaginea exemplului nu se copiază lângă ciornă, ca să nu ajungă în repo sau pe server;
-   - ciornele nu intră în reviste până nu le finalizează Claude. Registry citește doar `*/layouts/*.json` și `looks/*/layouts/*.json`, deci `drafts/` nu se încarcă.
+   - ciornele nu intră în reviste până nu le finalizează Claude. Registry citește doar `starters/*/layouts/*.json` și `looks/*/layouts/*.json`, deci `drafts/` nu se încarcă.
 8. **Deschidere**: se poate deschide și un layout existent, ca punct de plecare sau pentru ajustări.
 
 ## După salvare (Claude)

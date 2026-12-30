@@ -23,7 +23,7 @@ from apps.layouts.schema import Content, PhotoPlacement
 from apps.magazines.placeholder import Filler
 from apps.rendering.images import Asset
 from apps.rendering.text import block_height
-from apps.rendering.pdf import rasterise, render_bytes
+from apps.rendering.pdf import rasterise, render_bytes, write_atomic
 
 NAME = re.compile(r"^[a-z0-9][a-z0-9_]{0,40}$")        # the template's id is "<design>_<name>": it begins with a letter all the same
 EXAMPLES = settings.BASE_DIR / "docs" / "exemple"
@@ -580,10 +580,10 @@ def save(spec):
     folder = drafts_folder(spec["design"], spec.get("look", ""))
     folder.mkdir(parents=True, exist_ok=True)
     name = spec["name"]
-    (folder / f"{name}.json").write_text(json.dumps(raw, indent=2, ensure_ascii=False) + "\n", "utf-8")
+    write_atomic(folder / f"{name}.json", (json.dumps(raw, indent=2, ensure_ascii=False) + "\n").encode())
     note = {"collection": spec.get("look", ""), "example": spec.get("example", ""), "position": spec.get("position", ""),
             "note": spec.get("note", ""), "kind": spec["kind"], "boxes": spec["boxes"]}
-    (folder / f"{name}.lab.json").write_text(json.dumps(note, indent=2, ensure_ascii=False) + "\n", "utf-8")
+    write_atomic(folder / f"{name}.lab.json", (json.dumps(note, indent=2, ensure_ascii=False) + "\n").encode())
     return folder / f"{name}.json"
 
 

@@ -21,7 +21,7 @@ Pornește de la branch-ul curent și de la fluxul real:
 - **Ecranul de după poze:** `templates/make.html` + `static/make.js`.
 - **Write my story din meniul Pages:** `templates/telling.html`.
 - **Celelalte puncte de pornire:**
-  - `config/collections.json`;
+  - `editorial_templates/looks/<colecție>/look.json`;
   - `apps/magazines/{brief,views,services,story,composer}.py`;
   - `apps/analysis/{photos,schema,writer}.py`;
   - `apps/jobs/handlers.py`;

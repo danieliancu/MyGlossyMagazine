@@ -7,6 +7,7 @@ import logging
 import shutil
 import time
 from datetime import timedelta
+from importlib import import_module
 from smtplib import SMTPRecipientsRefused
 
 from django.conf import settings
@@ -136,5 +137,6 @@ def purge():
             path.unlink(missing_ok=True)
     forget_old()
     forget_searches()
+    import_module(settings.SESSION_ENGINE).SessionStore.clear_expired()         # visits long over
     forget_runs(left_runs())
     return removed

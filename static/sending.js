@@ -5,16 +5,21 @@ import { upload } from "./api.js";
 export class Sending {
   constructor(url, place) { Object.assign(this, { url, place, sent: new Map() }); }       // place: where the message appears
   get count() { return this.sent.size; }
+  stop() { this.stopped = true; this.place.querySelector("#unsent .shut")?.click(); }        // the person left: what was sent stays, no more goes
+
 
   // True when the magazine can be made, false when the person wants to look at the photos first. `least`: how many must arrive.
   async send(files, least, progress) {
     this.place.querySelector("#unsent")?.remove();
+    this.stopped = false;
     let waiting = files.filter(f => !this.sent.has(f.file) || f.cover && !this.sent.get(f.file));
     const refused = [];
     while (waiting.length) {
-      const failed = await upload(this.url, waiting, progress);
+      const tried = new Set();
+      const failed = await upload(this.url, waiting, progress, () => this.stopped, item => tried.add(item));
       const lost = new Set(failed.map(f => f.item));
-      waiting.filter(f => !lost.has(f)).forEach(f => this.sent.set(f.file, f.cover));
+      waiting.filter(f => tried.has(f) && !lost.has(f)).forEach(f => this.sent.set(f.file, f.cover));
+      if (this.stopped) return false;
       refused.push(...failed.filter(f => f.final));
       const again = failed.filter(f => !f.final);
       if (!failed.length && !refused.length) return true;

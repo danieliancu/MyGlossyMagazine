@@ -4,6 +4,7 @@ import io
 import json
 import re
 import threading
+from copy import copy
 from types import SimpleNamespace
 from dataclasses import replace
 
@@ -23,7 +24,7 @@ from apps.layouts.schema import Anchor, Content, DrawnRect, Frame, Instance, Pho
 from apps.library.models import Photo
 from apps.library.uploads import admit, limit_message, waiting
 from apps.rendering.images import LibrarySource, effective_ppi, load_assets, oriented
-from apps.rendering.pdf import RENDERER_VERSION, rasterise, render_bytes, write_atomic
+from apps.rendering.pdf import RENDERER_VERSION, drawings, rasterise, render_bytes, write_atomic
 from apps.rendering.text import split_to_fit
 
 from . import binding, looks, state
@@ -176,9 +177,10 @@ def empty_places(issue):
 
 def without_placeholders(issue, units):
     """Resolve the units as they are printed: without the blind text. Nothing is saved. Returns the labels of the pages concerned."""
-    parsed, pages = [], []
+    parsed, pages, shown = [], [], []
     for unit in units:
         content = Content.model_validate(unit.content)
+        shown.append((unit, content))
         dummy = [s for s in content.placeholder if not content.texts.get(s) and s not in content.edited]
         if dummy:
             texts = dict(content.texts)
@@ -189,8 +191,11 @@ def without_placeholders(issue, units):
         parsed.append((unit, content, dummy))
     if any(dummy for _, _, dummy in parsed):
         setting = setting_for(issue, [(u.first_page, c) for u, c, _ in parsed])
+        kept = _kept(issue, shown)
         for unit, content, dummy in parsed:
             printed = glued(issue, unit.first_page, resolve(content, setting, unit.first_page)).model_dump(mode="json")
+            if not dummy and kept(unit, printed):
+                continue
             if dummy and printed != unit.instance:
                 pages.append(str(unit.label))
             unit.instance = printed
@@ -212,6 +217,39 @@ def glued(issue, page, instance):
     return instance
 
 
+def _kept(issue, before):
+    """After payment a page changes only by what its owner changes: never because the drawing code or its layout was improved
+    since. Returns a test (page, how it would be laid out now) -> whether it stays as it is. `before`: [(unit, Content)] as
+    they were; what the change would do is laid out for them too, with today's code: the same result means that the change does
+    not reach that page, whatever it looks like."""
+    if issue.access != Issue.UNLOCKED:
+        return lambda unit, instance: False
+    pages = {unit.first_page: (unit, content) for unit, content in before}
+    setting = []                # made only when a page asks
+
+    def stays(unit, instance):
+        if unit.first_page not in pages or not unit.instance:
+            return False
+        old, content = pages[unit.first_page]
+        if old.instance != unit.instance:
+            return False                        # other pages stand here now
+        if not setting:
+            setting.append(setting_for(old.issue, [(u.first_page, c) for u, c in pages.values()]))
+        return instance == glued(old.issue, old.first_page, _resolved(content, setting[0], old.first_page)).model_dump(mode="json")
+    return stays
+
+
+def _last_state(issue):
+    """[(unit, Content)] as the last version of the magazine kept them, with the magazine as it was then."""
+    latest = issue.revisions.first()
+    if latest is None:
+        return []
+    was = copy(issue)
+    for name, value in latest.data["issue"].items():
+        setattr(was, name, value)
+    return [(Unit(issue=was, **u), Content.model_validate(u["content"])) for u in latest.data["units"]]
+
+
 def _resolved(content, setting, page):
     """The page as the preview shows it. Blind text that no longer fits beside the user's own words is shown shorter."""
     instance, cut = resolve(content, setting, page), False
@@ -229,14 +267,16 @@ def _resolved(content, setting, page):
 def filled(issue, units):
     """Blind text in every place without words: a layout that gained a place after the magazine was made (a second column)
     shows it as empty, and so Let us write it is offered there too. The blind text already there stays. Returns whether
-    a page changed."""
+    a page changed. Never after payment: opening a magazine that is paid changes nothing in it."""
+    if issue.access == Issue.UNLOCKED:
+        return False
     filler, changed = Filler(looks.cover_words(issue.look)), []
     ids = {p["asset_id"] for u in units for p in u.content["photos"].values()}
     known = {str(p.pk): p for p in Photo.objects.filter(pk__in=ids)}, ai_reports(issue)
-    for unit in units:
-        content = Content.model_validate(unit.content)
+    parsed = [(unit, Content.model_validate(unit.content)) for unit in units]
+    setting = setting_for(issue, [(u.first_page, c) for u, c in parsed], known)       # with every chapter: the contents page lists them
+    for unit, content in parsed:
         template = registry.get_template(content.template_id)
-        setting = setting_for(issue, [(unit.first_page, content)], known)
         if not bare_places(template, content, setting, filler):
             continue
         fill(template, content, setting, unit.first_page, filler)
@@ -248,10 +288,12 @@ def filled(issue, units):
 
 
 def refresh(issue):
-    """Resolve all pages again; the contents follow the headlines. Returns the units that look different."""
+    """Resolve all pages again; the contents follow the headlines. Returns the units that look different. Once paid, only the
+    pages that the change reaches (_kept)."""
     parsed = [(u, Content.model_validate(u.content)) for u in issue.units.all()]
     setting = setting_for(issue, [(u.first_page, c) for u, c in parsed])
     own = set(looks.cover_words(issue.look).values())
+    kept = _kept(issue, _last_state(issue) if issue.access == Issue.UNLOCKED else [])
     changed = []
     for unit, content in parsed:
         template = registry.get_template(content.template_id)
@@ -259,8 +301,9 @@ def refresh(issue):
         if bound:                                   # which words may no longer match their photographs, after any change
             unit.content = content.model_dump(mode="json")
         instance = glued(issue, unit.first_page, _resolved(content, setting, unit.first_page)).model_dump(mode="json")
-        if instance != unit.instance or bound:
-            unit.instance = instance
+        differs = instance != unit.instance and not kept(unit, instance)
+        if differs or bound:
+            unit.instance = instance if differs else unit.instance
             changed.append(unit)
     Unit.objects.bulk_update(changed, ["instance", "content"])
     return changed
@@ -837,7 +880,7 @@ def previews(unit, draw=True, assets=None):
     instance = Instance.model_validate(unit.instance)
     mine = {e.asset_id for e in instance.elements if e.type == "image" and e.asset_id}
     assets = load_assets(mine) if assets is None else {i: assets[i] for i in mine if i in assets}
-    stamp = json.dumps(unit.instance, sort_keys=True) + "".join(sorted(a.sha256 for a in assets.values())) + RENDERER_VERSION
+    stamp = json.dumps(unit.instance, sort_keys=True) + "".join(sorted(a.sha256 for a in assets.values())) + RENDERER_VERSION + drawings(instance)
     key = hashlib.sha256(stamp.encode()).hexdigest()[:24]
     paths = [settings.WORKING_DIR / "previews" / key[:2] / f"{key}_{i}.jpg" for i in range(instance.span)]
     if draw and not all(p.exists() for p in paths):
@@ -869,7 +912,7 @@ def cover_choice(issue, unit, kind, value):
         return None
     instance = glued(issue, unit.first_page, _resolved(content, setting, unit.first_page))
     assets = load_assets(e.asset_id for e in instance.elements if e.type == "image")
-    stamp = instance.model_dump_json() + "".join(sorted(a.sha256 for a in assets.values())) + RENDERER_VERSION
+    stamp = instance.model_dump_json() + "".join(sorted(a.sha256 for a in assets.values())) + RENDERER_VERSION + drawings(instance)
     path = settings.WORKING_DIR / "previews" / "choices" / f"{hashlib.sha256(stamp.encode()).hexdigest()[:24]}.jpg"
     if not path.exists():
         buffer = io.BytesIO()
@@ -1088,7 +1131,7 @@ def layout_choice(issue, unit, template_id):
     setting = setting_for(issue, [(unit.first_page, content)])
     instance = glued(issue, unit.first_page, _resolved(content, setting, unit.first_page))
     assets = load_assets(e.asset_id for e in instance.elements if e.type == "image")
-    stamp = instance.model_dump_json() + "".join(sorted(a.sha256 for a in assets.values())) + RENDERER_VERSION
+    stamp = instance.model_dump_json() + "".join(sorted(a.sha256 for a in assets.values())) + RENDERER_VERSION + drawings(instance)
     path = settings.WORKING_DIR / "previews" / "choices" / f"{hashlib.sha256(stamp.encode()).hexdigest()[:24]}.jpg"
     if not path.exists():
         pdf = render_bytes([instance], LibrarySource("proxy"), assets)

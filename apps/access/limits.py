@@ -57,6 +57,17 @@ def often(request, action, most):
     return _hit(f"{action}:a:{address_hash(request)}", int(time.time() // 3600)) > most
 
 
+def refused_often(request, action, most):
+    """Whether this address has already failed at it `most` times this hour. Only asks: `failed` counts."""
+    window = int(time.time() // 3600)
+    row = RateHit.objects.filter(key=f"{action}:a:{address_hash(request)}", window=window).first()
+    return bool(row and row.count >= most)
+
+
+def failed(request, action):
+    _hit(f"{action}:a:{address_hash(request)}", int(time.time() // 3600))
+
+
 def new_challenge(request):
     """Proof of work, checked locally. A service such as Turnstile can replace these two functions later."""
     challenge = {"nonce": secrets.token_hex(16), "bits": settings.CHALLENGE_BITS}

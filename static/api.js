@@ -51,13 +51,15 @@ export async function send(url, { file: whole, words = "", cover }) {
 }
 
 // Send [{file, words}] a few at a time. Returns [{item, error, final}] for every one that did not arrive, also for those that
-// were not tried any more. `final`: sending the same photo again would not help.
-export async function upload(url, files, progress) {
+// were not tried any more. `final`: sending the same photo again would not help. `stopped`: asked before each photo; the rest is not sent.
+export async function upload(url, files, progress, stopped = () => false, trying = () => {}) {
   const waiting = [...files], failed = [];
   let done = 0;
   const work = async () => {
-    for (let next; (next = waiting.shift());) {
-      const item = next, reply = await send(url, item);
+    for (let next; !stopped() && (next = waiting.shift());) {
+      const item = next;
+      trying(item);
+      const reply = await send(url, item);
       if (!reply.ok) failed.push({ item, error: reply.error, final: [409, 413, 422].includes(reply.status) });
       if (reply.data?.limit || reply.status === 429 || reply.status === 0)
         failed.push(...waiting.splice(0).map(item => ({ item, error: reply.error, final: !!reply.data?.limit })));

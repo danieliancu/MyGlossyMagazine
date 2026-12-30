@@ -52,12 +52,26 @@ def reserve(issue, purpose, input_tokens, output_tokens):
         BudgetLock.objects.select_for_update().get(pk=1)
         day = timezone.now() - timedelta(days=1)
         ceilings = [(_spent(created_at__gte=day, paid=paid), settings.AI_BUDGET["paid_daily" if paid else "free_daily"]),
-                    (_spent(), settings.AI_BUDGET["total"]),
                     (_spent(issue=issue), settings.AI_BUDGET["per_magazine"])]
         if any(spent + amount > ceiling * 1_000_000 for spent, ceiling in ceilings):
             raise BudgetExhausted
         return AICost.objects.create(issue=issue, job=getattr(issue, "building", None), purpose=purpose, role=ROLE.get() or BY_DEFAULT.get(purpose, ""), paid=paid, micro_usd=amount, model=settings.AI["model"],
                                      campaign=((issue.came_from or {}).get("campaign") or "") if issue else "")
+
+
+NEAR = 0.8          # of a day's ceiling: the admin is told before the writing stops
+
+
+def near():
+    """[(what for, share of the ceiling 0..1)] of the last 24 hours, for the ceilings that are nearly reached: past them
+    magazines are made without descriptions and texts until the day moves on."""
+    day = timezone.now() - timedelta(days=1)
+    found = []
+    for name, paid, key in (("magazines not paid yet", False, "free_daily"), ("paid magazines", True, "paid_daily")):
+        ceiling, spent = settings.AI_BUDGET[key] * 1_000_000, _spent(created_at__gte=day, paid=paid)
+        if spent >= NEAR * ceiling:
+            found.append((name, spent / ceiling if ceiling else 1))
+    return found
 
 
 def over_target(micro_usd):
