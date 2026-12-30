@@ -48,6 +48,8 @@ def _secret_key():
 
 SECRET_KEY = _secret_key()
 DEBUG = os.environ.get("DEBUG", "1") == "1"
+# Seconds the parts of the first page that are the same for everyone are kept ready made; 0 while developing: a change shows at once.
+KEPT_PAGE_SECONDS = int(os.environ.get("KEPT_PAGE_SECONDS", "0" if DEBUG else "60"))
 ALLOWED_HOSTS = ["127.0.0.1", "localhost", "admin.localhost"]
 # In development the site can be shown to someone else through an ngrok tunnel.
 TUNNELS = [".ngrok-free.app", ".ngrok-free.dev", ".ngrok.app", ".ngrok.dev"] if DEBUG else []

@@ -1,5 +1,5 @@
 import json
-from functools import lru_cache
+from functools import cache, lru_cache
 import re
 import uuid
 
@@ -13,6 +13,7 @@ from django.utils import timezone
 from django.views.decorators.http import require_POST
 
 from apps.access import budget, limits
+from apps.access.assets import version
 from apps.access.owners import get_issue, is_local, own_issues, session_token
 from apps.analysis import writer
 from apps.analysis.photos import document
@@ -142,14 +143,15 @@ def _hero(covers):
 
 
 def home(request):
-    covers = _covers()
+    # worked out when the template asks for them, once: not at all while the parts of the page that show them are kept
+    covers, designs = cache(_covers), cache(_designs)
     local = is_local(request)
     uploaded, folders = ([], []) if request.user.is_authenticated else own_cards(request)      # with an account they are there
     return render(request, "home.html", {
         "rows": uploaded + folders, "uploaded": uploaded, "local": local, "folder_root": settings.IMPORT_ROOT,
-        "loose": loose_photos() if local else 0, "designs": _designs(),
-        "covers": covers, "choices": len({page["slug"] for _, row in covers for page, _ in row}), "people": _people(), "voices": brief.VOICES,
-        "reviews": _reviews(local), "deck": _deck(_hero(covers)), "most": catalogue().most_photos, "products": catalogue().products, "ai": enabled(),
+        "loose": loose_photos() if local else 0, "designs": designs, "keep_for": settings.KEPT_PAGE_SECONDS, "files_version": version(),
+        "covers": covers, "choices": lambda: len({page["slug"] for _, row in covers() for page, _ in row}), "people": _people, "voices": brief.VOICES,
+        "reviews": cache(lambda: _reviews(local)), "deck": cache(lambda: _deck(_hero(covers()))), "most": catalogue().most_photos, "products": catalogue().products, "ai": enabled(),
         "max_mb": settings.MAX_PHOTO_BYTES // 2**20})
 
 

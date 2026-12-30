@@ -1,8 +1,9 @@
-{% extends "base.html" %}{% load static optical %}
+{% extends "base.html" %}{% load static optical cache %}
 {% block scripts %}<script type="module" src="{% static 'home.js' %}"></script><script type="module" src="{% static 'care.js' %}"></script>{% endblock %}
 {% block page %}first{% endblock %}
 {% block content %}
-<div class="home">
+{# Kept for everyone between "cache" and "endcache": nothing in there may say who is looking, nor hold a form. #}
+<div class="home">{% cache keep_for home_lead files_version local %}
   <section class="lead">
     <div>
       <p class="motto"><span>Exquisite editions.</span> <span>Extraordinarily yours.</span></p>
@@ -15,7 +16,7 @@
       {{ deck|json_script:"deck" }}
     </div>
     {% include "stage.html" %}
-  </section>
+  </section>{% endcache %}
   {% if not user.is_authenticated %}
   <section id="magazines"{% if local %} hx-get="{% url 'home' %}" hx-select="#magazines" hx-swap="outerHTML" hx-trigger="every 4s"{% endif %}>
   <h2>My Magazines</h2>
@@ -24,7 +25,7 @@
   {% if rows %}<ul class="shelf">{% for row in rows %}{% include "card.html" %}{% endfor %}</ul>{% endif %}
   </section>{% endif %}
 </div>
-{% include "every.html" %}
+{% cache keep_for home_rest files_version local %}{% include "every.html" %}
 <div class="home band rates">
   <section aria-labelledby="prices">{% heading "h2" "Prices" id="prices" %}
     <ul class="prices">
@@ -72,6 +73,6 @@
     </ol>
     <p class="begin-here"><a class="button primary" href="{% url 'all_magazines' %}">Start your magazine for free</a></p></div></section>
 
-{% for design, examples in designs %}{% include "look.html" %}{% endfor %}
+{% for design, examples in designs %}{% include "look.html" %}{% endfor %}{% endcache %}
 {% if not user.is_authenticated %}{% include "deleting.html" %}{% endif %}
 {% endblock %}

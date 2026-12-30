@@ -6,6 +6,7 @@ from django.core.management.base import BaseCommand
 from apps.jobs.runner import claim, run
 from apps.library.expiry import purge
 from apps.library.watcher import Watcher
+from apps.magazines.redraw import Redraw
 from apps.orders.production import routine
 
 log = logging.getLogger(__name__)
@@ -19,7 +20,7 @@ class Command(BaseCommand):
 
     def handle(self, *args, **options):
         self.stdout.write("Worker ready.")
-        watcher, last, purged, looked = Watcher(), 0, 0, 0
+        watcher, redraw, last, purged, looked = Watcher(), Redraw(), 0, 0, 0
         try:
             while True:
                 if not options["once"] and time.monotonic() - last > 2.5:
@@ -44,7 +45,7 @@ class Command(BaseCommand):
                     self.stdout.write(f"{job.kind} {job.pk} {job.status} {job.error}")
                 elif options["once"]:
                     return
-                else:
+                elif not redraw.step():         # nothing to make: a saved page the new drawing code has not drawn yet
                     time.sleep(0.7)
         except KeyboardInterrupt:
             self.stdout.write("Worker stopped.")
