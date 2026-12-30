@@ -152,6 +152,7 @@ class RoleStyle(Strict):
     font: Font | None = None
     faces: list[Font] = []          # other faces of the family a layout may choose for this role (its italic)
     size_pt: tuple[float, float] | None = None
+    sizes: dict[str, tuple[float, float]] = {}      # the sizes a layout may ask for by name; size_pt is the one without a name
     leading: Annotated[float, Field(ge=0.8, le=2)] | None = None
     tracking: Annotated[float, Field(ge=-0.1, le=0.6)] | None = None
     uppercase: bool | None = None
@@ -178,6 +179,7 @@ class Typography(Strict):
     about: str = ""
     accent: Hex
     paragraph: Literal["indent", "space"] = "indent"
+    strict: bool = False            # its layouts set no face, size or capitals of their own: all of them are said here
     text_serif: RoleStyle
     text_light: RoleStyle
     title_serif: RoleStyle
@@ -194,10 +196,12 @@ class Typography(Strict):
         for role in ("text_serif", "text_light", "title_serif", "title_light", "subtitle", "caption"):
             spec = getattr(self, role)
             for name in spec.styles:
-                values = spec.model_dump(exclude={"styles", "faces", "note"})
+                values = spec.model_dump(exclude={"styles", "faces", "sizes", "note"})
                 if name in seen and seen[name] != values:
                     raise ValueError(f"{role}: style {name} is set otherwise by another role")
                 seen[name] = values
+            if any(not 4 <= low <= high <= 200 for low, high in spec.sizes.values()):
+                raise ValueError(f"{role}: a named size is an ascending range between 4 and 200")
         s = self.text_serif.size_pt
         if s and s[0] != s[1]:
             raise ValueError("text_serif has one size: the grid follows it (fitting may take it a point smaller)")
@@ -275,6 +279,12 @@ def typography(look) -> Typography | None:
     return _read(settings.TEMPLATE_LIBRARY / "looks" / look / "typography.json", Typography)
 
 
+def named_size(element, look):
+    """The range of the size this text asks for by name in the collection's typography, or None."""
+    role, t = role_of(element), typography(look)
+    return getattr(t, role).sizes.get(element.size) if t and role and element.size else None
+
+
 def look_of_template(template_id):
     """The look whose own folder holds this layout (Wedding's pages), or ''."""
     for path in (settings.TEMPLATE_LIBRARY / "looks").glob("*/layouts/*.json"):
@@ -349,10 +359,34 @@ def snap_columns(rules_, span, x, right, text=False):
 
 # --- the audit --------------------------------------------------------------------
 
+def _exceptions(template, typography_):
+    """What the layout says of a text's type by itself, where the collection says all of it (`strict`)."""
+    for e in template.elements:
+        role = role_of(e)
+        if role in (None, "caption") or e.slot.startswith(("running_head", "folio")):      # a caption always has the collection's size
+            continue
+        own = [name for name, value in (("face", e.font), ("size", e.size_pt), ("capitals", e.uppercase)) if value is not None]
+        if own:
+            yield e.id, "exception", f"{role} with its own {', '.join(own)}: these are set in the collection's typography"
+        if e.size and e.size not in getattr(typography_, role).sizes:
+            yield e.id, "exception", f"{role} asks for a size the collection does not have: {e.size}"
+
+
+def _at_foot(f, template):
+    """Whether this place is wholly on a photograph, in the lowest third of it."""
+    return any(p.x <= f.x and f.right <= p.right and f.bottom <= p.bottom and f.y >= p.y + p.h * 2 / 3 - 0.01
+               for p in (e.frame_mm for e in template.elements if e.type == "image"))
+
+
 def audit(template, look=""):
     """[(element id, rule, what is wrong)] of a layout against the rules. A cover or a contents page keeps its own ways."""
     r, t = rules(), typography(look)
     found = []
+    if template.kind != "cover":
+        found += [(e.id, "number", "a big page number stands at the foot of a photograph, whole on it: faces are higher up")
+                  for e in template.elements if e.type == "contents" and e.numbers == "only" and not _at_foot(e.frame_mm, template)]
+        if t and t.strict:
+            found += _exceptions(template, t)
     if template.kind == "cover" or any(e.type == "contents" for e in template.elements):
         return found
     tol, span = r.photos.tolerance_mm, template.span
@@ -387,7 +421,7 @@ def audit(template, look=""):
                 if e.font not in [spec.font, *spec.faces]:
                     found.append((e.id, "face", f"{role} in {e.font}, not the collection's {spec.font}"))
         elif e.type in ("image",):
-            if not r.photos.columns:
+            if not r.photos.columns or e.polaroid:        # a polaroid lies free on the page, leaning
                 continue
             page_marks_l = [k * W for k in range(span)]
             page_marks_r = [(k + 1) * W for k in range(span)]

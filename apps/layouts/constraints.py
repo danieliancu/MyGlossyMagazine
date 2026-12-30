@@ -34,6 +34,8 @@ def inked(e):
     beneath its rows, resolver: boxes), and not at all without rows; its big numbers alone fill their frame."""
     if e.type == "contents" and e.numbers != "only":
         return e.frame_mm.model_copy(update={"h": min(e.frame_mm.h, e.row_mm * len(e.rows))}) if e.rows else None
+    if e.type == "image":
+        return e.reach_mm
     return e.frame_mm
 
 

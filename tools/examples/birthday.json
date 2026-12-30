@@ -3,7 +3,7 @@
  "title": "Birthday",
  "contents": [
   [
-   "Thirty, and not a minute too soon",
+   "Nobody told her a thing",
    4,
    "The drive out, the balloons and the first guests."
   ],
@@ -13,28 +13,13 @@
    "A long table under the lights."
   ],
   [
-   "Gifts, cake and one wish",
-   8,
-   "Thirty candles and one breath."
-  ],
-  [
    "A night to remember",
-   10,
+   8,
    "Music, sparklers and nobody going home."
   ],
   [
-   "The red dress",
-   12,
-   "The next morning in the park."
-  ],
-  [
-   "The last toast",
-   14,
-   "Before the taxis came."
-  ],
-  [
    "What we keep",
-   17,
+   10,
    "The rest stays here."
   ]
  ],
@@ -85,14 +70,22 @@
    }
   },
   {
-   "template": "modern_visual_opener_white",
+   "template": "modern_visual_birthday_toast",
    "role": "opener",
    "photos": {
-    "hero": "opener.jpg"
+    "hero": "gift_woman.jpg",
+    "a": "opener.jpg",
+    "b": "cake_candles.jpg",
+    "c": "confetti.jpg"
    },
    "texts": {
-    "headline": "Thirty, and not a minute too soon",
-    "standfirst": "We drove out of the city on a Saturday afternoon with a car full of balloons and a cake on the back seat. By sunset everyone was there."
+    "headline": "Nobody told her a thing",
+    "standfirst": "A car full of balloons, a cake on the back seat and one person who guessed twice and was wrong both times.",
+    "body": "We left the city after lunch, with the cake on somebody's knees and the balloons pressed against the back window. Nobody had told her where we were going.\nThe first guests were already there when we turned in at the gate. They had hung the lights, laid the table and opened a bottle to see if it was any good. By the time we had carried everything in, the sun was low and somebody had begun to sing.\nDinner was late because the oven was small. The cake came out after dark, carried very slowly across the grass, and it took three of us to light the candles in the wind.\nShe says she knew all along. Nobody believes her.",
+    "caption_hero": "She carried it out herself.",
+    "caption_a": "The first four to arrive.",
+    "caption_b": "Every candle lit, on the third try.",
+    "caption_c": "Somebody brought confetti."
    }
   },
   {
@@ -105,21 +98,6 @@
     "headline": "Among friends",
     "standfirst": "A long table under the lights, and everyone we love around it.",
     "body": "We had planned something small: a table in the garden, a few lights in the trees and dinner for twelve. Twenty-six came. Chairs were borrowed from the neighbours, a second table appeared from the shed and nobody minded sitting close.\nThe food came out in waves, the stories got longer and louder, and somewhere between the main course and the cake Maya stopped checking the time. Her sister had flown in that morning without telling anyone. When she walked through the gate, the whole table stood up.\nIt was the kind of evening you only plan by accident."
-   }
-  },
-  {
-   "template": "modern_visual_gallery_3",
-   "role": "gallery",
-   "photos": {
-    "a": "gift_woman.jpg",
-    "b": "happy_banner.jpg",
-    "c": "cake_candles.jpg"
-   },
-   "texts": {
-    "headline": "Gifts, cake and one wish",
-    "caption_a": "A box tied with too much ribbon.",
-    "caption_b": "Everyone sang, nobody in tune.",
-    "caption_c": "Thirty candles, one breath."
    }
   },
   {
@@ -151,63 +129,33 @@
    }
   },
   {
-   "template": "modern_visual_rhythm_4",
-   "role": "rhythm",
-   "photos": {
-    "a": "red_1.jpg",
-    "b": "red_2.jpg",
-    "c": "red_3.jpg",
-    "d": "red_4.jpg"
-   },
-   "texts": {
-    "headline": "The red dress, the next morning",
-    "caption_a": "Back in the park the next day, flowers and all.",
-    "caption_b": "Her grandmother's roses, kept in water overnight.",
-    "caption_c": "One more spin for the camera.",
-    "caption_d": "Thirty, and it suits her."
-   }
-  },
-  {
-   "template": "modern_visual_duo_2",
-   "role": "duo",
-   "photos": {
-    "a": "duo_a.jpg",
-    "b": "duo_b.jpg"
-   },
-   "texts": {
-    "caption_a": "The laugh we will remember most.",
-    "caption_b": "One last toast before the taxis."
-   }
-  },
-  {
-   "template": "modern_visual_quote",
-   "role": "quote",
-   "photos": {
-    "photo": "confetti.jpg"
-   },
-   "texts": {
-    "quote": "I wanted a quiet dinner. I got the best night of my life."
-   }
-  },
-  {
-   "template": "modern_visual_closing_1",
+   "template": "modern_visual_birthday_polaroids",
    "role": "closing",
    "photos": {
-    "a": "cake_grass.jpg"
+    "hero": "red_1.jpg",
+    "a": "garden.jpg",
+    "b": "cake_grass.jpg",
+    "c": "night_j.jpg",
+    "d": "toast.jpg",
+    "e": "red_4.jpg"
    },
    "texts": {
     "headline": "What we keep",
-    "standfirst": "The cake was gone by midnight, the balloons by Monday. The rest stays here, on these pages."
+    "standfirst": "The cake was gone by midnight. The rest of it stays here, on these pages.",
+    "body": "We found the paper crown under the table on Sunday, and one shoe that nobody has asked for. The balloons lasted until Wednesday.\nWhat we keep is smaller than that: the way she laughed when the candles would not go out, the toast that began three times, and all of us around one table, for once at the same hour. She says she wanted a quiet dinner. She also says we should do it again.\nSo we wrote down what was said, before we forgot it. Her father measured the evening in songs, her sister in slices of cake. The youngest guest slept through all of it under two coats and still says it was the best party of the year. The photographs came out of the drawer one by one, and nobody could agree which came first. We put them all in.\nThe neighbours sent flowers on Monday, with a note that asked, very politely, whether next year they might be told in time to bring a chair. We have written it down. The lights are still in the trees, because nobody wants to be the one to take them down.",
+    "caption_hero": "The dress she had saved for this.",
+    "caption_a": "The long table, just before the lights.",
+    "caption_b": "The second cake, for breakfast.",
+    "caption_c": "Sparklers at twelve",
+    "caption_d": "To the next ten",
+    "caption_e": "Flowers from the neighbours"
    }
   },
   {
-   "template": "modern_visual_back_1",
+   "template": "modern_visual_birthday_back",
    "role": "back",
    "photos": {
     "hero": "balloons_back.jpg"
-   },
-   "texts": {
-    "line": "Here's to the next thirty."
    }
   }
  ]

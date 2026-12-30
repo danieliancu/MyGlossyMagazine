@@ -56,6 +56,8 @@
         "modern_visual_story_3",
         "modern_visual_story_4",
         "modern_visual_garden",
+        "modern_visual_birthday_toast",
+        "modern_visual_birthday_polaroids",
         "modern_visual_night",
         "modern_visual_night_v"
       ],
@@ -144,6 +146,8 @@
           "modern_visual_story_3_b",
           "modern_visual_story_4_b",
           "modern_visual_garden",
+          "modern_visual_birthday_toast",
+          "modern_visual_birthday_polaroids",
           "modern_visual_night",
           "modern_visual_night_v"
         ],
@@ -223,7 +227,7 @@
       "role": "back",
       "layouts": [
         "modern_visual_back_0",
-        "modern_visual_back_1"
+        "modern_visual_back_1", "modern_visual_birthday_back"
       ],
       "photos": 1
     }

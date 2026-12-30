@@ -31,7 +31,7 @@ from apps.rendering.images import load_assets, oriented
 from apps.rendering.text import clean, font_files, missing_glyphs, placed, plain
 
 from . import brief, chat, problems, services, sharing
-from .collections import collections, everyone, find, someone
+from .collections import collections, everyone, find, someone, startable
 from .composer import fewest_photos, left_out_words, look_fewest
 from . import looks
 from .sources import local_folders
@@ -100,7 +100,7 @@ def _card(issue, folder=""):
         row["job"] = issue.jobs.filter(kind="build", status__in=[Job.QUEUED, Job.RUNNING]).first()
         cover = issue.units.first()
         if cover:
-            row["cover"], row["key"] = cover, services.previews(cover)[0]
+            row["cover"], row["key"] = cover, services.previews(cover, draw=False)[0]
     return row
 
 
@@ -127,9 +127,9 @@ def _cover_turns(design_id, slug):
 
 
 def _deck(row):
-    """The covers of one group as the first page's carousel takes them: [design, look, name, example pages, turns]."""
+    """The covers of one group as the first page's carousel takes them: [design, look, name, example pages, turns, whether it is still to come]."""
     from .templatetags.examples import own_pages
-    return [[design.id, page["slug"], page["name"], own_pages(design.id, page["slug"]), _cover_turns(design.id, page["slug"])] for page, design in row]
+    return [[design.id, page["slug"], page["name"], own_pages(design.id, page["slug"]), _cover_turns(design.id, page["slug"]), not page.get("open")] for page, design in row]
 
 
 HERO = ("wedding", "birthday", "new-baby")    # the covers of the first page's carousel, each with its three photographs
@@ -226,14 +226,18 @@ def _inside(design, names, look):
     if not own or own[0].parent.parent.name != look["slug"]:      # looks/<look>/examples/
         return [reverse("example", args=[design.id, name]) for name in names[1:]]
     # the day the page was drawn in its address: a page drawn again is fetched again, not taken from the browser's copy
-    return [reverse("example", args=[design.id, p.name]) + f"?look={look['slug']}&v={p.stat().st_mtime_ns // 10**9}" for p in own[1:]]
+    return [reverse("example", args=[design.id, p.name]) + f"?look={look['slug']}&v={registry.drawn(p)}" for p in own[1:]]
 
 
 def new(request):
     designs = {d.id: d for d, _ in _designs()}
     design = designs.get(request.GET.get("design")) or next(iter(designs.values()))
     pages = [p for group in collections() for p in group["pages"]]
-    look = next((p for p in pages if p["slug"] == request.GET.get("look")), None) or next((p for p in pages if p["design"] == design.id), pages[0])
+    look = next((p for p in pages if p["slug"] == request.GET.get("look")), None)
+    if look and not look.get("open"):
+        return redirect("collection", slug=look["slug"])          # its page says that it is coming
+    look = look or next(p for p in pages if p.get("open") and p["design"] == design.id)
+    design = designs[look["design"]]
     # each look its own least: Wedding is made of its own pages only, which take more photos in a small magazine
     least = {p["slug"]: {e.id: look_fewest(designs.get(p["design"], design), p["slug"], e.pages) for e in catalogue().products} for p in pages}
     return render(request, "new.html", {
@@ -250,7 +254,7 @@ def collection(request, slug):
         raise Http404
     group, page = found
     design = registry.get_design(page["design"])
-    inside = [(p.name, p.stat().st_mtime_ns // 10**9) for p in registry.examples(design.id, page["slug"])][1:-1]   # without the cover and the back
+    inside = [(p.name, registry.drawn(p)) for p in registry.examples(design.id, page["slug"])][1:-1]   # without the cover and the back
     spreads = [(inside[i:i + 2], *words) for i, words in zip(range(0, len(inside), 2), page["inside"])]
     kin = someone(page.get("kin"))                 # Mother's Day and For Mum: two pages for the same gift lead to each other
     return render(request, "collection.html", {"group": group, "page": page, "design": design, "spreads": spreads, "covers": _covers(), "people": _people(),
@@ -330,6 +334,8 @@ def create(request):
             raise ValueError(f"Give the magazine a title of at most {TITLE_LENGTH} characters.")
         design = _choice(request.POST.get("design"), registry.designs(), "Choose a template.")
         look = request.POST.get("look", "") if request.POST.get("look", "") in looks.looks() else ""
+        if not startable(look, design):
+            raise ValueError("This magazine is coming soon. Choose another one for now.")
         product = _choice(request.POST.get("product", "standard"), product_ids(), "Choose Standard or Premium.")
         source = _choice(request.POST.get("source", "browser"), sources(), "Choose where the photos come from.")
         language = _choice(request.POST.get("language", "en"), languages(), "Choose a language from the list.")
@@ -651,7 +657,7 @@ def magazine(request, pk):
         return render(request, "problem.html", _controls(request, issue) | {"issue": issue})
     if not active and services.filled(issue, units):        # a place the layout gained since: blind text, so we can write it
         units = list(issue.units.all())
-    _prepare(issue, units)
+    _prepare(issue, units, draw=False)       # each page is drawn when the browser asks for its picture: the screen does not wait
     record = None
     if may_print(issue):
         try:

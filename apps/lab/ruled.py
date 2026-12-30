@@ -183,13 +183,9 @@ def save_typography(look, data):
 
 
 def audit(look):
-    """{layout: [{element, rule, what}]} of a collection's own layouts."""
-    folder = settings.TEMPLATE_LIBRARY / "looks" / look / "layouts"
-    out = {}
-    for path in sorted(folder.glob("*.json")):
-        template = Template.model_validate_json(path.read_text(encoding="utf-8"))
-        out[path.stem] = [{"element": e, "rule": r, "what": w} for e, r, w in rules.audit(template, look)]
-    return out
+    """{layout: [{element, rule, what}]} of every layout a collection's magazines can take."""
+    from apps.magazines import audit as collection
+    return {name: [{"element": e, "rule": r, "what": w} for e, r, w in rows] for name, rows in collection.audit(look).items()}
 
 
 def audits():

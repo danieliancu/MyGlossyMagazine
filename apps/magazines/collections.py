@@ -57,6 +57,13 @@ def everyone():
     return _menu()["someone"]
 
 
+def startable(slug, design):
+    """Whether a magazine of this look can be begun, in its own design: only one with pages of its own on the magazine's rules
+    ("open" in config/collections.json). The others say Coming soon; a magazine already begun goes on."""
+    found = find(slug)
+    return bool(found and found[1].get("open") and found[1]["design"] == design)
+
+
 def find(slug):
     """(group, page), or None"""
     return next(((group, page) for group in collections() for page in group["pages"] if page["slug"] == slug), None)

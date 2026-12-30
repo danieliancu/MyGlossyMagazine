@@ -4,6 +4,7 @@
   "about": "Birthday on the magazine rules: its design (modern_visual) as it was, with a serif running text and drop cap (VidaRo).",
   "accent": "#141414",
   "paragraph": "indent",
+  "strict": true,
   "text_serif": {
     "styles": [
       "body"
@@ -39,16 +40,27 @@
       "feature_headline",
       "chapter_title"
     ],
-    "font": "FiraSans-Light",
-    "faces": [
-      "VidaRo-Regular"
+    "font": "VidaRo-Regular",
+    "faces": [],
+    "size_pt": [
+      40.0,
+      60.0
     ],
-    "size_pt": null,
-    "leading": null,
-    "tracking": null,
+    "leading": 1.12,
+    "tracking": -0.012,
     "uppercase": false,
     "color": null,
-    "note": "each layout's title keeps the face and size its example had, from these"
+    "note": "every title, the contents page's too: one face, in two sizes a layout asks for by name",
+    "sizes": {
+      "large": [
+        44.0,
+        66.0
+      ],
+      "medium": [
+        40.0,
+        60.0
+      ]
+    }
   },
   "title_light": {
     "styles": [
@@ -71,18 +83,16 @@
       "standfirst"
     ],
     "font": "FiraSans-Regular",
-    "faces": [
-      "PlayfairDisplay-Italic"
-    ],
+    "faces": [],
     "size_pt": [
-      10.0,
-      11.0
+      13.0,
+      14.0
     ],
-    "leading": 1.45,
+    "leading": 1.35,
     "tracking": 0.0,
     "uppercase": false,
     "color": null,
-    "note": "the standfirst under a title"
+    "note": "under every title, upright"
   },
   "crosshead": {
     "font": "FiraSans-Medium",
@@ -101,8 +111,8 @@
     "font": "FiraSans-Regular",
     "faces": [],
     "size_pt": [
-      7.4,
-      7.6
+      7.5,
+      8.0
     ],
     "leading": 1.35,
     "tracking": 0.0,

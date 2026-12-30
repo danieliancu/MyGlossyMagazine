@@ -83,12 +83,6 @@ def own_layouts(slug):
     return list(looks().get(slug or "", {}).get("layouts", []))
 
 
-def mixed(slug):
-    """A look whose own pages stand among the design's, each where it fits (Birthday: its night and its garden), instead
-    of taking every place as Wedding's do."""
-    return bool(looks().get(slug or "", {}).get("mixed"))
-
-
 def only_with_subject(slug):
     """A look's pages drawn for one subject (Wedding: the music, with its violin), dealt only when a photograph shows it."""
     return set(looks().get(slug or "", {}).get("only_with_subject", []))

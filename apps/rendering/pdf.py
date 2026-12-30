@@ -153,7 +153,8 @@ class PdfRenderer:
         low, high = space.offset - space.bleed, space.offset + space.trim_w + space.bleed
         for element in instance.elements:
             # Text belongs to one page; only pictures and shapes continue across the fold.
-            if element.frame_mm.right <= low or element.frame_mm.x >= high:
+            reach = element.reach_mm if element.type == "image" else element.frame_mm
+            if reach.right <= low or reach.x >= high:
                 continue
             if element.type in ("text", "contents"):
                 centre = element.frame_mm.x + element.frame_mm.w / 2
@@ -164,7 +165,29 @@ class PdfRenderer:
             canvas.restoreState()
         canvas.restoreState()
 
+    def _lean(self, canvas, space, degrees, x, y):
+        """What is drawn next leans round this point of the page (mm), clockwise."""
+        canvas.translate(space.x(x), space.y(y))
+        canvas.rotate(-degrees)
+        canvas.translate(-space.x(x), -space.y(y))
+
+    def _card(self, canvas, space, e):
+        """The white card of a polaroid with its soft shadow; the picture and its words are drawn on it."""
+        f = e.frame_mm
+        self._lean(canvas, space, e.tilt, f.x + f.w / 2, f.y + f.h / 2)
+        x, y, w, h = space.rect(e.card_mm)
+        canvas.setFillColor(HexColor("#000000"))
+        for step in range(8):
+            out = pt(0.3 * step)
+            canvas.setFillAlpha(0.035)
+            canvas.roundRect(x - out + pt(0.4), y - out - pt(0.9), w + 2 * out, h + 2 * out, pt(0.4) + out, stroke=0, fill=1)
+        canvas.setFillAlpha(1)
+        canvas.setFillColor(HexColor("#FFFFFF"))
+        canvas.roundRect(x, y, w, h, pt(0.5), stroke=0, fill=1)
+
     def _image(self, canvas, space, e):
+        if e.polaroid:
+            self._card(canvas, space, e)
         if e.asset_id is None or e.asset_id not in self.assets:
             canvas.setFillColor(HexColor("#D9D4CB"))
             canvas.rect(*space.rect(e.frame_mm), stroke=0, fill=1)
@@ -176,8 +199,14 @@ class PdfRenderer:
         width, height = oriented(asset.width, asset.height, e.turn)
         frame = contain_frame(e.frame_mm, width / height) if e.fit == "contain" else e.frame_mm
         canvas.drawImage(self.images[key], *space.rect(frame))
+        if e.polaroid:              # a leaning picture has rough edges on a screen: the white of the card is drawn over them
+            canvas.setStrokeColor(HexColor("#FFFFFF"))
+            canvas.setLineWidth(pt(0.9))
+            canvas.rect(*space.rect(frame), stroke=1, fill=0)
 
     def _text(self, canvas, space, e):
+        if e.lean:
+            self._lean(canvas, space, e.lean.degrees, e.lean.x, e.lean.y)
         head = typography.Head(e.head.font, e.head.scale, e.head.uppercase, e.head.color) if e.head else None
         layout = typography.lay_out(
             e.text, e.font, e.size_pt, e.leading_pt, e.tracking, e.frame_mm.w, e.frame_mm.h,

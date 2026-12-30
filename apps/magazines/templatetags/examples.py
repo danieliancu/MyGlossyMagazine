@@ -14,4 +14,4 @@ def own_pages(design_id, look):
     folder = registry.examples(design_id, look)
     if not folder or folder[0].parent.parent.name != look:      # looks/<look>/examples/
         return ""
-    return " ".join(f"{reverse('example', args=[design_id, p.name])}?look={look}&v={p.stat().st_mtime_ns // 10**9}" for p in folder)
+    return " ".join(f"{reverse('example', args=[design_id, p.name])}?look={look}&v={registry.drawn(p)}" for p in folder)

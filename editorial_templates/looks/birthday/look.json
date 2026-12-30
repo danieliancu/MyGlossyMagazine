@@ -61,8 +61,10 @@
     "modern_visual_contents",
     "modern_visual_night",
     "modern_visual_night_v",
-    "modern_visual_garden"
+    "modern_visual_garden",
+    "modern_visual_birthday_toast",
+    "modern_visual_birthday_polaroids",
+    "modern_visual_birthday_back"
   ],
-  "mixed": true,
   "cover": "modern_visual_cover_birthday"
 }

@@ -9,6 +9,13 @@ from apps.orders.printer import Simulated
 
 
 @pytest.fixture(autouse=True)
+def every_collection_can_be_begun(monkeypatch, request):
+    """The pages of the other collections are tested too, though the site says of them Coming soon."""
+    if "as_on_the_site" not in request.keywords:
+        monkeypatch.setattr("apps.magazines.views.startable", lambda look, design: True)
+
+
+@pytest.fixture(autouse=True)
 def folders(settings, tmp_path):
     """Every test gets its own folders: the real photographs and output are never touched."""
     settings.ALLOWED_HOSTS = ["testserver", "admin.localhost", ".ngrok-free.dev"]

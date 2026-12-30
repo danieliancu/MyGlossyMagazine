@@ -59,6 +59,8 @@ def places(pages, design, pics, spoken, language, tone="drama", edits=None):
     by_id, found = {p.id: p for p in pics}, []
     for page in pages:
         content = page.content
+        if content.role == "cover" and language != "en":
+            continue            # its look's lines are samples there, and the cover is written on its own (cover_lines), once
         said = writer.told.facts(edits, content.role)
         heard = {"told": said} if said else {}
         shown = [by_id[p.asset_id] for p in content.photos.values() if p.asset_id in by_id]

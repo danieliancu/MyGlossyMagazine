@@ -12,7 +12,7 @@ from apps.rendering.units import mm
 from . import art, rules, spacing
 from .constraints import intersect
 from .registry import get_style, get_template
-from .schema import RUNNING
+from .schema import Lean, RUNNING
 from .schema import (Anchor, Content, PhotoPlacement, ContentsRow, DrawnArt, DrawnCircle, DrawnContents, DrawnGradient, DrawnImage, DrawnRect, DrawnBarcode, DrawnRule,
                      DrawnText, Frame, Instance, Subhead)
 
@@ -501,6 +501,37 @@ def _shaded(drawn, name, template, setting):
     return drawn[:first] + shade + drawn[first:]
 
 
+def _leaning(drawn, template):
+    """The words on the foot of a polaroid lean with it."""
+    cards = {e.id: e for e in drawn if e.type == "image" and e.polaroid}
+    on = {e.id: cards[e.on_polaroid] for e in template.elements if e.type == "text" and e.on_polaroid in cards}
+    middle = lambda f: {"x": f.x + f.w / 2, "y": f.y + f.h / 2}
+    return [e.model_copy(update={"lean": Lean(degrees=on[e.id].tilt, **middle(on[e.id].frame_mm))}) if e.id in on else e for e in drawn]
+
+
+def _following(drawn, ids, setting):
+    """The title and standfirst over a photograph in one colour, their own when it reads on it, else white or ink, whichever
+    reads better on the worse of their places; where that is not enough the letters get a soft shadow."""
+    from apps.magazines.looks import INK, READABLE, WHITE, legible
+
+    seen = {}
+    for e in drawn:
+        if e.id in ids and (beneath := _beneath(e.frame_mm, drawn, setting)):
+            seen[e.id] = [beneath] if isinstance(beneath[0], (int, float)) else beneath
+    if not seen:
+        return drawn
+    own = next(e.color for e in drawn if e.id in seen)
+    worst = lambda colour: min(legible(colour, patches) for patches in seen.values())
+    colour = own if worst(own) >= READABLE else max((WHITE, INK), key=worst)
+    done = []
+    for e in drawn:
+        if e.id in seen:
+            shadow, strength = _shadow_for(colour, seen[e.id], e.frame_mm)
+            e = e.model_copy(update={"color": colour, **({"shadow": shadow, "shadow_strength": strength} if strength else {})})
+        done.append(e)
+    return done
+
+
 CHOSEN = {"accent": None, "light": "#FFFFFF", "dark": "#12212B"}     # None: the look's own colour
 SHADOWS = [n / 100 for n in range(20, 96, 5)]  # strengths of the shadow round letters that nothing else makes readable
 NAME_SHADOW = 0.5                                 # by themselves, a name needing a stronger shadow than this takes another colour
@@ -682,6 +713,9 @@ def _second_italic(value, font, tracking):
     return f"{' '.join(words[:best])}\n<i>{' '.join(words[best:])}</i>"
 
 
+NUMBER_MM = 16          # the big page number on a photograph of the contents
+
+
 def _repeats(template, content, setting):
     """element id -> (page, asset id, turn, mirror) of the photographs repeated on this page: the chapters the page does not number yet
     first, in their order, then the other pages; none that stands on this page already, and none twice."""
@@ -739,9 +773,10 @@ def resolve(content: Content, setting: Setting, first_page: int, template=None) 
     template = template or get_template(content.template_id)
     typography = rules.typography(setting.look)
     # a collection on the magazine's rules: its own type and the baseline grid of its running text on its pages inside (the
-    # cover and the contents keep their own ways)
+    # cover and the contents keep their own ways, but a strict collection's contents page is set in its type too)
     grid = bool(typography) and template.kind != "cover" and not any(e.type == "contents" for e in template.elements)
-    style = rules.styled(get_style(setting.style_id), setting.look) if grid else get_style(setting.style_id)
+    strict = bool(typography and typography.strict) and template.kind != "cover"
+    style = rules.styled(get_style(setting.style_id), setting.look) if grid or strict else get_style(setting.style_id)
     step_pt, area_top = (typography.step_pt, rules.rules().type_area.top_mm) if grid else (None, 0)
     if setting.accent:
         style = style.model_copy(update={"palette": style.palette | {"accent": setting.accent}})
@@ -812,7 +847,7 @@ def resolve(content: Content, setting: Setting, first_page: int, template=None) 
                     crop = Anchor(x=min(max(x, 0), 1), y=min(max(y, 0), 1))
             drawn.append(DrawnImage(
                 type="image", slot=e.slot, asset_id=placement.asset_id if placement else None, fit=e.fit,
-                crop=crop, zoom=placement.zoom if placement else 1, turn=turn, mirror=mirror,
+                crop=crop, zoom=placement.zoom if placement else 1, turn=turn, mirror=mirror, polaroid=e.polaroid, tilt=e.tilt,
                 frame_mm=bled(frame, e.bleed_edges, setting.bleed_mm, flip), **base))
             continue
 
@@ -862,7 +897,9 @@ def resolve(content: Content, setting: Setting, first_page: int, template=None) 
             align = e.align or spec.align
             if flip:
                 align = {"left": "right", "right": "left"}.get(align, align)
-            sizes = tip_sizes[0] if tip_sizes else e.size_pt or spec.size_pt
+            sizes = tip_sizes[0] if tip_sizes else e.size_pt or rules.named_size(e, setting.look) or spec.size_pt
+            if strict and rules.role_of(e) == "caption":        # those the registry puts on a photograph too
+                sizes = spec.size_pt
             # Display type sits tight to its cap height, unless a capital carries an accent.
             ascent = 0.95 if _accented(value) else spec.ascent
             descent, valign = spec.descent, e.valign
@@ -985,7 +1022,7 @@ def resolve(content: Content, setting: Setting, first_page: int, template=None) 
             drawn.append(DrawnImage(
                 type="image", slot=e.id, asset_id=asset, fit="cover", crop=_anchor(placement, frame, [], setting, flip),
                 turn=placement.turn, mirror=placement.mirror, frame_mm=frame, **base))
-            spec, number = style.text_styles["contents"], Frame(x=frame.x + 4, y=frame.y + 4, w=min(30, frame.w - 8), h=16)
+            spec, number = style.text_styles["contents"], Frame(x=frame.x + 4, y=frame.bottom - NUMBER_MM - 4, w=min(30, frame.w - 8), h=NUMBER_MM)      # at its foot, away from the faces
             from apps.magazines.looks import readable
             colour = readable(style.colour(e.number_color), _beneath(number, drawn, setting))   # white, or ink on a light photo
             drawn.append(DrawnContents(
@@ -1042,6 +1079,10 @@ def resolve(content: Content, setting: Setting, first_page: int, template=None) 
     if template.colours:
         accent = (setting.masthead or {}).get("color") or style.colour("accent")
         drawn = _coloured(drawn, template, setting, accent)
+    drawn = _leaning(drawn, template)
+    following = {e.id for e in template.elements if e.type == "text" and e.follows_photo}
+    if following:
+        drawn = _following(drawn, following, setting)
     if shaded:
         drawn = _shaded(drawn, next(e for e in drawn if e.id == shaded), template, setting)
     drawn = _over_accessories(drawn, style.colour(template.background))

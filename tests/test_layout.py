@@ -551,6 +551,10 @@ def test_the_contents_repeats_photos_of_the_magazine_with_their_page():
     numbers = [e for e in drawn if e.type == "contents" and e.id.startswith("repeat_")]
     assert [e.slot for e in repeated] == ["repeat_one", "repeat_two"] and len(numbers) == 2
     assert numbers[0].rows[0].page == 10                            # the chapter not numbered on the page yet
+    under = {e.slot: e.frame_mm for e in drawn if e.type == "image"}
+    for number in (e for e in drawn if e.type == "contents" and e.numbers == "only"):       # at the foot of its photograph, whole on it
+        photo = under[number.overlaps[0]]
+        assert photo.x <= number.frame_mm.x and photo.y + photo.h * 0.6 < number.frame_mm.y and number.frame_mm.bottom < photo.bottom, number.id
     assert len({e.asset_id for e in repeated}) == 2 and not {e.asset_id for e in repeated} & set(shown.values())
     # the caption of a photograph under a big number is that photograph's, never the one of the photograph it replaced
     said = Setting("editorial_classic", contents=rows, inside=inside, everywhere=True,

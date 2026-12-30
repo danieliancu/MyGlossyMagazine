@@ -252,7 +252,9 @@ main:has(.rack, .stage) { overflow-x: clip; }
 }
 .shelf-page { max-width: 1160px; margin: 0 auto; padding: 72px 24px 96px; } .shelf-page header { max-width: 720px; margin-bottom: 40px; } .shelf-page h1 { margin: 0 0 12px; } .shelf-page h2 { margin: 48px 0 20px; }
 .covers.grid { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 32px 24px; }
-.grid .see { gap: 12px; text-align: center; } .see span { font-size: 16px; text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 4px; }
+.grid .see { gap: 12px; text-align: center; }
+/* a magazine that cannot be begun yet: a band at the foot of its cover, and in place of the button */
+.covers a:has(.soon) > :is(img, .soon) { grid-area: 1 / 1; } .covers a .soon { align-self: end; z-index: 1; padding: 7px 4px; text-align: center; background: var(--ink); color: #fff; font: 600 12px/1.2 Jost, sans-serif; letter-spacing: .08em; text-transform: uppercase; text-decoration: none; } .button.soon, .button.soon:hover { cursor: default; color: var(--quiet); border-color: var(--line); } .button.soon[hidden] { display: none; } .again .soon { padding: 15px 40px; font-size: 17px; } .see span { font-size: 16px; text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 4px; }
 /* "Make your Wedding magazine" on one line where it fits; else it is cut and "Make this magazine" shows. */
 .covers .make { position: relative; display: flex; flex-wrap: wrap; gap: 0; height: 36px; overflow: hidden; text-align: center; font-size: 14px; line-height: 36px; color: var(--quiet); } .make i { width: 1px; height: 36px; margin-right: -1px; } .make span { flex: 1 0 auto; position: relative; z-index: 1; white-space: nowrap; background: var(--desk); } .make [aria-hidden] { position: absolute; inset: 0; z-index: 0; } .make:is(:hover, :focus-visible) { color: var(--ink); } .make:is(:hover, :focus-visible) span { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 4px; }
 .shelf-page .also ul { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 10px 24px; }

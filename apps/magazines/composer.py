@@ -44,6 +44,7 @@ REUSE = 0.8              # photographs a page's turn is worth: one that suits th
 SPREAD_AVERAGE = 3.5     # photographs a look's spread takes on average at least, when generous and busy spreads take turns
 DENSE_AVERAGE = 5        # the same, when too few photographs are large enough to fill a page on their own
 SINGLE_TIMES = 2         # a layout that alone takes its number may come this often; more, and the magazine grows
+HIDDEN = 3               # cost of a face under a solid panel: another photograph goes there while there is one
 SOFT = 50                # cost of printing below PPI_SERIOUS: more than everything else together
 OTHER_SHARES = 1500      # how many other ways of sharing the photographs out are looked at when some would print too soft
 AUTOMATIC = {"folio", "folio_left", "folio_right", "running_title", "running_head", "running_head_right"}
@@ -133,14 +134,6 @@ def for_look(design, look, seed="", strict=False, limit=None, target=None, stand
     if not kept:
         return design
     get = registry.get_template
-    if looks.mixed(look):       # its own pages stand among the design's, listed after them where they fit
-        def keep(p, front=False):
-            layouts = [i for i in p.layouts if i not in kept or i in mine] or p.layouts
-            own = [get(i).photo_slots for i in layouts if i in mine]
-            # in the front the place prefers its busiest own page (the night's collage), taken where the photographs allow
-            return p.model_copy(update={"layouts": layouts, **({"photos": max(own)} if front and own else {})})
-        return design.model_copy(update={"front": [keep(p, True) for p in design.front], "back": [keep(p) for p in design.back],
-                                         "modules": [[keep(p) for p in module] for module in design.modules]})
     pick_of = lambda texted, role: texted[int(hashlib.sha256(f"{seed}|{role}".encode()).hexdigest(), 16) % len(texted)]
 
     def adapted(position):
@@ -174,11 +167,10 @@ def for_look(design, look, seed="", strict=False, limit=None, target=None, stand
         return dealt[span]
 
     def strict_(position):
-        if position.role == "letter" and (own := [i for i in mine if i in position.layouts]):
-            numbers = {get(i).photo_slots for i in own}         # the look's contents, always
-            bare = [i for i in position.layouts if i not in kept and get(i).photo_slots in numbers and not get(i).needs]
-            return position.model_copy(update={"layouts": own + bare, "photos": get(own[0]).photo_slots})
         if position.role in FIXED:
+            own = [i for i in mine if i in position.layouts]
+            if any(not get(i).needs for i in own):      # the look's contents and its back, always: never the design's
+                return position.model_copy(update={"layouts": own, "photos": get(own[0]).photo_slots})
             return adapted(position)
         span = get(position.layouts[0]).span
         queue = deal(span)
@@ -462,6 +454,11 @@ def on_panel(template, text):
                and r.frame_mm.right >= f.right and r.frame_mm.bottom >= f.bottom for r in template.elements)
 
 
+def panels_on(template, element):
+    """The solid panels laid over this photograph (Birthday's garden: white rounded cards): what is under them is not seen."""
+    return [r.frame_mm for r in template.elements if r.type == "rect" and r.opacity >= 0.9 and element.id in r.overlaps]
+
+
 def unrest(pic, template, element, captions=True):
     """How uneven the photograph is under the words printed on it: 0 is a clear sky, a face is far above the limit."""
     f, words = element.frame_mm, words_on(template, element, captions)
@@ -543,7 +540,8 @@ class Places:
         key = group[0].id, len(group), element.slot, pic.id
         if key not in self.known:
             own = [(t, e) for t in group for e in t.images if e.slot == element.slot]
-            self.known[key] = (slot_cost(pic, element) + 1.5 * min(unrest(pic, t, e) for t, e in own),
+            hidden = all(faces_covered(pic, e.frame_mm, panels_on(t, e)) for t, e in own)      # a card over someone's face
+            self.known[key] = (slot_cost(pic, element) + 1.5 * min(unrest(pic, t, e) for t, e in own) + HIDDEN * hidden,
                                all(self.soft(pic, e) for _, e in own))
         return self.known[key]
 
@@ -884,14 +882,23 @@ def look_design(design, order, pics):
                 alone[key] = alone.get(key, 0) + 1
         return max(alone.values(), default=0)
 
+    def unplaced(option):
+        """Photographs that would find no place at this size: a look of few layouts (Birthday: one photograph or eleven) does
+        not take every number."""
+        try:
+            return len(pics) - sum(plan_size(dealt(option), len(pics), [option[0]])[1])
+        except ComposeError:
+            return len(pics)
+
     fits = [o for o in possible if enough(o)]
-    for best in reversed(fits or possible[:1]):        # the largest that keeps the average, else the smallest there is
+    # the one that leaves the fewest photographs out, then the largest that keeps the average, else the smallest there is
+    for best in sorted(fits or possible[:1], key=lambda o: (unplaced(o), -o[0])):
         made = dealt(best)
         times = repeated(made, best)
         if times is None:
             continue
         if times > SINGLE_TIMES:
-            for larger in [o for o in possible if o[0] > best[0] and enough(o)][:1]:     # never thinner than the average
+            for larger in [o for o in possible if o[0] > best[0] and enough(o) and unplaced(o) <= unplaced(best)][:1]:     # never thinner than the average
                 other = dealt(larger)
                 if repeated(other, larger) is not None:
                     return other, [larger[0]]
@@ -1074,8 +1081,7 @@ def compose(design, pics, order, progress=lambda fraction: None):
         template, photos = group[0], {}
         if role not in FIXED and template.id in looks.kept_layouts() and chosen_layouts.get(role) != template.id:
             # a look's title or text only on a photograph calm enough (never instead of what the owner chose)
-            # a look whose pages stand among the design's (Birthday) keeps one of its own, never the design's older page
-            steadier = steady(template, list(placed[i].values()), [*([] if looks.mixed(order.look) else position.layouts), *(
+            steadier = steady(template, list(placed[i].values()), [*position.layouts, *(
                 l for l in looks.own_layouts(order.look) if l not in looks.only_with_subject(order.look))], used, before)
             if steadier is not template:
                 placed[i], group, template = dict(zip((e.slot for e in steadier.images), placed[i].values())), [steadier], steadier
@@ -1181,16 +1187,27 @@ def chosen(template, content, design_id, seed):
     return out
 
 
+def printed_cover_words(look, language):
+    """The look's cover lines that may be printed as they are: all of them in English, the language they are written in;
+    in another one only those it has words for (the issue line) and figures. The others are samples there, faded and never
+    printed, until the Writer writes them (Birthday, 30 December: "Make a wish" on a Romanian cover)."""
+    label = get_language(language).label
+    return {slot: line for slot, line in looks.cover_words(look).items()
+            if language == "en" or label(line) != line or not any(c.isalpha() for c in line)}
+
+
 def write(template, content, setting, page, order, position):
     """What stands on every magazine."""
     look = getattr(order, "look", "")
-    # every cover comes with its look's lines, true of any such magazine, printed as they are; each can be changed like any
-    # text, and Cover > Write my cover lines writes the large ones from the photos
-    own = dict(looks.cover_words(look)) if content.role == "cover" else {}
+    # every cover comes with its look's lines, true of any such magazine, printed as they are in English; each can be changed
+    # like any text, and Cover > Write my cover lines writes the large ones from the photos
+    own = printed_cover_words(look, order.language) if content.role == "cover" else {}
     if "subtitle_more" in own and "subtitle_more" not in template.text_slots:      # one line where the cover has no second
         own["subtitle"] = f"{own.get('subtitle', '')} {own.pop('subtitle_more')}".strip()
     proposed = {"masthead": order.title, "date_label": order.date, "issue_label": "Personal edition"} | own | position.texts
-    proposed = {e.slot: e.default_text for e in template.texts if e.default_text} | proposed    # "Thank you!", in its language
+    # "Thank you!", in its language, where only the owner's words may stand otherwise; the title an example page was drawn
+    # with ("Among friends") is never printed: blind text stands there, and the story is written into it
+    proposed = {e.slot: e.default_text for e in template.texts if e.default_text and e.own_only} | proposed
     label = get_language(order.language).label
     for slot, title in chosen(template, content, setting.style_id, order.title).items():
         if slot not in content.texts and slot not in proposed:   # its sample: we write the title of what its badge tells

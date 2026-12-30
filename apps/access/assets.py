@@ -7,6 +7,7 @@ import gzip
 import hashlib
 import os
 import re
+import time
 from functools import lru_cache
 from importlib.metadata import version as installed
 
@@ -36,13 +37,14 @@ def _version(moment):
     return hashlib.sha256("\n".join(parts).encode()).hexdigest()[:8]
 
 
-_pages = 0      # pages asked for since the start: while developing, the files are looked at again once for each
+LOOKED_FOR = 10     # seconds: while developing, a page asked for later than this after the last look at the files looks again
+_looked = 0.0       # when that look was
 
 
 def version():
-    """While developing the files are looked at again once for each page asked for (not for each second a page takes, nor
-    for the files it asks for: on a disk shared with Windows that walk takes a second); on a server only when it starts."""
-    return _version(_pages if settings.DEBUG else 0)
+    """While developing the files are looked at again when a page is asked for, every ten seconds at most (not for the files
+    it asks for: on a disk shared with Windows that walk takes a second); on a server only when it starts."""
+    return _version(_looked if settings.DEBUG else 0)
 
 
 class VersionedStorage(StaticFilesStorage):
@@ -69,8 +71,9 @@ class Assets:
             request.path_info = request.path = settings.STATIC_URL + request.path_info[asked.end():]
         static = request.path_info.startswith(settings.STATIC_URL)
         if not static:
-            global _pages
-            _pages += 1
+            global _looked
+            if time.monotonic() - _looked >= LOOKED_FOR:
+                _looked = time.monotonic()
         response = self.get_response(request)
         if static and response.status_code in (200, 304):
             # An old page may still ask with an old version: it gets the file of today, but must not keep it under that address.

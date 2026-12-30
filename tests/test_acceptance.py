@@ -1409,7 +1409,7 @@ def test_the_form_says_how_few_photos_are_enough(client):
             plan_size(made, editions[p.id], p.pages)              # this many are enough, one fewer is not
             with pytest.raises(ComposeError, match="1 more photo is needed"):
                 plan_size(made, editions[p.id] - 1, p.pages)
-    assert least["wedding"]["standard"] == 9 and least["travel"]["standard"] == 7       # Wedding: its own pages take more
+    assert least["wedding"]["standard"] == 10 and least["birthday"]["standard"] == 8 and least["travel"]["standard"] == 7       # their own pages only, the back too
     assert page.index('id="details"') < page.index('id="photos"') and 'id="edition"' not in page                # the photos come first, the edition after them
 
 
@@ -1459,13 +1459,33 @@ def test_every_magazine_can_be_made_from_the_shelves(client):
     page = client.get("/magazines/").content.decode()
     links = re.findall(r'<a class="make" href="([^"]+)"><i></i><span>(.+?)</span>', page)
     assert "<h1>Make your own magazine</h1>" in page
-    assert len(links) == page.count('<img src=') == page.count("See what’s inside") and "Make your Wedding magazine" in dict(map(reversed, links)) and "Make your Anniversary magazine" in dict(map(reversed, links))
+    assert {name for _, name in links} == {"Make your Wedding magazine", "Make your Birthday magazine"}
+    assert page.count('<img src=') == page.count("See what’s inside") == len(links) + page.count('<span class="soon">Coming soon</span>')
     assert 'alt="Wedding magazine"' in page
     for address, _ in links[:3]:
         form = client.get(address.replace("&amp;", "&")).content.decode()
         assert f'name="look" value="{address.split("look=")[1]}"' in form and '<link rel="canonical" href="http://testserver/new/">' in form
         assert 'content="noindex"' in form and "Change</a>" not in form and "data-stage=" not in form and 'class="every"' not in form      # nothing to find here, and nothing else to choose
     assert "<h1>Make your Wedding magazine</h1>" in client.get("/new/?look=wedding").content.decode()
+
+
+@pytest.mark.as_on_the_site
+def test_a_collection_still_to_come_cannot_be_begun(client, settings):
+    """Only the collections with pages of their own on the magazine's rules; the others say Coming soon and lead to their page."""
+    from apps.magazines.collections import collections
+
+    settings.RATE_LIMITS = settings.RATE_LIMITS | {"create": (1000, 1000)}
+    begin = lambda **more: client.post("/new/create/", {"title": "Summer", "product": "standard"} | more).status_code
+    for page in (p for g in collections() for p in g["pages"]):
+        reply = client.get(f"/new/?design={page['design']}&look={page['slug']}")
+        if page.get("open"):
+            assert reply.status_code == 200 and begin(design=page["design"], look=page["slug"]) == 201, page["slug"]
+        else:
+            assert reply["Location"] == f"/magazines/{page['slug']}/" and begin(design=page["design"], look=page["slug"]) == 422, page["slug"]
+    assert begin(design="modern_visual") == begin(design="modern_visual", look="wedding") == 422       # never on the old pages
+    assert 'name="design" value="modern_visual"' in client.get("/new/?look=birthday").content.decode()
+    home = client.get("/").content.decode()
+    assert "look=travel" not in home and "look=wedding" in home and '<span class="soon">Coming soon</span><b>Travel</b>' in home
 
 
 def test_the_pillars_keep_only_what_was_written():
@@ -2061,10 +2081,12 @@ def test_each_magazine_says_something_of_its_own_beside_its_pages(client):
 
     pages = [p for g in collections() for p in g["pages"]]
     texts = [text for p in pages for _, text in p["inside"]]
-    assert len(texts) == len(set(texts)) and all(5 <= len(p["inside"]) <= {"wedding": 21, "birthday": 8}.get(p["slug"], 7) for p in pages)    # Wedding: every spread of its own, its light pages too; Birthday: every spread of its example
+    assert len(texts) == len(set(texts)) and all(5 <= len(p["inside"]) <= {"wedding": 21, "birthday": 5}.get(p["slug"], 7) for p in pages)    # Wedding: every spread of its own, its light pages too; Birthday: every spread of its example
     for page in pages:
         shown = client.get(f"/magazines/{page['slug']}/").content.decode()
-        assert "Look inside" not in shown and '<dialog class="look"' not in shown and shown.count(f'look={page["slug"]}">Make your {page["name"]} magazine'.replace("'", "&#x27;")) == 2 and "Free to start." in shown and "pages, up to" not in shown
+        assert "Look inside" not in shown and '<dialog class="look"' not in shown and "pages, up to" not in shown
+        begins = shown.count(f'look={page["slug"]}">Make your {page["name"]} magazine'.replace("'", "&#x27;"))
+        assert (begins, shown.count('class="button soon">Coming soon'), "Free to start." in shown) == ((2, 0, True) if page.get("open") else (0, 2, False))
         assert '<a class="button" href="#inside">Inside the magazine</a>' in shown and 'id="inside"' in shown
         name = page["name"].replace("'", "&#x27;")
         assert f'{name} · Example cover.' in shown and "Example magazine" not in shown          # the example said once, at the cover
@@ -2284,7 +2306,7 @@ def test_the_title_of_a_cover_is_spaced_by_eye_in_every_look(client):
     assert client.get("/new/title.json", {"look": "travel", "title": "日本"}).json()["advances"] == []     # the browser finds another font
     bold, reply = looks.masthead("bold"), client.get("/new/title.json", {"look": "bold", "title": "Laura"}).json()
     assert reply["advances"] == list(placed(reply["text"], bold["font"], bold["tracking"], True))      # every look, also those once left out
-    assert '"letters": "/new/title.json"' in client.get("/new/?look=travel").content.decode()
+    assert '"letters": "/new/title.json"' in client.get("/new/?look=wedding").content.decode()
 
 
 def test_the_first_page_shows_what_one_can_do_with_a_magazine(client, settings):

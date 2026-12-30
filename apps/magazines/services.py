@@ -3,6 +3,7 @@ import hashlib
 import io
 import json
 import re
+import threading
 from types import SimpleNamespace
 from dataclasses import replace
 
@@ -27,7 +28,7 @@ from apps.rendering.text import split_to_fit
 
 from . import binding, looks, state
 from .brief import facts
-from .composer import AUTOMATIC, SHORT, against_blind, bare_places, fill, no_more_than_blind, own_words, pics_from, framed, say, setting_from
+from .composer import AUTOMATIC, SHORT, against_blind, bare_places, fill, no_more_than_blind, own_words, pics_from, framed, printed_cover_words, say, setting_from
 from .languages import get_language
 from .models import TITLE_LENGTH, Issue, Revision, Unit
 from .placeholder import Filler
@@ -561,9 +562,11 @@ def set_arrangement(issue, unit, template_id):
     issue.edits = {**(issue.edits or {}), "arrangement": template_id}
     issue.save(update_fields=["edits"])
     content.template_id = template_id
-    own = looks.cover_words(issue.look)      # places this arrangement has and the last had not take the look's lines, never left bare
+    own = printed_cover_words(issue.look, issue.language)      # places this arrangement has and the last had not take the look's lines
     content.texts |= {slot: own[slot] for slot in registry.get_template(template_id).text_slots - AUTOMATIC
                       if slot in own and slot not in content.texts and slot not in content.edited}
+    fill(registry.get_template(template_id), content, setting_for(issue, [(unit.first_page, content)]), unit.first_page,
+         Filler(looks.cover_words(issue.look)))      # or their sample, never left bare
     unit.content = content.model_dump(mode="json")
     unit.save(update_fields=["content"])
     changed = refresh(issue)
@@ -780,6 +783,10 @@ def check_issue(issue, units=None):
     return found + check_sequence([(u.first_page, u.span, i.kind) for u, i in zip(units, instances)], issue.page_count)
 
 
+# A browser asks for both pages of a spread, large and small, at the same moment: the first one draws them, the others wait.
+_drawing = [threading.Lock() for _ in range(32)]
+
+
 def previews(unit, draw=True):
     """(key, [image path per page]), drawn by the same renderer as the print file and cached. Without `draw` they are drawn
     when the browser asks for them."""
@@ -789,11 +796,13 @@ def previews(unit, draw=True):
     key = hashlib.sha256(stamp.encode()).hexdigest()[:24]
     paths = [settings.WORKING_DIR / "previews" / key[:2] / f"{key}_{i}.jpg" for i in range(instance.span)]
     if draw and not all(p.exists() for p in paths):
-        pdf = render_bytes([instance], LibrarySource("proxy"), assets)
-        for i, path in enumerate(paths):
-            buffer = io.BytesIO()
-            rasterise(pdf, i, PREVIEW_DPI).save(buffer, "JPEG", quality=86)
-            write_atomic(path, buffer.getvalue())
+        with _drawing[int(key[:8], 16) % len(_drawing)]:
+            if not all(p.exists() for p in paths):
+                pdf = render_bytes([instance], LibrarySource("proxy"), assets)
+                for i, path in enumerate(paths):
+                    buffer = io.BytesIO()
+                    rasterise(pdf, i, PREVIEW_DPI).save(buffer, "JPEG", quality=86)
+                    write_atomic(path, buffer.getvalue())
     return key, paths
 
 

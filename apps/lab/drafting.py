@@ -34,7 +34,7 @@ TIP_SQUARE = 0.69          # the words of a badge stand in the square inside its
 # What the lab manages itself; everything else of an element is kept in "extra".
 MANAGED = {"id", "type", "frame_mm", "parts", "drawn_w", "slot", "style", "align", "color", "max_lines", "columns", "subheads",
            "size_pt", "capacity", "weight", "bleed_edges", "aspect_range", "overlaps", "src", "numbers", "first", "count", "valign",
-           "default_text", "font", "uppercase", "subheads_upper", "lines_up", "grid"}
+           "default_text", "font", "uppercase", "subheads_upper", "lines_up", "grid", "size"}
 
 
 class LabError(ValueError):
@@ -128,6 +128,8 @@ def template_from(spec):
             for field in ("columns", "subheads", "capacity"):
                 if b.get(field):
                     e[field] = int(b[field])
+            if b.get("size") and not b.get("size_pt"):
+                e["size"] = b["size"]                  # a size of the collection's, by its name; one set in the lab wins
             if b.get("size_pt"):
                 e["size_pt"] = [float(v) for v in b["size_pt"]]
                 # the box holds its lines at the smallest size it was given: measured on the ink of the example's letters,
@@ -364,7 +366,7 @@ def boxes_from(raw):
         b = {"id": e["id"], "kind": "tip" if e["id"] in tipped else e["type"], "x": f["x"], "y": f["y"], "w": f["w"], "h": f["h"]}
         for field in ("slot", "style", "align", "color", "max_lines", "columns", "subheads", "size_pt", "capacity", "weight", "src",
                       "numbers", "first", "count", "valign", "default_text", "bleed_edges", "aspect_range", "font", "uppercase",
-                      "subheads_upper", "lines_up", "grid"):
+                      "subheads_upper", "lines_up", "grid", "size"):
             if field in e:
                 b[field] = e[field]
         if e["type"] == "image":

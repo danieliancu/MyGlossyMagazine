@@ -61,7 +61,7 @@
         "x": 5.0,
         "y": 84.0,
         "w": 136.33,
-        "h": 36.0
+        "h": 24.0
       },
       "overlaps": [
         "hero",
@@ -77,12 +77,6 @@
       "align": "left",
       "color": "ink",
       "default_text": "Among friends",
-      "font": "VidaRo-Regular",
-      "uppercase": true,
-      "size_pt": [
-        40.0,
-        68.0
-      ],
       "grid": {
         "cols": [
           1,
@@ -100,21 +94,17 @@
         "panel_title",
         "panel_standfirst"
       ],
-      "capacity": 22
+      "capacity": 22,
+      "size": "large"
     },
     {
       "id": "standfirst",
       "type": "text",
       "slot": "standfirst",
       "style": "standfirst",
-      "max_lines": 3,
+      "max_lines": 2,
       "align": "left",
       "color": "ink",
-      "font": "PlayfairDisplay-Italic",
-      "size_pt": [
-        16.0,
-        16.0
-      ],
       "grid": {
         "cols": [
           1,
@@ -125,13 +115,13 @@
         "x": 12.0,
         "y": 88.0,
         "w": 122.333,
-        "h": 25.0
+        "h": 14.0
       },
       "overlaps": [
         "hero",
         "panel_standfirst"
       ],
-      "capacity": 130
+      "capacity": 100
     },
     {
       "radius_mm": 4,
@@ -187,10 +177,6 @@
       "color": "on_dark",
       "valign": "bottom",
       "capacity": 40,
-      "size_pt": [
-        7.5,
-        8.0
-      ],
       "frame_mm": {
         "x": 12.0,
         "y": 277.0,

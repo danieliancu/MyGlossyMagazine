@@ -472,12 +472,12 @@ def test_edit_cover_shows_each_colour_and_layout_as_a_small_picture_of_this_cove
 
 
 def test_a_wedding_with_too_few_photos_for_its_own_pages_is_not_made(client, db):
-    """Wedding is made of its own pages: 12 of them take 9 photos, so 7 are asked to be more before anything is made."""
+    """Wedding is made of its own pages: 12 of them take 10 photos, its own back page included, so 7 are asked to be more before anything is made."""
     issue = Issue.objects.get(pk=start(client, look="wedding", title="Ana & Tom"))
     for i in range(7):
         send(client, issue.pk, tiny(seed=i))
     page = client.get(f"/magazine/{issue.pk}/make/").content.decode()
-    assert "Available from 9 photos" in page
+    assert "Available from 10 photos" in page
     reply = client.post(f"/magazine/{issue.pk}/make/", {"product": "standard"})
     assert reply.status_code == 302 and reply["Location"].endswith("/make/") and not issue.jobs.exists()
 
@@ -590,3 +590,33 @@ def test_a_spread_takes_another_of_the_looks_pages_in_the_editor_its_new_places_
             break
         client.post(f"/magazine/{issue.pk}/undo/")
     assert Content.model_validate(issue.units.get(first_page=unit.first_page).content).template_id == content.template_id
+
+def test_no_sample_words_of_a_look_or_a_layout_are_printed_in_a_magazine_in_another_language(client, db, monkeypatch):
+    """Birthday, 30 December: "Make a wish" on the cover and "Among friends" inside were printed in a Romanian magazine."""
+    from apps.layouts import registry
+    from apps.magazines import looks, services
+
+    monkeypatch.setattr(writer, "write_story", lambda *a, **k: {})      # nothing could be written
+    for look in ("birthday", "wedding"):
+        issue = made(client, 20, look=look, language="ro", story="1")
+        lines = {t for t in looks.cover_words(look).values() if any(c.isalpha() for c in t) and "{date}" not in t}
+        lines |= {e.default_text for u in issue.units.all() for e in registry.get_template(u.content["template_id"]).texts if e.default_text}
+        units = list(issue.units.order_by("first_page"))
+        assert not [t for u in units for t in u.content["texts"].values() if t in lines]
+        assert units[0].content["placeholder"].get("headline")          # shown faded, so that it can be written
+        services.without_placeholders(issue, units)
+        printed = {e["text"].lower() for u in units for e in u.instance["elements"] if e["type"] == "text"}
+        assert not printed & {" ".join(t.split()).lower() for t in lines} and not printed & {t.lower() for t in lines}
+
+
+def test_a_cover_in_another_language_is_written_once_never_with_the_story_too(client, db, monkeypatch):
+    asked, real = [], writer.write_story
+    monkeypatch.setattr(writer, "write_story", lambda issue, places, *a, **k: asked.append(places) or real(issue, places, *a, **k))
+    made(client, 20, look="birthday", language="ro", story="1")
+    keys = {p["key"] for places in asked for p in places if p["kind"].startswith("cover")}
+    assert "headline" in keys and all(k.startswith(("headline", "subtitle", "teaser")) for k in keys)       # cover_lines' own, by their places
+
+
+def test_a_birthday_in_english_never_prints_the_title_of_the_example_page(client, db):
+    issue = made(client, 20, look="birthday")
+    assert not [u for u in issue.units.all() if u.content["texts"].get("headline") in ("Among friends", "A night to remember")]

@@ -57,7 +57,7 @@ def main(look, publish):
     setting = Setting(design, title=plan["title"], contents=[tuple(row) for row in plan["contents"]], masthead=looks.masthead(look),
                       accent=looks.accent(look),   # its colour (Wedding pink)
                       facts={n: Facts(a.width, a.height, tuple(plan.get("focus", {}).get(n, (0.5, 0.45)))) for n, a in assets.items()},
-                      barcode=False)
+                      barcode=False, look=look)      # its own type and the rules, as in a magazine
     today = get_language("en").month(datetime.date.today())
     contents, number = [], 1
     for page in plan["pages"]:              # the photographs the contents page repeats, from the pages they stand on

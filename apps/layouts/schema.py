@@ -9,6 +9,7 @@ StylePack -> fonts, palette and text styles
 Content   -> what was chosen for one page or spread
 Instance  -> the fully resolved drawing; the renderer needs nothing else
 """
+import math
 from typing import Annotated, Literal, Union
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
@@ -102,6 +103,9 @@ class ImageElement(Element):
     aspect_range: tuple[float, float] = (0.2, 5)  # width / height of suitable photographs
     optional: bool = False
     weight: Annotated[int, Field(ge=1, le=3)] = 1  # 3 marks the hero
+    polaroid: bool = False           # on a white card with a wide foot, as an instant photograph: the frame is the picture's own,
+                                     # the card stands round it (Polaroid)
+    tilt: Annotated[float, Field(ge=-12, le=12)] = 0      # degrees, clockwise, round the middle of the picture (a polaroid's)
 
 
 class TextElement(Element):
@@ -115,6 +119,7 @@ class TextElement(Element):
     valign: Literal["top", "bottom"] = "top"
     color: Colour | None = None
     size_pt: tuple[float, float] | None = None     # overrides the style pack's range
+    size: Id | None = None           # one of the sizes the collection's typography names for this role ("large")
     optional: bool = True
     own_only: bool = False           # shows what the user wrote and is otherwise left out: no hint, and a generated caption only when asked for
     day: bool = False                # unless the owner wrote it, the day most of the photographs were taken ("14 June"), as the
@@ -131,6 +136,9 @@ class TextElement(Element):
     # the page was drawn from): the size, colour and spacing stay the style's
     font: Annotated[str, Field(pattern=r"^[A-Za-z0-9]+-[A-Za-z0-9]+$|^[A-Za-z0-9]+$", max_length=60)] | None = None
     uppercase: bool | None = None    # in capitals or not, whatever its style says (a badge's title, as in the example)
+    on_polaroid: Id | None = None    # on the foot of this image's card, leaning with it
+    follows_photo: bool = False      # over a photograph: its colour when it reads there, else white or ink, the same for all the
+                                     # words of the page that follow it, with a soft shadow where no colour is enough
     # in line with a photograph: "top", the capitals of its first line rise to the box's top edge; "bottom", its last line
     # stands on the box's bottom edge (and the words keep to the bottom). Without it there is room for accents and descenders
     lines_up: Literal["top", "bottom"] | None = None
@@ -196,7 +204,7 @@ class ArtElement(Element):
 
 
 class RepeatElement(Element):
-    """A photograph of another page of the magazine with that page's number large on it, as a contents page shows what is
+    """A photograph of another page of the magazine with that page's number large at its foot, as a contents page shows what is
     inside: the resolver takes it from the setting (a chapter not numbered on this page first). Its top follows `below` (the
     rows of a contents list), and it is left out where less than min_h_mm stays."""
     type: Literal["repeat"]
@@ -441,6 +449,9 @@ class Content(Strict):
 
 # --- Instance ----------------------------------------------------------------
 
+CARD_SIDE_MM, CARD_FOOT_MM = 3.5, 13          # the white of a polaroid round its picture, and beneath it
+
+
 class Drawn(Strict):
     id: Id
     frame_mm: Frame
@@ -456,11 +467,39 @@ class DrawnImage(Drawn):
     zoom: Annotated[float, Field(ge=1, le=4)] = 1
     turn: Literal[0, 90, 180, 270] = 0
     mirror: bool = False
+    polaroid: bool = False
+    tilt: float = 0
+
+    @property
+    def card_mm(self):
+        """The card of a polaroid, before it is tilted."""
+        f = self.frame_mm
+        return Frame(x=f.x - CARD_SIDE_MM, y=f.y - CARD_SIDE_MM, w=f.w + 2 * CARD_SIDE_MM, h=f.h + CARD_SIDE_MM + CARD_FOOT_MM)
+
+    @property
+    def reach_mm(self):
+        """All it covers on the page: the picture, or the box round its tilted card."""
+        if not self.polaroid:
+            return self.frame_mm
+        f, c, a = self.frame_mm, self.card_mm, math.radians(self.tilt)
+        cx, cy = f.x + f.w / 2, f.y + f.h / 2
+        spots = [(cx + (x - cx) * math.cos(a) - (y - cy) * math.sin(a), cy + (x - cx) * math.sin(a) + (y - cy) * math.cos(a))
+                 for x in (c.x, c.right) for y in (c.y, c.bottom)]
+        left, top = min(x for x, _ in spots), min(y for _, y in spots)
+        return Frame(x=left, y=top, w=max(x for x, _ in spots) - left, h=max(y for _, y in spots) - top)
+
+
+class Lean(Strict):
+    """Words that lean with their polaroid: the degrees, clockwise, and the point they turn round."""
+    degrees: float
+    x: float
+    y: float
 
 
 class DrawnText(Drawn):
     type: Literal["text"]
     slot: Id
+    lean: Lean | None = None
     text: str
     font: str
     size_pt: Annotated[float, Field(gt=0, le=320)]

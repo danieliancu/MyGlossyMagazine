@@ -6,7 +6,7 @@ import "./mine.js";
 // turns through its photographs, round and round, each new name typed over its title, from the first when it comes there,
 // so that it arrives as it was seen at the side. At its left the photographs it turns through, the one it shows
 // framed in red.
-const deck = JSON.parse(document.getElementById("deck").textContent);          // [design, look, name, example pages, turns]
+const deck = JSON.parse(document.getElementById("deck").textContent);          // [design, look, name, example pages, turns, soon]
 const stage = document.querySelector(".stage");
 const places = [...stage.querySelectorAll(".deck .cover")];      // five, at -2 … 2; only the middle and the next are seen
 const reel = stage.querySelector(".strip .reel");
@@ -18,11 +18,12 @@ const nth = i => covers[((i % covers.length) + covers.length) % covers.length];
 const SHOWN = 3000, TYPED = 110;                 // SHOWN: how long a cover stays before the next photo
 
 function dress(place, cover) {                                   // a place shows this cover, as it comes
-  const [design, slug, name, pages, turns] = cover;
+  const [design, slug, name, pages, turns, soon] = cover;
   place.querySelectorAll(".swap").forEach(layer => layer.remove());
   place._cover = cover;
   place.querySelector("img").src = turns.length ? turns[0].image : `${stage.dataset.covers}${design}/${slug}.webp`;
   Object.assign(place.dataset, { look: design, name, slug });
+  if (soon) place.dataset.soon = ""; else delete place.dataset.soon;
   if (pages) place.dataset.pages = pages; else delete place.dataset.pages;
   place.setAttribute("aria-label", `Look inside ${name}`);
 }
@@ -57,7 +58,7 @@ function settle() {                                              // who stands w
   else if (settled) roll(nth(now)[4]);                           // the arrow: the film comes on with the cover
   settled = true;
   stage.setAttribute("aria-label", `Templates: ${nth(now)[2]}, ${(now % covers.length + covers.length) % covers.length + 1} of ${covers.length}`);
-  document.getElementById("stage-below").textContent = `${nth(now)[2]} Magazine · Example cover`;     // under it, the name of the cover in the middle
+  document.getElementById("stage-below").textContent = `${nth(now)[2]} Magazine · ${nth(now)[5] ? "Coming soon" : "Example cover"}`;     // under it, the name of the cover in the middle
   turnsOf();
 }
 function fill() {                                                // every place from the cover now in the middle
@@ -248,6 +249,7 @@ function follow() {
   const cover = track.querySelector("li.now:not(.twin) a");
   if (make.getAttribute("href") === cover.dataset.make) return;
   make.href = cover.dataset.make;
+  make.firstChild.textContent = "soon" in cover.dataset ? "See what’s inside" : "Start this magazine for free";     // one still to come leads to its page
   make.querySelector("span").textContent = `: ${cover.querySelector("b").textContent}`;
 }
 function rest() {                                            // once it lies still on a copy, it goes on from the cover itself

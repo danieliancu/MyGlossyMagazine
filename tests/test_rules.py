@@ -195,3 +195,109 @@ def test_every_layout_of_the_library_still_validates():
     for template_id in registry.templates():
         Template.model_validate(registry.get_template(template_id).model_dump())
     assert math.isclose(rules.rules().column_width * 3 + 10, 186)
+
+# --- what a collection's magazine can be made of (apps/magazines/audit.py) ----------------------------------------------
+
+ON_RULES = sorted(slug for slug in looks.looks() if rules.typography(slug))
+
+
+@pytest.mark.parametrize("look", ON_RULES)
+def test_a_collection_on_the_rules_takes_only_its_own_pages_and_all_of_them_follow_the_rules(look):
+    from apps.magazines.audit import SHARED, audit, reachable
+    own = {*looks.own_layouts(look), *looks.own_covers(look)}
+    assert {i for i, roles in reachable(look).items() if i not in own and not roles <= SHARED} == set()
+    assert {name: found for name, found in audit(look).items() if found} == {}
+
+
+def test_the_audit_sees_an_older_page_a_collection_would_borrow(monkeypatch):
+    """Birthday, 30 December: 41 older pages off the columns stood in its magazines and nothing said so."""
+    from apps.magazines import audit, checks
+    page = looks.looks()["birthday"]
+    monkeypatch.setitem(page, "layouts", [i for i in page["layouts"] if i != "modern_visual_contents"])
+    assert any(rule == "borrowed" for rows in audit.audit("birthday").values() for _, rule, _ in rows)
+    assert any(w.id == "layouts.borrowed" for w in checks.layouts_follow_the_rules(None))
+
+
+@pytest.mark.parametrize("count", [8, 15, 20, 30, 49])
+def test_a_birthday_is_made_of_its_own_pages_with_its_own_contents_and_leaves_few_photographs_out(count):
+    from types import SimpleNamespace
+
+    from apps.magazines import composer
+    pics = [composer.Pic(f"p{i}", 4000 if i % 3 else 3000, 3000 if i % 3 else 4000, f"p{i}.jpg") for i in range(count)]
+    order = SimpleNamespace(look="birthday", title="Emma", captions={}, edits={}, pages=[12, 16, 20, 24, 28, 32, 36])
+    design, pages = composer.look_design(registry.get_design("modern_visual"), order, pics)
+    rows, shares = composer.plan_size(design, count, pages)
+    own = {*looks.own_layouts("birthday"), "modern_visual_plate"}
+    assert all(set(p.layouts) <= own for role, p in rows if role != "cover")
+    assert [p.layouts for role, p in rows if role == "letter"] == [["modern_visual_contents"]]
+    assert count - sum(shares) <= 1       # one photograph, four or eleven a spread
+
+
+@pytest.mark.parametrize("tone, white", [((20, 30, 20), True), ((240, 238, 230), False)])
+def test_a_title_over_a_photograph_follows_it(tone, white):
+    """Birthday's Toast: the title and its standfirst are white on a dark photograph and stay dark on a light one, both alike."""
+    from apps.layouts.resolver import Facts, Setting, resolve
+    from apps.layouts.schema import Content, PhotoPlacement
+    setting = Setting("modern_visual", look="birthday", facts={i: Facts(3000, 4000) for i in "habc"}, tone=lambda asset, box: [tone] * 48)
+    content = Content(template_id="modern_visual_birthday_toast", role="story", texts={"headline": "Nobody told her a thing", "standfirst": "A car full of balloons."},
+                      photos={slot: PhotoPlacement(asset_id=i) for slot, i in zip(("hero", "a", "b", "c"), "habc")})
+    colours = {e.color for e in resolve(content, setting, 4).elements if e.type == "text" and e.slot in ("headline", "standfirst")}
+    assert len(colours) == 1 and (colours == {"#FFFFFF"}) == white
+
+
+def test_a_polaroid_leans_with_its_words_and_takes_the_room_of_its_card():
+    from apps.layouts.constraints import check
+    from apps.layouts.resolver import Facts, Setting, resolve
+    from apps.layouts.schema import Content, PhotoPlacement
+    slots = ("hero", "a", "b", "c", "d", "e")
+    setting = Setting("modern_visual", look="birthday", facts={i: Facts(3000, 4000) for i in slots})
+    content = Content(template_id="modern_visual_birthday_polaroids", role="story", texts={"headline": "What we keep", "caption_e": "Flowers"},
+                      photos={slot: PhotoPlacement(asset_id=slot) for slot in slots})
+    page = resolve(content, setting, 10)
+    drawn = {e.id: e for e in page.elements}
+    card, words = drawn["e"], drawn["caption_e"]
+    assert card.polaroid and words.lean.degrees == card.tilt != 0
+    assert card.reach_mm.x < card.card_mm.x < card.frame_mm.x and card.reach_mm.bottom > card.card_mm.bottom > words.frame_mm.bottom
+    assert drawn["a"].reach_mm == drawn["a"].frame_mm and "caption_hero" not in drawn
+    assert not [f for f in check(page, {}, 10) if f.code in ("overlap", "out_of_bounds", "safe_margin")]
+
+
+def test_a_photograph_whose_face_would_be_under_a_card_costs_more():
+    from apps.magazines import composer
+    garden = registry.get_template("modern_visual_garden")
+    hero = garden.images[0]
+    clear = composer.Pic("a" * 32, 6000, 4000, "a.jpg", keep=(("face", 0.6, 0.3, 0.7, 0.45),))
+    hidden = composer.Pic("b" * 32, 6000, 4000, "b.jpg", keep=(("face", 0.15, 0.15, 0.25, 0.3),))
+    cost = lambda pic: composer.Places(3).look(pic, [garden], hero)[0]
+    assert cost(hidden) >= cost(clear) + composer.HIDDEN - 0.1
+
+
+BIRTHDAY = sorted(looks.own_layouts("birthday"))
+
+
+@pytest.mark.parametrize("template_id", BIRTHDAY)
+def test_a_birthday_page_says_nothing_of_its_type_the_collection_says_it_once(template_id):
+    t = registry.get_template(template_id)
+    assert not [f for f in rules.audit(t, "birthday") if f[1] == "exception"]
+    if t.kind == "cover":
+        return
+    drawn = _filled(template_id, 4, look="birthday")[1]
+    said = rules.typography("birthday")
+    for d in drawn.elements:
+        if d.type == "text" and d.slot in ("headline", "standfirst"):
+            role = said.title_serif if d.slot == "headline" else said.subtitle
+            assert d.font == role.font and not d.text.isupper()
+            assert role.size_pt[0] <= d.size_pt <= max(high for _, high in [role.size_pt, *role.sizes.values()])
+
+
+def test_a_type_of_its_own_in_a_strict_collection_is_told():
+    t = registry.get_template("modern_visual_garden")
+    title = next(e for e in t.elements if e.id == "headline")
+    changed = lambda **new: t.model_copy(update={"elements": [title.model_copy(update=new)]})
+    told = lambda template, look="birthday": [f[1] for f in rules.audit(template, look) if f[1] == "exception"]
+    assert told(changed()) == []
+    assert told(changed(font="FiraSans-Light", uppercase=True)) == ["exception"]
+    assert told(changed(size="enormous")) == ["exception"]
+    assert told(changed(size_pt=(20, 30)), "wedding") == []         # only where the collection asked for it
+    with pytest.raises(ValueError):
+        rules.RoleStyle.model_validate({"sizes": {"large": "big"}})

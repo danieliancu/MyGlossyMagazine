@@ -266,14 +266,31 @@ def designs():
     return _load("designs", "*/design.json", parse_design)
 
 
+PICTURES_KEPT = 60         # seconds a folder of examples is remembered: every page names dozens of these pictures, and on a disk
+_pictures = {}             # shared with Windows each look at a file takes milliseconds
+
+
+def _pictures_in(folder):
+    """{path: when it was drawn, in seconds} of the pictures in a folder of examples, in their order."""
+    now, kept = time.monotonic(), _pictures.get(folder)
+    if not kept or now - kept[0] >= PICTURES_KEPT:
+        kept = _pictures[folder] = (now, {p: p.stat().st_mtime_ns // 10**9 for p in sorted(folder.glob("*.jpg"))})
+    return kept[1]
+
+
+def drawn(picture):
+    """When one of the `examples` was drawn, for its address."""
+    return _pictures_in(picture.parent)[picture]
+
+
 def examples(design_id, look=""):
     """Pictures of a finished magazine in this design: editorial_templates/<design>/examples/*.jpg, cover first. A look with
     pages of its own (Wedding) has its own example beside them, in editorial_templates/looks/<look>/examples/."""
     if design_id not in designs():
         return []
     folder = settings.TEMPLATE_LIBRARY / design_id / "examples"
-    own = sorted((settings.TEMPLATE_LIBRARY / "looks" / look / "examples").glob("*.jpg")) if look and look.replace("-", "").isalnum() else []
-    return own or sorted(folder.glob("*.jpg"))
+    own = list(_pictures_in(settings.TEMPLATE_LIBRARY / "looks" / look / "examples")) if look and look.replace("-", "").isalnum() else []
+    return own or list(_pictures_in(folder))
 
 
 def position_of(design, role):

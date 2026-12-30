@@ -32,6 +32,7 @@ document.querySelectorAll(".look").forEach(look => {
     const link = look.querySelector("a.primary"), to = new URL(link.href);      // what is made starts with the same cover
     to.searchParams.set("look", slug);
     link.href = to;
+    link.hidden = "soon" in opener.dataset; look.querySelector(".soon").hidden = !link.hidden;      // it cannot be begun yet
     look.querySelectorAll(".what").forEach(way => {            // the page that tells more about it
       way.href = look.dataset.page.replace("this-one", slug);
       way.querySelector("span").textContent = ` the ${opener.dataset.name} magazine`;

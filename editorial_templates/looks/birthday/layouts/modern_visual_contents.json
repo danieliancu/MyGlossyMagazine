@@ -6,6 +6,35 @@
   "background": "paper",
   "elements": [
     {
+      "id": "confetti",
+      "type": "art",
+      "src": "birthday_confetti.png",
+      "fit": "cover",
+      "frame_mm": {
+        "x": 0,
+        "y": 0,
+        "w": 210,
+        "h": 297
+      },
+      "bleed_edges": [
+        "top",
+        "right",
+        "bottom",
+        "left"
+      ],
+      "overlaps": [
+        "a",
+        "b",
+        "c",
+        "d",
+        "contents_title",
+        "issue_line",
+        "number_a",
+        "list_one",
+        "repeat_one"
+      ]
+    },
+    {
       "id": "a",
       "type": "image",
       "slot": "a",
@@ -67,12 +96,9 @@
         "h": 26
       },
       "max_lines": 1,
-      "size_pt": [
-        44,
-        60
-      ],
       "align": "center",
-      "capacity": 14
+      "capacity": 14,
+      "size": "medium"
     },
     {
       "id": "issue_line",
@@ -98,15 +124,15 @@
       "id": "number_a",
       "type": "contents",
       "frame_mm": {
-        "x": 52,
-        "y": 70,
-        "w": 32,
-        "h": 20
+        "x": 14,
+        "y": 64,
+        "w": 30,
+        "h": 16
       },
       "numbers": "only",
       "first": 1,
       "count": 1,
-      "number_color": "ink",
+      "number_color": "paper",
       "row_mm": 6,
       "overlaps": [
         "a"

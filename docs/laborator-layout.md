@@ -93,6 +93,8 @@ Laboratorul lucrează la fel ca până acum: încarci un exemplu, propui casetel
   - plus culoarea dominantă și felul paragrafului.
   - Corpul textului serif e unul singur: grila de rânduri îl urmează.
   - Citatul și bulina rămân libere.
+  - Un rol poate avea câteva mărimi cu nume (`sizes`, de exemplu „large” și „medium” la titlu); macheta cere una prin `size`.
+  - Cu `"strict": true` (Birthday), machetele nu mai au font, corp sau majuscule ale lor: toate se scriu aici, iar verificarea arată orice abatere. Cuprinsul ia și el stilurile colecției; coperta rămâne liberă.
 - Coperta și cuprinsul își păstrează regulile lor.
 
 **În laborator**

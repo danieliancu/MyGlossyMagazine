@@ -317,12 +317,6 @@
       "align": "left",
       "color": "on_dark",
       "default_text": "A night to remember",
-      "font": "VidaRo-Regular",
-      "uppercase": true,
-      "size_pt": [
-        40.0,
-        60.0
-      ],
       "grid": {
         "cols": [
           2,
@@ -335,7 +329,8 @@
         "w": 122.333,
         "h": 46.96
       },
-      "capacity": 22
+      "capacity": 22,
+      "size": "medium"
     },
     {
       "below": {
@@ -349,11 +344,6 @@
       "max_lines": 3,
       "align": "left",
       "color": "on_dark",
-      "font": "PlayfairDisplay-Italic",
-      "size_pt": [
-        16.0,
-        16.0
-      ],
       "grid": {
         "cols": [
           2,
@@ -401,10 +391,6 @@
       "color": "on_dark",
       "valign": "bottom",
       "capacity": 40,
-      "size_pt": [
-        7.5,
-        8.0
-      ],
       "frame_mm": {
         "x": 78.2,
         "y": 62.2,
@@ -425,10 +411,6 @@
       "color": "on_dark",
       "valign": "bottom",
       "capacity": 40,
-      "size_pt": [
-        7.5,
-        8.0
-      ],
       "frame_mm": {
         "x": 238.2,
         "y": 62.2,
@@ -449,10 +431,6 @@
       "color": "on_dark",
       "valign": "bottom",
       "capacity": 40,
-      "size_pt": [
-        7.5,
-        8.0
-      ],
       "frame_mm": {
         "x": 301.8,
         "y": 62.2,
@@ -473,10 +451,6 @@
       "color": "on_dark",
       "valign": "top",
       "capacity": 40,
-      "size_pt": [
-        7.5,
-        8.0
-      ],
       "frame_mm": {
         "x": 222.0,
         "y": 80.2,
@@ -497,10 +471,6 @@
       "color": "on_dark",
       "valign": "bottom",
       "capacity": 40,
-      "size_pt": [
-        7.5,
-        8.0
-      ],
       "frame_mm": {
         "x": 368.0,
         "y": 76.3,
@@ -521,10 +491,6 @@
       "color": "on_dark",
       "valign": "top",
       "capacity": 40,
-      "size_pt": [
-        7.5,
-        8.0
-      ],
       "frame_mm": {
         "x": 351.8,
         "y": 94.3,
@@ -545,10 +511,6 @@
       "color": "on_dark",
       "valign": "bottom",
       "capacity": 40,
-      "size_pt": [
-        7.5,
-        8.0
-      ],
       "frame_mm": {
         "x": 12.0,
         "y": 277.0,
@@ -569,10 +531,6 @@
       "color": "on_dark",
       "valign": "bottom",
       "capacity": 40,
-      "size_pt": [
-        7.5,
-        8.0
-      ],
       "frame_mm": {
         "x": 91.8,
         "y": 277.0,
@@ -593,10 +551,6 @@
       "color": "on_dark",
       "valign": "bottom",
       "capacity": 40,
-      "size_pt": [
-        7.5,
-        8.0
-      ],
       "frame_mm": {
         "x": 141.8,
         "y": 277.0,
@@ -618,10 +572,6 @@
       "color": "on_dark",
       "valign": "bottom",
       "capacity": 40,
-      "size_pt": [
-        7.5,
-        8.0
-      ],
       "frame_mm": {
         "x": 12.0,
         "y": 152.5,
@@ -643,10 +593,6 @@
       "color": "on_dark",
       "valign": "bottom",
       "capacity": 40,
-      "size_pt": [
-        7.5,
-        8.0
-      ],
       "frame_mm": {
         "x": 368.0,
         "y": 277.0,
