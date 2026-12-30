@@ -69,11 +69,10 @@ def account(request, creating):
 
 
 def _ask_to_confirm(request, user):
-    link = letters.confirm_link(request, user)
-    sent = letters.send(user.email, "Confirm your email address", f"Please confirm that this is your address, so that the news about your "
-                        f"orders reaches you:\n\n{link}\n\nThe link works for {letters.CONFIRM_DAYS} days. If you did not create an account, ignore this email.")
+    sent, link = letters.ask_to_confirm(request, user)
     if not sent and settings.DEBUG:
         messages.info(request, f"Email is not set up here. The link to confirm the address: {link}")
+    return sent
 
 
 def account_context(request):
@@ -148,9 +147,10 @@ def confirm_again(request):
     except limits.Refused as exc:
         messages.error(request, str(exc))
         return redirect(_next(request))
-    _ask_to_confirm(request, request.user)
-    if settings.EMAIL_READY:
+    if _ask_to_confirm(request, request.user):
         messages.success(request, f"We sent the link again to {request.user.email}.")
+    elif settings.EMAIL_READY:
+        messages.error(request, "We could not send the email just now. We try again by ourselves in half an hour.")
     return redirect(_next(request))
 
 

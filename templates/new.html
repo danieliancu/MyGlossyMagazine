@@ -13,8 +13,8 @@
     {% include "sources.html" %}<input type="hidden" name="source" value="browser">
     <div class="telling"><p class="by-mouse" id="there-help"></p>
       <p class="hint">Write a few words under a photo and we print them with it.{% if ai %} They also help us write your story.{% endif %}</p></div>
-    <div class="from-there by-mouse" id="there"><div class="row"><button type="button" class="primary" data-way="connect">Connect Facebook</button><button type="button" data-way="folder">Choose a folder</button><button type="button" data-way="zip">Choose a ZIP file</button></div><p class="small" id="there-note" role="status"></p>
-      <input type="file" id="way-folder" webkitdirectory multiple hidden><input type="file" id="way-zip" accept=".zip,application/zip" multiple hidden></div>
+    <div class="from-there by-mouse" id="there"><div class="row"><button type="button" data-way="folder">Choose a folder</button></div>
+      <input type="file" id="way-folder" webkitdirectory multiple hidden></div>
     {% include "picker.html" %}
     <p class="few" id="first" hidden></p>
     <p id="turned" role="status" hidden></p>

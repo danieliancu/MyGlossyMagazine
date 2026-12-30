@@ -520,13 +520,13 @@ def test_money_given_back_stops_what_was_not_sent(reader, issue, till):
     till.intents[f"pi_{sid}"] = Thing(latest_charge=Thing(amount_refunded=2990, disputed=False))
     tell(reader, "charge.refunded", {"id": "ch_1", "object": "charge", "payment_intent": f"pi_{sid}"}, "evt_9")
     order.refresh_from_db()
-    assert order.payment.state == "refunded" and "given back" in order.review
+    assert order.payment.state == "refunded" and order.production == "cancelled" and "all the money was given back" in said(order)
     back = page(reader, f"/payment/{order.payment_id}/")                         # its own words: not a thank-you, not a wait
     assert "This payment was refunded. Nothing more will be charged." in back and "Thank you" not in back and "checking" not in back
     production.approve(order, User.objects.get())
     work()
     order.refresh_from_db()
-    assert not Simulated.placed() and "not confirmed, or was given back" in order.review and "refunded" in page(reader, "/account/orders/")
+    assert not Simulated.placed() and order.production == "cancelled" and "refunded" in page(reader, "/account/orders/")
 
 
 def test_a_live_key_is_refused_until_printing_is_live(settings):

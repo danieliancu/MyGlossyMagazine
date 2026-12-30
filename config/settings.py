@@ -142,7 +142,7 @@ else:
     DATABASES = {"default": {
         "ENGINE": "django.db.backends.sqlite3",
         "NAME": WORKING_DIR / "studio.sqlite3",
-        "TEST": {"NAME": str(WORKING_DIR / "test.sqlite3")},    # a file, so that tests can use real threads
+        "TEST": {"NAME": str(WORKING_DIR / f"{os.environ.get('TEST_DB', 'test')}.sqlite3")},    # a file, so that tests can use real threads; TEST_DB: another name for each run at once
         "OPTIONS": {
             "timeout": 20,
             "transaction_mode": "IMMEDIATE",

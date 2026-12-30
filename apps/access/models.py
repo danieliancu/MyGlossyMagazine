@@ -100,6 +100,7 @@ class Profile(models.Model):
     username = models.CharField(max_length=30, blank=True, default="")
     country = models.CharField(max_length=2, blank=True, default="")
     email_confirmed_at = models.DateTimeField(null=True, blank=True)        # the link in the email was opened
+    confirm_again_at = models.DateTimeField(null=True, blank=True, editable=False)        # that email did not go out: when it is tried again
     news = models.BooleanField("emails about magazines left unbought", default=False)     # asked for, never assumed
     followups = models.BooleanField("one email after a printed copy should have arrived", default=True)     # a customer's; a link in it stops them
 

@@ -6,9 +6,9 @@
     <p>JPEG, PNG and WebP photos of up to {{ max_mb }} MB each. The shortest side needs at least {{ min_px }} pixels. HEIC photos from an iPhone have to be saved as JPEG first.</p>
     <p>For sharp print we recommend {{ ppi }} pixels per inch. A full page at that sharpness needs about 2550 × 3580 pixels.</p></section>
   <section id="sources"><h2>Connecting your photos</h2>
-    <p>On a phone, you choose photos from your gallery. On a computer, you can also use a folder or Facebook. Your browser opens all of them itself. Chique Magazine never asks for your Facebook password.</p>
+    <p>On a phone, you choose photos from your gallery. On a computer, you can also use a folder. Your browser opens them itself.</p>
     <ul>{% for s in all_sources %}<li><b>{{ s.name }}.</b> {{ s.help }}</li>{% endfor %}</ul>
-    <p>Only the photos you tick are uploaded. Photos exported from Facebook are often smaller than the originals.</p></section>
+    <p>Only the photos you tick are uploaded.</p></section>
   <section id="print"><h2>Print PDF</h2>
     <p>The pages are A4, 210 × 297 mm, with 3 mm of bleed on every side, so the file measures 216 × 303 mm.</p>
     <ul>{% for p in products %}<li><b>{{ p.name }}.</b> {{ p.binding }}, {{ p.about_pages }}, up to {{ p.max_photos }} photos. Inside paper: {{ p.paper }}. Cover: {{ p.cover }}.</li>{% endfor %}</ul></section>
@@ -17,13 +17,13 @@
   <section id="languages"><h2>Languages</h2><p>A magazine can be written in {% for l in languages %}{{ l.name }}{% if not forloop.last %}, {% endif %}{% endfor %}.</p></section>
   <section id="your-photos"><h2>How we use your photos</h2>
     {% if ai %}<p>A reduced copy of each photo, without location or other hidden data, is sent once to an automated outside service that describes it. The description helps us to place the photo and to write your story. Trying another template does not send it again.</p>{% else %}<p>Photo descriptions are switched off here. Photos are arranged by simple measurements and are not sent to an outside service.</p>{% endif %}</section>
-  <section id="sharing"><h2>Sharing the cover</h2>
-    <p>The share sign inside a magazine makes a link to its cover. Anyone with that link sees the cover, and the pages stay private. “Turn off this link”, in the same window, makes it stop working for everyone who has it. Pictures that were already posted stay where they were posted.</p></section>
+  <section id="sharing"><h2>Sharing your magazine</h2>
+    <p>The share sign inside a magazine makes a link to it. Anyone with that link can leaf through the whole magazine, with its photos and texts, so give it only to people who may see them. “Turn off this link”, in the same window, makes it stop working for everyone who has it. Pictures that were already posted stay where they were posted.</p></section>
   <section id="storage"><h2>Storage and deletion</h2>
     <p>Without an account, a magazine is deleted after {{ kept.hours }} hours without use. With one, it is deleted {{ kept.months }} months after your last change, and we email you {{ kept.warning }} days before. Unlocked magazines are kept. You can delete one yourself at any time, with its photos and print files.</p>
     <p>Without an account, only this browser knows your magazines, and only until you close it. Sign in or create an account before that, and they move into it.</p>
     <p class="by-mouse">Photos in folders on this computer are only read. They are never changed or deleted.</p></section>
   <section id="cookies"><h2>Cookies</h2>
-    <p>Two cookies are needed: one remembers which magazines are yours, the other protects the forms. There are no advertising or tracking cookies.</p></section>
+    <p>A few cookies are needed for the site to work, for example to remember which magazines are yours. Cookies that measure visits or advertising are only set if you accept them, and you can change your mind under “Cookie choices” at the foot of every page. <a href="{% url 'privacy' %}#cookies">All of them, one by one</a></p></section>
 </article>
 {% endblock %}

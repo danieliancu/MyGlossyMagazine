@@ -293,6 +293,15 @@ def lock_issue(issue):
     return Issue.objects.select_for_update().get(pk=issue.pk)
 
 
+def as_now(unit):
+    """The page as it is under the lock: another tab may have changed it since it was read."""
+    try:
+        unit.refresh_from_db(from_queryset=Unit.objects.select_for_update())
+    except Unit.DoesNotExist as exc:
+        raise GoneError("The magazine was composed again in the meantime. Reload the page.") from exc
+    return unit
+
+
 @transaction.atomic
 def undo(issue):
     issue = lock_issue(issue)
@@ -300,6 +309,8 @@ def undo(issue):
     target = issue.revisions.filter(number=latest.undo_to).first() if latest and latest.undo_to else None
     if target is None:
         raise EditError("There is nothing left to undo.")
+    if issue.access == Issue.UNLOCKED and target.data["issue"].get("product", issue.product) != issue.product:
+        raise EditError("Undo stops here: before this your magazine was in another edition, and this is the one you paid for.")
     talk = {k: v for k, v in (issue.edits or {}).items() if k in TALK}
     for name, value in target.data["issue"].items():
         setattr(issue, name, value)
@@ -400,7 +411,7 @@ def _main_photo(content):
 @transaction.atomic
 def set_text(issue, unit, slot, value):
     """Change the words in one place. Returns the units that look different."""
-    issue = lock_issue(issue)
+    issue, unit = lock_issue(issue), as_now(unit)
     content = Content.model_validate(unit.content)
     if slot not in registry.get_template(content.template_id).text_slots - AUTOMATIC:
         raise EditError("This text cannot be changed.")
@@ -518,6 +529,7 @@ def renew_words(issue, unit):
         return [*changed, unit], done
 
 
+@transaction.atomic
 def set_barcode(issue, unit, on):
     """Put the bar code on the cover, or take it off. Undo brings back what was there."""
     issue = lock_issue(issue)
@@ -536,6 +548,7 @@ def set_barcode(issue, unit, on):
 COLOURS = {"": "Automatic", "accent": "Original", "light": "Light", "dark": "Dark"}     # Original: the look's own colour, from its template
 
 
+@transaction.atomic
 def set_colours(issue, choice):
     """The colours of the words on a cover that adapts them: by themselves (""), the look's colour, light or dark. Undo
     brings the earlier ones back."""
@@ -569,7 +582,7 @@ def arrangements(issue, cover):
 def set_arrangement(issue, unit, template_id):
     """Another arrangement of the look's cover: the same photograph and words, placed otherwise. Kept when the magazine is
     made again; Undo brings the earlier one back."""
-    issue = lock_issue(issue)
+    issue, unit = lock_issue(issue), as_now(unit)
     content = Content.model_validate(unit.content)
     if content.role != "cover" or template_id not in looks.own_covers(issue.look):
         raise EditError("This arrangement is not offered.")
@@ -733,7 +746,7 @@ def _placement(issue, asset_id):
 @transaction.atomic
 def replace_photo(issue, unit, slot, photo):
     """Put another photograph of this magazine into a place. If it already stands elsewhere, the two change places."""
-    issue = lock_issue(issue)
+    issue, unit = lock_issue(issue), as_now(unit)
     content = Content.model_validate(unit.content)
     old = content.photos.get(slot)
     if old is None:
@@ -771,7 +784,7 @@ def replace_photo(issue, unit, slot, photo):
 def set_crop(issue, unit, slot, x, y, zoom, turn=0, mirror=False):
     """Move, enlarge, turn or mirror a photograph inside its frame. The frame itself never changes. `x` None: back to the
     place we chose for it, unturned."""
-    issue = lock_issue(issue)
+    issue, unit = lock_issue(issue), as_now(unit)
     content = Content.model_validate(unit.content)
     old = content.photos.get(slot)
     if old is None:

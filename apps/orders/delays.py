@@ -4,6 +4,8 @@ told about once: the first time it is at risk, and again only when a person give
 from django.db import transaction
 from django.utils import timezone
 
+from apps.access.models import Payment
+
 from .models import Mail, Order, PrintRates
 from .workdays import move
 
@@ -33,7 +35,9 @@ def why(order, today=None):
     """Why it is at risk, in words for the admin, or ''."""
     if order.shipped_at or order.production == Order.CANCELLED or not order.received_at or not promised(order):
         return ""
-    if order.production in Order.AT_PRINTER and order.review:
+    if order.payment.state != Payment.PAID or order.payment.disputed:          # the money went back: there is no copy to wait for
+        return ""
+    if order.production in Order.AT_PRINTER and order.review and not order.payment.refunded_pence:
         return f"The printer reports trouble: {order.review}"
     today = today or timezone.localdate()
     post = max(PrintRates.objects.get_or_create(pk=1)[0].post_to, 0)

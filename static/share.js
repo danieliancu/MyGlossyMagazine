@@ -1,4 +1,4 @@
-// Share the cover: the link is made when the dialog is opened, and the buttons lead to the networks (apps/magazines/sharing.py).
+// Share your magazine: the link is made when the dialog is opened, and the buttons lead to the networks (apps/magazines/sharing.py).
 import { post } from "./api.js";
 
 const dialog = document.getElementById("sharing"), $ = what => dialog.querySelector(what);
@@ -56,7 +56,7 @@ $("[data-stop]").addEventListener("click", async () => {
   dialog.close();
   const toast = document.createElement("div"), words = document.createElement("p");
   toast.className = "toast";
-  words.textContent = "The link is turned off, so nobody can open it any more. If you share the cover again, you get a new link.";
+  words.textContent = "The link is turned off, so nobody can open it any more. If you share the magazine again, you get a new link.";
   toast.append(words);
   document.getElementById("toasts").append(toast);
 });

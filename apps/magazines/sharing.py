@@ -1,4 +1,4 @@
-"""Sharing the cover of a magazine on social media. Its owner makes a link that nobody can guess and can take it back.
+"""Sharing a magazine on social media. Its owner makes a link that nobody can guess and can take it back.
 Whoever has the link sees the magazine as it is now, to leaf through from its cover, as it would be printed (no blind
 text), and nothing else: not the photographs by themselves, not the name of the owner."""
 import hashlib
@@ -59,7 +59,7 @@ def outlets(request, issue):
 
 def about(request, issue):
     """What base.html tells the networks about the page behind the link. Search engines leave it out."""
-    return {"title": f"{issue.title} | {NAME}", "shared": issue.title, "description": "A magazine made from photos. See the cover and make one from your own.",
+    return {"title": f"{issue.title} | {NAME}", "shared": issue.title, "description": "A magazine made from photos. Leaf through it and make one from your own.",
             "address": origin(request) + reverse("shared", args=[issue.share]), "image": origin(request) + picture_path(issue, "card"),
             "listed": False, "data": ""}
 

@@ -9,6 +9,7 @@ from datetime import timedelta
 import stripe
 from django.conf import settings
 from django.db import transaction
+from django.db.models import Q
 from django.urls import reverse
 from django.utils import timezone
 
@@ -20,6 +21,7 @@ from apps.magazines.products import get_product, product_ids
 from .models import Order
 
 log = logging.getLogger(__name__)
+LEFT = timedelta(days=1)    # an address given and nothing paid: after this nobody is paying any more
 OPEN_MINUTES = 31           # Stripe keeps a checkout open for at least 30
 LATE = "This was paid after it had been cancelled or had expired. Send it, or give the money back in Stripe."
 
@@ -66,6 +68,12 @@ def cancel(payment):
             client().v1.checkout.sessions.expire(payment.session_id)
         except stripe.StripeError:
             log.warning("The checkout of payment %s could not be closed", payment.pk)
+
+
+def leave(**where):
+    """Before a magazine or an account goes: nobody can pay any more for what is not there."""
+    for payment in Payment.objects.filter(**where, state=Payment.PENDING):
+        cancel(payment)
 
 
 def open_checkout(payment, site):
@@ -140,8 +148,17 @@ def check_refund(intent_id):
         payment.refunded_pence, payment.disputed = back, disputed
         payment.state = Payment.REFUNDED if back >= (payment.amount_pence or 0) else Payment.PAID
         payment.save(update_fields=["refunded_pence", "disputed", "state"])
+    if payment.state == Payment.REFUNDED and not disputed:
+        call_off(payment)
     _stop(payment, "The customer asked their bank for the money back." if disputed else f"£{back / 100:.2f} was given back in Stripe.", note=False)
     return payment
+
+
+def call_off(payment):
+    """All the money was given back: a copy that never went near the printer is not made. One that may be there already waits for a person."""
+    for order in payment.orders.filter(reprint_of=None, attempts=0, provider_id=""):
+        if Order.objects.filter(pk=order.pk, production__in=[Order.PREPARING, Order.READY], attempts=0).update(production=Order.CANCELLED, review="", retry_at=None):
+            order.tell("Cancelled by itself: all the money was given back before it was sent to the printer.", "warn")
 
 
 def _stop(payment, reason, note=True):
@@ -203,15 +220,25 @@ def settle(payment_id, session_id="", intent_id="", simulated=True, fee=None):
 
 def look_after():
     """Stripe's message may not have arrived: ask about every checkout that should be over."""
+    now = timezone.now()
+    for payment in Payment.objects.filter(state=Payment.PENDING, session_id="", created_at__lt=now - LEFT).filter(
+            Q(session_until=None) | Q(session_until__lt=now - LEFT))[:50]:          # Stripe's page was never opened, or never told us its number
+        cancel(payment)
+        back_to_preview(payment.issue)
     if provider() != "stripe":
         return
-    now = timezone.now()
     open_ones = Payment.objects.filter(state=Payment.PENDING, created_at__lt=now - timedelta(minutes=2)).exclude(session_id="")
     late = Payment.objects.filter(state__in=[Payment.CANCELLED], created_at__gt=now - timedelta(days=1)).exclude(session_id="")
     unknown_fee = Payment.objects.filter(state=Payment.PAID, fee_pence=None, paid_at__gt=now - timedelta(days=3)).exclude(session_id="")
     for payment in [*open_ones[:50], *late[:20], *unknown_fee[:20]]:
         try:
             check_session(payment.session_id)
+        except stripe.InvalidRequestError:          # Stripe does not know it, for example one of the test mode: the others are still asked about
+            log.warning("Stripe does not know the checkout of payment %s", payment.pk)
+            if payment.state == Payment.PENDING and payment.created_at < now - LEFT:
+                Payment.objects.filter(pk=payment.pk).update(note="Stripe does not know this checkout.")
+                cancel(payment)
+                back_to_preview(payment.issue)
         except stripe.StripeError:
             log.warning("Stripe could not be asked about payment %s", payment.pk)
             return

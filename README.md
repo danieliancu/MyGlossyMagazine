@@ -67,7 +67,6 @@ nu se conectează la niciun cont și nu cere nicio parolă.
 |---|---|---|
 | Browser | Alegi sau tragi pozele | – |
 | Folder | Alegi un folder, și din rețea; numele lui devine titlul. Pe acest calculator merge și `data/input` | – |
-| Facebook | ZIP din exportul datelor | `user_photos`: aprobare Meta și verificarea firmei |
 
 ## Reviste tipărite
 

@@ -31,7 +31,7 @@ from apps.rendering.pdf import PdfRenderer, cover_sheets, inside_sheets
 from apps.rendering.preflight import inspect, summarise
 
 from . import delays, followups, mail, payments
-from .models import Order, OrderFile, PrintSetup, setup_of
+from .models import Feedback, Order, OrderFile, PrintSetup, Report, setup_of
 from .offers import Blocked, offer
 from .printer import STAGES, Job, Made, NotSetUp, PrinterDown, PrinterError, as_row, printer
 
@@ -482,8 +482,9 @@ def routine():
     mail.look_after()
     delays.look_after()
     followups.look_after()
-    from apps.access.letters import remind
+    from apps.access.letters import confirm_later, remind
 
+    confirm_later()
     remind()
     for file in OrderFile.objects.filter(order__shipped_at__lt=now - timedelta(days=settings.PRINT_FILE_DAYS)):
         name = file.filename
@@ -517,7 +518,19 @@ def forget(user):
     names = list(files.values_list("filename", flat=True))
     files.delete()
     _remove(names)
-    orders.update(name="", line1="", line2="", town="", county="", postcode="", phone="", email="", title="", frozen={}, tracking_number="", tracking_url="")
+    for report in Report.objects.filter(order__in=orders):
+        report.delete()                                     # one by one: its photo goes with it
+    Feedback.objects.filter(order__in=orders).delete()
+    orders.update(gift_note="", delay_note="", name="", line1="", line2="", town="", county="", postcode="", phone="", email="", title="", frozen={}, tracking_number="", tracking_url="")
+
+
+def call_off(order, user):
+    """A person closes it: it is not made, or not waited for any more. Nothing is given back by this: that is done in Stripe."""
+    if not Order.objects.filter(pk=order.pk, shipped_at=None).exclude(received_at=None).exclude(
+            production__in=[Order.WAITING, Order.SENDING, Order.CANCELLED]).update(production=Order.CANCELLED, review="", retry_at=None):
+        return False
+    order.tell("Cancelled." + (f" The printer has it as number {order.provider_id}: it has to be stopped there too." if order.provider_id else ""), "warn", by=str(user))
+    return True
 
 
 def job(work):

@@ -1,5 +1,5 @@
 from django.conf import settings
-from django.contrib import admin
+from django.contrib import admin, messages
 from django.db.models import OuterRef, Subquery, Sum
 from django.http import Http404
 from django.shortcuts import get_object_or_404, redirect
@@ -10,6 +10,10 @@ from unfold.decorators import action
 from apps.access import budget, show
 from apps.access.money import exact
 from apps.jobs.admin import Costs, JobInline
+from apps.jobs.models import Job
+from apps.library.expiry import delete_magazine
+from apps.orders import payments
+from apps.orders.production import holding
 
 from .brief import QUESTIONS, VOICES, pillars
 from .countries import names
@@ -31,6 +35,30 @@ class IssueAdmin(Costs, show.Shown, ModelAdmin):
     readonly_fields = ("cost", "for_photos", "for_words", "one_at_a_time", "requests")
     exclude = ("selection", "edits", "copy", "brief", "notes", "writing_failures", "newsroom")       # shown above the form, in words and pictures
     inlines = [JobInline]
+
+    # A magazine goes from here as from the site: its photographs and files with it, its costs kept with its collection.
+    @staticmethod
+    def why_kept(issue):
+        if issue.jobs.filter(status__in=[Job.QUEUED, Job.RUNNING]).exists():
+            return "It is being composed."
+        return "A printed copy is on order." if holding(issue=issue) else ""
+
+    def has_delete_permission(self, request, obj=None):
+        return super().has_delete_permission(request, obj) and not (obj and self.why_kept(obj))
+
+    def delete_model(self, request, obj):
+        if obj.origin != "upload":                  # from a folder of this computer: its photographs are not ours to delete
+            super().delete_model(request, obj)
+            return
+        payments.leave(issue=obj)
+        delete_magazine(obj)
+
+    def delete_queryset(self, request, queryset):
+        for issue in Issue.objects.filter(pk__in=[i.pk for i in queryset]):
+            if why := self.why_kept(issue):
+                messages.warning(request, f"“{issue.title}” was kept. {why}")
+            else:
+                self.delete_model(request, issue)
 
     def get_queryset(self, request):        # counted apart, so that the costs are not counted once for every page
         spans = Unit.objects.filter(issue=OuterRef("pk")).order_by().values("issue").annotate(n=Sum("span")).values("n")

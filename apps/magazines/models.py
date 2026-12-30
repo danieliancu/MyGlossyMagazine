@@ -50,7 +50,7 @@ class Issue(models.Model):
     left_out = models.JSONField(default=list, blank=True)     # ids of the photos the arranging left out, shown with its note
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
-    share = models.CharField(max_length=40, blank=True, default="", db_index=True)   # the link to its cover, see apps/magazines/sharing.py
+    share = models.CharField(max_length=40, blank=True, default="", db_index=True)   # the link to leaf through it, see apps/magazines/sharing.py
     # How long it is kept, see apps/library/expiry.py
     seen_at = models.DateTimeField(null=True, blank=True)     # without an account: last used; None: made before this was counted
     warned_at = models.DateTimeField(null=True, blank=True)   # with an account: when the email about its deletion was sent

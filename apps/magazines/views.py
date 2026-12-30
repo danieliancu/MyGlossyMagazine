@@ -1,5 +1,5 @@
 import json
-from functools import cache, lru_cache
+from functools import cache, lru_cache, wraps
 import re
 import uuid
 
@@ -823,6 +823,21 @@ def _unit(issue, unit_pk):
 
 
 GONE = "The magazine was composed again in the meantime. Reload the page."
+BUSY = "Your magazine is being composed again, so this change would be lost. Try again when it is ready."
+
+
+def _composing(issue):
+    return issue.jobs.filter(kind="build", status__in=[Job.QUEUED, Job.RUNNING]).exists()
+
+
+def settled(view):
+    """A change of the pages waits while they are composed: the new pages are made from what was known at the start, and would cover it."""
+    @wraps(view)
+    def checked(request, pk, *args, **kwargs):
+        if _composing(get_issue(request, pk)):
+            return HttpResponse(BUSY, status=409)
+        return view(request, pk, *args, **kwargs)
+    return checked
 
 
 def _changed(request, issue, unit, changed, note=""):
@@ -837,6 +852,7 @@ def _changed(request, issue, unit, changed, note=""):
 
 
 @require_POST
+@settled
 def text(request, pk, unit_pk):
     issue = get_issue(request, pk)
     unit = _unit(issue, unit_pk)
@@ -850,6 +866,7 @@ def text(request, pk, unit_pk):
 
 
 @require_POST
+@settled
 def keep(request, pk, unit_pk):
     """Keep it: the owner looked at a text that may no longer match its photographs and keeps it as it is."""
     issue = get_issue(request, pk)
@@ -935,6 +952,7 @@ def told_write(request, pk, unit_pk):
 
 
 @require_POST
+@settled
 def barcode(request, pk, unit_pk):
     """The bar code on the cover: off (Cover > Barcode unticked), or back on (ticked)."""
     issue = get_issue(request, pk)
@@ -945,6 +963,7 @@ def barcode(request, pk, unit_pk):
 
 
 @require_POST
+@settled
 def cover_lines(request, pk, unit_pk):
     """Cover > Write my cover lines: the large lines written from the photos, where they take the room of those there."""
     issue = get_issue(request, pk)
@@ -965,6 +984,7 @@ def cover_lines(request, pk, unit_pk):
 
 
 @require_POST
+@settled
 def arrangement(request, pk, unit_pk):
     """Another arrangement of the look's cover: the title low, the lines on the right, or as in the example."""
     issue = get_issue(request, pk)
@@ -979,6 +999,7 @@ def arrangement(request, pk, unit_pk):
 
 
 @require_POST
+@settled
 def colours(request, pk, unit_pk):
     """The colours of the words on the cover: by themselves, the look's colour, light or dark."""
     issue = get_issue(request, pk)
@@ -1021,6 +1042,7 @@ def _rewrite(request, issue, unit, slot, value, shorter):
 
 
 @require_POST
+@settled
 def photo(request, pk, unit_pk):
     """Replace a photograph, or move and enlarge it inside its frame."""
     issue = get_issue(request, pk)
@@ -1054,11 +1076,10 @@ def photo(request, pk, unit_pk):
 
 
 @require_POST
+@settled
 def arrange(request, pk):
     """Move a spread. All pages come back, because their numbers follow; they are drawn as they are looked at."""
     issue = get_issue(request, pk)
-    if issue.jobs.filter(kind="build", status__in=[Job.QUEUED, Job.RUNNING]).exists():
-        return HttpResponse("This magazine is being composed. Try again when it is ready.", status=409)
     try:
         services.arrange(issue, request.POST.get("move", ""), request.POST.get("before", ""))
     except services.EditError as exc:
@@ -1071,7 +1092,9 @@ def arrange(request, pk):
 def captions(request, pk):
     """The tick in the story dialog, on its own: nothing is written again."""
     issue, on = get_issue(request, pk), request.POST.get("captions") == "1"
-    if not services.caption_all(issue, on) and on:
+    if _composing(issue):
+        messages.info(request, BUSY)
+    elif not services.caption_all(issue, on) and on:
         messages.info(request, "There was no caption to add: every photo that we could describe already has its words.")
     return redirect("magazine", pk=pk)
 
@@ -1079,6 +1102,9 @@ def captions(request, pk):
 @require_POST
 def undo(request, pk):
     issue = get_issue(request, pk)
+    if _composing(issue):
+        messages.info(request, BUSY)
+        return redirect("magazine", pk=pk)
     try:
         services.undo(issue)
     except services.EditError as exc:
@@ -1090,6 +1116,7 @@ def undo(request, pk):
 def delete(request, pk):
     """For good, after a question in the browser. A magazine from a folder only leaves the first page: the photographs on this
     computer are not ours to delete, and it comes back when something in the folder changes."""
+    from apps.orders import payments
     from apps.orders.production import holding
 
     issue, back = get_issue(request, pk), "account" if request.user.is_authenticated else "home"
@@ -1102,16 +1129,17 @@ def delete(request, pk):
     elif holding(issue=issue):
         messages.info(request, f"A printed copy of “{issue.title}” is on order. You can delete it when that is on its way.")
     else:
+        payments.leave(issue=issue)
         delete_magazine(issue)
         messages.success(request, f"“{issue.title}” was deleted.")
     return redirect(back)
 
 
-# --- sharing the cover ---------------------------------------------------------------------
+# --- sharing the magazine ------------------------------------------------------------------
 
 @require_POST
 def share(request, pk):
-    """The link to the cover and where it can be posted; with `stop` the link is taken back."""
+    """The link to the magazine and where it can be posted; with `stop` the link is taken back."""
     issue = get_issue(request, pk)
     if request.POST.get("stop"):
         sharing.close_link(issue)
@@ -1221,6 +1249,7 @@ def layout_choice(request, pk, unit_pk, value):
 
 
 @require_POST
+@settled
 def layout(request, pk, unit_pk):
     """Another of the look's pages for this spread, made whole before it is shown: the places it gains are written for its
     photos in the same request, so the owner never sees blind text or a warning in between. One step for Undo."""

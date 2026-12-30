@@ -12,7 +12,7 @@
 {% include "share.html" %}
 <form id="undoing" method="post" action="{% url 'undo' issue.pk %}">{% csrf_token %}<button id="undo" data-tip="Undo last change" aria-label="Undo last change" {% if not can_undo %}disabled{% endif %}><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M6 2.5L2.5 6 6 9.5M2.5 6h7a4 4 0 0 1 0 8H6"/></svg></button></form>
 {% endblock %}
-{% block told %}{% if active %}<div class="toast stay"><p>This magazine is being composed again. <a href="{% url 'job' active.pk %}">Show progress</a></p><button type="button" class="shut" aria-label="Close" title="Close">×</button></div>{% endif %}
+{% block told %}{% if active %}<div class="toast stay"><p>This magazine is being composed again. You can change it when it is ready. <a href="{% url 'job' active.pk %}">Show progress</a></p><button type="button" class="shut" aria-label="Close" title="Close">×</button></div>{% endif %}
 {% if issue.problem %}<div class="toast stay"><p>{{ issue.problem }}{% if over %} <a href="{% url 'choose' issue.pk %}">Choose photos</a>{% endif %}</p><button type="button" class="shut" aria-label="Close" title="Close">×</button></div>{% endif %}
 {% if record %}<div class="toast stay" id="ready"><div><p>The print PDF is ready: {{ record.report.facts.pages }} pages, {{ record.report.facts.file_mb }} MB. <a href="{% url 'pdf_file' record.pk %}" data-download>Download again</a></p>
   {% if record.report.findings %}<details><summary>To check before printing: {{ record.report.findings|length }}</summary><ul>{% for f in record.report.findings %}<li>{% if f.page %}Page {{ f.page }}: {% endif %}{{ f.message }}</li>{% endfor %}</ul></details>{% endif %}</div><button type="button" class="shut" aria-label="Close" title="Close">×</button></div>{% endif %}

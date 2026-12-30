@@ -1572,8 +1572,8 @@ def test_the_first_page_shows_the_templates_and_all_magazines(client):
     for entry in entries:
         assert (folder / entry["design"] / f"{entry['slug']}.webp").exists(), entry["slug"]
     assert client.get("/magazines/nothing/").status_code == 404
-    assert make("Plain").status_code == make("Wall", source="facebook").status_code == 201
-    assert make("Nowhere", source="elsewhere").status_code == 422
+    assert make("Plain").status_code == make("Wall", source="folder").status_code == 201
+    assert make("Nowhere", source="elsewhere").status_code == make("Old", source="facebook").status_code == 422
     page = client.get("/").content.decode()
     assert all(t in page for t in ("<h2>My Magazines</h2>", "Delete Plain", "Delete Wall"))
 

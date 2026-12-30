@@ -39,11 +39,31 @@ def delete_magazine(issue):
     for export in issue.exports.all():
         if not Export.objects.filter(filename=export.filename).exclude(issue=issue).exists():     # older names could meet
             (settings.OUTPUT_DIR / export.filename).unlink(missing_ok=True)
+    forget_runs(f"write:{pk}" for pk in issue.jobs.values_list("pk", flat=True))
     issue.payments.update(title=issue.title)
     issue.ai_costs.update(magazine=str(issue.pk), look=issue.look)
     photos.delete()
     shutil.rmtree(settings.UPLOAD_ROOT / str(issue.pk), ignore_errors=True)
     issue.delete()
+
+
+def forget_runs(threads):
+    """What the newsroom kept of its runs: the words written, which belong to the magazine and go with it."""
+    from apps.newsroom.models import Checkpoint, Write
+
+    threads = list(threads)
+    for model in (Checkpoint, Write):
+        for k in range(0, len(threads), 500):
+            model.objects.filter(thread__in=threads[k:k + 500]).delete()
+
+
+def left_runs():
+    """The runs whose magazine is gone already."""
+    from apps.jobs.models import Job
+    from apps.newsroom.models import Checkpoint, Write
+
+    kept = {t for model in (Checkpoint, Write) for t in model.objects.filter(thread__startswith="write:").order_by().values_list("thread", flat=True).distinct()}
+    return kept - {f"write:{pk}" for pk in Job.objects.filter(kind="build").values_list("pk", flat=True)} if kept else kept
 
 
 def _free():
@@ -116,4 +136,5 @@ def purge():
             path.unlink(missing_ok=True)
     forget_old()
     forget_searches()
+    forget_runs(left_runs())
     return removed

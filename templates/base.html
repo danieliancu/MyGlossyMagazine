@@ -65,7 +65,7 @@
       <li><a href="{% url 'help' %}#print">Print PDF</a></li><li><a href="{% url 'help' %}#languages">Languages</a></li>
       <li><a href="{% url 'help' %}#your-photos">How we use your photos</a></li><li><a href="{% url 'help' %}#storage">Storage and deletion</a></li>
       <li><a href="{% url 'help' %}#cookies">Cookies</a></li></ul></nav>
-    <div class="end"><small>© {% now "Y" %} Chique Magazine, operated by {{ company.name }}, {{ company.city }}. Facebook is a trademark of its owner.</small>
+    <div class="end"><small>© {% now "Y" %} Chique Magazine, operated by {{ company.name }}, {{ company.city }}.</small>
       <nav aria-label="Legal"><ul>{% for page in legal_pages %}<li><a href="{% url page.name %}">{{ page.short }}</a></li>{% endfor %}{% if consent_url %}<li><a href="{% url 'privacy' %}#cookies" data-cookie-choices>Cookie choices</a></li>{% endif %}</ul></nav></div>
   </div></footer>{% endblock %}
 </body>

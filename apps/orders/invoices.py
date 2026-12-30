@@ -41,7 +41,7 @@ def make(payment, buyer, address, vat=""):
     rate, order = vat_rate(), payment.orders.filter(reprint_of=None).first()
     product = get_product(payment.product)
     copies = order.copies if order else 1
-    full = (product.price_pence * copies) if order else payment.amount_pence + payment.discount_pence
+    full = payment.amount_pence + payment.discount_pence         # as it was that day, whatever the price is now
     title = (order.title if order else payment.about) or "Magazine"
     text = f"“{title}”, printed {product.name} magazine, {order.pages} pages, with its PDF. Standard delivery, free" if order else f"“{title}”, the PDF of the magazine"
     line_net, net = _net(full, rate), _net(payment.amount_pence, rate)

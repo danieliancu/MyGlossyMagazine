@@ -2,7 +2,5 @@
   {"id": "browser", "name": "Browser", "logo": "browser.svg", "ways": ["photos"],
    "help": "Choose photos from this computer, or drop them in the white area. JPEG, PNG and WebP photos are fine."},
   {"id": "folder", "name": "Folder", "logo": "folder.svg", "ways": ["folder"],
-   "help": "Choose a folder on this computer or a shared folder on your network. Folders inside it are included."},
-  {"id": "facebook", "name": "Facebook", "logo": "facebook.svg", "ways": ["connect", "zip"],
-   "help": "Connect your account to pick photos from your albums. You can also export your photos from Facebook and choose the ZIP file here."}
+   "help": "Choose a folder on this computer or a shared folder on your network. Folders inside it are included."}
 ]

@@ -7,6 +7,7 @@ from django.conf import settings
 from django.contrib.auth.tokens import default_token_generator
 from django.core import signing
 from django.core.mail import EmailMultiAlternatives
+from django.db.models import Q
 from django.urls import reverse
 from django.utils import timezone
 from django.utils.encoding import force_bytes
@@ -14,18 +15,24 @@ from django.utils.http import urlsafe_base64_encode
 
 log = logging.getLogger(__name__)
 CONFIRM_DAYS = 7
+AGAIN_AFTER = timedelta(minutes=30)
 
 
-def site(request):
+def site(request=None):
     return settings.PUBLIC_SITE_URL or f"{request.scheme}://{request.get_host()}"
 
 
 def send(to, subject, text):
-    """True when it went out; False when email is not set up (then the caller may show the link on this computer)."""
+    """True when it went out; False when email is not set up (then the caller may show the link on this computer), or when the
+    service did not take it: nothing that a visitor does waits for an email."""
     if not settings.EMAIL_READY:
         log.warning("Email is not set up. To %s: %s\n%s", to, subject, text)
         return False
-    EmailMultiAlternatives(subject, text + "\n\nChique Magazine\n", None, [to]).send()
+    try:
+        EmailMultiAlternatives(subject, text + "\n\nChique Magazine\n", None, [to]).send()
+    except OSError:                 # every SMTP error too
+        log.exception("An email was not sent: %s", subject)
+        return False
     return True
 
 
@@ -35,6 +42,31 @@ def reset_link(request, user):
 
 def confirm_link(request, user):
     return site(request) + reverse("confirm", args=[signing.dumps({"u": user.pk, "e": user.email}, salt="confirm-email")])
+
+
+def ask_to_confirm(request, user):
+    """The link that confirms an address. When it does not go out, the worker tries again (confirm_later)."""
+    from .models import Profile
+
+    link = confirm_link(request, user)
+    sent = send(user.email, "Confirm your email address", f"Please confirm that this is your address, so that the news about your "
+                f"orders reaches you:\n\n{link}\n\nThe link works for {CONFIRM_DAYS} days. If you did not create an account, ignore this email.")
+    if settings.EMAIL_READY:
+        Profile.objects.update_or_create(user=user, defaults={"confirm_again_at": None if sent else timezone.now() + AGAIN_AFTER})
+    return sent, link
+
+
+def confirm_later(most=20):
+    """In the routine of the worker: the links that could not be sent, every half an hour for three days."""
+    from .models import Profile
+
+    if not settings.EMAIL_READY or not settings.PUBLIC_SITE_URL:
+        return
+    now, due = timezone.now(), Profile.objects.exclude(confirm_again_at=None)
+    due.filter(Q(user__date_joined__lt=now - timedelta(days=3)) | ~Q(email_confirmed_at=None)).update(confirm_again_at=None)
+    for row in due.filter(confirm_again_at__lte=now).select_related("user")[:most]:
+        if not ask_to_confirm(None, row.user)[0]:
+            return                      # the service does not answer: not now, then
 
 
 def confirmed_user(token):
@@ -96,13 +128,11 @@ def remind(most=50):
         if not made:
             continue
         link = settings.PUBLIC_SITE_URL + reverse("magazine", args=[issue.pk])
-        try:
-            send(issue.owner.email, f"“{issue.title}” is waiting for you",
-                 f"Your magazine “{issue.title}” is made and waits for you, just as you left it:\n\n{link}\n\n"
-                 f"You can order it printed or take the PDF. We write about it only this once.\n\n"
-                 f"No more reminders: {no_reminders_link(issue.owner)}")
+        if send(issue.owner.email, f"“{issue.title}” is waiting for you",
+                f"Your magazine “{issue.title}” is made and waits for you, just as you left it:\n\n{link}\n\n"
+                f"You can order it printed or take the PDF. We write about it only this once.\n\n"
+                f"No more reminders: {no_reminders_link(issue.owner)}"):
             sent += 1
-        except Exception:                   # tried again at the next round
-            log.exception("The reminder about magazine %s was not sent", issue.pk)
+        else:                               # tried again at the next round
             reminder.delete()
     return sent

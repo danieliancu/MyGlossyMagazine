@@ -342,7 +342,8 @@ def tell(issue, pages, design, pics, setting, captions, again=False, progress=No
 
     say = progress or (lambda stage, f=0, message="": None)     # who in the newsroom is at work, for the customer
     page_of = {r["key"]: page.first_page for page, _, requests in wanted for r in requests}
-    owner_names = proofreader.names(" ".join([issue.title, *map(str, told.values())]))
+    owner_names = proofreader.names(" ".join([told.get("details", ""), *writer.told.names(issue.edits)]))
+    owner_said = " ".join([issue.title, *map(str, told.values()), *writer.told.facts(issue.edits), *spoken.values()])
 
     def plan(state):
         """The Editor-in-Chief: one small call that gives the magazine its red thread and every page its angle, before a
@@ -444,7 +445,7 @@ def tell(issue, pages, design, pics, setting, captions, again=False, progress=No
                 known[key] = text                       # written again with more of what was asked away: the earlier words stay
         for key in fresh & set(known):                  # the Proofreader: the owner's names spelled as they spell them,
             # and a joining “, iar” once at most in a paragraph (copy_editor.unjoined): ours to mend, never the Writer's again
-            known[key] = copy_editor.unjoined(proofreader.spelled(known[key], owner_names), issue.language)
+            known[key] = copy_editor.unjoined(proofreader.spelled(known[key], owner_names, owner_said), issue.language)
         # past the number a writer would use in the whole magazine, a joining “, iar” starts a sentence of its own
         known |= copy_editor.thinned([(r["key"], known[r["key"]]) for _, _, requests in wanted for r in requests
                                       if r["key"] in fresh and known.get(r["key"])], issue.language)

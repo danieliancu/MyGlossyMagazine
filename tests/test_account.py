@@ -89,7 +89,7 @@ def test_orders_list_what_was_bought_with_its_pdf():
     client, user = member()
     assert "not ordered anything" in read(client, "/account/orders/")
     issue = make(client, 14)
-    assert "Print PDF" not in read(client, "/account/") and 'aria-label="Share the cover of Summer"' in read(client, "/account/")
+    assert "Print PDF" not in read(client, "/account/") and 'aria-label="Share Summer"' in read(client, "/account/")
     buy(client, issue, "standard")
     page = read(client, "/account/orders/")
     assert "PDF, Standard, United Kingdom" in page and "Simulated payments." in page and "Make the PDF" in page

@@ -1,11 +1,12 @@
 from django.conf import settings
-from django.contrib import admin
+from django.contrib import admin, messages
 from django.utils.html import format_html
 from unfold.admin import ModelAdmin
 
 from . import activity, show
 from apps.magazines.countries import names
 
+from .closing import close_account, why_kept
 from .models import AICost, Payment, RateHit, person_of
 from .money import exact
 
@@ -58,6 +59,9 @@ class PaymentAdmin(show.OnlyShown, ModelAdmin):
     list_filter = ("format", "state", ("user", admin.RelatedOnlyFieldListFilter))
     list_select_related = ("issue",)
 
+    def has_delete_permission(self, request, obj=None):
+        return False                            # a record of a sale
+
     @admin.display(description="Magazine", ordering="issue__title")
     def magazine(self, row):
         return row.about or "Deleted"
@@ -97,6 +101,20 @@ class UserAdmin(show.Shown, _UserAdmin, ModelAdmin):
 
     def get_queryset(self, request):
         return activity.counted(super().get_queryset(request))
+
+    # An account goes from here as from its own Settings: magazines, photographs, files and addresses with it.
+    def has_delete_permission(self, request, obj=None):
+        return super().has_delete_permission(request, obj) and not (obj and why_kept(obj))
+
+    def delete_model(self, request, obj):
+        close_account(obj)
+
+    def delete_queryset(self, request, queryset):
+        for user in User.objects.filter(pk__in=[u.pk for u in queryset]):
+            if why := why_kept(user):
+                messages.warning(request, f"{user} was kept. {why}")
+            else:
+                close_account(user)
 
     def shown_panels(self, request, row):
         return activity.panels(row, request.GET.get("show", ""))

@@ -21,8 +21,6 @@ from django.utils import timezone
 from django.utils.cache import add_never_cache_headers
 from django.views.decorators.http import require_POST
 
-from apps.jobs.models import Job
-from apps.library.expiry import delete_magazine
 from apps.library.models import Photo
 from apps.library.watcher import loose_photos
 from apps.magazines import countries
@@ -31,14 +29,11 @@ from apps.magazines.products import get_product, may_print
 from apps.magazines.services import ready_pdfs
 from apps.magazines.views import own_cards
 
-from apps.orders.models import Order
-from apps.orders.production import forget, holding
-
 from . import limits
+from .closing import BOUGHT, close_account, why_kept
 from .models import Payment, Profile, country_of, name_of, remember_country, rename
 from .owners import is_local
 
-BOUGHT = [Payment.PAID, Payment.REFUNDED]
 PASSWORD_TRIES = 20         # an hour, from one address
 
 
@@ -183,7 +178,12 @@ def _everything(user):
                      "unlocked": issue.access == Issue.UNLOCKED, "answers": issue.brief,
                      "texts": [unit.content.get("texts", {}) for unit in issue.units.all()], "photos": photos})
     bought = [{"magazine": p.about, "edition": p.product, "format": p.format, "country": p.country, "amount_pence": p.amount_pence,
-               "simulated": p.simulated, "date": p.created_at} for p in _bought(user)]
+               "simulated": p.simulated, "date": p.created_at,
+               "printed": [{"number": o.reference, "to": o.address, "phone": o.phone, "email": o.email, "note_with_the_gift": o.gift_note,
+                            "problems": [{"kind": r.kind, "text": r.text, "date": r.created_at} for r in o.reports.all()],
+                            "opinion": {"stars": o.feedback.stars, "text": o.feedback.text} if o.has_feedback else None} for o in p.orders.all()],
+               "invoice": {"number": p.invoice.number, "to": p.invoice.buyer, "address": p.invoice.buyer_address} if hasattr(p, "invoice") else None}
+              for p in _bought(user).prefetch_related("orders__reports")]
     return {"made": timezone.now(), "account": {"email": user.email, "username": name_of(user), "since": user.date_joined, "country": country_of(user)},
             "magazines": told, "orders": bought}, files
 
@@ -235,26 +235,14 @@ def copy(request):
 def close(request):
     """The magazines, their photos and the account go at once. Of what was bought, only the figures stay, without a name."""
     user = request.user
-    if user.is_staff:
-        return _told(request, messages.error, "An account of the administration cannot be deleted here.", "#delete")
     if not request.POST.get("sure"):
         return _told(request, messages.error, "Please confirm first that everything may be deleted.", "#delete")
     if wrong := _not_the_owner(request):
         return _told(request, messages.error, wrong, "#delete")
-    own = Issue.objects.filter(owner=user)
-    if Job.objects.filter(issue__in=own, status__in=[Job.QUEUED, Job.RUNNING]).exists():
-        return _told(request, messages.error, "One of your magazines is being composed. Delete the account when it is ready.", "#delete")
-    if holding(payment__user=user):
-        return _told(request, messages.error, "A printed magazine is on order. You can delete the account when it is on its way.", "#delete")
-    forget(user)
-    for issue in own:
-        delete_magazine(issue)
-    mine = Payment.objects.filter(user=user)
-    Order.objects.filter(payment__in=mine.exclude(state__in=BOUGHT)).delete()
-    mine.exclude(state__in=BOUGHT).delete()
-    mine.update(title="", user=None)
+    if why := why_kept(user):
+        return _told(request, messages.error, why, "#delete")
     gone = User.objects.get(pk=user.pk)                     # request.user is nobody after logout()
     logout(request)
-    gone.delete()
+    close_account(gone)
     messages.success(request, "Your account, your magazines and their photos are deleted.")
     return redirect("home")

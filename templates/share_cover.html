@@ -1,10 +1,10 @@
 {# Filled in by static/share.js when it is opened: only then is there a link. #}
 <dialog id="sharing" class="sharing" aria-labelledby="sharing-title">
-  <header><h2 id="sharing-title">Share the cover</h2><button type="button" class="shut" aria-label="Close" title="Close">×</button></header>
+  <header><h2 id="sharing-title">Share your magazine</h2><button type="button" class="shut" aria-label="Close" title="Close">×</button></header>
   <div class="sharing-in">
     <div class="sharing-cover"><img alt="" width="1080" height="1350" hidden></div>
     <div class="sharing-ways">
-      <button type="button" class="primary" data-native hidden>Share the picture</button>
+      <button type="button" class="primary" data-native hidden>Share the cover picture</button>
       <div class="outlets">
         <a data-to="whatsapp" target="_blank" rel="noopener noreferrer"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.500 20.500l1.200-4.200a8.500 8.500 0 1 1 3.200 3.100z"/><path d="M9 8.200c-.6 2.800 3.600 7.200 6.600 6.700l.6-1.900-2.100-1.100-1 1c-1-.5-1.700-1.200-2.100-2.100l1-1L11 7.600z"/></svg>WhatsApp</a>
         <a data-to="facebook" target="_blank" rel="noopener noreferrer"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M15.200 7.800h-1.400a1.900 1.900 0 0 0-1.900 1.900V21M9.300 12.800h5.200"/></svg>Facebook</a>
@@ -14,8 +14,8 @@
         <a data-save download><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7.500 11l4.500 4.500 4.500-4.500M4 19.500h16"/></svg>Save picture</a>
       </div>
       <p class="small">For Instagram or TikTok, save the picture and post it in the app.</p>
-      <div class="sharing-link"><input type="text" readonly aria-label="Link to the cover"><button type="button" data-copy>Copy link</button></div>
-      <p class="small">Anyone with this link sees the cover. The pages inside stay private.</p>
+      <div class="sharing-link"><input type="text" readonly aria-label="Link to the magazine"><button type="button" data-copy>Copy link</button></div>
+      <p class="small">Anyone with this link can leaf through the whole magazine, with its photos and texts.</p>
       <div class="sharing-end"><button type="button" data-stop aria-describedby="sharing-end">Turn off this link</button>
         <p class="small" id="sharing-end">It stops working for everyone who has it. Pictures you have already posted stay where they are.</p></div>
     </div>

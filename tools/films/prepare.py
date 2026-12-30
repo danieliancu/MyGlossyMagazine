@@ -31,7 +31,9 @@ settings.CHALLENGE_BITS = 0
 
 plan = json.loads((HERE / "magazine.json").read_text("utf-8"))
 design, client, photos = plan["design"], Client(), {}
-pk = client.post("/new/create/", {"title": plan["title"], "design": design, "product": "standard", "story": "1", "occasion": "A trip"}).json()["id"]
+OWN = "wedding"                                      # a collection that is open, and its design
+pk = client.post("/new/create/", {"title": plan["title"], "design": OWN, "look": OWN, "product": "standard", "story": "1", "occasion": "A trip"}).json()["id"]
+Issue.objects.filter(pk=pk).update(style_id=design, look="")      # the magazine of these films is on a starter, which nobody can choose on the site
 for file in sorted((HERE / "photos").glob("*.webp")):
     reply = client.post(f"/magazine/{pk}/upload/", {"photo": SimpleUploadedFile(file.name, file.read_bytes(), "image/webp"), "text": plan["captions"][file.stem]})
     if reply.status_code != 201:
@@ -49,14 +51,14 @@ while job := claim():
 
 # a Wedding magazine, for the one film that needs a look with pages of its own (Choose another layout): free Pexels photos
 # (tools/films/wedding) and the words of magazine.json, no story (the AI here is simulated, and its words would not read well)
-wedding = client.post("/new/create/", {"title": "Ana & Dan", "design": design, "look": "wedding", "product": "standard", "story": "0"}).json()["id"]
+wedding = client.post("/new/create/", {"title": "Ana & Dan", "design": OWN, "look": OWN, "product": "standard", "story": "0"}).json()["id"]
 day = plan["wedding"]
 for file in sorted((HERE / "wedding").glob("*.webp")):
     reply = client.post(f"/magazine/{wedding}/upload/", {"photo": SimpleUploadedFile(file.name, file.read_bytes(), "image/webp"), "text": day["captions"].get(file.stem, "")})
     if reply.status_code != 201:
         sys.exit(f"{file.name} was refused: {reply.content.decode()}")
 issue = Issue.objects.get(pk=wedding)                # its words, as the owner's: every page reads as a real wedding, in any layout
-issue.edits = issue.edits | {"texts": [{"id": uuid.uuid4().hex, "design": design, "role": role, "slot": slot, "value": words, "photo": None}
+issue.edits = issue.edits | {"texts": [{"id": uuid.uuid4().hex, "design": OWN, "role": role, "slot": slot, "value": words, "photo": None}
                                        for role, slot, words in day["texts"]]}
 issue.save(update_fields=["edits"])
 client.post(f"/magazine/{wedding}/build/")

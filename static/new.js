@@ -3,7 +3,6 @@ import { draw } from "./cover.js";
 import { Flip } from "./flip.js";
 import { Picker, touch } from "./picker.js";
 import { Sending } from "./sending.js";
-import { typeOf, unzip } from "./zip.js";
 
 const form = document.getElementById("new"), most = +form.dataset.most;
 const picker = new Picker(form.querySelector("[data-picker]"), most, +form.dataset.mb, `A magazine has room for ${most}.`, +form.dataset.px);
@@ -105,7 +104,7 @@ const calm = () => matchMedia("(prefers-reduced-motion: reduce)").matches ? "aut
 
 // --- where the photos come from
 const there = document.getElementById("there"), asked = new URLSearchParams(location.search);
-const inputs = { folder: document.getElementById("way-folder"), zip: document.getElementById("way-zip") };
+const inputs = { folder: document.getElementById("way-folder") };
 const say = text => { picker.refused = [text]; picker.update(); };
 function from(id) {
   if (touch) id = "browser";                       // a phone has only its gallery
@@ -113,39 +112,21 @@ function from(id) {
   if (!tile) return;
   form.elements.source.value = id;
   form.querySelector("[data-picker]").dataset.from = id;      // only the browser has the white area to drop photos in
-  document.getElementById("there-note").textContent = "";
   form.querySelectorAll("[data-source]").forEach(t => t.setAttribute("aria-pressed", t === tile));
   document.getElementById("there-help").textContent = tile.dataset.help;
   const ways = tile.dataset.ways.split(" ");
   there.querySelectorAll("[data-way]").forEach(b => { b.hidden = !ways.includes(b.dataset.way); });
 }
 form.querySelectorAll("[data-source]").forEach(tile => tile.addEventListener("click", () => from(tile.dataset.source)));
-there.addEventListener("click", e => { if (e.target.dataset.way) {
-  if (e.target.dataset.way === "connect") document.getElementById("there-note").textContent = "Connecting to Facebook does not work yet. Please use the ZIP file for now.";
-  else inputs[e.target.dataset.way].click();
-} });
+there.addEventListener("click", e => { if (e.target.dataset.way) inputs[e.target.dataset.way].click(); });
 function name(text) { if (!form.elements.title.value.trim()) form.elements.title.value = text.slice(0, typed.maxLength).trim(); }
 inputs.folder.addEventListener("change", () => {
   const files = [...inputs.folder.files].filter(f => !f.name.startsWith("."));
   if (!files.length) return say("This folder is empty.");
   name(files[0].webkitRelativePath.split("/")[0]);
-  const photos = files.filter(f => typeOf(f.name) && f.type).sort((a, b) => a.webkitRelativePath.localeCompare(b.webkitRelativePath, undefined, { numeric: true }));
+  const photos = files.filter(f => /\.(jpe?g|png|webp)$/i.test(f.name) && f.type).sort((a, b) => a.webkitRelativePath.localeCompare(b.webkitRelativePath, undefined, { numeric: true }));
   picker.addAll(photos, files.length - photos.length);
   inputs.folder.value = "";
-});
-inputs.zip.addEventListener("change", async () => {
-  const zips = [...inputs.zip.files];
-  inputs.zip.value = "";
-  say("Opening the ZIP file...");
-  try {
-    const found = { photos: [], others: 0 };
-    for (const zip of zips) {
-      const one = await unzip(zip, picker.maxMb * 2 ** 20);
-      found.photos.push(...one.photos);
-      found.others += one.others;
-    }
-    picker.addAll(found.photos, found.others);
-  } catch (problem) { say(problem.message || "This ZIP file cannot be read."); }
 });
 from("browser");
 

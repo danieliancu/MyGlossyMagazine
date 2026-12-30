@@ -49,7 +49,7 @@
     {"group": "Pages", "name": "Create an account", "href": "/sign-up/", "words": "register sign up login"},
     {"group": "Help", "name": "Questions and answers", "href": "/#questions", "words": "faq help"},
     {"group": "Help", "name": "Photo formats and sizes", "href": "/help/#photos", "words": "jpeg jpg png webp heic iphone resolution pixels mb"},
-    {"group": "Help", "name": "Connecting your photos", "href": "/help/#sources", "words": "facebook folder zip browser upload"},
+    {"group": "Help", "name": "Connecting your photos", "href": "/help/#sources", "words": "folder browser upload computer phone gallery"},
     {"group": "Help", "name": "Print PDF", "href": "/help/#print", "words": "printing a4 bleed download file paper"},
     {"group": "Help", "name": "Where we print", "href": "/help/#countries", "words": "countries country delivery printed abroad"},
     {"group": "Help", "name": "Languages", "href": "/help/#languages", "words": "english romanian french german spanish italian portuguese dutch polish hungarian translate"},

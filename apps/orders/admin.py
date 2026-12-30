@@ -203,6 +203,8 @@ class OrderAdmin(show.OnlyShown, ModelAdmin):
         if order.sent and not order.shipped_at and printer_is_simulated():
             rows.append(("step", "Simulated printer: next step", False))
         late = order.received_at and not order.shipped_at and order.production != Order.CANCELLED
+        if late and order.production != Order.SENDING:
+            rows.append(("cancel", "Cancel the order", False))
         if late:
             rows.append(("estimate", "Give a new estimate and tell the customer", False))
         if late and order.delays and not order.delay_quiet:
@@ -224,6 +226,12 @@ class OrderAdmin(show.OnlyShown, ModelAdmin):
         elif what == "approve":
             production.approve(order, request.user)
             messages.success(request, f"{order} is checked once more and sent to the printer.")
+        elif what == "cancel":
+            if production.call_off(order, request.user):
+                messages.success(request, f"{order} is cancelled. " + ("Stop it at the printer too. " if order.provider_id else "")
+                                 + ("" if order.payment.state == Payment.REFUNDED or order.reprint_of_id else "The money is given back in Stripe, not here."))
+            else:
+                messages.warning(request, "This cannot be done with the order any more.")
         elif what == "again":
             production.again(order, request.user)
             messages.success(request, "The print files are made again.")
@@ -516,7 +524,7 @@ class ReportAdmin(ModelAdmin):
             row.order.tell("Answered the customer's report by email.", by=str(request.user))
             messages.success(request, f"Sent to {row.order.email}.")
         else:
-            messages.warning(request, "Email is not set up yet, so nothing was sent. The answer is saved.")
+            messages.warning(request, ("The email could not be sent just now. Try again later." if settings.EMAIL_READY else "Email is not set up yet, so nothing was sent.") + " The answer is saved.")
         return redirect("admin:orders_report_change", pk)
 
     def change_view(self, request, object_id, form_url="", extra_context=None):

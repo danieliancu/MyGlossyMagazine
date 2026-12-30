@@ -17,10 +17,10 @@ from .test_acceptance import make
 pytestmark = pytest.mark.django_db
 
 
-def test_the_cover_is_shared_with_a_link_that_shows_nothing_else(client):
+def test_the_magazine_is_shared_with_a_link_that_shows_nothing_else(client):
     issue, stranger = make(client), Client()
     page = client.get(f"/magazine/{issue.pk}/").content.decode()
-    assert 'aria-label="Share magazine"' in page and "Share the cover" in page and not Issue.objects.get().share     # no link before it is asked for
+    assert 'aria-label="Share magazine"' in page and "Share your magazine" in page and "can leaf through the whole magazine" in page and "stay private" not in page and not Issue.objects.get().share     # no link before it is asked for
 
     assert client.get(f"/magazine/{issue.pk}/share/").status_code == 405
     assert stranger.post(f"/magazine/{issue.pk}/share/").status_code == 404 and not Issue.objects.get().share
