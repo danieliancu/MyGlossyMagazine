@@ -787,6 +787,11 @@ def test_the_music_page_with_its_violin_comes_only_when_a_photograph_shows_the_m
     music = "wedding_music"
     assert music in looks.own_layouts("wedding") and music in looks.only_with_subject("wedding")
     t = registry.get_template(music)
+    order = [e.id for e in t.elements]
+    assert order.index("violin") > max(order.index(i) for i in ("a", "hero", "b"))       # the third photograph runs under the violin...
+    from PIL import Image
+    with Image.open(settings.TEMPLATE_LIBRARY / "looks" / "wedding" / "art" / "wedding_violin.png") as violin:
+        assert violin.getchannel("A").getextrema() == (0, 255) and violin.getpixel((5, violin.height // 2))[3] == 0     # ...which is cut out
     assert t.photo_slots == 3 and [e.src for e in t.elements if e.type == "art"] == ["wedding_violin.png"]
     assert {"body", "body_2"} <= {e.slot for e in t.texts}
     design = registry.get_design("wedding")
