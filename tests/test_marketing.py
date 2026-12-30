@@ -9,7 +9,7 @@ from django.utils import timezone
 from apps.access.models import AICost, Payment
 from apps.magazines.models import Issue
 from apps.marketing import conversions, report
-from apps.marketing.models import AdSpend, Campaign, Conversion, MarketingSettings, Visit
+from apps.marketing.models import AdSpend, Campaign, Conversion, Event, MarketingSettings, Visit
 
 from .test_acceptance import boss, start
 
@@ -53,20 +53,78 @@ def test_an_id_cannot_carry_a_script(client):
         row.full_clean()
 
 
-def test_where_a_visitor_came_from_is_counted_for_all_and_kept_only_with_consent(client):
+def test_where_a_visitor_came_from_is_ours_for_all_and_shared_only_with_consent(client):
     client.get("/?utm_source=Meta&utm_medium=paid_social&utm_campaign=wedding-2027&fbclid=abc")
     (visit,) = Visit.objects.all()
     assert (visit.source, visit.medium, visit.campaign, visit.landing, visit.count) == ("meta", "paid_social", "wedding-2027", "/", 1)
-    assert "came_from" not in client.session                          # no consent: a number on a day, nothing in the browser
+    ours = {"source": "meta", "medium": "paid_social", "campaign": "wedding-2027", "clicks": {}, "shared": []}      # the click of the ad is not kept
+    client.post("/consent/", {"analytics": "0", "marketing": "0"})
     pk = start(client)
-    assert Issue.objects.get(pk=pk).came_from == {}
-    client.post("/consent/", {"analytics": "1", "marketing": "0", "query": "utm_source=pinterest&utm_campaign=wedding-2027&epik=xyz",
+    assert Issue.objects.get(pk=pk).came_from == ours
+    client.post("/consent/", {"analytics": "1", "marketing": "0", "query": "", "referrer": ""})      # accepted later: from now on also for this magazine
+    assert Issue.objects.get(pk=pk).came_from == ours | {"shared": ["analytics"]}
+    client.post("/consent/", {"analytics": "0", "marketing": "0"})
+    assert Issue.objects.get(pk=pk).came_from == ours
+    client.session.flush()
+    client.cookies.clear()
+    client.get("/")
+    client.post("/consent/", {"analytics": "1", "marketing": "1", "query": "utm_source=pinterest&utm_campaign=wedding-2027&epik=xyz",
                               "referrer": "https://www.pinterest.co.uk/"})
     pk = start(client)
     came = Issue.objects.get(pk=pk).came_from
-    assert came == {"source": "pinterest", "medium": "paid_social", "campaign": "wedding-2027", "clicks": {"epik": "xyz"}}
+    assert came == {"source": "pinterest", "medium": "paid_social", "campaign": "wedding-2027", "clicks": {"epik": "xyz"}, "shared": ["analytics", "marketing"]}
+    client.post("/consent/", {"analytics": "1", "marketing": "0"})    # advertising withdrawn: its click goes
+    assert Issue.objects.get(pk=pk).came_from == came | {"clicks": {}, "shared": ["analytics"]}
+    client.get("/")                                                   # the page loaded again after the choice
     client.get("/", HTTP_REFERER="https://www.google.com/")
     assert Visit.objects.get(source="google.com").medium == "organic"
+
+
+def test_a_visit_is_counted_once_and_says_who_else_saw_it(client):
+    MarketingSettings.objects.update_or_create(pk=1, defaults=IDS)
+    entry = "/?utm_source=meta&utm_campaign=x"
+    seen = lambda: Visit.objects.values_list("count", "analytics", "marketing").get(source="meta")
+    client.get(entry)
+    assert seen() == (1, 0, 0)
+    client.post("/consent/", {"analytics": "1", "marketing": "0", "query": "utm_source=meta&utm_campaign=x"})
+    client.get(entry)                                                 # the browser loads the page again, with the tags
+    assert seen() == (1, 1, 0)
+    client.post("/consent/", {"analytics": "0", "marketing": "0"})
+    client.get(entry)
+    assert seen() == (1, 1, 0)
+    client.get(entry)                                                 # a new visit, after rejecting: only ours
+    assert seen() == (2, 1, 0)
+    MarketingSettings.objects.filter(pk=1).update(ga4_measurement_id="", clarity_project_id="")
+    client.post("/consent/", {"analytics": "1", "marketing": "0"})
+    client.get(entry)
+    client.get(entry)
+    assert seen() == (3, 1, 0)                                        # accepted, but there is nobody to tell
+
+
+def test_a_sale_without_consent_is_ours_alone_and_the_admin_says_so(client, monkeypatch):
+    MarketingSettings.objects.update_or_create(pk=1, defaults=IDS)
+    for name in conversions.SECRETS:
+        monkeypatch.setenv(name, "s3cret")
+    sent = []
+    monkeypatch.setattr(conversions.httpx, "post", lambda url, json, headers, timeout: sent.append(url) or type("R", (), {"raise_for_status": lambda self: None})())
+    client.get("/?utm_source=meta&utm_campaign=wedding-2027&fbclid=abc")
+    client.post("/consent/", {"analytics": "0", "marketing": "0"})
+    alone = Issue.objects.get(pk=start(client))
+    conversions.send(paid(alone).pk)
+    conversions.step(alone, "view_preview")
+    conversions.send_step(alone.pk, "view_preview")
+    assert not sent and not Conversion.objects.exists() and not Event.objects.exists()
+    today = timezone.localdate()
+    (row,) = report.funnel(today, today)
+    assert (row["source"], row["made"], row["paid"], dict(row["out"]["paid"])) == ("meta", 1, 1, {})
+    boss(client)
+    shown = html(client, "/marketing/visit/", **ADMIN)
+    assert "Only this site</span>" in shown and "mgf-tag is-out" not in shown.split("</style>")[1] and "also shared</span>" not in shown
+    Issue.objects.filter(pk=alone.pk).update(came_from=alone.came_from | {"shared": ["analytics", "marketing"], "clicks": {"fbclid": "abc"}})
+    conversions.send(paid(Issue.objects.get(pk=alone.pk)).pk)
+    assert len(sent) == 2
+    shown = html(client, "/marketing/visit/", **ADMIN)
+    assert 'is-out">Google Analytics</span>' in shown and 'is-out">Meta</span>' in shown and "1 also shared</span>" in shown
 
 
 def test_the_marketing_page_shows_a_large_card_with_its_figure_for_each_section(client, monkeypatch):

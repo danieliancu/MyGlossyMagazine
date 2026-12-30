@@ -13,8 +13,14 @@
   .mgf-quick { display: flex; flex-wrap: wrap; gap: 6px; }
   .mgf-quick a.is-on { font-weight: 600; text-decoration: underline; }
   .mgf-rate { display: block; font-size: 11px; color: var(--color-base-500, #6b7280); }
-  .mgf-steps { grid-template-columns: repeat(5, minmax(0, 1fr)); } @media (max-width: 1100px) { .mgf-steps { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  .mgf-steps { grid-template-columns: repeat(6, minmax(0, 1fr)); } @media (max-width: 1100px) { .mgf-steps { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
   .mgf-quick .is-on { background: var(--color-primary-600, #2563eb); border-color: transparent; color: #fff; }
+  .mgd .mgf-wide th, .mgd .mgf-wide td { padding-left: 8px; padding-right: 8px; overflow-wrap: normal; word-break: normal; }
+  .mgd .mgf-wide th { white-space: normal; vertical-align: bottom; }
+  .mgd .mgf-wide :is(th, td):first-child { padding-left: 24px; } .mgd .mgf-wide :is(th, td):last-child { padding-right: 24px; }
+  .mgf-who { display: flex; flex-wrap: wrap; gap: 4px; }
+  .mgf-tag { padding: 1px 8px; border: 1px solid var(--color-base-300, #d1d5db); border-radius: 99px; font-size: 11px; white-space: nowrap; }
+  .mgf-tag.is-out { border-color: transparent; background: var(--color-primary-600, #2563eb); color: #fff; }
   .mgf-unknown td { color: var(--color-base-500, #6b7280); }
 </style>{% endblock %}
 {% block content %}
@@ -35,21 +41,33 @@
   </section>
 
   <section class="mgd-card mgd-flush">
-    <div class="mgd-card-head"><div><h2>By source and campaign</h2>
-      <p class="mgd-muted">Visits are counted for everybody, without a cookie. Magazines, previews and checkouts are tied to a source only when the visitor accepted measuring; the others are under “Not known”. Paid means confirmed by Stripe with real money.</p></div></div>
+    <div class="mgd-card-head"><div><h2>Only here, or shared</h2>
+      <p class="mgd-muted">We count everything ourselves, for everybody. A service outside hears of something only when the visitor accepted it.
+        {% if services %}Set up now: {{ services|join:", " }}.{% else %}No service is set up yet, so for now nothing leaves this site.{% endif %}</p></div></div>
     <table class="mgd-table mgs-table">
-      <thead><tr><th>Source</th><th>Medium</th><th>Campaign</th><th class="num">Visits</th><th class="num">Magazines begun</th><th class="num">Magazines made</th><th class="num">Previews opened</th><th class="num">Checkouts started</th><th class="num">Paid</th><th class="num">Paid, in money</th></tr></thead>
+      <thead><tr><th>Step</th><th class="num">Counted by us</th><th class="num">Only on this site</th><th class="num">Also shared</th><th>With whom</th></tr></thead>
+      <tbody>{% for name, n, whom in split %}<tr><td data-name="Step"><b>{{ name }}</b></td><td data-name="Counted by us" class="num">{{ n.here }}</td>
+        <td data-name="Only on this site" class="num">{{ n.only }}</td><td data-name="Also shared" class="num">{{ n.out }}</td><td data-name="With whom">{{ whom }}</td></tr>{% endfor %}</tbody>
+    </table>
+  </section>
+
+  <section class="mgd-card mgd-flush">
+    <div class="mgd-card-head"><div><h2>By source and campaign</h2>
+      <p class="mgd-muted">The source is kept by us for everybody, whatever they chose about cookies. “Also shared” under a figure says how many of it a service outside was told of. “Not known”: magazines from before we kept it. Paid means confirmed by Stripe with real money.</p></div></div>
+    <table class="mgd-table mgs-table mgf-wide">
+      <thead><tr><th>Source</th><th>Medium</th><th>Campaign</th><th>Who knows</th><th class="num">Visits</th><th class="num">Magazines begun</th><th class="num">Magazines made</th><th class="num">Previews opened</th><th class="num">Checkouts started</th><th class="num">Paid</th><th class="num">Paid, in money</th></tr></thead>
       <tbody>{% for r in rows %}<tr{% if r.unknown %} class="mgf-unknown"{% endif %}>
         <td data-name="Source"><b>{{ r.source_said }}</b></td><td data-name="Medium">{{ r.medium_said }}</td><td data-name="Campaign">{{ r.campaign|default:"—" }}</td>
-        <td data-name="Visits" class="num">{{ r.visits }}</td>
+        <td data-name="Who knows"><span class="mgf-who">{% for name in r.names %}<span class="mgf-tag is-out">{{ name }}</span>{% empty %}<span class="mgf-tag">Only this site</span>{% endfor %}</span></td>
+        <td data-name="Visits" class="num">{{ r.visits }}{% if r.lines.visits %}<span class="mgf-rate">{{ r.lines.visits }} also shared</span>{% endif %}</td>
         <td data-name="Magazines begun" class="num">{{ r.made }}</td>
         <td data-name="Magazines made" class="num">{{ r.built }}</td>
-        <td data-name="Previews opened" class="num">{{ r.previews }}{% if r.preview_rate %}<span class="mgf-rate">{{ r.preview_rate }} of made</span>{% endif %}</td>
-        <td data-name="Checkouts started" class="num">{{ r.checkouts }}</td>
-        <td data-name="Paid" class="num"><b>{{ r.paid }}</b>{% if r.paid_rate %}<span class="mgf-rate">{{ r.paid_rate }} of begun</span>{% endif %}</td>
+        <td data-name="Previews opened" class="num">{{ r.previews }}{% if r.preview_rate %}<span class="mgf-rate">{{ r.preview_rate }} of made</span>{% endif %}{% if r.lines.previews %}<span class="mgf-rate">{{ r.lines.previews }} also shared</span>{% endif %}</td>
+        <td data-name="Checkouts started" class="num">{{ r.checkouts }}{% if r.lines.checkouts %}<span class="mgf-rate">{{ r.lines.checkouts }} also shared</span>{% endif %}</td>
+        <td data-name="Paid" class="num"><b>{{ r.paid }}</b>{% if r.paid_rate %}<span class="mgf-rate">{{ r.paid_rate }} of begun</span>{% endif %}{% if r.lines.paid %}<span class="mgf-rate">{{ r.lines.paid }} also shared</span>{% endif %}</td>
         <td data-name="Paid, in money" class="num">{{ r.money }}</td></tr>
-        {% empty %}<tr><td colspan="10" class="mgd-muted">Nothing in these days.</td></tr>{% endfor %}</tbody>
-      {% if rows %}<tfoot><tr><th colspan="3">In all</th><th class="num">{{ totals.visits }}</th><th class="num">{{ totals.made }}</th><th class="num">{{ totals.previews }}</th><th class="num">{{ totals.checkouts }}</th><th class="num">{{ totals.paid }}</th><th class="num">{{ totals.money }}</th></tr></tfoot>{% endif %}
+        {% empty %}<tr><td colspan="11" class="mgd-muted">Nothing in these days.</td></tr>{% endfor %}</tbody>
+      {% if rows %}<tfoot><tr><th colspan="4">In all</th><th class="num">{{ totals.visits }}</th><th class="num">{{ totals.made }}</th><th class="num">{{ totals.built }}</th><th class="num">{{ totals.previews }}</th><th class="num">{{ totals.checkouts }}</th><th class="num">{{ totals.paid }}</th><th class="num">{{ totals.money }}</th></tr></tfoot>{% endif %}
     </table>
   </section>
 </div>

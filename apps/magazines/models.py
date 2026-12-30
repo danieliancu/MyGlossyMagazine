@@ -20,7 +20,7 @@ class Issue(models.Model):
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     origin = models.CharField(max_length=6, default="folder")
     source = models.CharField(max_length=20, default="browser")   # where uploaded photographs came from, see config/sources.json
-    came_from = models.JSONField(default=dict, blank=True)          # {source, medium, campaign, clicks} when analytics was accepted (apps/marketing)
+    came_from = models.JSONField(default=dict, blank=True)          # {source, medium, campaign, clicks, shared}: for us; only what is in shared may be told outside (apps/marketing)
     opened_at = models.DateTimeField(null=True, blank=True)          # the first time its owner's browser showed it, at its cover
     owner = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.CASCADE, related_name="magazines")
     owner_token = models.CharField(max_length=64, blank=True, db_index=True)
@@ -31,7 +31,7 @@ class Issue(models.Model):
     title = models.CharField(max_length=60, default="My magazine")
     page_count = models.PositiveSmallIntegerField(default=12)
     style_id = models.CharField(max_length=60, default="starter_classic")   # the design and its style pack share an id: a collection's own, or a starter
-    look = models.CharField(max_length=40, blank=True, default="")    # Wedding, Sports...: the name on the cover, config/collections.json
+    look = models.CharField(max_length=40, blank=True, default="")    # Wedding, Sports...: the collection, editorial_templates/looks/<look>/
     product = models.CharField(max_length=20, default="standard")
     access = models.CharField(max_length=20, default=PREVIEW)
     unlocked_product = models.CharField(max_length=20, blank=True)

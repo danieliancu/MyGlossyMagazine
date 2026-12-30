@@ -117,6 +117,7 @@ def hold(payment):
 def used(payment):
     """Paid: one more use, and the campaign of the code when nothing else says where the sale came from."""
     from apps.marketing.models import Discount
+    from apps.marketing.sources import shared
 
     if not payment.discount_code:
         return
@@ -124,5 +125,7 @@ def used(payment):
     found = Discount.objects.filter(code=payment.discount_code).select_related("campaign").first()
     came = dict(Payment.objects.get(pk=payment.pk).came_from or {})
     if found and found.campaign and not came.get("campaign"):
-        came.update({"campaign": found.campaign.utm_campaign, "source": came.get("source") or "code", "medium": came.get("medium") or "code"})
+        known = came.get("source") not in (None, "direct")             # who came by themselves came for the code
+        came |= {"campaign": found.campaign.utm_campaign, "source": came["source"] if known else "code",
+                 "medium": came.get("medium") or "code" if known else "code", "shared": shared(came)}
         Payment.objects.filter(pk=payment.pk).update(came_from=came)

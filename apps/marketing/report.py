@@ -9,7 +9,7 @@ from apps.access.models import AICost, Payment
 from apps.jobs.models import Job
 from apps.magazines.models import Issue
 
-from .models import Campaign, Visit
+from .models import Campaign, Conversion, Event, Visit
 
 UNKNOWN = ("not known", "no consent", "")
 
@@ -20,10 +20,15 @@ def _key(came):
 
 def funnel(start, end):
     """[{source, medium, campaign, visits, made, built, previews, checkouts, paid, income}] between two days, most paid first.
-    made: magazines begun with photos; built: those whose pages were made; previews: those its owner's browser opened at the cover."""
-    rows = defaultdict(lambda: {"visits": 0, "made": 0, "built": 0, "previews": 0, "checkouts": 0, "paid": 0, "income": 0})
-    for v in Visit.objects.filter(day__range=(start, end)).values("source", "medium", "campaign").annotate(n=Sum("count")):
-        rows[(v["source"], v["medium"], v["campaign"])]["visits"] += v["n"]
+    made: magazines begun with photos; built: those whose pages were made; previews: those its owner's browser opened at the cover.
+    Everything is counted by us. "out" says how many of each were told outside too: {"visits": {"analytics", "marketing"}, "previews",
+    "checkouts": n, "paid": {service: n}}; magazines begun and made are never told."""
+    rows = defaultdict(lambda: {"out": {"analytics": 0, "marketing": 0, "previews": 0, "checkouts": 0, "paid": defaultdict(int)}, "visits": 0, "made": 0, "built": 0, "previews": 0, "checkouts": 0, "paid": 0, "income": 0})
+    for v in Visit.objects.filter(day__range=(start, end)).values("source", "medium", "campaign").annotate(n=Sum("count"), a=Sum("analytics"), m=Sum("marketing")):
+        row = rows[(v["source"], v["medium"], v["campaign"])]
+        row["visits"] += v["n"]
+        row["out"]["analytics"] += v["a"]
+        row["out"]["marketing"] += v["m"]
     begun = list(Issue.objects.filter(origin="upload", created_at__date__range=(start, end)).only("pk", "came_from", "opened_at"))
     issues = {i.pk: _key(i.came_from) for i in begun}
     for i in begun:
@@ -33,10 +38,17 @@ def funnel(start, end):
         rows[issues[pk]]["built"] += 1
     for pk in set(Payment.objects.filter(issue__in=issues).values_list("issue", flat=True)):
         rows[issues[pk]]["checkouts"] += 1
+    for pk, name in Event.objects.filter(state="sent", issue_id__in=issues).values_list("issue_id", "name"):
+        rows[issues[pk]]["out"]["previews" if name == "view_preview" else "checkouts"] += 1
+    told = defaultdict(list)
+    for payment, service in Conversion.objects.filter(state="sent", payment__paid_at__date__range=(start, end)).values_list("payment", "service"):
+        told[payment].append(service)
     for p in Payment.objects.filter(state=Payment.PAID, simulated=False, paid_at__date__range=(start, end)):
         key = _key(p.came_from)
         rows[key]["paid"] += 1
         rows[key]["income"] += p.amount_pence
+        for service in told[p.pk]:
+            rows[key]["out"]["paid"][service] += 1
     out = [{"source": k[0], "medium": k[1], "campaign": k[2], **v} for k, v in rows.items()]
     return sorted(out, key=lambda r: (-r["paid"], -r["visits"], r["source"]))
 

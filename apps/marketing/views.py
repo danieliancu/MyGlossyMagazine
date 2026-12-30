@@ -1,7 +1,10 @@
-from django.conf import settings
+import time
+
 from django.http import JsonResponse
 from django.urls import reverse
 from django.views.decorators.http import require_POST
+
+from apps.access.owners import own_issues
 
 from . import sources
 
@@ -10,16 +13,24 @@ DAYS = 180
 
 @require_POST
 def consent(request):
-    """Accept or reject, as equals. The page the visitor entered by comes with it, so an accepted visit keeps where it came from."""
+    """Accept or reject, as equals. It says what may be told to the services outside, from now on and for the visitor's magazines too;
+    our own figures stay ours either way. The page the visitor entered by comes with it, for the click of an ad accepted now."""
     wanted = [c for c in ("analytics", "marketing") if request.POST.get(c) == "1"]
     response = JsonResponse({"ok": True, "consent": wanted})
     response.set_cookie(sources.CONSENT, ",".join(wanted) or "none", max_age=DAYS * 86400, samesite="Lax", secure=request.is_secure())
-    if "analytics" in wanted and sources.KEPT not in request.session:
-        came = sources.read(request.POST.get("query", "")[:2000], request.POST.get("referrer", "")[:500], request.get_host().split(":")[0])
-        if came["source"] != "direct":
-            request.session[sources.KEPT] = came
-    elif "analytics" not in wanted:
-        request.session.pop(sources.KEPT, None)
+    before = sources.consented(request)
+    came = sources.read(request.POST.get("query", "")[:2000], request.POST.get("referrer", "")[:500], request.get_host().split(":")[0])
+    kept = request.session.get(sources.KEPT)
+    if "marketing" not in wanted:
+        if kept and kept.get("clicks"):
+            request.session[sources.KEPT] = kept | {"clicks": {}}
+    elif came["source"] != "direct" and (not kept or kept["source"] == came["source"] and came["clicks"]):
+        request.session[sources.KEPT] = came
+    if wanted or before:
+        request.session[sources.CHOSE] = {"at": time.time(), "before": sorted(before)}
+    if request.user.is_authenticated or "owner" in request.session:
+        for issue in own_issues(request).exclude(came_from={}).only("pk", "came_from"):
+            type(issue).objects.filter(pk=issue.pk).update(came_from=sources.allowed(issue.came_from, wanted))
     return response
 
 

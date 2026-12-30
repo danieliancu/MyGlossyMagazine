@@ -1,6 +1,7 @@
 """A paid purchase, told from the server to each service that is set up, once. Only the value, the currency, the edition and the
 payment's number as the event id (the same in the browser tags, so nothing is counted twice). Never photos, texts, names, emails,
-addresses or IP addresses. An ad network gets the purchase only when the magazine came from one of its own clicks."""
+addresses or IP addresses. Only what the visitor accepted (sources.shared): without it nothing leaves, and the sale is counted by us
+alone. An ad network gets the purchase only when the magazine came from one of its own clicks."""
 import logging
 import os
 
@@ -8,6 +9,7 @@ import httpx
 from django.db import IntegrityError, transaction
 
 from .models import Conversion, MarketingSettings
+from .sources import shared
 
 log = logging.getLogger(__name__)
 SECRETS = {   # name in .env: what it is for. Shown in the admin as there or missing, never its value.
@@ -31,12 +33,12 @@ def client_id(issue):
 
 
 def step(issue, name):
-    """view_preview or begin_checkout, queued once, only when the visitor accepted measuring (the magazine knows where it came from)."""
+    """view_preview or begin_checkout, queued once, only when the visitor accepted measuring."""
     from apps.jobs.runner import enqueue
 
     from .models import Event
 
-    if not issue or not issue.came_from:
+    if not issue or "analytics" not in shared(issue.came_from):
         return
     _, fresh = Event.objects.get_or_create(issue_id=issue.pk, name=name)
     if fresh:
@@ -51,7 +53,7 @@ def send_step(issue_id, name):
     from .models import Event
 
     issue, row = Issue.objects.filter(pk=issue_id).first(), MarketingSettings.get()
-    if issue is None or not row.ga4_measurement_id or not secret("GA4_API_SECRET"):
+    if issue is None or "analytics" not in shared(issue.came_from) or not row.ga4_measurement_id or not secret("GA4_API_SECRET"):
         Event.objects.filter(issue_id=issue_id, name=name).update(state="skipped")
         return
     product = get_product(issue.product)
@@ -68,16 +70,16 @@ def send_step(issue_id, name):
 
 
 def facts(payment):
-    came = (payment.issue.came_from if payment.issue_id else {}) or {}
+    came = (payment.issue.came_from if payment.issue_id else payment.came_from) or {}
     return {"id": f"pay-{payment.pk}", "value": round(payment.amount_pence / 100, 2), "currency": "GBP", "product": payment.product,
-            "format": payment.format, "clicks": came.get("clicks") or {}, "at": int(payment.paid_at.timestamp())}
+            "format": payment.format, "clicks": (came.get("clicks") or {}) if "marketing" in shared(came) else {}, "shared": shared(came), "at": int(payment.paid_at.timestamp())}
 
 
 def bodies(payment, row):
     """{service: (url, json, headers)} for every service that is set up and may have this purchase."""
     f, out = facts(payment), {}
     item = {"item_id": f["product"], "item_name": f"{f['product']} {f['format']}", "price": f["value"], "quantity": 1}
-    if row.ga4_measurement_id and secret("GA4_API_SECRET"):
+    if "analytics" in f["shared"] and row.ga4_measurement_id and secret("GA4_API_SECRET"):
         out["ga4"] = (f"https://www.google-analytics.com/mp/collect?measurement_id={row.ga4_measurement_id}&api_secret={secret('GA4_API_SECRET')}",
                       {"client_id": client_id(payment.issue) if payment.issue_id else f"{payment.pk}.{f['at']}", "events": [{"name": "purchase", "params": {
                           "transaction_id": f["id"], "value": f["value"], "currency": "GBP", "items": [item]}}]}, {})

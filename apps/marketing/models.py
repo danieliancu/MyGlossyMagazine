@@ -38,15 +38,25 @@ class MarketingSettings(models.Model):
     def get(cls):
         return cls.objects.get_or_create(pk=1)[0]
 
+    def services(self):
+        """The services set up, by what a visitor has to accept for them."""
+        named = lambda *pairs: [name for name, there in pairs if there]
+        return {"analytics": named(("Google Analytics", self.ga4_measurement_id), ("Microsoft Clarity", self.clarity_project_id)),
+                "marketing": named(("Google Ads", self.google_ads_conversion_id), ("Meta", self.meta_pixel_id),
+                                   ("Pinterest", self.pinterest_tag_id), ("TikTok", self.tiktok_pixel_id))}
+
 
 class Visit(models.Model):
-    """Entries to the site, counted together: no cookie and nothing about the visitor."""
+    """Entries to the site, counted together by us, for everybody: nothing about the visitor. `analytics` and `marketing` are those
+    of them that the services set up saw too, because the visitor accepted."""
     day = models.DateField(db_index=True)
     source = models.CharField(max_length=60)
     medium = models.CharField(max_length=40)
     campaign = models.CharField(max_length=80, blank=True)
     landing = models.CharField(max_length=120)
     count = models.PositiveIntegerField(default=0)
+    analytics = models.PositiveIntegerField(default=0)
+    marketing = models.PositiveIntegerField(default=0)
 
     class Meta:
         verbose_name, verbose_name_plural = "source", "sources"

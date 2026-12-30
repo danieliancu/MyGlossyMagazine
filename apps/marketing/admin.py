@@ -65,9 +65,31 @@ class MarketingSettingsAdmin(show.Shown, ModelAdmin):
                        ("Links of ads", "utm_source = the network (google, meta, pinterest, tiktok), utm_medium = cpc or paid_social, utm_campaign = the Campaign's name here"),
                        ("Events", "view_preview, begin_checkout, purchase: the same names in every service"),
                        ("Counted once", "A purchase carries the payment's number as its event id, in the browser and from the server"),
-                       ("Only after consent", "Tags load only on public pages, after the visitor accepts, never in the editor, the account or the checkout"),
+                       ("Only on this site", "Our own figures under Sources: visits, magazines, previews, checkouts and sales of everybody, also of those who rejected cookies"),
+                       ("Shared, only after consent", "Tags load only on public pages, after the visitor accepts, never in the editor, the account or the checkout. "
+                        "The steps and the purchases sent from the server follow the same choice"),
                        ("Never sent", "Photos, texts, names, emails, addresses, IP addresses"), left=True),
         ]
+
+
+TOLD = {"ga4": "Google Analytics", "meta": "Meta", "pinterest": "Pinterest", "tiktok": "TikTok"}        # the names of Conversion.service
+
+
+def _outside(row, there):
+    """What of a row of the funnel was told outside: a line under each figure, and the names for the label of the row."""
+    out, lines, names = row["out"], {}, []
+    if out["analytics"] or out["marketing"]:
+        kinds = [k for k in ("analytics", "marketing") if out[k]]
+        names += [n for k in kinds for n in there[k]] or ["services set up then"]
+        lines["visits"] = max(out[k] for k in kinds)
+    for step in ("previews", "checkouts"):
+        if out[step]:
+            names.append("Google Analytics")
+            lines[step] = out[step]
+    if out["paid"]:
+        names += [TOLD.get(s, s) for s in out["paid"]]
+        lines["paid"] = max(out["paid"].values())
+    return lines, list(dict.fromkeys(names))
 
 
 @admin.register(Visit)
@@ -84,12 +106,16 @@ class VisitAdmin(show.OnlyShown, ModelAdmin):
         if days:
             end, start = timezone.localdate(), timezone.localdate() - timedelta(days=days - 1)
         chosen = days or ((end - start).days + 1 if end == timezone.localdate() else None)
-        rows = report.funnel(start, end)
+        rows, there = report.funnel(start, end), MarketingSettings.get().services()
+        for r in rows:
+            r["lines"], r["names"] = _outside(r, there)
+        told = {k: sum(r["lines"].get(k, 0) for r in rows) for k in ("visits", "previews", "checkouts", "paid")}
+        services = there["analytics"] + there["marketing"]
         totals = {k: sum(r[k] for r in rows) for k in ("visits", "made", "built", "previews", "checkouts", "paid", "income")}
         rate = lambda part, whole: f"{100 * part / whole:.0f}%" if whole and part else ""
         shown = [r | {"money": pounds(r["income"]), "unknown": r["source"] == "not known",
                       "source_said": "Not known" if r["source"] == "not known" else r["source"].capitalize() if r["source"] == "direct" else r["source"],
-                      "medium_said": {"none": "—", "no consent": "Did not accept measuring"}.get(r["medium"], r["medium"]),
+                      "medium_said": {"none": "—", "no consent": "From before we kept it for everybody"}.get(r["medium"], r["medium"]),
                       "preview_rate": rate(r["previews"], r["built"]), "paid_rate": rate(r["paid"], r["made"])} for r in rows]
         steps = [
             {"title": "Visits", "icon": "travel_explore", "value": totals["visits"], "note": "entries to the public pages"},
@@ -99,8 +125,13 @@ class VisitAdmin(show.OnlyShown, ModelAdmin):
             {"title": "Checkouts started", "icon": "shopping_cart", "value": totals["checkouts"], "note": rate(totals["checkouts"], totals["previews"]) and f"{rate(totals['checkouts'], totals['previews'])} of the previews"},
             {"title": "Paid", "icon": "payments", "value": totals["paid"], "note": f"{pounds(totals['income'])}, real payments only"},
         ]
+        both = lambda k: {"here": totals[k], "out": told.get(k, 0), "only": totals[k] - told.get(k, 0)}
+        split = [("Visits", both("visits"), "The services someone accepted see the page itself"), ("Magazines begun", both("made"), "Never told outside"),
+                 ("Magazines made", both("built"), "Never told outside"), ("Previews opened", both("previews"), "Google Analytics, if measuring was accepted"),
+                 ("Checkouts started", both("checkouts"), "Google Analytics, if measuring was accepted"),
+                 ("Paid", both("paid"), "Google Analytics if measuring was accepted; Meta, Pinterest or TikTok if advertising was, and their own ad brought the buyer")]
         context = self.admin_site.each_context(request) | {
-            "title": "Sources", "opts": self.model._meta, "start": start, "end": end, "periods": self.PERIODS, "chosen": chosen,
+            "split": split, "services": services, "title": "Sources", "opts": self.model._meta, "start": start, "end": end, "periods": self.PERIODS, "chosen": chosen,
             "rows": shown, "totals": totals | {"money": pounds(totals["income"])}, "steps": steps} | (extra_context or {})
         return TemplateResponse(request, "admin/marketing_funnel.html", context)
 
@@ -142,8 +173,8 @@ class CampaignAdmin(show.Shown, ModelAdmin):
             show.facts("How it is reckoned", ("Given back to customers, not counted as income", pounds(c["refunded"])),
                        ("What the orders leave, after what they cost even when the money was given back", pounds(c["left"])), ("Ads, entered below", "−" + pounds(c["spend"])),
                        ("AI for every magazine of the campaign, also those never bought", "−" + pounds(c["ai"])), ("Contribution", pounds(c["contribution"]))),
-            show.note(show.PLAIN, "Deciding the budget", "Decide by what remains here, not by visits or clicks. Only visitors who accepted "
-                      "analytics are tied to a campaign, so the true figure is at least this."),
+            show.note(show.PLAIN, "Deciding the budget", "Decide by what remains here, not by visits or clicks. We tie every magazine to its campaign ourselves, "
+                      "whatever the visitor chose about cookies. Who comes back later in another browser is not recognised, so the true figure is at least this."),
         ]
 
 

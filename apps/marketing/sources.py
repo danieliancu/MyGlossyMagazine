@@ -1,5 +1,8 @@
-"""Where a visitor came from. Read from the address of the page they entered by and from the site that sent them; kept in the session
-only after they accepted analytics, and copied onto the magazine they make. Nothing about the person."""
+"""Where a visitor came from. Read from the address of the page they entered by and from the site that sent them, kept in the session
+and copied onto the magazine they make: our own figures, for everybody, told to nobody. What the visitor accepted goes with it
+("shared"), and only that may be told to Google and the others (conversions.py). The click id of an ad is kept only when advertising
+was accepted. Nothing about the person."""
+import time
 from urllib.parse import parse_qs, urlsplit
 
 from django.db.models import F
@@ -7,6 +10,7 @@ from django.utils import timezone
 
 CONSENT = "consent"                         # "analytics,marketing", "analytics", "marketing" or "none": remembering the choice needs no consent
 KEPT = "came_from"
+CHOSE = "chose"                             # the page is loaded again after a choice: the same visit, not a new one
 CLICKS = {"gclid": ("google", "cpc"), "fbclid": ("facebook", "paid_social"), "ttclid": ("tiktok", "paid_social"), "epik": ("pinterest", "paid_social")}
 PUBLIC = {"home", "all_magazines", "collection", "someone", "editions", "help", "example", "privacy", "terms", "returns", "contact", "company"}
 
@@ -47,8 +51,21 @@ def entered(request):
         bool(read("", request.META.get("HTTP_REFERER", ""), request.get_host().split(":")[0])["source"] != "direct"))
 
 
+def shared(came):
+    """What of a magazine may be told outside: "analytics", "marketing", both or nothing. Those from before it was written down were
+    kept only with consent."""
+    if not came:
+        return []
+    return came["shared"] if "shared" in came else ["analytics", *(["marketing"] if came.get("clicks") else [])]
+
+
+def allowed(came, given):
+    """The same source with only what was accepted now."""
+    return came | {"clicks": (came.get("clicks") or {}) if "marketing" in given else {}, "shared": sorted(given)}
+
+
 class Attribution:
-    """Counts entries to public pages, and keeps the first one in the session of a visitor who accepted analytics."""
+    """Counts entries to public pages, and keeps the first one in the visitor's session."""
 
     def __init__(self, get_response):
         self.get_response = get_response
@@ -56,24 +73,39 @@ class Attribution:
     def __call__(self, request):
         response = self.get_response(request)
         match = getattr(request, "resolver_match", None)
-        if match and match.url_name in PUBLIC and response.status_code == 200 and entered(request):
-            came = read(request.META.get("QUERY_STRING", ""), request.META.get("HTTP_REFERER", ""), request.get_host().split(":")[0])
+        if not (match and match.url_name in PUBLIC and response.status_code == 200 and request.method == "GET"):
+            return response
+        given, host = consented(request), request.get_host().split(":")[0]
+        came = read(request.META.get("QUERY_STRING", ""), request.META.get("HTTP_REFERER", ""), host)
+        chose = request.session.pop(CHOSE, None) if CHOSE in request.session else None
+        if chose and time.time() - chose["at"] < 20:                # loaded again after a choice: counted already, now seen by those accepted
+            inside = urlsplit(request.META.get("HTTP_REFERER", "")).hostname == host
+            if not inside:
+                count(came, request.path, given - set(chose["before"]), again=True)
+        elif entered(request):
             if came["source"] != "direct" or not request.COOKIES:
-                count(came, request.path)
-            if "analytics" in consented(request) and KEPT not in request.session and came["source"] != "direct":
-                request.session[KEPT] = came
+                count(came, request.path, given)
+            if KEPT not in request.session and came["source"] != "direct":
+                request.session[KEPT] = came | {"clicks": came["clicks"] if "marketing" in given else {}}
         return response
 
 
-def count(came, path):
-    from .models import Visit
+def count(came, path, given=(), again=False):
+    """One more visit; and one more seen by the measuring or the advertising services, when they are set up and were accepted."""
+    from .models import MarketingSettings, Visit
 
-    row, _ = Visit.objects.get_or_create(day=timezone.localdate(), source=came["source"], medium=came["medium"], campaign=came["campaign"], landing=path[:120])
-    Visit.objects.filter(pk=row.pk).update(count=F("count") + 1)
+    where = {"day": timezone.localdate(), "source": came["source"], "medium": came["medium"], "campaign": came["campaign"], "landing": path[:120]}
+    this = Visit.objects.filter(**where)
+    if not again:
+        Visit.objects.get_or_create(**where)
+        this.update(count=F("count") + 1)
+    if given:
+        there = MarketingSettings.get().services()
+        for kind in given:
+            if there[kind]:
+                this.filter(**{f"{kind}__lt": F("count")}).update(**{kind: F(kind) + 1})
 
 
 def of(request):
-    """What a new magazine keeps: {} without consent."""
-    if "analytics" not in consented(request):
-        return {}
-    return dict(request.session.get(KEPT) or {"source": "direct", "medium": "none", "campaign": "", "clicks": {}})
+    """What a new magazine keeps: where it came from, for us, and what may be told of it."""
+    return allowed(request.session.get(KEPT) or {"source": "direct", "medium": "none", "campaign": ""}, consented(request))
