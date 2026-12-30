@@ -177,6 +177,8 @@ def test_the_password_is_changed_only_with_the_old_one(settings):
 def test_a_copy_holds_the_photos_and_the_words():
     client, user = member()
     issue = project(owner=user, title="A/B: Țărm", brief={"who": "Nora"})
+    came = {"source": "meta", "medium": "paid_social", "campaign": "x", "clicks": {}, "shared": []}
+    type(issue).objects.filter(pk=issue.pk).update(came_from=came)
     project(title="Not mine")
     reply = client.post("/account/settings/copy/")
     assert reply["Content-Type"] == "application/zip" and "attachment" in reply["Content-Disposition"]
@@ -185,7 +187,7 @@ def test_a_copy_holds_the_photos_and_the_words():
     told = json.loads(archive.read("data.json"))
     (magazine,), photo = told["magazines"], Photo.objects.get(folder=str(issue.pk))
     from django.conf import settings
-    assert told["account"]["email"] == user.email and magazine["title"] == "A/B: Țărm" and magazine["answers"] == {"who": "Nora"}
+    assert told["account"]["email"] == user.email and magazine["title"] == "A/B: Țărm" and magazine["answers"] == {"who": "Nora"} and magazine["came_from"] == came
     name = magazine["photos"][0]["file"]
     assert name.count("/") == 1 and archive.read(name) == (settings.UPLOAD_ROOT / photo.rel_path).read_bytes()
     assert sorted(archive.namelist()) == sorted(["data.json", name])

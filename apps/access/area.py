@@ -175,10 +175,10 @@ def _everything(user):
             files.append((name, settings.UPLOAD_ROOT / (photo.original_path or photo.rel_path)))
         told.append({"title": issue.title, "made": issue.created_at, "changed": issue.updated_at, "template": issue.style_id,
                      "language": issue.language, "pages": issue.page_count, "edition": issue.product,
-                     "unlocked": issue.access == Issue.UNLOCKED, "answers": issue.brief,
+                     "unlocked": issue.access == Issue.UNLOCKED, "answers": issue.brief, "opened": issue.opened_at, "came_from": issue.came_from,
                      "texts": [unit.content.get("texts", {}) for unit in issue.units.all()], "photos": photos})
     bought = [{"magazine": p.about, "edition": p.product, "format": p.format, "country": p.country, "amount_pence": p.amount_pence,
-               "simulated": p.simulated, "date": p.created_at,
+               "simulated": p.simulated, "date": p.created_at, "came_from": p.came_from,
                "printed": [{"number": o.reference, "to": o.address, "phone": o.phone, "email": o.email, "note_with_the_gift": o.gift_note,
                             "problems": [{"kind": r.kind, "text": r.text, "date": r.created_at} for r in o.reports.all()],
                             "opinion": {"stars": o.feedback.stars, "text": o.feedback.text} if o.has_feedback else None} for o in p.orders.all()],
