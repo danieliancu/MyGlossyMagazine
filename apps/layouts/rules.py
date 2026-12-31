@@ -385,6 +385,18 @@ def _centred_on_card(e, template, width):
         and p.frame_mm.y <= f.y and p.frame_mm.bottom >= f.bottom for p in template.elements)
 
 
+FRAMED_MM = 20       # the least white all round a photograph that stands framed on its page
+
+
+def _framed(e, template):
+    """Whether this photograph stands alone in the middle of its page with the same generous white on its four sides
+    (Birthday's back cover): the white is its frame, and the columns are not asked for."""
+    f, trim = e.frame_mm, template.trim_mm
+    sides = (f.x, trim.width - f.right, f.y, trim.height - f.bottom)
+    return (template.kind == "single_page" and sum(o.type == "image" for o in template.elements) == 1
+            and min(sides) >= FRAMED_MM and max(sides) - min(sides) <= 0.1)
+
+
 def audit(template, look=""):
     """[(element id, rule, what is wrong)] of a layout against the rules. A cover or a contents page keeps its own ways."""
     r, t = rules(), typography(look)
@@ -428,7 +440,7 @@ def audit(template, look=""):
                 if e.font not in [spec.font, *spec.faces]:
                     found.append((e.id, "face", f"{role} in {e.font}, not the collection's {spec.font}"))
         elif e.type in ("image",):
-            if not r.photos.columns or e.polaroid:        # a polaroid lies free on the page, leaning
+            if not r.photos.columns or e.polaroid or _framed(e, template):        # a polaroid lies free on the page, leaning
                 continue
             page_marks_l = [k * W for k in range(span)]
             page_marks_r = [(k + 1) * W for k in range(span)]

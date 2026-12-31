@@ -1,12 +1,12 @@
 """The party things of Birthday, cut out of one photograph of a table (a gift, a cup, straws and confetti on white), so that
 every piece on the page is real, with its own shadow: art/birthday_present.png, birthday_cup.png, birthday_shower.png (the
-accessories a page takes in turn) and birthday_confetti.png (the contents page, 210 x 297 mm with the bleed).
+accessories a page takes in turn) and birthday_table.png (the back cover and the contents page, 210 x 297 mm
+with the bleed).
 
     .venv\\Scripts\\python tools\\party_photo.py <photo> [--out <folder>]
 
 The places are those of the photograph at 1568 pixels wide. Runs on the host: only Pillow and NumPy."""
 import argparse
-import random
 from pathlib import Path
 
 import numpy as np
@@ -111,13 +111,12 @@ def present(photo):
 def cup(photo, single, groups):
     body = [(88, 1643), (92, 1632), (120, 1605), (180, 1565), (250, 1527), (310, 1502), (340, 1492), (352, 1494), (354, 1504), (350, 1515), (480, 1817),
             (476, 1830), (455, 1850), (420, 1875), (385, 1893), (350, 1906), (318, 1928), (303, 1922), (105, 1651)]
-    straws = [[(775, 1495), (794, 1498), (620, 2163), (601, 2159)], [(829, 1501), (848, 1504), (649, 2167), (631, 2163)]]
-    page = Image.new("RGBA", (1465, 974))
-    lay(page, turned(only(photo, (590, 1480, 860, 2180), straws, True), -52), 700, 520, 14)
-    lay(page, turned(only(photo, (80, 1480, 490, 1940), [body], True), 62), 800, 640, 30)
-    for piece, x, y, a in ((single["gold"][0], 250, 840, 20), (single["pink"][0], 130, 600, 70), (groups["pair"], 1210, 250, 60),
-                           (single["pink"][3], 330, 420, 10), (single["gold"][1], 1130, 845, 0)):
-        lay(page, turned(piece, a), x, y, 6)
+    page = Image.new("RGBA", (1465, 1318))        # 100 x 90 mm: the cup upside down, its foot under the large photograph above it
+    for piece, x, y, a in ((groups["pair"], 1090, 420, 60), (single["pink"][0], 180, 420, 70)):
+        lay(page, turned(piece, a, 1.2), x, y, 6)
+    lay(page, turned(only(photo, (80, 1480, 490, 1940), [body], True), 152, 1.4), 640, 625, 30)
+    for piece, x, y, a in ((single["gold"][0], 185, 1130, 20), (single["pink"][3], 110, 800, 10), (single["gold"][1], 1085, 1150, 0)):
+        lay(page, turned(piece, a, 1.2), x, y, 6)
     return page
 
 
@@ -131,37 +130,39 @@ def shower(single, groups):
     return page
 
 
-def contents(single, groups, dpi=220):
-    """Confetti fallen over the white of the contents page (mm, bleed of 3): thick in two corners, thinner away from them, never
-    under the words. The photographs of the page lie over it."""
+def table(photo, single, groups, dpi=220):
+    """The back cover and the contents page (mm, bleed of 3): the cake, the gift, the cup, the straws and confetti, large, lying under the photographs
+    and seen in the white round and between them, and running out of the page."""
     k = dpi / 25.4
     page = Image.new("RGBA", (round(216 * k), round(303 * k)))
-    words = [(88, 10, 201, 52), (176, 0, 201, 12), (10, 92, 82, 203), (190, 283, 201, 292)]       # title and date, running head, list, folio
-    rng, laid = random.Random(12), []
-    pieces = [(p, 1) for p in single["pink"] * 3 + single["gold"] * 5]
-    size = 11.0 / (2 * 47 * 2)                    # a confetti of eleven millimetres
-    big = [(groups["heap"], 84, 24, 75), (groups["three"], 86, 70, 10), (groups["pair"], 6, 236, 0), (groups["heap"], 10, 284, 10),
-           (groups["pair"], 86, 268, 200), (groups["three"], 207, 40, 90)]
-    for p, x, y, a in big:
-        lay(page, turned(p, a, size * k), (x + 3) * k, (y + 3) * k, 7)
-        laid.append((x, y, 11))
-    # middle, spread, how many; those under the photographs show only where they come out
-    where = [(84, 0, 11, 60, 40), (87, 170, 5, 50, 7), (206, 26, 8, 30, 9), (4, 262, 12, 45, 24), (55, 290, 50, 7, 14), (130, 0, 45, 3, 4)]
-    for cx, cy, sx, sy, many in where:
-        placed = 0
-        for _ in range(6000):
-            if placed == many:
-                break
-            x, y = cx + rng.uniform(-sx, sx), cy + (abs(rng.gauss(0, sy)) if cy == 0 else rng.uniform(-sy, sy))
-            much = rng.uniform(0.65, 1.15)
-            r = 5.8 * much
-            if not (-3 < x < 213 and -3 < y < 300) or any(a - r < x < c + r and b - r < y < d + r for a, b, c, d in words):
-                continue
-            if any((x - u) ** 2 + (y - v) ** 2 < (0.62 * (r + q)) ** 2 for u, v, q in laid):
-                continue
-            lay(page, turned(rng.choice(pieces)[0], rng.uniform(0, 360), size * k * much), (x + 3) * k, (y + 3) * k, 7)
-            laid.append((x, y, r))
-            placed += 1
+
+    def put(piece, x, y, wide, turn=0, lift=9):
+        """`wide`: millimetres the piece measures across before it is turned."""
+        lay(page, turned(piece, turn, wide * k / piece.width), (x + 3) * k, (y + 3) * k, lift)
+
+    rim = [(735, 557), (640, 585), (520, 662), (440, 755), (393, 860), (376, 960), (385, 1080), (420, 1175), (505, 1262), (565, 1310), (680, 1352), (800, 1363),
+           (905, 1346), (985, 1309), (1078, 1235), (1143, 1140), (1180, 1030), (1191, 915), (1172, 815), (1115, 705), (1020, 620), (935, 585), (850, 566)]
+    for _ in range(3):                            # rounded: every corner cut, three times
+        rim = [((a * x + b * u) / 4, (a * y + b * v) / 4) for (x, y), (u, v) in zip(rim, rim[1:] + rim[:1]) for a, b in ((3, 1), (1, 3))]
+    cake = only(photo, (366, 547, 1201, 1373), [rim], True)
+    cream = np.asarray(cake, float) / 255               # its cream a little deeper than the paper it lies on
+    cream[..., :3] = cream[..., :3] ** 1.2 * [0.985, 0.965, 0.93]
+    cake = Image.fromarray((cream * 255).round().astype("uint8"), "RGBA")
+    straws = only(photo, (590, 1480, 860, 2180), [[(775, 1495), (794, 1498), (620, 2163), (601, 2159)], [(829, 1501), (848, 1504), (649, 2167), (631, 2163)]], True)
+    body = [(88, 1643), (92, 1632), (120, 1605), (180, 1565), (250, 1527), (310, 1502), (340, 1492), (352, 1494), (354, 1504), (350, 1515), (480, 1817),
+            (476, 1830), (455, 1850), (420, 1875), (385, 1893), (350, 1906), (318, 1928), (303, 1922), (105, 1651)]
+    glass = only(photo, (80, 1480, 490, 1940), [body], True)
+    box = only(photo, (960, 1470, 1520, 2035), [[(1181.5, 1475), (1513.5, 1825), (1292, 2028.5), (967, 1684), (982, 1641)]], True)
+    pink, gold, heap, pair, three = single["pink"], single["gold"], groups["heap"], groups["pair"], groups["three"]
+    dot = 19                                      # a confetti of nineteen millimetres
+    for piece, x, y, wide, turn in (
+            (heap, 24, 14, 46, 20), (pink[0], 58, 10, dot, 0), (gold[0], 78, 20, dot, 40), (pink[4], 9, 44, dot, 70), (gold[3], 22, 60, dot, 0),
+            (pink[2], 3, 78, dot, 30), (pair, 200, 178, 30, 0), (pink[3], 187, 160, dot, 0), (gold[1], 104, 285, dot, 0), (pink[1], 121, 276, dot, 20)):
+        put(piece, x, y, wide, turn, 6)
+    put(cake, 176, 40, 146, 0, 16)
+    put(straws, 42, 203, 66, 42)
+    put(glass, 37, 257, 88, 100, 14)
+    put(box, 180, 262, 116, 180, 16)
     return page
 
 
@@ -172,7 +173,7 @@ def main():
     given = ask.parse_args()
     photo, out = Image.open(given.photo).convert("RGB"), Path(given.out)
     single, groups = confetti(photo)
-    for name, piece in (("present", present(photo)), ("cup", cup(photo, single, groups)), ("shower", shower(single, groups)), ("confetti", contents(single, groups))):
+    for name, piece in (("present", present(photo)), ("cup", cup(photo, single, groups)), ("shower", shower(single, groups)), ("table", table(photo, single, groups))):
         piece.save(out / f"birthday_{name}.png", optimize=True)
         print(name, piece.size)
 

@@ -55,7 +55,7 @@ def test_no_english_is_ever_left_on_a_cover_in_another_language(client, db, monk
     assert not english & {*content.texts.values(), *content.placeholder.values()}
     slots = {s for s, t in looks.cover_words(look).items() if t and s in registry.get_template(content.template_id).text_slots}
     assert all(content.texts.get(s) for s in slots)
-    if answer == "wide":                    # a hair wider than "A year in pictures" was, and it stands well there
+    if answer == "wide" and "teaser_one" in slots:      # one of Wedding's covers has no such place; a hair wider than "A year in pictures" was, and it stands well there
         assert content.texts["teaser_one"] == "Împreună"
 
 
@@ -111,6 +111,35 @@ def test_the_back_of_birthday_closes_with_words_centred_on_a_card_at_the_foot():
     assert abs(card.x + card.right - 210) < 0.1 and card.y > 200
     beside = back.model_copy(update={"elements": [e.model_copy(update={"align": "left"}) if e.id == "line" else e for e in back.elements]})
     assert [f[0] for f in rules.audit(beside, "birthday")] == ["line"]          # only what is centred is free of the columns
+
+
+def test_the_last_photograph_of_birthday_stands_in_a_generous_white_with_the_party_things_coming_out_from_under_it():
+    back = registry.get_template("birthday_back")
+    table, photo = back.element("table"), back.element("hero").frame_mm
+    assert back.background == "paper" and min(photo.x, photo.y, 210 - photo.right, 297 - photo.bottom) >= rules.FRAMED_MM
+    assert back.elements[0].id == "table" and set(table.bleed_edges) == {"top", "right", "bottom", "left"}       # under the photograph, out to the cut
+    moved = back.element("hero").model_copy(update={"frame_mm": photo.model_copy(update={"x": photo.x + 6})})
+    aside = back.model_copy(update={"elements": [moved if e.id == "hero" else e for e in back.elements]})
+    assert ("hero", "columns") in [f[:2] for f in rules.audit(aside, "birthday")]        # only one framed evenly is free of the columns
+
+
+def test_the_contents_of_birthday_stand_on_white_that_grows_with_the_list_and_a_long_list_takes_the_place_of_the_photograph_under_it():
+    from apps.layouts.resolver import Setting, resolve
+    from apps.layouts.schema import Content
+    from apps.magazines import looks
+    template = registry.get_template("birthday_contents")
+    assert template.element("table").src == registry.get_template("birthday_back").element("table").src        # the same things under both
+
+    def drawn(chapters):
+        setting = Setting("birthday", title="Ana", look="birthday", masthead=looks.masthead("birthday"),
+                          contents=[(f"Chapter {k}", 4 + 2 * k, "A few words.") for k in range(chapters)],
+                          inside=[(4 + 2 * k, f"p{k}", 0, False) for k in range(9)])
+        return {e.id if e.type != "image" else e.slot: e for e in resolve(Content(template_id="birthday_contents", role="letter"), setting, 3).elements}
+    usual, long = drawn(4), drawn(5)
+    white, more = usual["panel_list"].frame_mm, long["panel_list"].frame_mm
+    assert usual["repeat_one"].frame_mm.y > white.bottom + 5 and "repeat_one" not in long
+    assert more.h - white.h == template.element("list_one").row_mm and drawn(7)["panel_list"].frame_mm.bottom <= 297 - 5
+    assert "panel_list" not in drawn(0)
 
 
 def test_birthday_has_a_second_cover_with_its_title_large_at_the_foot_and_only_the_right_column(client, db):

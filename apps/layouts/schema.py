@@ -176,6 +176,7 @@ class RectElement(Element):
     opacity: Unit01 = 1
     radius_mm: Annotated[float, Field(ge=0, le=20)] = 0     # rounded corners: a panel behind words over a photograph
     bleed_edges: list[Edge] = []
+    holds: Id | None = None         # the contents list standing on it: as tall as its rows, with the room above them below too
 
 
 class CircleElement(Element):

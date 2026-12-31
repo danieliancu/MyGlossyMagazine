@@ -1051,6 +1051,11 @@ def resolve(content: Content, setting: Setting, first_page: int, template=None) 
             if e.numbers == "left" and e.title_style:
                 drawn[-1] = _noted(drawn[-1], e, style, notes)
         elif e.type == "rect":
+            held = template.element(e.holds) if e.holds else None
+            if held:                                        # it grows and shrinks with the rows of the list
+                rows = len(setting.contents[held.first:held.first + held.count if held.count else None])
+                tall = rows * min(held.row_mm, held.frame_mm.h / max(rows, 1))
+                frame = Frame(x=frame.x, y=frame.y, w=frame.w, h=tall + 2 * (held.frame_mm.y - frame.y))
             drawn.append(DrawnRect(type="rect", color=style.colour(e.color), opacity=e.opacity, radius_mm=e.radius_mm,
                                    frame_mm=bled(frame, e.bleed_edges, setting.bleed_mm, flip), **base))
         elif e.type == "repeat":

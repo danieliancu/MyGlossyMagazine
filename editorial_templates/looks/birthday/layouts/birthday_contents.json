@@ -6,9 +6,9 @@
   "background": "paper",
   "elements": [
     {
-      "id": "confetti",
+      "id": "table",
       "type": "art",
-      "src": "birthday_confetti.png",
+      "src": "birthday_table.png",
       "fit": "cover",
       "frame_mm": {
         "x": 0,
@@ -31,7 +31,9 @@
         "issue_line",
         "number_a",
         "list_one",
-        "repeat_one"
+        "repeat_one",
+        "panel_title",
+        "panel_list"
       ]
     },
     {
@@ -39,50 +41,76 @@
       "type": "image",
       "slot": "a",
       "frame_mm": {
-        "x": 0,
-        "y": 0,
-        "w": 76,
-        "h": 84
+        "x": 12,
+        "y": 12,
+        "w": 72,
+        "h": 72
       },
       "weight": 2,
       "aspect_range": [
         0.5,
         1.63
-      ],
-      "bleed_edges": [
-        "top",
-        "left"
       ]
     },
     {
       "id": "b",
       "type": "repeat",
       "frame_mm": {
-        "x": 92,
-        "y": 54,
-        "w": 118,
-        "h": 108
+        "x": 94,
+        "y": 62,
+        "w": 104,
+        "h": 105
       }
     },
     {
       "id": "c",
       "type": "repeat",
       "frame_mm": {
-        "x": 92,
-        "y": 168,
-        "w": 56,
-        "h": 115
+        "x": 94,
+        "y": 177,
+        "w": 47,
+        "h": 108
       }
     },
     {
       "id": "d",
       "type": "repeat",
       "frame_mm": {
-        "x": 154,
-        "y": 168,
-        "w": 56,
-        "h": 115
+        "x": 151,
+        "y": 177,
+        "w": 47,
+        "h": 108
       }
+    },
+    {
+      "id": "panel_title",
+      "type": "rect",
+      "frame_mm": {
+        "x": 94,
+        "y": 12,
+        "w": 104,
+        "h": 40
+      },
+      "custom": "card",
+      "overlaps": [
+        "table"
+      ]
+    },
+    {
+      "id": "panel_list",
+      "type": "rect",
+      "frame_mm": {
+        "x": 12,
+        "y": 94,
+        "w": 72,
+        "h": 191
+      },
+      "custom": "card",
+      "overlaps": [
+        "table"
+      ],
+      "holds": "list_one",
+      "shown_with": "list_one"
     },
     {
       "id": "contents_title",
@@ -90,34 +118,40 @@
       "slot": "contents_title",
       "style": "chapter_title",
       "frame_mm": {
-        "x": 92,
-        "y": 14,
-        "w": 104,
-        "h": 26
+        "x": 96,
+        "y": 15,
+        "w": 100,
+        "h": 24
       },
       "max_lines": 1,
       "align": "center",
       "capacity": 14,
-      "size": "medium"
+      "size": "medium",
+      "overlaps": [
+        "panel_title"
+      ]
     },
     {
       "id": "issue_line",
       "type": "text",
       "slot": "issue_line",
       "frame_mm": {
-        "x": 120,
+        "x": 118,
         "y": 38,
         "w": 76,
         "h": 12
       },
       "capacity": 18,
-      "custom": "date_line"
+      "custom": "date_line",
+      "overlaps": [
+        "panel_title"
+      ]
     },
     {
       "id": "number_a",
       "type": "contents",
       "frame_mm": {
-        "x": 14,
+        "x": 16,
         "y": 64,
         "w": 30,
         "h": 16
@@ -135,10 +169,10 @@
       "id": "list_one",
       "type": "contents",
       "frame_mm": {
-        "x": 14,
-        "y": 96,
-        "w": 64,
-        "h": 187
+        "x": 17,
+        "y": 100,
+        "w": 62,
+        "h": 184
       },
       "numbers": "left",
       "first": 0,
@@ -150,22 +184,28 @@
       "title_style": "label",
       "note_style": "caption",
       "note_color": "ink",
-      "upper": true
+      "upper": true,
+      "overlaps": [
+        "panel_list"
+      ]
     },
     {
       "id": "repeat_one",
       "type": "repeat",
       "frame_mm": {
-        "x": 14,
-        "y": 96,
-        "w": 64,
-        "h": 187
+        "x": 12,
+        "y": 100,
+        "w": 72,
+        "h": 185
       },
       "below": {
         "id": "list_one",
-        "gap_mm": 8
+        "gap_mm": 16
       },
-      "min_h_mm": 30
+      "min_h_mm": 50,
+      "overlaps": [
+        "panel_list"
+      ]
     }
   ]
 }
