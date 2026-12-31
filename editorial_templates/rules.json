@@ -13,5 +13,6 @@
   "accent": {"roles": ["title_serif", "crosshead", "drop_cap"]},
   "justify": {"min_columns": 2},
   "photos": {"columns": true, "top_to_type_area_within_mm": 10, "tolerance_mm": 0.6},
+  "faces": {"text_serif": "SourceSerif4-Regular", "text_light": "SourceSans3-Regular"},
   "independent": ["cover", "contents"]
 }

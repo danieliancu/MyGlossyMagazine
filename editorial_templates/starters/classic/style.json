@@ -88,7 +88,7 @@
    "tracking": 0
   },
   "body": {
-   "font": "IBMPlexSerif-Regular",
+   "font": "SourceSerif4-Regular",
    "size_pt": [
     8.6,
     9.2
@@ -97,7 +97,7 @@
    "tracking": 0
   },
   "caption": {
-   "font": "Barlow-Regular",
+   "font": "SourceSans3-Regular",
    "size_pt": [
     7.8,
     8

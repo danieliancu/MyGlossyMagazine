@@ -6,7 +6,6 @@
   "paragraph": "indent",
   "text_serif": {
     "styles": ["body"],
-    "font": "IBMPlexSerif-Regular",
     "size_pt": [9, 9],
     "leading": 1.3333,
     "tracking": 0,
@@ -14,7 +13,6 @@
   },
   "text_light": {
     "styles": [],
-    "font": "Barlow-Regular",
     "note": "the words of a Top tip in its circle, a box's words: placed freely, off the grid (the caption style)"
   },
   "title_serif": {

@@ -157,7 +157,8 @@ def test_rules_that_would_put_words_in_the_margin_are_not_saved(settings, tmp_pa
 def test_a_new_collection_starts_from_its_own_type_and_wedding_shows_a_specimen():
     start = ruled.typography_now("travel")
     pack = registry.get_style("wedding")
-    assert not start["own"] and start["typography"]["text_serif"]["font"] == pack.text_styles["body"].font
+    assert not start["own"] and start["typography"]["text_serif"]["font"] is None         # the face every collection reads in
+    assert start["typography"]["title_serif"]["font"] == pack.text_styles["feature_headline"].font
     assert start["typography"]["text_serif"]["size_pt"][0] == start["typography"]["text_serif"]["size_pt"][1]
     shown = ruled.specimen("wedding")
     assert shown["image"] and shown["overflow"] == []
@@ -301,3 +302,16 @@ def test_a_type_of_its_own_in_a_strict_collection_is_told():
     assert told(changed(size_pt=(20, 30)), "wedding") == []         # only where the collection asked for it
     with pytest.raises(ValueError):
         rules.RoleStyle.model_validate({"sizes": {"large": "big"}})
+
+
+def test_every_collection_reads_in_the_same_faces_until_its_typography_names_another(monkeypatch):
+    faces = rules.rules().faces
+    assert (faces.text_serif, faces.text_light) == ("SourceSerif4-Regular", "SourceSans3-Regular")
+    for slug in looks.looks():
+        style = registry.get_style(looks.looks()[slug]["design"])
+        for read in (style, rules.styled(style, slug)):
+            assert (read.text_styles["body"].font, read.text_styles["caption"].font) == (faces.text_serif, faces.text_light), slug
+    own = rules.typography("birthday")
+    own = own.model_copy(update={"text_serif": own.text_serif.model_copy(update={"font": "IBMPlexSerif-Regular"})})
+    with rules.trying("birthday", own):
+        assert rules.styled(registry.get_style("birthday"), "birthday").text_styles["body"].font == "IBMPlexSerif-Regular"

@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "look": "birthday",
-  "about": "Birthday on the magazine rules: its design (starter_modern) as it was, with a serif running text and drop cap (VidaRo).",
+  "about": "Birthday on the magazine rules: its design (starter_modern) as it was, with a drop cap in VidaRo.",
   "accent": "#141414",
   "paragraph": "indent",
   "strict": true,
@@ -9,7 +9,6 @@
     "styles": [
       "body"
     ],
-    "font": "VidaRo-Regular",
     "faces": [],
     "size_pt": [
       9.0,
@@ -23,7 +22,6 @@
   },
   "text_light": {
     "styles": [],
-    "font": "FiraSans-Regular",
     "faces": [],
     "size_pt": [
       7.4,
@@ -109,7 +107,6 @@
     "styles": [
       "caption"
     ],
-    "font": "FiraSans-Regular",
     "faces": [],
     "size_pt": [
       7.5,

@@ -85,6 +85,13 @@ class Photos(Strict):
     tolerance_mm: Annotated[float, Field(ge=0, le=3)] = 0.6
 
 
+class Faces(Strict):
+    """The faces every collection reads in: the running text's, with serifs, and the light text's (captions, boxes, tips). A
+    collection has another only where its typography.json names one for that role (the owner's, 31 December 2026)."""
+    text_serif: Annotated[str, Field(pattern=r"^[A-Za-z0-9-]{1,60}$")] = "SourceSerif4-Regular"
+    text_light: Annotated[str, Field(pattern=r"^[A-Za-z0-9-]{1,60}$")] = "SourceSans3-Regular"
+
+
 class Rules(Strict):
     schema_version: Literal[1]
     about: str = ""
@@ -100,6 +107,7 @@ class Rules(Strict):
     accent: Accent = Accent()
     justify: Justify = Justify()
     photos: Photos = Photos()
+    faces: Faces = Faces()
     independent: list[Literal["cover", "contents"]] = ["cover", "contents"]
 
     @model_validator(mode="after")

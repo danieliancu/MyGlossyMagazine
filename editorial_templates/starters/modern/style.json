@@ -88,7 +88,7 @@
       "tracking": 0
     },
     "body": {
-      "font": "FiraSans-Regular",
+      "font": "SourceSerif4-Regular",
       "size_pt": [
         8.6,
         9
@@ -97,7 +97,7 @@
       "tracking": 0
     },
     "caption": {
-      "font": "FiraSans-Regular",
+      "font": "SourceSans3-Regular",
       "size_pt": [
         7.4,
         7.6

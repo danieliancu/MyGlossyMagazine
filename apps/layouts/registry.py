@@ -300,7 +300,11 @@ def parse_template(raw, path=None):
 
 
 def parse_style(raw, path=None):
+    from . import rules
     pack = StylePack.model_validate_json(raw)
+    faces = rules.rules().faces         # what is read is in the same faces everywhere, whatever the pack's file says
+    common = {"body": faces.text_serif, "caption": faces.text_light}
+    pack = pack.model_copy(update={"text_styles": {n: t.model_copy(update={"font": common[n]}) if n in common else t for n, t in pack.text_styles.items()}})
     for name, style in pack.text_styles.items():
         if style.font not in font_files():
             raise TemplateError(f"{pack.id}.{name}: font {style.font} is not installed")

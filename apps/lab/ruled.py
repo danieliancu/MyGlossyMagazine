@@ -148,6 +148,8 @@ def typography_now(look):
         # what all the styles of the role agree on (two kinds of title keep their own sizes)
         made[role] |= {k: (v if all(o[k] == v for o in values) else None) for k, v in values[0].items()}
         made[role] |= {"faces": [], "styles": made[role]["styles"] if role != "text_light" else []}
+    for role in ("text_serif", "text_light", "caption"):        # the faces every collection reads in (rules.json), until it names its own
+        made[role]["font"] = None
     made["text_serif"] |= {"size_pt": [made["text_serif"]["size_pt"][1]] * 2, "leading": 1.3333}
     made["title_light"]["leading"] = min(max(made["title_light"]["leading"] or 1.1, 1.0), 1.15)
     made["crosshead"]["font"] = pack.text_styles["label"].font
