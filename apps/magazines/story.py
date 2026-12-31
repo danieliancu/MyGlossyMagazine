@@ -65,7 +65,7 @@ def places(pages, design, pics, spoken, language, tone="drama", edits=None):
         heard = {"told": said} if said else {}
         shown = [by_id[p.asset_id] for p in content.photos.values() if p.asset_id in by_id]
         wanted = [e for e in registry.get_template(content.template_id).texts if (filler := content.placeholder.get(e.slot))
-                  and not e.slot.startswith("caption_") and e.slot not in content.edited and not content.texts.get(e.slot)]
+                  and e.slot != "person" and not e.slot.startswith("caption_") and e.slot not in content.edited and not content.texts.get(e.slot)]
         # the paragraphs of all the running texts of a page or spread are counted together: a photograph is told once
         # on it, not again at the top of the next column (Teo&Carlos, pages 6, 8 and 12)
         total = sum(_parts(content.placeholder[e.slot])[2] for e in wanted if base(e.slot) == "body")
@@ -234,6 +234,7 @@ class Writing(TypedDict):
     known: dict           # key -> the words written for it
     fresh: list           # keys written in this run: only those are asked for again
     queue: list           # the portions still to be sent to the writer
+    portions: int         # how many there were at first: how far this writing is
     spare: dict           # key -> [words that did not fit, the length wanted]: kept if the next ones are no nearer
     problem: str          # what stopped the writing (the budget used up): nothing more is asked
     missed: str           # a writer that did not answer, twice: the rest goes on, and its places are asked again
@@ -286,7 +287,7 @@ def tell(issue, pages, design, pics, setting, captions, again=False, progress=No
     """Put the story into the pages. Returns '', or STOPPED when no words at all could be written: a place or two that
     did not fit is not told to the customer (the admin sees writing_failures), a story that is not there at all is."""
     spoken, told = own_words(captions, issue.edits), pillars(issue.brief)
-    filler = Filler(looks.cover_words(issue.look))
+    filler = Filler(looks.cover_words(issue.look, issue.language))
     for page in pages:              # the story goes where blind text stands: no place of the page is left without it
         fill(registry.get_template(page.content.template_id), page.content, setting, page.first_page, filler)
     wanted, lines = places(pages, design, pics, spoken, issue.language, stamp(issue), issue.edits), captions_for(pics, spoken, issue.language)
@@ -345,6 +346,16 @@ def tell(issue, pages, design, pics, setting, captions, again=False, progress=No
     owner_names = proofreader.names(" ".join([told.get("details", ""), *writer.told.names(issue.edits)]))
     owner_said = " ".join([issue.title, *map(str, told.values()), *writer.told.facts(issue.edits), *spoken.values()])
 
+    def far(state, f=0.0):
+        """How far the story is, 0 to 1. The first writing takes the most; every text asked for again (it did not take its
+        place) and the one answer to the desk have a part of their own, so the bar goes on through them."""
+        if state["rounds"]:
+            return 0.85 + 0.12 * f
+        n = state["attempt"]
+        return 0.08 + 0.57 * f if not n else 0.65 + 0.15 * (n - 1 + f) / (ATTEMPTS - 1)
+
+    again_ = lambda state: bool(state["attempt"] or state["rounds"])
+
     def plan(state):
         """The Editor-in-Chief: one small call that gives the magazine its red thread and every page its angle, before a
         word is written. Only when most of the story is still to be written; a plan made before is kept."""
@@ -368,7 +379,8 @@ def tell(issue, pages, design, pics, setting, captions, again=False, progress=No
     def ask(state):
         """The Editor-in-Chief gives out the work: what is missing, a portion at a time; a text sent back from the desk goes
         with its note, and shorter when it was asked to be."""
-        say(team.PLANNING, 0.0)
+        if not again_(state):
+            say(team.PLANNING, 0.05)
         missing = []
         for r in asked:
             if r["key"] in state["known"]:
@@ -378,13 +390,16 @@ def tell(issue, pages, design, pics, setting, captions, again=False, progress=No
                 r = r | {"note": note["why"], "shortest": max(round(r["shortest"] * f), 6), "longest": max(round(r["longest"] * f), 8)}
             missing.append(r)
         return {"fresh": sorted(set(state["fresh"]) | {r["key"] for r in missing}),     # what was written before stays as it is
-                "queue": [list(p) for p in portions(missing)]}
+                "queue": (queue := [list(p) for p in portions(missing)]), "portions": len(queue)}
 
     def write(state):
         """The Writer: up to WRITERS portions at a time, side by side (one after the other where settings.AI workers is 1).
         Portions written together do not see each other's beginnings; the Copy Editor reads them all afterwards."""
-        left = len(state["queue"])
-        say(team.WRITING, 0.4, f"{left} part{'s' if left > 1 else ''} to go")
+        def tell_(left):
+            total = max(state["portions"], left, 1)
+            say(team.POLISHING if again_(state) else team.WRITING, far(state, 1 - left / total),
+                f"{left} part{'s' if left > 1 else ''} to go" if left and not again_(state) else "")
+        tell_(len(state["queue"]))
         plan_ = state["plan"] or (issue.newsroom or {}).get("plan") or {}     # this run's plan, or the one kept
         angles = plan_.get("angles", {}) if state["plan"] else {
             page.first_page: a for page in pages if (a := plan_.get("by_role", {}).get(page.content.role))}
@@ -416,9 +431,13 @@ def tell(issue, pages, design, pics, setting, captions, again=False, progress=No
         found, problem_, missed = {}, "", ""
         if len(batch) == 1:
             outcomes = [_outcome(one, batch[0])]
+            tell_(len(state["queue"]) - 1)
         else:
             with ThreadPoolExecutor(len(batch)) as pool:
-                outcomes = list(pool.map(lambda r: _outcome(apart, r), batch))
+                outcomes = []
+                for outcome in pool.map(lambda r: _outcome(apart, r), batch):      # said from here, as each one comes back
+                    outcomes.append(outcome)
+                    tell_(len(state["queue"]) - len(outcomes))
         for words, exc in outcomes:
             if exc is None:
                 found |= words
@@ -433,7 +452,7 @@ def tell(issue, pages, design, pics, setting, captions, again=False, progress=No
 
     def place(state):
         nonlocal known                              # put() reads the words from here
-        say(team.FITTING, 0.8)
+        say(team.POLISHING if again_(state) else team.FITTING, far(state, 1))
         known, spare, fresh = dict(state["known"]), {}, set(state["fresh"])
         for key, (text, size) in state["spare"].items():    # of two that are not right, the one nearer to its length
             if abs(len(text) - size) < abs(len(known.get(key, "")) - size):
@@ -479,7 +498,7 @@ def tell(issue, pages, design, pics, setting, captions, again=False, progress=No
         headline or a turn of phrase) and the Art Director every page (a text too close to another or over a face, with no
         room for a discreet step). What they ask of the Writer goes as a note with its reason and is answered once,
         whatever the magazine has cost (the Budget Manager only tells admin who spent it); whatever is left after that is noted for us."""
-        say(team.CHECKING, 0.9)
+        say(team.CHECKING, 1 if state["rounds"] else 0.8)
         fresh, known_ = set(state["fresh"]), state["known"]
         seen_ = []                                      # [pages, slot, why, key or None] of every page the Art Director looked at
         for page, pages_, drawn in drawn_pages():
@@ -513,7 +532,7 @@ def tell(issue, pages, design, pics, setting, captions, again=False, progress=No
         notes = art_notes | copy_notes
         # the Budget Manager holds nothing back: every note is answered, and what it cost is charged to who asked for it
         if notes:
-            say(team.CHECKING, 0.92, f"{len(notes)} text{'s' if len(notes) != 1 else ''} to write again")
+            say(team.POLISHING, 0.85, f"{len(notes)} text{'s' if len(notes) != 1 else ''} to write again")
         return {"rounds": 1, "notes": notes, "returned": {k: known_[k] for k in notes}, "crowded": left,
                 "known": {k: v for k, v in known_.items() if k not in notes},
                 "desk": [[n["from"], *n["at"], n["why"]] for n in notes.values()]}
@@ -527,7 +546,7 @@ def tell(issue, pages, design, pics, setting, captions, again=False, progress=No
     graph.add_conditional_edges("write", lambda s: "write" if s["queue"] else "place", ["write", "place"])
     graph.add_conditional_edges("place", lambda s: "desk" if s["done"] else "ask", ["desk", "ask"])
     graph.add_conditional_edges("desk", lambda s: "ask" if s["notes"] else END, ["ask", END])
-    final = run.invoke(graph, {"known": known, "fresh": sorted(fresh), "queue": [], "spare": {}, "problem": "", "missed": "", "attempt": 0, "poor": [],
+    final = run.invoke(graph, {"known": known, "fresh": sorted(fresh), "queue": [], "portions": 0, "spare": {}, "problem": "", "missed": "", "attempt": 0, "poor": [],
                                "done": False, "crowded": [], "plan": earlier.get("plan") or {},
                                "rounds": earlier.get("rounds", 0), "notes": {}, "returned": earlier.get("returned", {}),
                                "desk": earlier.get("desk", [])})
@@ -576,7 +595,8 @@ def tell(issue, pages, design, pics, setting, captions, again=False, progress=No
 
 
 COVER_TRIES = 3     # the cover lines are asked for again only where they did not take their place exactly
-NOT_ON_COVER_DESK = {"masthead", "number", "issue_label", "date_label"}     # the name, its number and date: never read as lines
+LONGER = 1.25       # times the sample: words no longer than that stand whole where they stay inside their place
+NOT_ON_COVER_DESK = {"masthead", "person", "number", "issue_label", "date_label"}     # the name, its number and date: never read as lines
 
 
 class CoverWriting(TypedDict):
@@ -600,6 +620,8 @@ def kind_of(slot):
     section = re.fullmatch(r"teaser_(\w+?)(_note)?", slot)
     if section:
         return f"cover teaser {section[1]} line, under its section title" if section[2] else f"cover teaser {section[1]}, a section title"
+    if slot == "person_note":
+        return "cover line under the name of the person celebrated, which stands above it: never the name again"
     return "cover subtitle" if slot.startswith("subtitle") else f"cover {slot.replace('_', ' ')}"
 
 
@@ -710,8 +732,11 @@ def cover_lines(issue, content, setting, page, pics, spoken, lines, chapters=(),
         type(issue).objects.filter(pk=issue.pk).update(newsroom=issue.newsroom)
     if any_room:                # never left in the look's language: a line too long is cut as a title is (cut_title)
         for slot in [s for s in missing if s not in closest and s in tried]:
-            cuts = cut_title(tried[slot])
+            # the words as they were written first: "Chipuri dragi" is a hair wider than the sample it was measured by and
+            # stands well in its place, and a line of two words has no shorter form (Ziua mea: "A year in pictures" stayed)
+            cuts = [tried[slot], *cut_title(tried[slot])]
             if cut := next((t for t in cuts if fits(slot, t) or against_blind(trial, setting, page, slot, t) <= 0), "") or \
-                    next((t for t in reversed(cuts) if stays_inside(trial, setting, page, slot, t)), ""):   # smaller, but ours
+                    next((t for t in ([cuts[0]] if len(cuts[0]) <= LONGER * len(lines[slot]) else []) + cuts[:0:-1]
+                          if stays_inside(trial, setting, page, slot, t)), ""):   # smaller, but ours
                 closest[slot] = cut
     return found | {slot: text for slot, text in closest.items() if slot in missing}

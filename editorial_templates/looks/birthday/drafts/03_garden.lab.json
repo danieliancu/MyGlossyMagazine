@@ -33,9 +33,7 @@
       "y": 30,
       "w": 148,
       "h": 56,
-      "extra": {
-        "radius_mm": 4
-      }
+      "extra": {}
     },
     {
       "id": "panel_standfirst",
@@ -45,9 +43,7 @@
       "y": 84,
       "w": 136.333,
       "h": 36,
-      "extra": {
-        "radius_mm": 4
-      }
+      "extra": {}
     },
     {
       "id": "headline",
@@ -107,9 +103,7 @@
       "y": 211,
       "w": 136.33300000000003,
       "h": 60.6,
-      "extra": {
-        "radius_mm": 4
-      }
+      "extra": {}
     },
     {
       "id": "body",

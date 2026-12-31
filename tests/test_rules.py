@@ -267,7 +267,7 @@ def test_a_photograph_whose_face_would_be_under_a_card_costs_more():
     garden = registry.get_template("birthday_garden")
     hero = garden.images[0]
     clear = composer.Pic("a" * 32, 6000, 4000, "a.jpg", keep=(("face", 0.6, 0.3, 0.7, 0.45),))
-    hidden = composer.Pic("b" * 32, 6000, 4000, "b.jpg", keep=(("face", 0.15, 0.15, 0.25, 0.3),))
+    hidden = composer.Pic("b" * 32, 6000, 4000, "b.jpg", keep=(("face", 0.15, 0.7, 0.25, 0.85),))
     cost = lambda pic: composer.Places(3).look(pic, [garden], hero)[0]
     assert cost(hidden) >= cost(clear) + composer.HIDDEN - 0.1
 

@@ -49,9 +49,18 @@ def own_covers(slug):
     return [page["cover"], *page.get("more_covers", [])] if page.get("cover") else []
 
 
-def cover_words(slug):
-    """The words a look's own cover shows until the magazine has its own (Wedding: the lines of the sample cover)."""
-    return dict(looks().get(slug or "", {}).get("cover_words", {}))
+def cover_words(slug, language="en"):
+    """The words a look's own cover shows until the magazine has its own (Wedding: the lines of the sample cover). They are
+    English: in another language every place has a line of that language instead (languages.json, `cover`), true of any
+    magazine, so that no English is ever left on such a cover, whether the Writer wrote it, could not, or was not asked."""
+    from .languages import get_language
+
+    words = dict(looks().get(slug or "", {}).get("cover_words", {}))
+    if language == "en":
+        return words
+    theirs = get_language(language)
+    said = lambda slot, line: theirs.label(line) if theirs.label(line) != line or not any(c.isalpha() for c in line) else theirs.cover.get(slot, "")
+    return {slot: said(slot, line) for slot, line in words.items()}
 
 
 def accent(slug):

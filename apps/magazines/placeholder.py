@@ -37,7 +37,8 @@ BODY = [
 # a place whose slot names no kind of ours takes the kind of its text style
 BY_STYLE = {"chapter_title": "headline", "feature_headline": "headline", "standfirst": "standfirst", "pull_quote": "quote"}
 
-COVER = {"headline": "Lorem ipsum dolor sit amet", "subtitle": "Consectetur adipiscing elit, sed do eiusmod tempor",
+# "person": a name that is nobody's, faded, so that one sees a name stands there: never printed (brief.person gives the real one)
+COVER = {"person": "Maria", "person_note": "Sed do eiusmod tempor", "headline": "Lorem ipsum dolor sit amet", "subtitle": "Consectetur adipiscing elit, sed do eiusmod tempor",
          "subtitle_more": "Sed do eiusmod", "teaser_one": "Vestibulum ante ipsum", "teaser_two": "Curabitur blandit tempus", "number": "12",
          "teaser_three": "Aenean lacinia bibendum", "teaser_four": "Donec ullamcorper", "teaser_five": "Nullam quis risus",
          "teaser_one_note": "Etiam porta sem malesuada", "teaser_two_note": "Maecenas sed diam eget", "teaser_three_note": "Cras mattis consectetur",

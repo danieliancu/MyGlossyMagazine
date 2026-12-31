@@ -82,23 +82,24 @@
     "styles": [
       "standfirst"
     ],
-    "font": "FiraSans-Regular",
+    "font": "FiraSans-Bold",
     "faces": [],
     "size_pt": [
-      13.0,
-      14.0
+      15.0,
+      16.0
     ],
     "leading": 1.35,
     "tracking": 0.0,
     "uppercase": false,
     "color": null,
-    "note": "under every title, upright"
+    "note": "under every title, bold, 16 pt (a point less where it would not fit)"
   },
   "crosshead": {
-    "font": "FiraSans-Medium",
+    "font": "FiraSans-Bold",
     "scale": 1.15,
     "uppercase": false,
-    "note": "in the running text, one free line above it, in the accent"
+    "note": "in the running text, bold and red, one free line above it",
+    "color": "#C8102E"
   },
   "drop_cap": {
     "font": "VidaRo-Regular",

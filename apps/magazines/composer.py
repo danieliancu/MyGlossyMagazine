@@ -931,7 +931,7 @@ def compose(design, pics, order, progress=lambda fraction: None):
         note.photos = [p.id for p in spare]
         notes.append(note)
 
-    filler = Filler(looks.cover_words(order.look))
+    filler = Filler(looks.cover_words(order.look, order.language))
     setting = setting_from(design.id, order.bleed, order.title, pics, order.captions, edits, look=order.look)
     spoken = own_words(order.captions, edits)
 
@@ -1189,12 +1189,9 @@ def chosen(template, content, design_id, seed):
 
 
 def printed_cover_words(look, language):
-    """The look's cover lines that may be printed as they are: all of them in English, the language they are written in;
-    in another one only those it has words for (the issue line) and figures. The others are samples there, faded and never
-    printed, until the Writer writes them (Birthday, 30 December: "Make a wish" on a Romanian cover)."""
-    label = get_language(language).label
-    return {slot: line for slot, line in looks.cover_words(look).items()
-            if language == "en" or label(line) != line or not any(c.isalpha() for c in line)}
+    """The cover lines printed as they are until the magazine has its own: the look's in English, the language's own in any
+    other (looks.cover_words), never English on a cover in another language (Birthday, 30 December: "Make a wish")."""
+    return looks.cover_words(look, language)
 
 
 def write(template, content, setting, page, order, position):

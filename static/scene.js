@@ -11,7 +11,7 @@ const shuffle = list => list.map(v => [Math.random(), v]).sort((a, b) => a[0] - 
 let mode = "", run = 0;
 function current() {
   const panel = document.querySelector(".job");
-  return panel?.dataset.stage?.startsWith("Writing") ? "words" : "photos";
+  return /^(Writing|Polishing)/.test(panel?.dataset.stage ?? "") ? "words" : "photos";
 }
 function watch() {
   const wanted = data ? current() : "";

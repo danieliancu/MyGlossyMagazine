@@ -38,6 +38,64 @@
         "w": 210,
         "h": 297
       }
+    },
+    {
+      "id": "panel",
+      "type": "rect",
+      "frame_mm": {
+        "x": 36.83,
+        "y": 217,
+        "w": 136.33,
+        "h": 54.6
+      },
+      "overlaps": [
+        "hero"
+      ],
+      "custom": "card"
+    },
+    {
+      "id": "line",
+      "type": "text",
+      "slot": "line",
+      "style": "standfirst",
+      "frame_mm": {
+        "x": 43.83,
+        "y": 249,
+        "w": 122.33,
+        "h": 15.6
+      },
+      "max_lines": 2,
+      "align": "center",
+      "valign": "bottom",
+      "color": "ink",
+      "overlaps": [
+        "hero",
+        "panel"
+      ],
+      "capacity": 78
+    },
+    {
+      "id": "headline",
+      "type": "text",
+      "slot": "headline",
+      "style": "feature_headline",
+      "size": "medium",
+      "frame_mm": {
+        "x": 43.83,
+        "y": 224,
+        "w": 122.33,
+        "h": 22
+      },
+      "max_lines": 1,
+      "align": "center",
+      "color": "ink",
+      "default_text": "Happy Birthday!",
+      "own_only": true,
+      "overlaps": [
+        "hero",
+        "panel"
+      ],
+      "capacity": 16
     }
   ]
 }

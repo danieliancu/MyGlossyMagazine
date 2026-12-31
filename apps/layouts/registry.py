@@ -261,6 +261,20 @@ def on_columns(template):
     return Template.model_validate(template.model_dump() | {"elements": elements})
 
 
+# The line under the name on the cover (the edition and its date), the same in every collection, as Wedding has it: its
+# letters, its size and how far under the name it stands. Set here only; what a layout's file says of these is not read.
+# `drop` is the room under the line the name stands on, in em of the name: what Wedding's name keeps for its g and y.
+EDITION = {"font": "Barlow-SemiBold", "size_pt": (9, 12), "gap_mm": 0.8, "drop": 0.252}
+EDITION_SLOTS = ("issue_label", "date_label")
+
+
+def edition(template):
+    if template.kind != "cover":
+        return template
+    set_ = lambda e: e.model_copy(update={"font": EDITION["font"], "size_pt": EDITION["size_pt"]}) if getattr(e, "slot", "") in EDITION_SLOTS else e
+    return template.model_copy(update={"elements": [set_(e) for e in template.elements]})
+
+
 def parse_template(raw, path=None):
     """`path`: its file in the library; a layout of a collection takes its custom styles from there."""
     if len(raw.encode() if isinstance(raw, str) else raw) > MAX_TEMPLATE_BYTES:
@@ -282,7 +296,7 @@ def parse_template(raw, path=None):
         font = getattr(element, "font", None)
         if font and font not in font_files():
             raise TemplateError(f"{element.id}: font {font} is not installed")
-    return running(captioned(blocked(template)))
+    return running(captioned(blocked(edition(template))))
 
 
 def parse_style(raw, path=None):

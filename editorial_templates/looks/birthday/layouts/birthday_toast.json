@@ -6,6 +6,27 @@
   "background": "paper",
   "elements": [
     {
+      "id": "party",
+      "type": "art",
+      "src": "birthday_present.png",
+      "pool": true,
+      "frame_mm": {
+        "x": 204,
+        "y": 93.5,
+        "w": 100,
+        "h": 66.5
+      },
+      "overlaps": [
+        "hero",
+        "shade_hero",
+        "a",
+        "shade_a",
+        "b",
+        "shade_b",
+        "caption_a"
+      ]
+    },
+    {
       "id": "hero",
       "type": "image",
       "slot": "hero",
@@ -227,31 +248,6 @@
       ],
       "capacity": 130,
       "follows_photo": true
-    },
-    {
-      "id": "party",
-      "type": "art",
-      "src": "birthday_party.png",
-      "frame_mm": {
-        "x": 220.0,
-        "y": 117.5,
-        "w": 62.6,
-        "h": 34.4
-      }
-    },
-    {
-      "id": "gift",
-      "type": "art",
-      "src": "birthday_gift.png",
-      "frame_mm": {
-        "x": 246.0,
-        "y": 133.5,
-        "w": 11.5,
-        "h": 11.5
-      },
-      "overlaps": [
-        "party"
-      ]
     },
     {
       "id": "body",

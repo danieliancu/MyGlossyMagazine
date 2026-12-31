@@ -117,7 +117,7 @@ class TextElement(Element):
     columns: Annotated[int, Field(ge=1, le=4)] = 1
     column_gap_mm: Annotated[float, Field(ge=0, le=20)] = 5
     align: Literal["left", "center", "right"] | None = None
-    valign: Literal["top", "bottom"] = "top"
+    valign: Literal["top", "center", "bottom"] = "top"      # center: half of the free room above it, half below
     color: Colour | None = None
     size_pt: tuple[float, float] | None = None     # overrides the style pack's range
     size: Id | None = None           # one of the sizes the collection's typography names for this role ("large")
@@ -227,6 +227,7 @@ class RuleElement(Element):
     type: Literal["rule"]
     color: Colour = "ink"
     below: Link | None = None
+    above: Link | None = None        # follows the text beneath it, where a column is set from the foot of the page
 
 
 class BarcodeElement(Element):

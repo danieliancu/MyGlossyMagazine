@@ -12,6 +12,7 @@
     "headline": "Make a\nwish",
     "subtitle": "Candles, cake",
     "subtitle_more": "and everyone who came",
+    "person_note": "In the leading role",
     "teaser_one": "A year in pictures",
     "teaser_one_note": "Every moment worth keeping",
     "teaser_two": "The\ncake",
@@ -66,5 +67,15 @@
     "birthday_polaroids",
     "birthday_back"
   ],
-  "cover": "birthday_cover"
+  "cover": "birthday_cover",
+  "more_covers": [
+    "birthday_cover_low",
+    "birthday_cover_name",
+    "birthday_cover_side"
+  ],
+  "accessories": [
+    "birthday_present.png",
+    "birthday_cup.png",
+    "birthday_shower.png"
+  ]
 }

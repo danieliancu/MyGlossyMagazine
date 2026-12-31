@@ -84,8 +84,8 @@ KINDS = {"build": "Make the magazine", "export": "Make the print PDF", "prepare_
          "sync_order": "Ask the printer about an order", "send_email": "Send an email about an order", "ask_printer": "Ask the printer about papers and prices",
          "validate_sample": "Show a sample to the printer"}
 WRITING, READING = team.PLANNING, team.READING
-# what happens, and where it begins on the progress bar: as in handlers.py
-STEPS = {"build": [(READING, 0), (team.LOOKING, .2), (team.LAYING_OUT, .58), (WRITING, .65), (team.DRAWING, .72)],
+# what happens, in its order; of the other jobs, also where it begins on the progress bar, as in handlers.py
+STEPS = {"build": [(name, None) for name in team.STAGES],
          "export": [("Checking the pages", 0), ("Making the print PDF", .1), ("Checking the PDF", .85)]}
 ICONS = {"done": "check_circle", "now": "autorenew", "stopped": "cancel", "waiting": "radio_button_unchecked"}
 
@@ -93,7 +93,11 @@ ICONS = {"done": "check_circle", "now": "autorenew", "stopped": "cancel", "waiti
 def steps(job):
     issue = job.issue
     rows = [s for s in STEPS.get(job.kind, []) if not (s[0] == WRITING and issue and not issue.story or s[0] == READING and issue and issue.origin != "folder")]
-    now, shown = max((i for i, s in enumerate(rows) if job.progress >= s[1]), default=0), []
+    if job.kind == "build":         # its parts are as long as this magazine makes them (team.shares): the stage says which one
+        now = next((i for i, s in enumerate(rows) if s[0] == team.PARTS.get(job.stage, job.stage)), 0)
+    else:
+        now = max((i for i, s in enumerate(rows) if job.progress >= s[1]), default=0)
+    shown = []
     for i, (name, _) in enumerate(rows):
         state = ("done" if job.status == Job.DONE or i < now else "waiting" if i > now or not job.heartbeat else "now" if job.active else "stopped")
         shown.append({"name": name, "state": state, "icon": ICONS[state], "note": job.message if state in ("now", "stopped") else ""})

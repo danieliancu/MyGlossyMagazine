@@ -26,6 +26,7 @@ class Context:
     def __init__(self, job):
         self.job = job
         self._last = None
+        self._top = job.progress or 0       # the bar never goes back: not for a text written again, nor for a job taken up again
 
     def check(self):
         if Job.objects.filter(pk=self.job.pk, cancel_requested=True).exists():
@@ -33,11 +34,12 @@ class Context:
 
     def stage(self, name, fraction=0.0, message=""):
         self.check()
+        fraction = self._top = max(self._top, min(max(fraction, 0), 1))
         state = (name, round(fraction, 2), message[:400])
         if state != self._last:
             self._last = state
             Job.objects.filter(pk=self.job.pk).update(
-                stage=name, progress=min(max(fraction, 0), 1), message=message[:400], heartbeat=timezone.now())
+                stage=name, progress=fraction, message=message[:400], heartbeat=timezone.now())
 
 
 def enqueue(kind, issue=None, **params):

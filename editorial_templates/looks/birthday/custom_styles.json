@@ -18,10 +18,9 @@
       "max_lines": 2
     },
     "card": {
-      "about": "A white card with rounded corners, behind words on a photograph",
+      "about": "A white card with square corners, never rounded, behind words on a photograph",
       "type": "rect",
-      "color": "paper",
-      "radius_mm": 4
+      "color": "paper"
     },
     "date_line": {
       "about": "The date under the title of the contents",
@@ -38,6 +37,18 @@
     "cover_rule": {
       "about": "The line between the words of the cover",
       "type": "rule",
+      "color": "#FFD166"
+    },
+    "hand_name": {
+      "about": "The name of whom the magazine celebrates, on the cover, as if written by hand",
+      "type": "text",
+      "style": "cover_lead",
+      "font": "LuxuriousScript-Regular",
+      "size_pt": [
+        70,
+        190
+      ],
+      "max_lines": 1,
       "color": "#FFD166"
     }
   }

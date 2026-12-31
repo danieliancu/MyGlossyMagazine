@@ -38,7 +38,6 @@
       }
     },
     {
-      "radius_mm": 4,
       "id": "panel_title",
       "type": "rect",
       "color": "paper",
@@ -53,7 +52,6 @@
       ]
     },
     {
-      "radius_mm": 4,
       "id": "panel_standfirst",
       "type": "rect",
       "color": "paper",
@@ -132,7 +130,6 @@
       ]
     },
     {
-      "radius_mm": 4,
       "id": "panel_body",
       "type": "rect",
       "color": "paper",

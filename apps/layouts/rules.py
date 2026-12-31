@@ -163,6 +163,7 @@ class CrossheadStyle(Strict):
     font: Font
     scale: Annotated[float, Field(ge=0.8, le=2)] = 1.15
     uppercase: bool = False
+    color: Colour | None = None     # None: the accent
     note: str = ""
 
 
@@ -366,6 +367,16 @@ def _at_foot(f, template):
                for p in (e.frame_mm for e in template.elements if e.type == "image"))
 
 
+def _centred_on_card(e, template, width):
+    """Whether these words stand centred on the page, on a solid panel centred there too (Birthday's back cover): three
+    columns have no middle of two, so what is centred so is on the page's axis instead."""
+    middle = lambda f: abs((f.x + f.right) / 2 % width - width / 2) <= 0.1
+    f = e.frame_mm
+    return e.align == "center" and middle(f) and any(
+        p.type == "rect" and p.opacity >= 0.9 and middle(p.frame_mm) and p.frame_mm.x <= f.x and p.frame_mm.right >= f.right
+        and p.frame_mm.y <= f.y and p.frame_mm.bottom >= f.bottom for p in template.elements)
+
+
 def audit(template, look=""):
     """[(element id, rule, what is wrong)] of a layout against the rules. A cover or a contents page keeps its own ways."""
     r, t = rules(), typography(look)
@@ -395,7 +406,7 @@ def audit(template, look=""):
                 found.append((e.id, "type_area", f"{role} leaves the type area"))
             if role in ("text_light", "title_light", "caption"):       # free: in a box, a circle, on its photograph
                 continue
-            if not (on(f.x, lefts) and on(f.right, rights)):
+            if not (on(f.x, lefts) and on(f.right, rights)) and not _centred_on_card(e, template, W):
                 snapped = snap_columns(r, span, f.x, f.right, text=True)
                 cols = f"columns {snapped[0][0]}-{snapped[0][1]}" if snapped else "no columns"
                 found.append((e.id, "columns", f"{role} {f.x:.1f}-{f.right:.1f} mm is not on the columns (nearest: {cols}, {snapped[2]:.1f} mm off)"))

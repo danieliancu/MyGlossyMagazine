@@ -23,6 +23,7 @@ from apps.jobs.models import Job
 from apps.jobs.runner import enqueue
 from apps.layouts import registry
 from apps.layouts.constraints import ERROR
+from apps.layouts.resolver import empty_place
 from apps.layouts.schema import Content, Instance
 from apps.library.expiry import delete_magazine
 from apps.library.importer import derived_path, working_copy
@@ -42,7 +43,7 @@ from .languages import get_language, languages
 from .products import catalogue, choice, get_product, may_print, photo_limit, product_ids, too_many
 from .sources import sources
 
-LABELS = {"masthead": "Magazine name", "headline": "Title", "subtitle": "Subtitle", "subtitle_more": "Subtitle, second line", "standfirst": "Introduction",
+LABELS = {"masthead": "Magazine name", "person": "Name", "person_note": "Line under the name", "headline": "Title", "subtitle": "Subtitle", "subtitle_more": "Subtitle, second line", "standfirst": "Introduction",
           "body": "Text", "kicker": "Section name", "quote": "Quotation", "attribution": "Source of the quotation",
           "issue_label": "Edition", "date_label": "Date", "teaser_one": "Cover line", "teaser_two": "Cover line",
           "teaser_three": "Cover line", "teaser_four": "Cover line", "teaser_five": "Cover line", "number": "Big number",
@@ -615,7 +616,7 @@ def _spots(unit, assets, hints):
         if e.slot in services.AUTOMATIC or e.slot in DECOR:
             continue
         shown = drawn.get(e.slot)
-        f = (shown or e).frame_mm
+        f = shown.frame_mm if shown else empty_place(e, instance)
         half = int(f.x + f.w / 2 >= w) if instance.span == 2 else 0
         value = content.texts.get(e.slot)
         dummy = bool(shown) and not value and (shown.sample or shown.text.lower() == clean(content.placeholder.get(e.slot, "")).strip().lower())

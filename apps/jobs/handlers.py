@@ -7,7 +7,7 @@ import unicodedata
 from django.conf import settings
 from django.utils import timezone
 
-from apps.analysis.photos import ai_reports, analyse
+from apps.analysis.photos import ai_reports, analyse, to_analyse
 from apps.analysis.providers import enabled
 from apps.layouts import registry
 from apps.layouts.constraints import ERROR, WARNING, Finding
@@ -27,6 +27,8 @@ from apps.rendering.preflight import contrast_findings, inspect, summarise
 
 from .runner import Cancelled, UserFacingError
 
+PHOTOS_GUESSED = 15     # to look at, while the folder is still being read
+
 log = logging.getLogger(__name__)
 
 
@@ -40,35 +42,42 @@ def build(ctx):
         signature = ctx.job.params.get("signature")
         Issue.objects.filter(pk=issue.pk).update(problem="", **({"signature": signature} if signature else {}))
     issue.refresh_from_db()
+    told = issue.story and enabled()
+    parts = lambda waiting, count=issue.page_count or 12: team.shares(waiting, count, told, issue.origin == "folder")
     try:
         if issue.origin == "folder":
-            importer.scan(lambda fraction, message: ctx.stage(team.READING, fraction * 0.2, message))
+            at = parts(PHOTOS_GUESSED)
+            importer.scan(lambda fraction, message: ctx.stage(team.READING, fraction * at[team.LOOKING], message))
         photos = services.admitted_photos(issue)
         if photos is None:
             raise ComposeError(f"This folder has more than {photo_limit(issue)} photos. Choose which ones to use.")
         if count := too_many(issue):                    # before anything is sent to the AI: nothing is left out unasked
             raise ComposeError(choice(issue, count))
+        waiting = len(to_analyse(issue, photos))
+        at = parts(waiting)
+        along = lambda name, until, f: at[name] + (at[until] - at[name]) * f        # how far along a part of the bar
         outcome = analyse(issue, photos, lambda done, total: ctx.stage(
-            team.LOOKING, 0.2 + 0.3 * done / total, f"{done + 1} of {total}"))
+            team.LOOKING, along(team.LOOKING, team.LAYING_OUT, done / total), f"{done + 1} of {total}"))
         pics = pics_from(photos, ai_reports(issue))
         captions = {str(p.pk): p.caption for p in photos if p.caption}
         notes = []
         if outcome["budget"] or outcome["refused"] or outcome["failed"]:
             notes.append("We could not analyse some photos just now. They were placed using local measurements.")
 
-        ctx.stage(team.LAYING_OUT, 0.58)
+        ctx.stage(team.LAYING_OUT, at[team.LAYING_OUT])
 
         pages, notes_made = compose(registry.get_design(issue.style_id), pics, Order(
             title=issue.title, date=get_language(issue.language).month(timezone.localtime(issue.created_at)), pages=get_product(issue.product).pages,
             bleed=issue.bleed_mm, language=issue.language, captions=captions, edits=issue.edits, cover=issue.cover, look=issue.look),
-            progress=lambda f: ctx.stage(team.LAYING_OUT, 0.58 + f * 0.07))
+            progress=lambda f: ctx.stage(team.LAYING_OUT, along(team.LAYING_OUT, team.PLANNING, f)))
+        at = parts(waiting, sum(p.span for p in pages))         # now that it is known how many pages there are to write and draw
         more = list(notes_made)
         if issue.story and enabled():
-            ctx.stage(team.PLANNING, 0.65)
+            ctx.stage(team.PLANNING, at[team.PLANNING])
             setting = setting_from(issue.style_id, issue.bleed_mm, issue.title, pics, captions, issue.edits, copy=issue.copy, language=issue.language, look=issue.look)
             try:                                    # the pages stand without words: writing never stops the magazine
                 more.append(story.tell(issue, pages, issue.style_id, pics, setting, captions, again=bool(ctx.job.params.get("again")),
-                                       progress=lambda stage, f=0, message="": ctx.stage(stage, 0.65 + 0.07 * f, message)))
+                                       progress=lambda stage, f=0, message="": ctx.stage(stage, along(team.PLANNING, team.DRAWING, 0.85 * f), message)))
             except Cancelled:
                 raise
             except Exception as exc:
@@ -83,7 +92,7 @@ def build(ctx):
         left_out = next((list(n.photos) for n in more if isinstance(n, LeftOut)), [])
         services.save_pages(issue, pages, [str(n) for n in notes + more if n], left_out)
         if issue.story and enabled() and issue.language != "en" and story.STOPPED not in more:
-            ctx.stage(team.WRITING, 0.71, "The cover")
+            ctx.stage(team.WRITING, along(team.PLANNING, team.DRAWING, 0.85), "The cover")
             _cover_in_its_language(issue)
     except ComposeError as exc:
         Issue.objects.filter(pk=issue.pk).update(problem=str(exc))
@@ -97,7 +106,7 @@ def build(ctx):
         raise
     units = list(issue.units.all())
     for i, unit in enumerate(units):
-        ctx.stage(team.DRAWING, 0.72 + 0.28 * i / len(units), f"Page {unit.label}")
+        ctx.stage(team.DRAWING, along(team.DRAWING, "end", i / len(units)), f"Page {unit.label}")
         services.previews(unit)
     return {"pages": sum(p.span for p in pages), "analysed": outcome}
 

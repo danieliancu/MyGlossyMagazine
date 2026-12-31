@@ -13,7 +13,10 @@
     {
       "role": "cover",
       "layouts": [
-        "birthday_cover"
+        "birthday_cover",
+        "birthday_cover_low",
+        "birthday_cover_name",
+        "birthday_cover_side"
       ]
     },
     {

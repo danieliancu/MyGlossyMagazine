@@ -163,6 +163,8 @@ def template_from(spec):
             e.update(type="rule", color=b.get("color") or "ink")
         elif k == "rect":
             e.update(type="rect", color=b.get("color") or "tint")
+            if b.get("bleed_edges"):
+                e["bleed_edges"] = list(b["bleed_edges"])     # a panel that runs out of the page
         elif k in ("gradient", "barcode", "repeat"):
             e["type"] = k                         # drawn by the design itself: kept as it was
         else:

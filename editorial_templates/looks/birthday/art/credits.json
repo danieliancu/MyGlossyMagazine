@@ -1,5 +1,8 @@
 {
-  "birthday_confetti.png": "drawn by us: tools/confetti.py",
+  "birthday_confetti.png": "cut out by tools/party_photo.py from a photograph given by the owner of the site, 31 December 2026 (a cake, a cup, straws and a pink gift among confetti on a white table); its page and licence are still to be written here",
+  "birthday_cup.png": "cut out by tools/party_photo.py from a photograph given by the owner of the site, 31 December 2026 (a cake, a cup, straws and a pink gift among confetti on a white table); its page and licence are still to be written here",
+  "birthday_present.png": "cut out by tools/party_photo.py from a photograph given by the owner of the site, 31 December 2026 (a cake, a cup, straws and a pink gift among confetti on a white table); its page and licence are still to be written here",
+  "birthday_shower.png": "cut out by tools/party_photo.py from a photograph given by the owner of the site, 31 December 2026 (a cake, a cup, straws and a pink gift among confetti on a white table); its page and licence are still to be written here",
   "birthday_gift.png": "drawn by us",
-  "birthday_party.png": "drawn by us: tools/party.py"
+  "birthday_party.png": "drawn by us: tools/party.py; both only in magazines laid out before 31 December 2026"
 }

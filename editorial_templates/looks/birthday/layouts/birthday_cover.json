@@ -90,16 +90,16 @@
       "style": "label",
       "frame_mm": {
         "x": 14,
-        "y": 68,
-        "w": 58,
-        "h": 6
+        "y": 72,
+        "w": 120,
+        "h": 8
       },
       "max_lines": 1,
       "color": "on_dark",
       "overlaps": [
         "hero"
       ],
-      "capacity": 28,
+      "capacity": 48,
       "below": {
         "id": "masthead",
         "gap_mm": 0.8

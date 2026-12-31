@@ -123,6 +123,55 @@ def landmarks(brief):
     return list(dict.fromkeys(t for part in re.split(r"[,;\n]+|\s+(?:and|și|si|et|und|y|e)\s+", text) if (t := part.strip(" .")) and len(t) > 1))
 
 
+
+# Whose magazine it is, for a cover with a name on it (Birthday), found without a model in the words the owner gave.
+NAMED = r"([^\W\d_][^\W\d_’'-]+(?:-[^\W\d_]+)?)"
+CALLED = re.compile(r"\b(?i:m[aă] numesc|m[aă] cheam[aă]|numele meu (?:e|este)|my name is|i am|i’m|i'm|je m[’']appelle|ich heiße|ich bin|me llamo|soy|"
+                    r"mi chiamo|sono|(?:o )?meu nome é|chamo-me|ik heet|ik ben|nazywam się|mam na imię)\s+" + NAMED)
+FEAST = re.compile(r"\b(?i:(?:ziua|aniversarea|petrecerea|majoratul)(?: de naștere| de nastere)?( lui)?|birthday (?:of|for)( )?|anniversaire (?:de |d[’'])( )?|"
+                   r"geburtstag von( )?|cumpleaños de( )?|compleanno di( )?|aniversário (?:de|da|do)( )?|verjaardag van( )?|urodziny( )?)\s*" + NAMED)
+OWNS = re.compile(NAMED + r"(?:[’']s|s)?\s+(?i:birthday|geburtstag|verjaardag|születésnapja)\b")
+WHERE = re.compile(r"(?i:\b(?:în|in|la|din|spre|lângă|at|from|near|to|à|en|a|aus|nach|bei|w|do|te|em|no|na))\s+$")
+GENITIVE = (("eei", "eea"), ("iei", "ia"), ("ăi", "a"), ("ei", "a"))      # Romanian: "ziua Teodorei" is Teodora's
+
+
+def person(issue):
+    """The first name of whom the magazine celebrates, as it is said by itself ("ziua Teodorei": "Teodora"); "" when the
+    owner named nobody. Said outright first ("mă numesc Teodora"), then whose feast it is, then the first name given."""
+    from .proofreader import MONTHS, names as capitals
+
+    said = [pillars(issue.brief).get("details", ""), *facts(issue.edits)]
+    story = " ".join(str(t) for t in (issue.copy or {}).values())
+    middle = {w for text in [*said, story] for w in re.findall(r"(?=[^\W\d_],? " + NAMED + ")", text) if w[:1].isupper()}     # not first in a sentence
+    good = lambda w: len(w) > 1 and w[:1].isupper() and not w.isupper() and w.lower() not in MONTHS
+
+    def alone(name, feast=False):
+        root = name[:max(3, len(name) - 2)]
+        forms = [w for w in middle if w.startswith(root) and len(w) <= len(name) and w != name]
+        if feast and issue.language == "ro":
+            for ending, whole in GENITIVE:
+                if name.endswith(ending):
+                    return name[:-len(ending)] + whole
+        return min(forms, key=len) if forms and name not in middle else name
+
+    for text in said:
+        if (m := CALLED.search(text)) and good(m[1]):
+            return m[1]
+    for text in said:
+        if (m := FEAST.search(text)) and good(m[m.lastindex]):
+            return alone(m[m.lastindex], feast=not (m[1] or "").strip())
+        if (m := OWNS.search(text)) and good(m[1]):
+            return m[1]
+    for text in said:
+        for m in re.finditer(NAMED, text):
+            word = m[1]
+            starts = not text[:m.start()].strip() or text[:m.start()].rstrip()[-1:] in ".!?"
+            if good(word) and word in capitals(text) and not WHERE.search(text[:m.start()]) and (
+                    not starts or word in middle or re.match(r"\s*(?:$|[,;]|\d)", text[m.end():])):
+                return alone(word)
+    return ""
+
+
 def questions(look="", brief=None):
     """The pillars with their examples for this category and what was told before."""
     told, examples = pillars(brief), EXAMPLES.get(look or "", {})

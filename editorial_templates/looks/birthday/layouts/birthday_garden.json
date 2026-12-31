@@ -41,30 +41,45 @@
       "id": "panel_title",
       "type": "rect",
       "frame_mm": {
-        "x": 5.0,
-        "y": 30.0,
-        "w": 148.0,
-        "h": 56.0
+        "x": 0,
+        "y": 194,
+        "w": 141.33,
+        "h": 77.6
       },
       "overlaps": [
         "hero"
       ],
-      "custom": "card"
+      "custom": "card",
+      "bleed_edges": [
+        "left"
+      ]
     },
     {
-      "id": "panel_standfirst",
-      "type": "rect",
+      "id": "standfirst",
+      "type": "text",
+      "slot": "standfirst",
+      "style": "standfirst",
+      "max_lines": 3,
+      "align": "left",
+      "color": "ink",
+      "grid": {
+        "cols": [
+          1,
+          2
+        ]
+      },
       "frame_mm": {
-        "x": 5.0,
-        "y": 84.0,
-        "w": 136.33,
-        "h": 24.0
+        "x": 12.0,
+        "y": 241.5,
+        "w": 122.333,
+        "h": 23.1
       },
       "overlaps": [
         "hero",
         "panel_title"
       ],
-      "custom": "card"
+      "capacity": 105,
+      "valign": "bottom"
     },
     {
       "id": "headline",
@@ -83,57 +98,38 @@
       },
       "frame_mm": {
         "x": 12.0,
-        "y": 37.0,
+        "y": 201,
         "w": 122.333,
-        "h": 48.0
+        "h": 37.5
       },
       "overlaps": [
         "hero",
-        "panel_title",
-        "panel_standfirst"
+        "panel_title"
       ],
       "capacity": 22,
-      "size": "large"
-    },
-    {
-      "id": "standfirst",
-      "type": "text",
-      "slot": "standfirst",
-      "style": "standfirst",
-      "max_lines": 2,
-      "align": "left",
-      "color": "ink",
-      "grid": {
-        "cols": [
-          1,
-          2
-        ]
-      },
-      "frame_mm": {
-        "x": 12.0,
-        "y": 88.0,
-        "w": 122.333,
-        "h": 14.0
-      },
-      "overlaps": [
-        "hero",
-        "panel_standfirst"
-      ],
-      "capacity": 100
+      "size": "large",
+      "valign": "bottom",
+      "above": {
+        "id": "standfirst",
+        "gap_mm": 3
+      }
     },
     {
       "id": "panel_body",
       "type": "rect",
       "frame_mm": {
         "x": 278.67,
-        "y": 211.0,
-        "w": 136.33,
-        "h": 60.6
+        "y": 194,
+        "w": 141.33,
+        "h": 77.6
       },
       "overlaps": [
         "hero"
       ],
-      "custom": "card"
+      "custom": "card",
+      "bleed_edges": [
+        "right"
+      ]
     },
     {
       "column_gap_mm": 5,
@@ -141,7 +137,7 @@
       "type": "text",
       "slot": "body",
       "style": "body",
-      "max_lines": 22,
+      "max_lines": 30,
       "align": "left",
       "color": "ink",
       "columns": 2,
@@ -153,15 +149,15 @@
       },
       "frame_mm": {
         "x": 285.667,
-        "y": 218.0,
+        "y": 201,
         "w": 122.333,
-        "h": 46.6
+        "h": 63.6
       },
       "overlaps": [
         "hero",
         "panel_body"
       ],
-      "capacity": 880
+      "capacity": 1200
     },
     {
       "own_only": true,

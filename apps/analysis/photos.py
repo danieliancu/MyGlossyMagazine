@@ -149,13 +149,20 @@ def analyse_one(issue, photo, provider):
     return "done" if state == PhotoAnalysis.DONE else "failed"
 
 
+def to_analyse(issue, photos):
+    """The photographs that have no analysis yet, each once."""
+    if not enabled():
+        return []
+    known = set(issue.analyses.filter(version=VERSION, state=PhotoAnalysis.DONE).values_list("sha256", flat=True))
+    return list({p.sha256: p for p in photos if p.sha256 not in known}.values())
+
+
 def analyse(issue, photos, progress=lambda done, total: None):
     """Analyse the photographs that have no analysis yet. Returns counts by outcome."""
     counts = {"done": 0, "failed": 0, "skipped": 0, "budget": 0, "refused": 0}
     if not enabled():
         return counts
-    known = set(issue.analyses.filter(version=VERSION, state=PhotoAnalysis.DONE).values_list("sha256", flat=True))
-    waiting = list({p.sha256: p for p in photos if p.sha256 not in known}.values())
+    waiting = to_analyse(issue, photos)
     if not waiting:
         return counts
     provider = get_provider()

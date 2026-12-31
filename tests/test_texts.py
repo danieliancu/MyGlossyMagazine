@@ -603,7 +603,8 @@ def test_no_sample_words_of_a_look_or_a_layout_are_printed_in_a_magazine_in_anot
         lines |= {e.default_text for u in issue.units.all() for e in registry.get_template(u.content["template_id"]).texts if e.default_text}
         units = list(issue.units.order_by("first_page"))
         assert not [t for u in units for t in u.content["texts"].values() if t in lines]
-        assert units[0].content["placeholder"].get("headline")          # shown faded, so that it can be written
+        # what could not be written has the general line of the magazine's language, true of any magazine, never the English one
+        assert units[0].content["texts"]["headline"] == looks.cover_words(look, "ro")["headline"] == "De neuitat"
         services.without_placeholders(issue, units)
         printed = {e["text"].lower() for u in units for e in u.instance["elements"] if e["type"] == "text"}
         assert not printed & {" ".join(t.split()).lower() for t in lines} and not printed & {t.lower() for t in lines}

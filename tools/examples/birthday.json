@@ -71,6 +71,7 @@
   },
   {
    "template": "birthday_toast",
+   "art": {"party": "birthday_present.png"},
    "role": "opener",
    "photos": {
     "hero": "gift_woman.jpg",
@@ -156,6 +157,10 @@
    "role": "back",
    "photos": {
     "hero": "balloons_back.jpg"
+   },
+   "texts": {
+    "headline": "Happy Birthday!",
+    "line": "Here is to the cake, the songs and the next thirty years."
    }
   }
  ]

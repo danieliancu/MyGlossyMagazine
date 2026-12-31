@@ -11,7 +11,7 @@ from apps.rendering.units import mm
 
 from . import art, rules, spacing
 from .constraints import intersect
-from .registry import get_style, get_template, within
+from .registry import EDITION, EDITION_SLOTS, get_style, get_template, within
 from .schema import Lean, RUNNING
 from .schema import (Anchor, Content, PhotoPlacement, ContentsRow, DrawnArt, DrawnCircle, DrawnContents, DrawnGradient, DrawnImage, DrawnRect, DrawnBarcode, DrawnRule,
                      DrawnText, Frame, Instance, Subhead)
@@ -671,9 +671,40 @@ def ean13(title):
     return digits + str(check)
 
 
+def _under_name(bottom, sink, size):
+    """Where the line under the name on the cover begins: `bottom` of the name's box, `sink` how far above it its letters
+    stand (mm), `size` of the name (pt)."""
+    return bottom - sink + max(sink, mm(EDITION["drop"] * size)) + EDITION["gap_mm"]
+
+
+def empty_place(e, instance):
+    """Where the words of a text without any would stand on this page: beside the piece it follows as that is drawn now,
+    and as high as the words would be; its place in the layout where it follows none. For the frame shown in the editor."""
+    frame, link = e.frame_mm, e.below or e.above
+    beside = next((d for d in instance.elements if link and d.id == link.id), None)
+    if beside is None:
+        return frame
+    spec = get_style(instance.style_id).text_styles[e.style]
+    size = (e.size_pt or spec.size_pt)[1]
+    if e.above:
+        bottom = beside.frame_mm.y - link.gap_mm
+        room = max(bottom - frame.y, 1)
+    elif instance.kind == "cover" and e.slot in EDITION_SLOTS and getattr(beside, "slot", "") == "masthead":
+        top = _under_name(beside.frame_mm.bottom, mm(beside.descent * beside.size_pt), beside.size_pt)
+        room = max(frame.bottom - top, 1)
+    else:
+        top = beside.frame_mm.bottom + link.gap_mm
+        room = max(frame.bottom - top, 1)
+    height = min(mm(size * (spec.ascent + spec.descent + (e.max_lines - 1) * spec.leading)), room)
+    return Frame(x=frame.x, y=bottom - height if e.above else top, w=frame.w, h=height)
+
+
 def _group(template, rule):
     """The words a rule stands above: the text placed beneath it, and those placed beneath that one, up to the next rule."""
     group, ids = [], {rule}
+    over = getattr(next((e for e in template.elements if e.id == rule), None), "above", None)
+    if over:                            # a column set from the foot: the text it follows is the one beneath it
+        return [e.slot for e in template.texts if e.id == over.id]
     for e in template.elements:
         link = getattr(e, "below", None)
         if e.type == "text" and link and link.id in ids:
@@ -784,6 +815,7 @@ def resolve(content: Content, setting: Setting, first_page: int, template=None) 
     mirrored = template.span == 1 and first_page % 2 == 0
     boxes, drawn, missing, shaded = {}, [], [], None
     gridded_ids = set()             # the running text set on the baseline grid
+    names = {}                      # the name on the cover -> its size, pt
     sinks = {}                      # text id -> how far its last baseline stands above the bottom of its box, mm
 
     # the photographs under the big numbers of a contents first, so their captions are those of the photographs shown there,
@@ -820,6 +852,9 @@ def resolve(content: Content, setting: Setting, first_page: int, template=None) 
         if link and link.id in boxes:
             # Keep the designed bottom edge and let the top follow the neighbour.
             top, bottom = boxes[link.id].bottom + link.gap_mm, frame.bottom
+            if cover and getattr(e, "slot", "") in EDITION_SLOTS and link.id in names:
+                # under the name as far as at Wedding, whatever the letters of this collection's name (registry.EDITION)
+                top = _under_name(boxes[link.id].bottom, sinks[link.id], names[link.id])
             frame = Frame(x=frame.x, y=top, w=frame.w, h=frame.h if e.type == "rule" else max(bottom - top, 1))
         ends = getattr(e, "ends_with", None)
         if ends and ends in boxes and boxes[ends].h > 1:      # the last line on the baseline of that text's last line
@@ -828,7 +863,8 @@ def resolve(content: Content, setting: Setting, first_page: int, template=None) 
         link = getattr(e, "above", None)
         if link and link.id in boxes:
             bottom = boxes[link.id].y - link.gap_mm
-            frame = Frame(x=frame.x, y=min(frame.y, bottom - 1), w=frame.w, h=max(bottom - frame.y, 1))
+            frame = Frame(x=frame.x, y=bottom - frame.h, w=frame.w, h=frame.h) if e.type == "rule" else \
+                Frame(x=frame.x, y=min(frame.y, bottom - 1), w=frame.w, h=max(bottom - frame.y, 1))
 
         if e.type == "image":
             placement = content.photos.get(e.slot)
@@ -917,7 +953,8 @@ def resolve(content: Content, setting: Setting, first_page: int, template=None) 
             head = _subhead(e, value, style)
             if head and grid:               # the collection's crosshead
                 head = head.model_copy(update={"font": typography.crosshead.font, "scale": typography.crosshead.scale,
-                                               "uppercase": head.uppercase or typography.crosshead.uppercase})
+                                               "uppercase": head.uppercase or typography.crosshead.uppercase,
+                                               **({"color": colour if _light(colour) else style.colour(c)} if (c := typography.crosshead.color) else {})})      # on a dark page, as its words
             if head:
                 options["head"] = Head(head.font, head.scale, head.uppercase, head.color)
             drop = _drop_cap(e, value, align, style, leads)
@@ -944,7 +981,7 @@ def resolve(content: Content, setting: Setting, first_page: int, template=None) 
                 continue
             if layout.fits:  # shrink to the real text, so checks and neighbours see true geometry
                 height = min(layout.height_mm + 0.02, frame.h)
-                y = frame.bottom - height if valign == "bottom" else frame.y
+                y = frame.bottom - height if valign == "bottom" else frame.y + (frame.h - height) / 2 if valign == "center" else frame.y
                 frame = Frame(x=frame.x, y=y, w=frame.w, h=height)
                 if gridded:     # its first baseline on the grid, and every line after it (the leading is the step)
                     frame = _snapped(frame, size, ascent, mm(step_pt), area_top, valign, reach)
@@ -975,11 +1012,13 @@ def resolve(content: Content, setting: Setting, first_page: int, template=None) 
                     shaded = e.id           # too busy for any colour: it gets a soft shade once all words are in place
             drawn.append(DrawnText(
                 type="text", slot=e.slot, text=value, font=spec.font, size_pt=size, leading_pt=step_pt if gridded else size * spec.leading,
-                tracking=spec.tracking, color=colour, align=align, valign=valign,
+                tracking=spec.tracking, color=colour, align=align, valign="top" if valign == "center" else valign,
                 overflow=not layout.fits, sample=sample, drop=drop, frame_mm=frame, room_mm=room,
                 columns=e.columns, column_gap_mm=e.column_gap_mm, max_lines=e.max_lines, ascent=ascent,
                 descent=descent, even=even, head=head, **base))
             boxes[e.id], sinks[e.id] = frame, descent * size * 25.4 / 72
+            if e.slot == "masthead":
+                names[e.id] = size
         elif e.type == "contents":
             spec = style.text_styles[e.style]
             chosen = setting.contents[e.first:e.first + e.count if e.count else None]

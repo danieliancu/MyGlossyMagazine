@@ -270,7 +270,7 @@ def filled(issue, units):
     a page changed. Never after payment: opening a magazine that is paid changes nothing in it."""
     if issue.access == Issue.UNLOCKED:
         return False
-    filler, changed = Filler(looks.cover_words(issue.look)), []
+    filler, changed = Filler(looks.cover_words(issue.look, issue.language)), []
     ids = {p["asset_id"] for u in units for p in u.content["photos"].values()}
     known = {str(p.pk): p for p in Photo.objects.filter(pk__in=ids)}, ai_reports(issue)
     parsed = [(unit, Content.model_validate(unit.content)) for unit in units]
@@ -292,7 +292,7 @@ def refresh(issue):
     pages that the change reaches (_kept)."""
     parsed = [(u, Content.model_validate(u.content)) for u in issue.units.all()]
     setting = setting_for(issue, [(u.first_page, c) for u, c in parsed])
-    own = set(looks.cover_words(issue.look).values())
+    own = set(looks.cover_words(issue.look, issue.language).values())
     kept = _kept(issue, _last_state(issue) if issue.access == Issue.UNLOCKED else [])
     changed = []
     for unit, content in parsed:
@@ -369,6 +369,9 @@ def undo(issue):
 def save_pages(issue, pages, notes, left_out=()):
     issue = lock_issue(issue)
     issue.left_out = list(left_out)
+    for p in pages:
+        if p.content.role == "cover":
+            named(issue, p.content)
     issue.units.all().delete()
     Unit.objects.bulk_create([Unit(issue=issue, first_page=p.first_page, span=p.span, instance={},
                                    content=p.content.model_dump(mode="json")) for p in pages])
@@ -609,7 +612,9 @@ def set_colours(issue, choice):
 
 ARRANGEMENTS = {"wedding_cover": "As in the example", "wedding_cover_right": "Lines on the right",
                 "wedding_cover_low": "Title at the bottom", "wedding_cover_high": "Title under the name",
-                "wedding_cover_centred": "One title, centred"}
+                "wedding_cover_centred": "One title, centred",
+                "birthday_cover": "As in the example", "birthday_cover_low": "Big title at the bottom",
+                "birthday_cover_name": "A name, by hand", "birthday_cover_side": "Big title on the left"}
 
 
 def arrangements(issue, cover):
@@ -619,6 +624,20 @@ def arrangements(issue, cover):
     if len(own) < 2 or now not in own:
         return []
     return [{"value": t, "name": ARRANGEMENTS.get(t, registry.get_template(t).name), "on": t == now} for t in own]
+
+
+def named(issue, content):
+    """The cover with the name of whom it celebrates in its place for one (brief.person), unless the owner wrote there.
+    Without a name its sample stands there, faded and never printed. Returns whether it was put in."""
+    from .brief import person
+
+    if "person" not in registry.get_template(content.template_id).text_slots or "person" in content.edited or content.texts.get("person"):
+        return False
+    if not (who := person(issue)):
+        return False
+    content.texts["person"] = who
+    binding.record(content, "person", "ours", "issue")
+    return True
 
 
 @transaction.atomic
@@ -635,8 +654,9 @@ def set_arrangement(issue, unit, template_id):
     own = printed_cover_words(issue.look, issue.language)      # places this arrangement has and the last had not take the look's lines
     content.texts |= {slot: own[slot] for slot in registry.get_template(template_id).text_slots - AUTOMATIC
                       if slot in own and slot not in content.texts and slot not in content.edited}
+    named(issue, content)
     fill(registry.get_template(template_id), content, setting_for(issue, [(unit.first_page, content)]), unit.first_page,
-         Filler(looks.cover_words(issue.look)))      # or their sample, never left bare
+         Filler(looks.cover_words(issue.look, issue.language)))      # or their sample, never left bare
     unit.content = content.model_dump(mode="json")
     unit.save(update_fields=["content"])
     changed = refresh(issue)
@@ -753,7 +773,7 @@ def _retell(issue, unit, content):
     """Place the words of the photographs on this page again. Returns the photographs whose words found no place."""
     template, setting = registry.get_template(content.template_id), setting_for(issue, [(unit.first_page, content)])
     silent = say(template, content, setting, unit.first_page, words_of(issue))
-    fill(template, content, setting, unit.first_page, Filler(looks.cover_words(issue.look)))      # what stands there stays
+    fill(template, content, setting, unit.first_page, Filler(looks.cover_words(issue.look, issue.language)))      # what stands there stays
     return silent
 
 
@@ -908,6 +928,9 @@ def cover_choice(issue, unit, kind, value):
         setting = replace(setting, colours=value)
     elif kind == "layout" and value in looks.own_covers(issue.look):
         content.template_id = value
+        own = printed_cover_words(issue.look, issue.language)
+        content.texts = {s: own[s] for s in registry.get_template(value).text_slots if own.get(s) and s not in content.edited} | content.texts
+        named(issue, content)
     else:
         return None
     instance = glued(issue, unit.first_page, _resolved(content, setting, unit.first_page))
@@ -949,7 +972,7 @@ def above(unit, slot, half):
 # --- Cover > Write my cover lines ----------------------------------------------
 
 # Every line of the cover is written, each to the room of the one there; the name, its number and its date stay.
-NOT_WRITTEN_ON_COVER = {"masthead", "number", "issue_label", "date_label"}
+NOT_WRITTEN_ON_COVER = {"masthead", "person", "number", "issue_label", "date_label"}
 KEPT_SOME = "We kept a few lines as they were, so the cover stays in shape."
 KEPT_ALL = "We kept the cover lines as they were, so the cover stays in shape."
 
@@ -976,6 +999,8 @@ def write_cover_lines(issue, unit, label="Cover lines written"):
     if content.role != "cover":
         raise EditError("This is not the cover.")
     lines = {slot: line for slot, line in cover_places(issue, content).items() if line}
+    if label is None:       # the room is the design's, drawn for the look's own lines; what is not written keeps its line
+        lines |= {slot: line for slot, line in looks.cover_words(issue.look).items() if line and slot in lines}
     if not lines:
         return [], KEPT_ALL
     photos = list(issue_photos(issue))
