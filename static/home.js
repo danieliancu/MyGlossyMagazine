@@ -211,9 +211,8 @@ setInterval(() => {
   turns.forEach(group => group.forEach((one, i) => one.classList.toggle("on", i === shown)));
 }, 4000);
 
-// --- on a phone the covers are a carousel: one in the middle, its neighbours at the sides, and no end. The button under it
-// makes the one in the middle. It turns by itself until it is touched, and again when another group is chosen.
-const every = document.querySelector(".every"), make = document.querySelector(".begin.this"), phone = matchMedia("(max-width: 800px)");
+// --- on a phone the covers are a carousel: one in the middle, its neighbours at the sides, and no end. It turns by itself until it is touched.
+const every = document.querySelector(".every"), phone = matchMedia("(max-width: 800px)");
 const tracks = [...every.querySelectorAll(".track")], SPARE = 4;
 const inView = () => tracks.find(track => track.clientWidth);
 const stepOf = track => track.children[SPARE + 1].offsetLeft - track.children[SPARE].offsetLeft;
@@ -246,11 +245,6 @@ function follow() {
   const { nth } = track.children[placeOf(track)].dataset;
   track.dataset.now = nth;
   for (const li of track.children) li.classList.toggle("now", li.dataset.nth === nth);       // the copy too, so that changing places is not seen
-  const cover = track.querySelector("li.now:not(.twin) a");
-  if (make.getAttribute("href") === cover.dataset.make) return;
-  make.href = cover.dataset.make;
-  make.firstChild.textContent = "soon" in cover.dataset ? "See what’s inside" : "Start this magazine for free";     // one still to come leads to its page
-  make.querySelector("span").textContent = `: ${cover.querySelector("b").textContent}`;
 }
 function rest() {                                            // once it lies still on a copy, it goes on from the cover itself
   clearTimeout(resting);
@@ -275,9 +269,8 @@ every.addEventListener("click", e => {                       // an arrow or a ne
   e.preventDefault(); e.stopPropagation();
   goTo(track, [...track.children].indexOf(li), still.matches ? "instant" : "smooth");
 }, true);
-for (const place of [every, make]) for (const kind of ["pointerdown", "keydown", "focusin"]) place.addEventListener(kind, e => {
-  touched = !e.target.closest(".tabs");
-  if (!touched) goOn();
+for (const kind of ["pointerdown", "keydown", "focusin"]) every.addEventListener(kind, e => {
+  touched = true;
 });
 function goOn() { clearInterval(turning); turning = setInterval(turn, 4000); }
 function turn() {

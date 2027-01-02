@@ -18,7 +18,7 @@ from . import binding, copy_editor
 from .brief import SAID, WHOLE, facts
 from .composer import AUTOMATIC
 from .models import Unit
-from .services import EditError, FIXED_ROLES, lock_issue, refresh, shortened, snapshot
+from .services import EditError, FIXED_ROLES, elsewhere, lock_issue, refresh, shortened, snapshot
 
 REWRITES = 3        # times a spread is written again from its chat
 KEPT = 30           # messages kept for one spread
@@ -148,7 +148,7 @@ def ours(content):
         if e.own_only or s.startswith(("caption_", "running", "folio")) or s in AUTOMATIC or s in content.edited or s in content.said:
             continue
         source = content.sources.get(s)
-        if s in content.placeholder or (content.texts.get(s) and (source is None or source.origin in ("ours", "design"))):
+        if s in content.placeholder or s in content.bare or (content.texts.get(s) and (source is None or source.origin in ("ours", "design"))):
             found.append(e)
     return found
 
@@ -197,10 +197,13 @@ def _echoes(issue, unit, found):
 def write(issue, unit):
     """The Writer, for this spread alone: its places written again from what the owner told us in its chat, the
     photographs and the plan kept in the magazine; the Copy Editor reads them once against the others and what it sends
-    back is written once more. Charged to the owner, a few times per spread. Returns (units that look different, how many
+    back is written once more. A magazine with one author has its author and its reader for it. Charged to the owner, a few times per spread. Returns (units that look different, how many
     texts were written)."""
     from apps.analysis import writer
     from apps.jobs.models import Job
+    from apps.library.models import Photo
+
+    from . import author
     content = Content.model_validate(unit.content)
     # its own messages; without any, those for the whole magazine (beside its own, the Writer has these from writer._context)
     said = facts(issue.edits, content.role) or facts(issue.edits, WHOLE)
@@ -218,11 +221,15 @@ def write(issue, unit):
     others = [t for u in issue.units.exclude(pk=unit.pk) for t in (u.content.get("texts") or {}).values() if t]
     try:
         with writer.budget.charged_to("Owner"):            # asked by the owner, from the spread's chat
-            found = writer.write_story(issue, places, pictures, others)
-            notes = _echoes(issue, unit, found) if found else {}
-            if notes:                                       # one round, as the desk does: what comes back stays
-                again, _ = _places(issue, unit, content, said, notes)
-                found |= writer.write_story(issue, again, pictures, others)
+            if author.writes(issue):
+                found = author.anew(issue, unit, places, list(Photo.objects.filter(pk__in=[p.asset_id for p in content.photos.values()])))
+            else:
+                found = writer.write_story(issue, places, pictures, others)
+                notes = _echoes(issue, unit, found) if found else {}
+                # one round, as the desk does, with what the Proofreader finds neither in the photographs nor told
+                found = writer.mended(issue, places, found, lambda why: writer.write_story(
+                    issue, _places(issue, unit, content, said, why)[0], pictures, others), notes,
+                    elsewhere(issue, unit), [p["asset_id"] for p in (unit.content.get("photos") or {}).values() if p.get("asset_id")])
     except (writer.budget.BudgetExhausted, writer.ProviderError) as exc:
         raise EditError("We couldn't write the words just now.") from exc
     with transaction.atomic():
@@ -235,6 +242,7 @@ def write(issue, unit):
             if slot not in open_:
                 continue                                    # the owner wrote it in between: theirs stays
             content.texts[slot] = shortened(issue, unit, slot, text) or text      # the blind text stays aside: the size of the place
+            content.bare = [s for s in content.bare if s != slot]
             binding.record(content, slot, "ours", facts=[f"told:{content.role}"])
             done += 1
         if not done:

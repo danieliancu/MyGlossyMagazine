@@ -79,6 +79,14 @@ def bled(frame, edges, amount, flip=False):
 
 
 @lru_cache(maxsize=20_000)
+def _opened(text, leading):
+    """The leading of a title in capitals, opened where a mark above or below one of its letters would touch the next line
+    ("FETIȚA / ÎMPREUNĂ"): tight capitals leave no room for the marks."""
+    marks = {c for c in unicodedata.normalize("NFD", text) if unicodedata.combining(c)}
+    below = {c for c in marks if unicodedata.combining(c) in (202, 220)}         # a cedilla, a comma
+    return max(leading, 1.15 if below and marks - below else 1.02) if marks else leading
+
+
 def _accented(value):
     return any(c.isupper() and len(d := unicodedata.normalize("NFD", c)) > 1 and unicodedata.combining(d[1]) == 230
                for c in value)
@@ -209,6 +217,8 @@ def _leads(template, texts):
 
 
 TIP_TITLE_PT = 18      # the most a Top tip's title is set at: large, in capitals, as wide as its badge allows
+
+
 
 
 def _tip(e, frame, style):
@@ -901,10 +911,11 @@ def resolve(content: Content, setting: Setting, first_page: int, template=None) 
             colour, even = style.colour(e.color or spec.color), False
             gridded = grid and e.style == "body"
             if typography and e.slot in RUNNING and setting.masthead:
-                # the running head and the folio: in the face of the name on the cover, at one size on every page
-                size = rules.rules().running.size_pt
-                spec = spec.model_copy(update={"font": setting.masthead["font"], "size_pt": (size, size), "tracking": 0.02,
-                                               "uppercase": bool(setting.masthead.get("uppercase"))})
+                # the running head and the folio: in the face of the name on the cover, all the rest the same in every collection
+                said = rules.rules().running
+                spec = spec.model_copy(update={"font": setting.masthead["font"], "size_pt": (said.size_pt,) * 2, "leading": said.leading,
+                                               "tracking": said.tracking, "uppercase": said.uppercase})
+                colour = said.color
             if e.slot == "masthead" and setting.masthead:
                 # a look's name on the cover is always spaced by eye (optical.py): a rule for every collection's masthead
                 m = setting.masthead
@@ -935,7 +946,10 @@ def resolve(content: Content, setting: Setting, first_page: int, template=None) 
                 align = {"left": "right", "right": "left"}.get(align, align)
             sizes = tip_sizes[0] if tip_sizes else e.size_pt or rules.named_size(e, setting.look) or spec.size_pt
             if strict and rules.role_of(e) == "caption":        # those the registry puts on a photograph too
-                sizes = spec.size_pt
+                sizes = typography.caption.size_pt or spec.size_pt
+                spec = spec.model_copy(update={"font": typography.caption.font or spec.font})
+            if typography and spec.uppercase and rules.role_of(e) == "title_serif":
+                spec = spec.model_copy(update={"leading": _opened(value, spec.leading)})
             # Display type sits tight to its cap height, unless a capital carries an accent.
             ascent = 0.95 if _accented(value) else spec.ascent
             descent, valign = spec.descent, e.valign

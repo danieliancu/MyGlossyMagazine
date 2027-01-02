@@ -42,9 +42,9 @@
       "type": "rect",
       "frame_mm": {
         "x": 0,
-        "y": 194,
+        "y": 188,
         "w": 141.33,
-        "h": 77.6
+        "h": 83.6
       },
       "overlaps": [
         "hero"
@@ -70,15 +70,15 @@
       },
       "frame_mm": {
         "x": 12.0,
-        "y": 241.5,
+        "y": 244,
         "w": 122.333,
-        "h": 23.1
+        "h": 20.6
       },
       "overlaps": [
         "hero",
         "panel_title"
       ],
-      "capacity": 105,
+      "capacity": 77,
       "valign": "bottom"
     },
     {
@@ -98,15 +98,15 @@
       },
       "frame_mm": {
         "x": 12.0,
-        "y": 201,
+        "y": 194,
         "w": 122.333,
-        "h": 37.5
+        "h": 47
       },
       "overlaps": [
         "hero",
         "panel_title"
       ],
-      "capacity": 22,
+      "capacity": 23,
       "size": "large",
       "valign": "bottom",
       "above": {
@@ -119,9 +119,9 @@
       "type": "rect",
       "frame_mm": {
         "x": 278.67,
-        "y": 194,
+        "y": 188,
         "w": 141.33,
-        "h": 77.6
+        "h": 83.6
       },
       "overlaps": [
         "hero"
@@ -149,9 +149,9 @@
       },
       "frame_mm": {
         "x": 285.667,
-        "y": 201,
+        "y": 195,
         "w": 122.333,
-        "h": 63.6
+        "h": 69.6
       },
       "overlaps": [
         "hero",

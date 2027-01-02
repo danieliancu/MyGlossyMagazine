@@ -195,7 +195,8 @@
           1,
           1
         ]
-      }
+      },
+      "size": "small"
     },
     {
       "id": "standfirst",
@@ -216,7 +217,8 @@
           2,
           3
         ]
-      }
+      },
+      "size": "small"
     }
   ],
   "photo_captions": true

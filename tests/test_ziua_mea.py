@@ -7,7 +7,7 @@ from apps.analysis import writer
 from apps.jobs.models import Job
 from apps.jobs.runner import Context
 from apps.layouts import registry, rules
-from apps.layouts.schema import Content
+from apps.layouts.schema import Content, PhotoPlacement
 from apps.magazines import looks
 from apps.magazines.languages import get_language, languages
 from apps.newsroom import team
@@ -93,15 +93,15 @@ def test_birthday_has_no_rounded_card_and_its_words_stand_at_the_foot():
     assert left.bleed_edges == ["left"] and left.frame_mm.x == 0 and right.bleed_edges == ["right"] and right.frame_mm.right == 420
 
 
-def test_the_subheads_of_birthday_are_bold_and_red_and_its_standfirst_bold_in_ink_at_16_points():
+def test_the_subheads_of_birthday_are_bold_and_red_and_its_standfirst_in_the_reading_face_in_ink():
     from apps.layouts.resolver import Setting, resolve
     said = rules.typography("birthday")
-    assert said.crosshead.font.endswith("-Bold") and said.subtitle.font.endswith("-Bold")
+    assert said.crosshead.font.endswith("-Bold") and said.subtitle.font == rules.rules().faces.text_serif
     content = Content(template_id="birthday_garden", role="story", texts={
         "standfirst": "A long table under the lights.", "body": "A table in the garden, for twelve.\n## How it was\nTwenty-six came."})
     drawn = {e.slot: e for e in resolve(content, Setting("birthday", look="birthday"), 4).elements if e.type == "text"}
     assert drawn["body"].head.color == said.crosshead.color == "#C8102E" and drawn["body"].color != "#C8102E"
-    assert drawn["standfirst"].size_pt == 16 and drawn["standfirst"].color == drawn["body"].color
+    assert drawn["standfirst"].size_pt == 17.5 and drawn["standfirst"].color == drawn["body"].color
 
 
 def test_the_back_of_birthday_closes_with_words_centred_on_a_card_at_the_foot():
@@ -267,3 +267,15 @@ def test_the_party_things_of_birthday_are_photographed_lie_under_the_photographs
     pages = [SimpleNamespace(content=Content(template_id="birthday_toast")) for _ in range(3)]
     looks.dress_accessories(pages, "birthday")
     assert [p.content.art["party"] for p in pages] == ["birthday_present.png", "birthday_cup.png", "birthday_shower.png"]
+
+
+def test_the_titles_of_birthday_are_narrow_capitals_that_open_for_the_marks_and_its_captions_lean():
+    from apps.layouts.resolver import Setting, resolve
+    def drawn(words, page="birthday_night"):
+        content = Content(template_id=page, role="story", texts={"headline": words, "caption_b": "Cheers."}, photos={"b": PhotoPlacement(asset_id="x")})
+        return {e.slot: e for e in resolve(content, Setting("birthday", look="birthday"), 4).elements if e.type == "text"}
+    plain, marked = drawn("A night to remember"), drawn("O noapte de ținut minte")
+    title = plain["headline"]
+    assert title.text == "A NIGHT TO REMEMBER" and title.size_pt == 68 and title.font.startswith("NotoSerifDisplay")
+    assert title.leading_pt / title.size_pt < 0.9 < 1 < marked["headline"].leading_pt / marked["headline"].size_pt      # the comma of the Ț does not touch
+    assert plain["caption_b"].font == "SourceSerif4-Italic" and plain["caption_b"].size_pt == 8

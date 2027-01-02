@@ -447,6 +447,7 @@ class Content(Strict):
     sources: dict[Id, TextSource] = {}    # slot -> what its words come from (binding.py)
     variation: Annotated[int, Field(ge=0, le=50)] = 0     # how many times this layout came before in the magazine: a repeat looks otherwise
     art: dict[Id, Annotated[str, Field(pattern=r"^[a-z0-9_]{1,60}\.png$")]] = {}    # an accessory's place -> the one chosen
+    bare: list[Id] = []               # places the Proofreader emptied: no blind text comes back there until we write them again
     stashed: dict[Id, Stashed] = {}   # slot -> words of a place this layout lacks, back when a layout has it again
 
 

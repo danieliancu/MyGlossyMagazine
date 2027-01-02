@@ -19,6 +19,13 @@
   .reading .bar > .edit > .my-list { left: 0; }
 }
 
+/* A phone on its side, a tablet: the short names there too, and a smaller logo, or the row is wider than the screen and the
+   panels beside the pages open out of sight */
+@media (min-width: 701px) and (max-width: 1120px) { .reading .bar .wide { display: none; } .reading .bar .narrow { display: inline; } }
+@media (min-width: 701px) and (max-width: 960px) { .reading .bar { flex-wrap: nowrap; padding-inline: 12px; column-gap: 6px; } .reading .bar .brand { font-size: 20px; letter-spacing: 0; } .reading .bar > .mine { font-size: 14px; } }
+
+@media (min-width: 701px) and (max-width: 760px) { .reading .bar { column-gap: 2px; } .reading .bar .brand { font-size: 17px; } }
+
 /* The text box on a phone: its buttons smaller and closer, each row on one line */
 @media (max-width: 700px) {
   #words .kinds { gap: 4px; flex-wrap: nowrap; }
@@ -119,6 +126,16 @@
   .spreads.told-panel { top: auto; left: 0; right: 0; bottom: 0; width: auto; height: min(60vh, 520px); border-radius: 12px 12px 0 0; transform: translateY(100%); }
   .spreads.told-panel.unfolded { transform: none; }
 }
+/* On a phone or a tablet: Write it with this and how many are left on one line, and letters an iPhone does not zoom into. While
+   the keyboard is up (magazine.js) the panel stands on it, as high as what is left of the screen: what was told is the part
+   that gives way, and scrolls; the box, its arrow and the line beneath stay in sight. */
+@media (max-width: 1000px) {
+  .told-box textarea { font-size: 16px; max-height: 120px; } .told-go { grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 12px; }
+  .spreads.told-panel.typing { bottom: var(--keys); transition: none; } .typing .told-log { min-height: 0; overscroll-behavior: contain; }
+  .typing .told-form { padding-block: 8px; } .typing .told-go { padding-bottom: 8px; }
+  .spreads.told-panel.typing.tight header { display: none; } .typing.tight .told-box textarea { max-height: 64px; } .typing.tight .told-log { padding-block: 6px; }
+}
+@media (max-width: 700px) { .spreads.told-panel.typing { height: min(520px, calc(var(--seen) - 8px)); } }
 /* its title ("Tell us about pages 6–7") and a red × on one line, on a phone and on a desktop alike */
 .spreads.told-panel header { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 6px 6px 6px 14px; border-bottom: 1px solid var(--line, #0001); }
 .told-panel header b { color: var(--ink); font-size: 15px; font-weight: 600; line-height: 1.3; }

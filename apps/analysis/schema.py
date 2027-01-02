@@ -96,6 +96,29 @@ class Story(BaseModel):
     texts: list[Text]
 
 
+class Verdict(BaseModel):
+    number: int
+    picture: int
+    verdict: Literal["shown", "general", "elsewhere", "invented"]
+    why: str
+
+
+class Check(BaseModel):
+    """The Proofreader's reading of one page against its photographs: a verdict for every sentence."""
+    sentences: list[Verdict]
+
+
+class Ruling(BaseModel):
+    number: int
+    names: str
+    verdict: Literal["right", "doubtful", "wrong"]
+
+
+class Appeal(BaseModel):
+    """The second opinion on the sentences the Check questioned, given with the photographs in sight."""
+    sentences: list[Ruling]
+
+
 class Rewrite(BaseModel):
     text: str
 
@@ -109,6 +132,32 @@ class Plan(BaseModel):
     """The Editor-in-Chief's plan: one red thread for the magazine, and what each page says of it."""
     thread: str
     angles: list[Angle]
+
+
+class Written(BaseModel):
+    """One spread: what the author sees on it, what it alone tells, then its texts."""
+    spread: int
+    sees: str
+    subject: str
+    texts: list[Text]
+
+
+class Manuscript(BaseModel):
+    """What the one author gives: the thread of the magazine, then spread after spread."""
+    thread: str
+    spreads: list[Written]
+
+
+class Fault(BaseModel):
+    number: int
+    words: str
+    kind: Literal["not_in_photos", "nobody_said_who", "invented", "told_before", "language"]
+    why: str
+
+
+class Faults(BaseModel):
+    """What the one reader found, with the photographs in sight."""
+    faults: list[Fault]
 
 
 KEEP = {"type", "properties", "required", "items", "enum", "const", "anyOf", "$defs", "$ref", "additionalProperties",

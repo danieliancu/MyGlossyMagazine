@@ -38,25 +38,25 @@
       "feature_headline",
       "chapter_title"
     ],
-    "font": "VidaRo-Regular",
+    "font": "NotoSerifDisplay-ExtraCondensedMedium",
     "faces": [],
     "size_pt": [
-      40.0,
-      60.0
+      48.0,
+      68.0
     ],
-    "leading": 1.12,
-    "tracking": -0.012,
-    "uppercase": false,
+    "leading": 0.885,
+    "tracking": -0.03,
+    "uppercase": true,
     "color": null,
-    "note": "every title, the contents page's too: one face, in two sizes a layout asks for by name",
+    "note": "every title, narrow capitals, 68 pt, smaller only where a long title would not fit; medium: on one line of a card (the contents, the back), as large as the card lets it",
     "sizes": {
       "large": [
-        44.0,
-        66.0
+        48.0,
+        68.0
       ],
       "medium": [
-        40.0,
-        60.0
+        34.0,
+        68.0
       ]
     }
   },
@@ -80,17 +80,17 @@
     "styles": [
       "standfirst"
     ],
-    "font": "FiraSans-Bold",
+    "font": "SourceSerif4-Regular",
     "faces": [],
     "size_pt": [
-      15.0,
-      16.0
+      16.5,
+      17.5
     ],
-    "leading": 1.35,
+    "leading": 1.29,
     "tracking": 0.0,
     "uppercase": false,
     "color": null,
-    "note": "under every title, bold, 16 pt (a point less where it would not fit)"
+    "note": "under every title, in the face of the running text, 17.5 pt (a point less where it would not fit)"
   },
   "crosshead": {
     "font": "FiraSans-Bold",
@@ -104,9 +104,8 @@
     "note": "three lines of the running text, in the accent"
   },
   "caption": {
-    "styles": [
-      "caption"
-    ],
+    "styles": [],
+    "font": "SourceSerif4-Italic",
     "faces": [],
     "size_pt": [
       7.5,
@@ -116,7 +115,7 @@
     "tracking": 0.0,
     "uppercase": false,
     "color": null,
-    "note": "on its photograph"
+    "note": "on its photograph, in italics"
   },
   "free": [
     "quote",

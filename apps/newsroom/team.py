@@ -20,8 +20,8 @@ PARTS = {THREADING: PLANNING, WRITING: PLANNING, FITTING: PLANNING, POLISHING: P
 def shares(photos, pages, story, folder=False):
     """Where every part of the making begins on the progress bar, 0 to 1: as long as it takes, so that the bar moves with
     the clock. Seconds measured on a magazine of 12 pages (31 December 2026): eight photographs were looked at in 16, the
-    story written in 55, the pages drawn in 36. `photos`: those still to be looked at."""
-    seconds = {READING: 5 if folder else 0, LOOKING: 2 * photos, LAYING_OUT: 4, PLANNING: 25 + 2.5 * pages if story else 0, DRAWING: 2 * pages}
+    story written in 55 (59 with its reading against the photographs, 1 January 2027), the pages drawn in 36. `photos`: those still to be looked at."""
+    seconds = {READING: 5 if folder else 0, LOOKING: 2 * photos, LAYING_OUT: 4, PLANNING: 30 + 2.5 * pages if story else 0, DRAWING: 2 * pages}
     total, at, starts = sum(seconds.values()), 0, {}
     for name in STAGES:
         starts[name] = at / total

@@ -93,12 +93,9 @@
         "h": 26
       },
       "max_lines": 1,
-      "size_pt": [
-        44,
-        60
-      ],
       "align": "center",
-      "capacity": 14
+      "capacity": 14,
+      "size": "medium"
     },
     {
       "id": "issue_line",
@@ -179,13 +176,10 @@
         "h": 9
       },
       "max_lines": 1,
-      "size_pt": [
-        15,
-        17
-      ],
       "color": "accent",
       "shown_with": "list_one",
-      "capacity": 24
+      "capacity": 22,
+      "size": "list"
     },
     {
       "id": "list_one",
@@ -220,13 +214,10 @@
         "h": 9
       },
       "max_lines": 1,
-      "size_pt": [
-        15,
-        17
-      ],
       "color": "accent",
       "shown_with": "list_two",
-      "capacity": 18
+      "capacity": 18,
+      "size": "list"
     },
     {
       "id": "list_two",
@@ -302,7 +293,7 @@
         "h": 5
       },
       "shown_with": "tip",
-      "capacity": 14,
+      "capacity": 13,
       "overlaps": [
         "b",
         "c"

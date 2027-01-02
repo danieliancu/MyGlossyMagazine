@@ -14,7 +14,8 @@
       "style": "label",
       "align": "center",
       "color": "paper",
-      "max_lines": 1
+      "max_lines": 1,
+      "font": "IBMPlexSerif-Italic"
     },
     "badge_words_bold": {
       "about": "Its words, heavier: on the larger badges",

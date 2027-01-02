@@ -45,12 +45,6 @@
       "style": "feature_headline",
       "max_lines": 2,
       "color": "ink",
-      "uppercase": true,
-      "font": "PlayfairDisplay-Regular",
-      "size_pt": [
-        34.0,
-        44.0
-      ],
       "frame_mm": {
         "x": 12.0,
         "y": 32.0,
@@ -66,7 +60,8 @@
           1,
           3
         ]
-      }
+      },
+      "size": "medium"
     },
     {
       "id": "body",

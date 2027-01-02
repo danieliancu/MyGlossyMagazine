@@ -39,14 +39,8 @@
     "yourself": "gift present me myself"
   },
   "pages": [
-    {"group": "Pages", "name": "Make a magazine", "href": "/magazines/", "words": "create start upload photos new template"},
-    {"group": "Pages", "name": "My Magazines", "href": "/#magazines", "words": "saved mine open"},
-    {"group": "Pages", "name": "All magazines", "href": "/magazines/", "words": "templates covers browse everything"},
-    {"group": "Pages", "name": "Prices", "href": "/#prices", "words": "cost price pay payment buy order pdf standard premium printed pounds"},
-    {"group": "Pages", "name": "Standard or Premium", "href": "/standard-or-premium/", "words": "edition compare difference photos price pages paper size stapled glued"},
-    {"group": "Pages", "name": "From your photos to print", "href": "/#steps", "words": "how it works steps"},
-    {"group": "Pages", "name": "Sign in", "href": "/sign-in/", "words": "login log account password"},
-    {"group": "Pages", "name": "Create an account", "href": "/sign-up/", "words": "register sign up login"},
+    {"group": "Help", "name": "Prices", "href": "/#prices", "words": "cost price pay payment buy order pdf standard premium printed pounds"},
+    {"group": "Help", "name": "Standard or Premium", "href": "/standard-or-premium/", "words": "edition compare difference photos price pages paper size stapled glued"},
     {"group": "Help", "name": "Questions and answers", "href": "/#questions", "words": "faq help"},
     {"group": "Help", "name": "Photo formats and sizes", "href": "/help/#photos", "words": "jpeg jpg png webp heic iphone resolution pixels mb"},
     {"group": "Help", "name": "Connecting your photos", "href": "/help/#sources", "words": "folder browser upload computer phone gallery"},

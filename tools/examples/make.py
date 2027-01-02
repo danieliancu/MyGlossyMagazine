@@ -49,7 +49,7 @@ class Photos:
 def main(look, publish):
     plan = json.loads((HERE / f"{look}.json").read_text("utf-8"))
     design, photos = plan["design"], Photos(HERE / look)
-    names = {name for page in plan["pages"] for name in page.get("photos", {}).values()}
+    names = {name for page in [*plan["pages"], *plan.get("more", ())] for name in page.get("photos", {}).values()}
     missing = sorted(n for n in names if not (photos.folder / n).exists())
     if missing:
         sys.exit(f"These photos are not in {photos.folder}: {', '.join(missing)}")
@@ -70,19 +70,30 @@ def main(look, publish):
     out = ROOT / "data" / "working" / "examples" / look
     shutil.rmtree(out, ignore_errors=True)
     out.mkdir(parents=True)
-    number, problems = 1, []
-    for page in plan["pages"]:
+    problems = []
+
+    def draw(page, number, names):
+        """One page or spread of the plan, as a picture for each of its sides."""
         template = registry.get_template(page["template"])
         texts = {slot: dated(words, today) for slot, words in page.get("texts", {}).items()}     # {date}: this month
         content = Content(template_id=template.id, texts=texts, role=page.get("role", ""), art=page.get("art", {}),
                           photos={slot: PhotoPlacement(asset_id=name, mirror=slot in page.get("mirror", ())) for slot, name in page.get("photos", {}).items()})
         instance = resolve(content, setting, number)
-        problems += [f"page {number}: {e.id} does not fit" for e in instance.elements if getattr(e, "overflow", False)]
+        problems.extend(f"{names[0]}: {e.id} does not fit" for e in instance.elements if getattr(e, "overflow", False))
         pdf = render_bytes([instance], photos, assets)
-        for side in range(template.span):
+        for side, name in zip(range(template.span), names, strict=True):
             picture = rasterise(pdf, side, 130).convert("RGB").resize(SIZE, Image.Resampling.LANCZOS)
-            picture.save(out / f"{number:02d}.jpg", quality=88, optimize=True)
-            number += 1
+            picture.save(out / f"{name}.jpg", quality=88, optimize=True)
+
+    number = 1
+    for page in plan["pages"]:
+        span = registry.get_template(page["template"]).span
+        draw(page, number, [f"{number + side:02d}" for side in range(span)])
+        number += span
+    (out / "more").mkdir()                  # layouts that are not in the example magazine: shown at Inside the magazine only
+    for page in plan.get("more", ()):
+        span = registry.get_template(page["template"]).span
+        draw(page, 1 if span == 1 else 4, [f"more/{page['name']}{f'_{side + 1}' if span > 1 else ''}" for side in range(span)])
     print(f"{number - 1} pages in {out}")
     for problem in problems:
         print("  ", problem)

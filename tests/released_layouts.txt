@@ -119,6 +119,7 @@ wedding_aisle
 wedding_aisle_v
 wedding_back
 wedding_ceremony
+wedding_ceremony_v
 wedding_charm
 wedding_city
 wedding_city_v

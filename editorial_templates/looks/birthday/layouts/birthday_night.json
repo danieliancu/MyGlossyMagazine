@@ -330,7 +330,7 @@
         "h": 46.96
       },
       "capacity": 22,
-      "size": "medium"
+      "size": "large"
     },
     {
       "below": {
@@ -356,7 +356,7 @@
         "w": 122.333,
         "h": 26.0
       },
-      "capacity": 130
+      "capacity": 118
     },
     {
       "id": "body",

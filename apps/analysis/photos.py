@@ -56,6 +56,26 @@ def picture(photo, px=None):
     return buffer.getvalue(), image.size
 
 
+SHEET = 24          # photographs on one sheet at most: smaller than this they cannot be told apart
+
+
+def sheet(ids):
+    """The photographs of a page side by side on one small sheet, without any metadata, for a question about all of them
+    at once. Returns (JPEG, size), or None when there are none or too many to be seen."""
+    if not ids or len(ids) > SHEET:
+        return None
+    side, tile = (min(len(ids), 3), 420) if len(ids) <= 9 else (6, 260)
+    page = Image.new("RGB", (side * tile, -(-len(ids) // side) * tile), "white")
+    for i, pk in enumerate(ids):
+        with Image.open(working_copy(pk)) as image:
+            image = image.convert("RGB")
+            image.thumbnail((tile - 10,) * 2, Image.Resampling.LANCZOS)
+            page.paste(image, (i % side * tile, i // side * tile))
+    buffer = io.BytesIO()
+    page.save(buffer, "JPEG", quality=82)
+    return buffer.getvalue(), page.size
+
+
 def estimate(size):
     """Upper bound of the input tokens: 32-pixel patches with a generous multiplier, plus the words."""
     return int((size[0] // 32 + 1) * (size[1] // 32 + 1) * 1.8) + 1200

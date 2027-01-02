@@ -1,0 +1,45 @@
+{% extends "admin/base.html" %}
+{% comment %}Magazines > Styles: every text style of the magazines, from apps.magazines.type_styles. Only shown: they are changed in their files. Choosing another face in the list tries it on the sample, on this screen alone: static/admin/styles.js.{% endcomment %}
+{% load static %}
+{% block title %}{{ title }} | {{ site_title }}{% endblock %}
+{% block branding %}{% include "unfold/helpers/site_branding.html" %}{% endblock %}
+{% block extrastyle %}{{ block.super }}<link rel="stylesheet" href="{% static 'css/admin/styles.css' %}">{% endblock %}
+{% block extrahead %}{{ block.super }}<script type="module" src="{% static 'admin/styles.js' %}"></script>{% endblock %}
+{% block content %}
+<div class="mgd ts">
+  <header class="mgd-head"><div><h1 class="mgd-title">{{ title }}</h1>
+    <p class="mgd-muted">What every text of the magazines is set in, straight from the files. Nothing is changed here: another font, or capitals, only try themselves on the sample.</p></div></header>
+  <nav class="ts-tabs" aria-label="Styles of"><a href="{% url 'admin:magazines_styles' %}"{% if not look %} aria-current="page"{% endif %}>Global</a>{% for p in pages %}<a href="?of={{ p.slug }}"{% if p.slug == look %} aria-current="page"{% endif %}>{{ p.name }}</a>{% endfor %}</nav>
+
+  {% if look %}<section class="mgd-card ts-look">
+    <div><h3>Main colour</h3><p class="ts-colours"><span><i style="background:{{ sheet.accent }}"></i>{{ sheet.accent }}</span>{% for c in sheet.accents %}<span><i style="background:{{ c }}"></i>{{ c }} <small>alternative</small></span>{% endfor %}</p></div>
+    <div><h3>Palette</h3><p class="ts-colours">{% for name, c in sheet.palette %}<span><i style="background:{{ c }}"></i>{{ c }} <small>{{ name }}</small></span>{% endfor %}</p></div>
+    <div><h3>Paragraphs</h3><p>{{ sheet.paragraph }}</p></div>
+  </section>{% endif %}
+
+  {% for group in sheet.groups %}<section class="ts-group" aria-labelledby="g{{ forloop.counter }}">
+    <h2 id="g{{ forloop.counter }}">{{ group.name }}{% if group.about %} <small>{{ group.about }}</small>{% endif %}</h2>
+    <div class="mgd-card mgd-flush">{% for r in group.rows %}<article class="ts-row" data-font="{{ r.font }}">
+      <div class="ts-show"><h3>{{ r.name }}</h3><p>{{ r.where }}{% for n in r.notes %}{% if r.where or not forloop.first %} · {% endif %}{{ n }}{% endfor %}</p>
+        <span class="ts-sample" contenteditable="plaintext-only" spellcheck="false" role="textbox" aria-label="Sample of {{ r.name }}, type your own words" data-pt="{{ r.high|stringformat:'s' }}" data-colour="{{ r.colours.0.hex }}" data-lead="{{ r.leading|stringformat:'s' }}" data-track="{{ r.tracking|stringformat:'s' }}"{% if r.upper %} data-upper{% endif %}>{{ r.sample }}</span></div>
+      <div class="ts-folds shut"><table class="ts-props"><thead><tr><th scope="col">Property</th><th scope="col">Value</th><th scope="col">Comes from<button type="button" class="ts-fold" aria-expanded="false" aria-label="Values of {{ r.name }}"><svg viewBox="0 0 12 8" aria-hidden="true"><path d="M1.5 1.5L6 6l4.5-4.5"/></svg></button></th></tr></thead><tbody>
+        {% if r.unset.font %}<tr><th scope="row">Font family</th><td colspan="2" class="ts-same">{{ r.unset.font }}</td></tr>{% else %}<tr><th scope="row">Font family</th><td><button type="button" class="ts-pick" aria-haspopup="listbox" aria-expanded="false" aria-label="Font family of {{ r.name }}: {{ r.family }}. See every font"><span>{{ r.family }}</span><svg viewBox="0 0 12 8" aria-hidden="true"><path d="M1.5 1.5L6 6l4.5-4.5"/></svg></button><button type="button" class="ts-reset" hidden>Reset</button></td><td>{% include "admin/styles_from.html" with of=r.from.font %}</td></tr>
+        <tr><th scope="row">Weight</th><td class="ts-weights"><b>{{ r.weight }}</b></td><td class="ts-same">with the font</td></tr>{% endif %}
+        {% if r.unset.size %}<tr><th scope="row">Size</th><td colspan="2" class="ts-same">{{ r.unset.size }}</td></tr>{% else %}<tr><th scope="row">Size</th><td>{% if r.low != r.high %}{{ r.low|stringformat:"g" }}–{% endif %}{{ r.high|stringformat:"g" }} pt</td><td>{% include "admin/styles_from.html" with of=r.from.size %}</td></tr>{% endif %}
+        {% if r.unset.leading %}<tr><th scope="row">Line height</th><td colspan="2" class="ts-same">{{ r.unset.leading }}</td></tr>{% else %}<tr><th scope="row">Line height</th><td>{{ r.leading|stringformat:"g" }} × <small>= {{ r.leading_pt|stringformat:"g" }} pt</small></td><td>{% include "admin/styles_from.html" with of=r.from.leading %}</td></tr>{% endif %}
+        {% if r.unset.tracking %}<tr><th scope="row">Letter spacing</th><td colspan="2" class="ts-same">{{ r.unset.tracking }}</td></tr>{% else %}<tr><th scope="row">Letter spacing</th><td>{% if r.tracking %}{{ r.tracking|stringformat:"g" }} em{% else %}0{% endif %}</td><td>{% include "admin/styles_from.html" with of=r.from.tracking %}</td></tr>{% endif %}
+        {% if r.unset.upper %}<tr><th scope="row">Capitals</th><td colspan="2" class="ts-same">{{ r.unset.upper }}</td></tr>{% else %}<tr><th scope="row">Capitals</th><td><select class="ts-caps" aria-label="Capitals of {{ r.name }}, to try on the sample" autocomplete="off"><option value=""{% if not r.upper %} selected{% endif %}>No</option><option value="1"{% if r.upper %} selected{% endif %}>Yes</option></select></td><td>{% include "admin/styles_from.html" with of=r.from.upper %}</td></tr>{% endif %}
+        {% for c in r.colours %}<tr><th scope="row">{% if forloop.first %}Colour{% else %}<span class="sr-only">Colour, too</span>{% endif %}</th><td><span class="ts-colour"><i style="background:{{ c.hex }}"></i>{{ c.hex }}</span></td><td>{% include "admin/styles_from.html" with at=c.at %}</td></tr>{% empty %}<tr><th scope="row">Colour</th><td colspan="2" class="ts-same">{{ r.unset.colours }}</td></tr>{% endfor %}
+        {% if r.pages %}<tr><th scope="row">Exceptions</th><td colspan="2"><details><summary>{{ r.pages|length }} layout{{ r.pages|length|pluralize }} differ{{ r.pages|length|pluralize:"s," }}</summary><ul>{% for page, says in r.pages %}<li><code>{{ page }}.json</code> {{ says }}</li>{% endfor %}</ul></details></td></tr>{% endif %}
+      </tbody></table></div></article>{% endfor %}</div>
+  </section>{% endfor %}
+
+  {% if sheet.facts %}<section class="ts-group" aria-labelledby="rules"><h2 id="rules">Rules of every page</h2>
+    <div class="mgd-card mgd-flush ts-rules"><table class="ts-props ts-facts"><thead><tr><th scope="col"><span class="sr-only">Number in the drawing</span></th><th scope="col">Rule</th><th scope="col">Value</th></tr></thead><tbody>{% for name, value, source in sheet.facts %}<tr><td><i>{{ forloop.counter }}</i></td><th scope="row">{{ name }}</th><td>{{ value }}<code>{{ source }}</code></td></tr>{% endfor %}</tbody></table>
+      {% include "admin/styles_scheme.html" with shapes=sheet.scheme %}</div></section>{% endif %}
+  {% if look %}<section class="ts-group" aria-labelledby="real"><h2 id="real">Real page <small>Drawn as for print, in these styles</small></h2>
+    <img class="ts-page" src="{% url 'admin:magazines_styles_page' look %}" alt="A sample page of {{ sheet.name }}" width="909" height="1286" loading="lazy"></section>{% endif %}
+  <div class="ts-list" id="ts-list" hidden><input type="search" placeholder="Find a font" aria-label="Find a font" autocomplete="off" spellcheck="false"><div role="listbox" aria-label="Every font"></div></div>
+  {{ families|json_script:"ts-families" }}
+</div>
+{% endblock %}

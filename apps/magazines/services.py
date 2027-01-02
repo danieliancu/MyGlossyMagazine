@@ -525,6 +525,29 @@ def keep_text(issue, unit, slot):
 RENEWED = 1.1      # of the old text's length: the new words take its room, not more
 
 
+def elsewhere(issue, unit):
+    """What the photographs of the other pages show, in a line each: for the Proofreader, who looks for them in the words
+    of this spread."""
+    here = {p.get("asset_id") for p in (unit.content.get("photos") or {}).values()}
+    others = {p.get("asset_id") for u in issue.units.exclude(pk=unit.pk) for p in (u.content.get("photos") or {}).values()} - here
+    reports = ai_reports(issue)
+    return [c for p in Photo.objects.filter(pk__in=others) if (c := reports.get(p.sha256, {}).get("caption"))]
+
+
+def _written(issue, unit, places, photos, pictures, others):
+    """These places of a spread written for its photographs and read against them: by the author of the magazine, when it has
+    one, or by the Writer and the Proofreader."""
+    from apps.analysis import writer
+
+    from . import author
+    if author.writes(issue):
+        return author.anew(issue, unit, places, photos)
+    found = writer.write_story(issue, places, pictures, others)
+    return writer.mended(issue, places, found, lambda why: writer.write_story(
+        issue, [p | {"note": why[p["key"]]} for p in places if p["key"] in why], pictures, others), elsewhere=elsewhere(issue, unit),
+                         photos=[p.pk for p in photos])
+
+
 def renew_words(issue, unit):
     """The Writer, at the Proofreader's note: our words on this spread that were written for a photograph no longer there are written
     again for the photographs now beside them, in one call. The owner's own words are never touched, nor anything while
@@ -552,7 +575,7 @@ def renew_words(issue, unit):
     others = [t for u in issue.units.exclude(pk=unit.pk) for t in (u.content.get("texts") or {}).values() if t]
     try:
         with writer.budget.charged_to("Owner"):            # a photo the owner moved: written again for them
-            found = writer.write_story(issue, places, [p for p in pictures if p], others)
+            found = _written(issue, unit, places, photos, [p for p in pictures if p], others)
     except (writer.budget.BudgetExhausted, writer.ProviderError) as exc:
         raise EditError("We couldn't update the words just now.") from exc
     with transaction.atomic():
@@ -739,6 +762,24 @@ def blind_place(issue, unit, slot):
         return None                     # a magazine from before the blind text: its short hint says nothing about the room
     about = content, setting_for(issue, [(unit.first_page, content)]), unit.first_page, slot
     return len(text), text.count("\n") + 1, lambda words: against_blind(*about, words), lambda words: no_more_than_blind(*about, words)
+
+
+def from_the_author(issue, unit, slot, value, room):
+    """Other words for one text of ours, in a magazine that has one author: with its photographs in sight and read against them.
+    None when it is not for them: another magazine, the owner's own words, an article in parts. Raises as author.anew."""
+    from . import author
+    content = Content.model_validate(unit.content)
+    source, blind = content.sources.get(slot), content.placeholder.get(slot, "")
+    if not author.writes(issue) or content.role == "cover" or "## " in (value or blind) or slot in content.edited or value and (value != content.texts.get(slot) or source is None or source.origin != "ours"):
+        return None
+    shown, caption = shown_photos(unit, content), slot.startswith("caption_")
+    names = [slot.removeprefix("caption_")] if caption else list(content.photos)
+    photos = list(Photo.objects.filter(pk__in=[shown[n] for n in names if n in shown]))
+    size = len(plain(value)) or len(blind) or round(room * 0.6)
+    kind = "caption" if caption else f"{content.role.split('_')[-1]} {slot.replace('_', ' ')}" + (", paragraph 1 of 1" if slot.startswith("body") else "")
+    place = {"key": slot, "kind": kind, "shortest": round(size * 0.85), "longest": max(round(size * 1.05), 12), **({"now": value} if value else {}),
+             **({"told": said} if (said := facts(issue.edits, content.role)) else {})}
+    return author.anew(issue, unit, [place], photos, instead=bool(value)).get(slot)
 
 
 def shortened(issue, unit, slot, value):
@@ -986,34 +1027,19 @@ def cover_places(issue, content):
             if slot not in content.edited or content.texts.get(slot) == ours.get(slot)}
 
 
-def write_cover_lines(issue, unit, label="Cover lines written"):
-    """Edit > Write the cover: every line of it, from the photos, the customer's answers and what the magazine holds (the titles
-    of its chapters, which its small lines announce). A line that does not take the room of the one there stays as it was.
-    Without `label` (a magazine just made, in a language the look's lines are not in) it is part of the magazine as composed:
-    no step of its own to undo. Returns (the units that look different, a note for the user or "")."""
-    from apps.analysis import writer
+def cover_of(issue):
+    return next((u for u in issue.units.order_by("first_page") if u.content.get("role") == "cover"), None)
 
-    from . import story
 
-    content = Content.model_validate(unit.content)
-    if content.role != "cover":
-        raise EditError("This is not the cover.")
-    lines = {slot: line for slot, line in cover_places(issue, content).items() if line}
-    if label is None:       # the room is the design's, drawn for the look's own lines; what is not written keeps its line
-        lines |= {slot: line for slot, line in looks.cover_words(issue.look).items() if line and slot in lines}
-    if not lines:
-        return [], KEPT_ALL
-    photos = list(issue_photos(issue))
-    pics = pics_from(photos, ai_reports(issue))
-    spoken = own_words({str(p.pk): p.caption for p in photos if p.caption}, issue.edits)
-    setting = setting_for(issue, [(u.first_page, Content.model_validate(u.content)) for u in issue.units.all()])
-    try:
-        chapters = [t for u in issue.units.exclude(pk=unit.pk).order_by("first_page") if (t := u.content.get("texts", {}).get("headline"))]
-        found = story.cover_lines(issue, content, setting, unit.first_page, pics, spoken, lines, chapters, any_room=label is None)
-    except (writer.budget.BudgetExhausted, writer.ProviderError) as exc:
-        raise EditError("We can't write just now. Please try again later.") from exc
-    if not found:
-        return [], KEPT_ALL
+def cover_lines_to_write(issue, content):
+    """{slot: the look's own line}, for a cover in a language these are not in: the room is the design's, drawn for them."""
+    lines = cover_places(issue, content)
+    lines |= {slot: line for slot, line in looks.cover_words(issue.look).items() if line and slot in lines}
+    return {slot: line for slot, line in lines.items() if line}
+
+
+def save_cover_lines(issue, unit, found, label=None):
+    """Keep these lines of the cover, ours. Returns the units that look different. Without `label`, as write_cover_lines."""
     with transaction.atomic():
         issue = lock_issue(issue)
         unit = Unit.objects.select_for_update().get(pk=unit.pk)
@@ -1036,6 +1062,36 @@ def write_cover_lines(issue, unit, label="Cover lines written"):
         elif last := issue.revisions.order_by("-number").first():
             last.data = _state(issue)
             last.save(update_fields=["data"])
+    return changed
+
+
+def write_cover_lines(issue, unit, label="Cover lines written"):
+    """Edit > Write the cover: every line of it, from the photos, the customer's answers and what the magazine holds (the titles
+    of its chapters, which its small lines announce). A line that does not take the room of the one there stays as it was.
+    Without `label` (a magazine just made, in a language the look's lines are not in) it is part of the magazine as composed:
+    no step of its own to undo. Returns (the units that look different, a note for the user or "")."""
+    from apps.analysis import writer
+
+    from . import story
+
+    content = Content.model_validate(unit.content)
+    if content.role != "cover":
+        raise EditError("This is not the cover.")
+    lines = cover_lines_to_write(issue, content) if label is None else {slot: line for slot, line in cover_places(issue, content).items() if line}
+    if not lines:
+        return [], KEPT_ALL
+    photos = list(issue_photos(issue))
+    pics = pics_from(photos, ai_reports(issue))
+    spoken = own_words({str(p.pk): p.caption for p in photos if p.caption}, issue.edits)
+    setting = setting_for(issue, [(u.first_page, Content.model_validate(u.content)) for u in issue.units.all()])
+    try:
+        chapters = [t for u in issue.units.exclude(pk=unit.pk).order_by("first_page") if (t := u.content.get("texts", {}).get("headline"))]
+        found = story.cover_lines(issue, content, setting, unit.first_page, pics, spoken, lines, chapters, any_room=label is None)
+    except (writer.budget.BudgetExhausted, writer.ProviderError) as exc:
+        raise EditError("We can't write just now. Please try again later.") from exc
+    if not found:
+        return [], KEPT_ALL
+    changed = save_cover_lines(issue, unit, found, label)
     return changed, "" if len(found) == len(lines) else KEPT_SOME
 
 
@@ -1098,7 +1154,7 @@ def _relaid(issue, unit, template_id):
         "texts": {**{s: v for s, v in content.texts.items() if keep(s)}, **{s: v.text for s, v in back.items()}},
         "edited": [s for s in content.edited if keep(s)] + [s for s, v in back.items() if v.edited],
         "applied": {s: v for s, v in content.applied.items() if keep(s)},
-        "said": [], "placeholder": {},
+        "said": [], "placeholder": {}, "bare": [],
         "sources": {**{s: v for s, v in content.sources.items() if keep(s)}, **{s: v.source for s, v in back.items() if v.source}},
         "stashed": {**{s: v for s, v in content.stashed.items() if s not in back}, **gone}}, deep=True)
     _retell(issue, unit, relaid)
@@ -1196,7 +1252,7 @@ def write_new_places(issue, unit, label=""):
     others = [t for u in issue.units.exclude(pk=unit.pk) for t in (u.content.get("texts") or {}).values() if t]
     try:
         with writer.budget.charged_to("Owner"):             # a layout the owner chose: written for them
-            found = writer.write_story(issue, places, pictures, others)
+            found = _written(issue, unit, places, photos, pictures, others)
     except (writer.budget.BudgetExhausted, writer.ProviderError) as exc:
         raise EditError("We couldn't write the words just now.") from exc
     with transaction.atomic():

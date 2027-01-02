@@ -391,6 +391,12 @@ def examples(design_id, look=""):
     return own or list(_pictures_in(folder))
 
 
+def more_examples(look):
+    """Pictures of a look's layouts that are not in its example magazine (a second way of a spread), by
+    name: looks/<look>/examples/more. Inside the magazine shows them, where config/collections.json names them."""
+    return {p.stem: p for p in _pictures_in(settings.TEMPLATE_LIBRARY / "looks" / look / "examples" / "more")} if look and look.replace("-", "").isalnum() else {}
+
+
 def position_of(design, role):
     """The place in the running order behind a role such as `more3_story`."""
     if role.startswith("more"):

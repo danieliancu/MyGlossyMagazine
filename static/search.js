@@ -55,7 +55,7 @@ async function update() {
   mark(-1);
   show(true);
 }
-// Before anything is typed: the visitor's own magazines and the first few of every kind, so the box is never empty.
+// Before anything is typed: the first few of every kind, so the box is never empty.
 const FEW = 4, LEFT_OUT = new Set(["Help", "Edit"]);
 let suggestions = null;
 async function suggest() {
@@ -66,7 +66,7 @@ async function suggest() {
   if (!all) { suggestions = null; show(false); return; }
   if (tidy(field.value) || document.activeElement !== field) return;
   const count = new Map();
-  draw(all.filter(e => !LEFT_OUT.has(e.group) && count.set(e.group, (count.get(e.group) ?? 0) + 1).get(e.group) <= (e.group === "My Magazines" ? 5 : FEW)));
+  draw(all.filter(e => !LEFT_OUT.has(e.group) && count.set(e.group, (count.get(e.group) ?? 0) + 1).get(e.group) <= FEW));
   nothing.hidden = true;
   said.textContent = "Suggestions";
   mark(-1);

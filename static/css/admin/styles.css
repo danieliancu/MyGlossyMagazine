@@ -1,0 +1,49 @@
+/* Magazines > Styles (templates/admin/styles.html). Cards and titles come from dashboard.css. */
+.ts { position: relative; --line: var(--color-base-200, #dee2e6); --soft: var(--color-base-500, #6c757d); --sheet: #fff; --head: var(--color-base-50, #f8f9fa); }
+.dark .ts { --line: var(--color-base-700, #343a40); --soft: var(--color-base-400, #adb5bd); --sheet: var(--color-base-900, #212529); --head: var(--color-base-800, #262b31); }
+.ts-tabs { display: flex; flex-wrap: wrap; gap: 4px; margin: 4px 0 0; border-bottom: 1px solid var(--line); }
+.ts-tabs a { padding: 9px 16px; margin-bottom: -1px; border-bottom: 2px solid transparent; font-size: 14px; font-weight: 500; }
+.ts-tabs a[aria-current] { border-color: var(--color-primary-600, #2d6fd9); color: var(--color-primary-600, #2d6fd9); }
+.ts-look { display: flex; flex-wrap: wrap; gap: 14px 40px; margin-bottom: 8px; font-size: 13px; }
+.ts-look h3 { margin: 0 0 6px; font-size: 11.5px; font-weight: 600; color: var(--soft); }
+.ts-look .ts-colours { display: flex; flex-wrap: wrap; gap: 6px 16px; }
+.ts-group { margin-top: 26px; } .ts-group h2 { margin: 0 0 8px; font-size: 16px; font-weight: 600; } .ts-group h2 small { margin-left: 6px; font-size: 12.5px; font-weight: 400; color: var(--soft); }
+.ts-row { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 560px); gap: 24px; padding: 18px; border-bottom: 1px solid var(--line); } .ts-row:last-child { border-bottom: 0; }
+.ts-row h3 { font-size: 15px; font-weight: 600; } .ts-row p { margin: 2px 0 10px; font-size: 12.5px; line-height: 1.4; color: var(--soft); }
+.ts code { font: 11.5px/1.45 ui-monospace, Consolas, monospace; color: var(--soft); overflow-wrap: anywhere; }
+.ts-props { width: 100%; table-layout: fixed; border-collapse: collapse; font-size: 13px; font-variant-numeric: tabular-nums; align-self: start; border: 1px solid var(--line); }
+.ts-props :is(th, td) { padding: 6px 10px; border: 1px solid var(--line); text-align: left; vertical-align: top; font-weight: 400; line-height: 20px; }
+.ts-props thead th { font-size: 11.5px; font-weight: 600; color: var(--soft); background: var(--head); } .ts-props thead th:first-child { width: 118px; } .ts-props thead th:nth-child(2) { width: 184px; }
+/* shut: as tall as the sample beside it, its first lines fading out */
+.ts-folds { position: relative; min-width: 0; } .ts-folds.shut { min-height: 136px; overflow: hidden; } .ts-folds.shut > table { position: absolute; inset: 0 0 auto; }
+.ts-folds.shut::after { content: ""; position: absolute; inset: auto 0 0; height: 56px; background: linear-gradient(transparent, var(--sheet)); pointer-events: none; }
+.ts-folds thead { cursor: pointer; } .ts-folds thead:hover th { color: inherit; }
+.ts-fold { float: right; display: grid; place-items: center; width: 20px; height: 20px; cursor: pointer; } .ts-fold svg { width: 12px; fill: none; stroke: currentColor; stroke-width: 1.5; transition: transform .15s; } .ts-fold[aria-expanded=true] svg { transform: rotate(180deg); }
+.ts-props tbody th { color: var(--soft); } .ts-props small, .ts-same { color: var(--soft); }
+.ts-from { display: block; } .ts-from + .ts-from { margin-top: 5px; } .ts-from b { display: block; font-size: 12.5px; font-weight: 600; line-height: 1.35; } .ts-from code { display: block; }
+.ts-props summary { cursor: pointer; color: #9a5b00; } .dark .ts-props summary { color: #e0b12c; } .ts-props li { margin-top: 3px; }
+.ts-sample { display: block; padding: 8px 10px; border-radius: 4px; background: #fff; color: #12212b; overflow: hidden; overflow-wrap: anywhere; font-kerning: normal; cursor: text; outline-offset: 1px; box-shadow: inset 0 0 0 1px var(--line); }
+.ts-sample.dark-ground { background: #2b3640; } .ts-sample[data-upper] { text-transform: uppercase; }
+.ts-pick { display: flex; align-items: center; justify-content: space-between; gap: 8px; width: 100%; padding: 6px 10px; border: 1px solid var(--line); border-radius: 4px; background: var(--sheet); text-align: left; cursor: pointer; }
+.ts-caps { appearance: none; width: 100%; padding: 6px 28px 6px 10px; border: 1px solid var(--line); border-radius: 4px; font: inherit; line-height: 20px; color: inherit; cursor: pointer; background: var(--sheet) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8' fill='none' stroke='%23808890' stroke-width='1.5'%3E%3Cpath d='M1.5 1.5L6 6l4.5-4.5'/%3E%3C/svg%3E") no-repeat right 10px center / 10px; } .ts-caps option { background: var(--sheet); } .ts-caps.trying { border-color: #d39e00; }
+.ts-pick svg { flex: none; width: 10px; fill: none; stroke: currentColor; stroke-width: 1.5; } .ts-pick.trying { border-color: #d39e00; }
+.ts-reset { margin-top: 5px; font-size: 12px; text-decoration: underline; cursor: pointer; }
+.ts-weights > * { display: inline-block; margin-right: 10px; white-space: nowrap; } .ts-weights b { font-weight: 600; } .ts-weights button { color: var(--soft); cursor: pointer; } .ts-weights button:hover { text-decoration: underline; }
+.ts-colours span, .ts-colour { display: flex; align-items: center; gap: 6px; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.ts-colours i, .ts-colour i { flex: none; width: 16px; height: 16px; border-radius: 3px; box-shadow: inset 0 0 0 1px #0003; } .dark :is(.ts-colours, .ts-colour) i { box-shadow: inset 0 0 0 1px #fff5; } .ts-colours small { color: var(--soft); }
+.ts-page { display: block; width: min(560px, 100%); height: auto; background: #fff; box-shadow: 0 1px 4px #0003; }
+.mgd > .ts-list { position: absolute; margin: 0; z-index: 60; width: 290px; padding: 8px; border: 1px solid var(--line); border-radius: 6px; background: var(--sheet); box-shadow: 0 12px 32px #0003; }
+.ts-list[hidden], .ts-reset[hidden] { display: none; }
+.ts-list input { width: 100%; padding: 7px 10px; border: 1px solid var(--line); border-radius: 4px; background: transparent; font-size: 13px; }
+.ts-list > div { max-height: 330px; margin-top: 6px; overflow: auto; } .ts-list h4 { margin: 8px 8px 2px; font-size: 11.5px; font-weight: 600; color: var(--soft); }
+.ts-list [role=option] { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; padding: 6px 8px; border-radius: 4px; cursor: pointer; } .ts-list [role=option] > span { font-size: 19px; line-height: 1.25; }
+.ts-list [role=option] small { flex: none; font: 11.5px/1.2 system-ui, sans-serif; color: var(--soft); } .ts-list [role=option]:is(:hover, .at) { background: var(--color-base-100, #eef1f6); } .dark .ts-list [role=option]:is(:hover, .at) { background: var(--color-base-800, #262b31); }
+.ts-rules { display: grid; grid-template-columns: minmax(0, 420px) minmax(0, 1fr); gap: 24px; padding: 18px; align-items: start; }
+.ts-facts thead th:first-child { width: 42px !important; } .ts-facts thead th:nth-child(2) { width: 130px !important; } .ts-facts tbody th { color: inherit; font-weight: 600; } .ts-facts code { display: block; }
+.ts-facts i { display: grid; place-items: center; width: 20px; height: 20px; border-radius: 50%; background: #1f5fc4; color: #fff; font-size: 11px; font-style: normal; font-weight: 600; }
+.dark .ts-scheme { background: #fff; } .ts-scheme { display: block; width: 100%; height: auto; font-family: inherit; } .ts-scheme .page { fill: #fff; stroke: #9aa3ab; stroke-width: 0.6; } .ts-scheme .column { fill: #e6eefb; } .ts-scheme .area { fill: none; stroke: #7ea3dd; stroke-width: 0.5; stroke-dasharray: 2.5 2; }
+.ts-scheme .words { stroke: #b4bcc4; stroke-width: 1.3; } .ts-scheme .measure { stroke: #1f5fc4; stroke-width: 0.6; } .ts-scheme .said { fill: #1f5fc4; font-size: 7px; font-weight: 600; }
+.ts-scheme .small { fill: #12212b; font-size: 4.6px; } .ts-scheme :is(.title, .cap, .near) { font-family: Georgia, serif; } .ts-scheme :is(.title, .cap, .cross) { fill: #c02a5e; } .ts-scheme .cross { font-size: 6.4px; font-weight: 700; } .ts-scheme :is(.near, .fits) { fill: #12212b; }
+.ts-scheme .mark circle { fill: #1f5fc4; } .ts-scheme .mark text { fill: #fff; font-size: 7px; font-weight: 600; }
+@media (max-width: 1150px) { .ts-rules { grid-template-columns: minmax(0, 1fr); } .ts-row { grid-template-columns: minmax(0, 1fr); gap: 14px; } }
+@media (max-width: 500px) { .ts-row { padding: 14px; } .ts-props :is(th, td) { padding: 6px; } .ts-props thead th:first-child { width: 72px; } .ts-props thead th:nth-child(2) { width: 130px; } }

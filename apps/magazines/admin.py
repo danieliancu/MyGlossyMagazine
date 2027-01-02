@@ -1,8 +1,12 @@
+import base64
+
 from django.conf import settings
 from django.contrib import admin, messages
+from django.core.exceptions import PermissionDenied
 from django.db.models import OuterRef, Subquery, Sum
-from django.http import Http404
+from django.http import Http404, HttpResponse, HttpResponseNotAllowed
 from django.shortcuts import get_object_or_404, redirect
+from django.template.response import TemplateResponse
 from django.urls import path, reverse
 from unfold.admin import ModelAdmin
 from unfold.decorators import action
@@ -15,6 +19,7 @@ from apps.library.expiry import delete_magazine
 from apps.orders import payments
 from apps.orders.production import holding
 
+from . import author, type_styles
 from .brief import QUESTIONS, VOICES, pillars
 from .countries import names
 from .models import AdmittedPhoto, Country, Export, Issue, MissedSearch, Revision, Unit
@@ -35,6 +40,37 @@ class IssueAdmin(Costs, show.Shown, ModelAdmin):
     readonly_fields = ("cost", "for_photos", "for_words", "one_at_a_time", "requests")
     exclude = ("selection", "edits", "copy", "brief", "notes", "writing_failures", "newsroom")       # shown above the form, in words and pictures
     inlines = [JobInline]
+
+    def get_urls(self):
+        return [path("styles/", self.admin_site.admin_view(self.styles_view), name="magazines_styles"),
+                path("styles/<slug:look>/page.png", self.admin_site.admin_view(self.styles_page_view), name="magazines_styles_page"), *super().get_urls()]
+
+    def styles_view(self, request):
+        """Magazines > Styles: every text style, to be seen. They are changed in their files, never here."""
+        if not self.has_view_permission(request):
+            raise PermissionDenied
+        if request.method not in ("GET", "HEAD"):
+            return HttpResponseNotAllowed(["GET"])
+        pages = type_styles.collections()
+        look = request.GET.get("of", "")
+        if look and look not in {p["slug"] for p in pages}:
+            return redirect("admin:magazines_styles")
+        return TemplateResponse(request, "admin/styles.html", self.admin_site.each_context(request) | {
+            "title": "Styles", "opts": self.model._meta, "pages": pages, "look": look, "families": type_styles.families(),
+            "sheet": type_styles.sheet(look) if look else type_styles.general()})
+
+    def styles_page_view(self, request, look):
+        """A page in the collection's type, drawn as for print."""
+        from apps.lab import ruled
+        from apps.lab.drafting import LabError
+
+        if not self.has_view_permission(request):
+            raise PermissionDenied
+        try:
+            picture = base64.b64decode(ruled.specimen(look)["image"])
+        except LabError:
+            return HttpResponse(status=404)
+        return HttpResponse(picture, content_type="image/png", headers={"Cache-Control": "private, no-store"})
 
     # A magazine goes from here as from the site: its photographs and files with it, its costs kept with its collection.
     @staticmethod
@@ -141,9 +177,9 @@ def newsroom(issue, units):
                           "small": show.words(u.content.get("role")), "text": angle, "href": show.link(u)})
     labels = {str(u.first_page): u.label for u in units}
     return [
-        show.note(show.PLAIN, "The red thread, from the Editor-in-Chief", plan["thread"]) if plan.get("thread") else None,
+        show.note(show.PLAIN, f"The red thread, from the {'Author' if author.writes(issue) else 'Editor-in-Chief'}", plan["thread"]) if plan.get("thread") else None,
         show.pictures("The angle of every page", pages, f"{len(pages)} pages, each written from its own", lines=True) if pages else None,
-        show.table("Notes on the desk, sent to the Writer", ["From", "Page", "Place", "Why"],
+        show.table(f"Notes on the desk, sent to the {'Author' if author.writes(issue) else 'Writer'}", ["From", "Page", "Place", "Why"],
                    [[show.cell(who), show.cell(labels.get(str(page), page)), show.cell(show.words(slot)), show.cell(why)]
                     for who, page, slot, why in desk], "No notes.") if desk else None,
     ]

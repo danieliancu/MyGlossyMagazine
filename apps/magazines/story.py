@@ -197,7 +197,15 @@ def summary(pics):
 
 
 def portions(requests):
-    """The requests in portions of at most CALL characters; an article is never divided."""
+    """The requests in portions of at most CALL characters; an article is never divided. Texts about the whole magazine (the
+    cover, the contents, the back) go in portions of their own: they are sent every photograph, and a page written beside
+    them told of one that is not on it (Maria Boca: the keyboard of page 3 in the badge of pages 6-7)."""
+    apart = [[r for r in requests if writer.wide([r]) == whole] for whole in (False, True)]
+    for some in apart:
+        yield from _portions(some)
+
+
+def _portions(requests):
     portion, size, article = [], 0, None
     for r in requests:
         mine = r["key"].rpartition(":")[0] if "paragraph" in r["kind"] else None
@@ -247,6 +255,8 @@ class Writing(TypedDict):
     notes: dict           # key -> {"from", "why", "shorter"}: what the Copy Editor and the Art Director ask of the Writer
     returned: dict        # key -> the words sent back with a note: they stay if no better ones come
     desk: list            # every note of this run, [from, pages, slot, why], for the dashboard
+    wrong: dict           # key -> {"sentences", "why"}: what still tells of something that is not on its page, to be taken out
+    first: dict           # key -> its first words, which were right: they stand instead of a worse second version
 
 
 STOPPED = "We couldn't write your story just now. Try Write the inside pages again in a few minutes."
@@ -283,11 +293,59 @@ def _outcome(work, requests):
             return {}, exc
 
 
+def take_out(wanted, known, wrong, first, put):
+    """What still tells of something that is not on its page, after it was written again: a badge goes with its title, an
+    article loses the sentence, a headline gives way to a subhead of its article (or, in tell, to the caption of its first
+    photograph). `first`: first words that were right, back in their place.
+    Returns what was done, as notes of the desk."""
+    done = []
+    known |= first
+
+    def emptied(page, slot):
+        """No words and no blind text in this place, now and when the magazine is opened again."""
+        page.content.texts.pop(slot, None)
+        page.content.placeholder.pop(slot, None)
+        page.content.bare = sorted({*page.content.bare, slot})
+    for page, e, requests in wanted:
+        mine = [r for r in requests if r["key"] in wrong and known.get(r["key"])]
+        for r in mine:
+            known[r["key"]] = writer.cleared(known[r["key"]], wrong[r["key"]])
+            if not known[r["key"]]:
+                del known[r["key"]]
+            done.append(["Proofreader", str(page.first_page), e.slot, f"Taken out, still wrong when written again: it {wrong[r['key']]['why']}."])
+        if mine and base(e.slot) == "body":             # the title of a part whose paragraphs are gone goes too
+            for r, after in zip(requests, [*requests[1:], None]):
+                if r.get("head") and not (after and not after.get("head") and known.get(after["key"])):
+                    known.pop(r["key"], None)
+        if mine or any(r["key"] in first for r in requests):
+            put(page, e, requests)
+        if mine and base(e.slot) == "tip" and not page.content.texts.get(e.slot):
+            title = e.slot.replace("tip", "tip_title", 1)
+            for other, t, rs in wanted:
+                if other is page and t.slot == title:
+                    known.pop(rs[0]["key"], None)
+            emptied(page, title)                        # and its circle, shown only with words (shown_with)
+        if mine and base(e.slot) not in ("body", "headline") and not page.content.texts.get(e.slot):
+            emptied(page, e.slot)
+    for page, e, requests in wanted:
+        if e.slot == "headline" and requests[0]["key"] in wrong and not page.content.texts.get(e.slot):
+            for other, body, rs in wanted:
+                head = next((r for r in rs if r.get("head") and known.get(r["key"])), None) if other is page and base(body.slot) == "body" else None
+                if head:
+                    known[requests[0]["key"]] = known.pop(head["key"])      # never the same line twice on a page
+                    put(page, e, requests)
+                    put(page, body, rs)
+                    break
+    return done
+
+
 def tell(issue, pages, design, pics, setting, captions, again=False, progress=None):
     """Put the story into the pages. Returns '', or STOPPED when no words at all could be written: a place or two that
     did not fit is not told to the customer (the admin sees writing_failures), a story that is not there at all is."""
     spoken, told = own_words(captions, issue.edits), pillars(issue.brief)
     filler = Filler(looks.cover_words(issue.look, issue.language))
+    for page in pages:
+        page.content.bare = []
     for page in pages:              # the story goes where blind text stands: no place of the page is left without it
         fill(registry.get_template(page.content.template_id), page.content, setting, page.first_page, filler)
     wanted, lines = places(pages, design, pics, spoken, issue.language, stamp(issue), issue.edits), captions_for(pics, spoken, issue.language)
@@ -459,7 +517,8 @@ def tell(issue, pages, design, pics, setting, captions, again=False, progress=No
                 known[key] = text
         for key, text in state["returned"].items():     # sent back from the desk and not written again
             known.setdefault(key, text)
-            why = (state["notes"].get(key) or {}).get("why", "")
+            sent = state["notes"].get(key) or {}
+            why = "" if sent.get("misfit") else sent.get("why", "")     # its first words told of what is not there
             if known[key] != text and why and copy_editor.worse(known[key], text, why, issue.language):
                 known[key] = text                       # written again with more of what was asked away: the earlier words stay
         for key in fresh & set(known):                  # the Proofreader: the owner's names spelled as they spell them,
@@ -493,6 +552,23 @@ def tell(issue, pages, design, pics, setting, captions, again=False, progress=No
                 yield page, (str(page.first_page) if page.span == 1 else f"{page.first_page}–{page.first_page + page.span - 1}"), \
                     resolve(page.content, setting, page.first_page)
 
+    def misfits(keys):
+        """The Proofreader: of these texts, those that tell of something neither on their page nor told by the owner."""
+        pages_ = {}
+        for page, e, requests in wanted:
+            texts = [(r["key"], r["kind"], state_words[r["key"]]) for r in requests if r["key"] in keys and state_words.get(r["key"])]
+            if texts and page.content.role != "cover":          # the cover's lines are titles of what is inside
+                whole = writer.wide(requests)
+                shown = [by_id[p.asset_id] for p in page.content.photos.values() if p.asset_id in by_id]
+                entry = pages_.setdefault(id(page), {"elsewhere": [] if whole else [p.caption for p in pics if p not in shown and p.caption],
+                                                     "told": writer.told.facts(issue.edits, page.content.role), "texts": [],
+                                                     "photos": [p.id for p in (pics if whole else shown)],
+                                                     "pictures": [n for p in (pics if whole else shown) if (n := note(p, spoken, p.description))]})
+                entry["texts"] += texts
+        return writer.misfits(issue, list(pages_.values()))
+
+    state_words = {}
+
     def desk(state):
         """Where the newsroom works together. The Copy Editor reads the whole story (texts that begin alike, repeat a
         headline or a turn of phrase) and the Art Director every page (a text too close to another or over a face, with no
@@ -500,6 +576,8 @@ def tell(issue, pages, design, pics, setting, captions, again=False, progress=No
         whatever the magazine has cost (the Budget Manager only tells admin who spent it); whatever is left after that is noted for us."""
         say(team.CHECKING, 1 if state["rounds"] else 0.8)
         fresh, known_ = set(state["fresh"]), state["known"]
+        state_words.clear()
+        state_words.update(known_)
         seen_ = []                                      # [pages, slot, why, key or None] of every page the Art Director looked at
         for page, pages_, drawn in drawn_pages():
             for slot, why in [*((s_, "too close to another text") for s_ in drawn.crowded), *((s_, "over a face in the photograph") for s_ in drawn.over_face)]:
@@ -513,7 +591,10 @@ def tell(issue, pages, design, pics, setting, captions, again=False, progress=No
                  + (" even after the Writer's shorter version" if answered and key else "")]
                 for pages_, slot, why, key in seen_ if answered or not key]
         if answered:                                    # the notes were answered: what is left is for us
-            return {"notes": {}, "crowded": left}
+            # only what was written again is read again; what is still wrong is taken out, or gives way to first words that were right
+            wrong = {} if state["problem"] else misfits({k for k in state["returned"] if k in fresh})
+            first = {k: state["returned"][k] for k in wrong if state["notes"].get(k) and not state["notes"][k].get("misfit")}
+            return {"notes": {}, "crowded": left, "wrong": {k: w for k, w in wrong.items() if k not in first}, "first": first}
         texts = [(r["key"], f"{page.first_page}:{e.slot}", r["kind"], known_[r["key"]])
                  for page, e, requests in wanted for r in requests if known_.get(r["key"])]
         owned = " ".join([issue.title, *map(str, told.values())])
@@ -530,12 +611,17 @@ def tell(issue, pages, design, pics, setting, captions, again=False, progress=No
                 copy_notes[key] = {"from": "Copy Editor", "why": f"{earlier_[:-1]}; {why[0].lower()}{why[1:]}." if earlier_ else f"{why}.",
                                    "at": where.get(key, ["", ""])}
         notes = art_notes | copy_notes
+        told_of = [[n["from"], *n["at"], n["why"]] for n in notes.values()]
+        for key, wrong in misfits(fresh).items():       # the Proofreader: every text against the photographs beside it
+            mine = {"from": "Proofreader", "why": writer.misfit_note(wrong), "at": where.get(key, ["", ""]), "misfit": True}
+            told_of.append(["Proofreader", *mine["at"], mine["why"]])
+            notes[key] = notes.get(key, {}) | mine | ({"why": f"{notes[key]['why']} {mine['why']}"} if key in notes else {})
         # the Budget Manager holds nothing back: every note is answered, and what it cost is charged to who asked for it
         if notes:
             say(team.POLISHING, 0.85, f"{len(notes)} text{'s' if len(notes) != 1 else ''} to write again")
         return {"rounds": 1, "notes": notes, "returned": {k: known_[k] for k in notes}, "crowded": left,
                 "known": {k: v for k, v in known_.items() if k not in notes},
-                "desk": [[n["from"], *n["at"], n["why"]] for n in notes.values()]}
+                "desk": told_of}
 
     graph = StateGraph(Writing)
     for node in (plan, ask, write, place, desk):
@@ -549,8 +635,9 @@ def tell(issue, pages, design, pics, setting, captions, again=False, progress=No
     final = run.invoke(graph, {"known": known, "fresh": sorted(fresh), "queue": [], "portions": 0, "spare": {}, "problem": "", "missed": "", "attempt": 0, "poor": [],
                                "done": False, "crowded": [], "plan": earlier.get("plan") or {},
                                "rounds": earlier.get("rounds", 0), "notes": {}, "returned": earlier.get("returned", {}),
-                               "desk": earlier.get("desk", [])})
+                               "desk": earlier.get("desk", []), "wrong": {}, "first": {}})
     known, problem = final["known"], final["problem"] or final.get("missed", "")
+    taken = take_out(wanted, known, final.get("wrong") or {}, final.get("first") or {}, put)
     poor = [(wanted[i][1], wanted[i][2]) for i in final["poor"]]
     for page, e, requests in wanted:                # a headline that failed three times: the caption of the first picture
         if e.slot == "headline" and not page.content.texts.get(e.slot):
@@ -587,7 +674,7 @@ def tell(issue, pages, design, pics, setting, captions, again=False, progress=No
     role_of = {str(page.first_page): page.content.role for page in pages}
     by_role = {**plan_.get("by_role", {}), **{role_of[k]: v for k, v in angles.items() if k in role_of}}
     issue.newsroom = {**(issue.newsroom or {}), "plan": {"thread": plan_.get("thread", ""), "angles": angles, "by_role": by_role},
-                      "desk": final["desk"]}
+                      "desk": [*final["desk"], *taken]}
     type(issue).objects.filter(pk=issue.pk).update(copy=issue.copy, writing_failures=issue.writing_failures, newsroom=issue.newsroom)
     if problem and not any(page.content.texts.get(e.slot) for page, e, _ in wanted):
         return STOPPED

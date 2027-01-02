@@ -1,5 +1,6 @@
 import json
 from functools import cache, lru_cache, wraps
+from itertools import zip_longest
 import re
 import uuid
 
@@ -71,6 +72,13 @@ def _covers():
             for group in groups]
 
 
+def _mixed(covers):
+    """Every cover once for the carousel of a phone: those that can be begun first, then one of each group in turn."""
+    rows = [[c for c in row if c[0].get("open")] + [c for c in row if not c[0].get("open")] for _, row in covers]
+    turns = [c for turn in zip_longest(*rows) for c in turn if c]
+    return list({page["slug"]: (page, design) for page, design in sorted(turns, key=lambda c: not c[0].get("open"))}.values())
+
+
 def _shelves(covers, boards=3, places=3):
     """The covers of one group spread evenly over the shelves, up to three on each. None: an empty place."""
     covers = covers[:boards * places]
@@ -89,7 +97,8 @@ def _shelves(covers, boards=3, places=3):
 
 def example(request, design, name):
     """A page of the finished example magazine that every template brings along; ?look= the one a look has of its own."""
-    path = next((p for p in registry.examples(design, request.GET.get("look", "")) if p.name == name), None)
+    look = request.GET.get("look", "")
+    path = next((p for p in [*registry.examples(design, look), *registry.more_examples(look).values()] if p.name == name), None)
     if path is None:
         raise Http404
     return FileResponse(open(path, "rb"), content_type="image/jpeg")
@@ -163,8 +172,8 @@ def home(request):
     return render(request, "home.html", {
         "rows": uploaded + folders, "uploaded": uploaded, "local": local, "folder_root": settings.IMPORT_ROOT,
         "loose": loose_photos() if local else 0, "designs": designs, "keep_for": settings.KEPT_PAGE_SECONDS, "files_version": version(),
-        "covers": covers, "choices": lambda: len({page["slug"] for _, row in covers() for page, _ in row}), "people": _people, "voices": brief.VOICES,
-        "reviews": cache(lambda: _reviews(local)), "deck": cache(lambda: _deck(_hero(covers()))), "most": catalogue().most_photos, "products": catalogue().products, "ai": enabled(),
+        "covers": covers, "mixed": cache(lambda: _mixed(covers())), "people": _people, "voices": brief.VOICES,
+        "reviews": cache(lambda: _reviews(local)), "deck": cache(lambda: _deck(_hero(covers()))), "most": catalogue().most_photos, "products": catalogue().products, "ai": enabled(), "tongues": len(languages()),
         "max_mb": settings.MAX_PHOTO_BYTES // 2**20})
 
 
@@ -275,8 +284,14 @@ def collection(request, slug):
         raise Http404
     group, page = found
     design = registry.get_design(page["design"])
-    inside = [(p.name, registry.drawn(p)) for p in registry.examples(design.id, page["slug"])][1:-1]   # without the cover and the back
-    spreads = [(inside[i:i + 2], *words) for i, words in zip(range(0, len(inside), 2), page["inside"])]
+    folder = registry.examples(design.id, page["slug"])
+    pictures = {p.stem: p for p in folder} | registry.more_examples(page["slug"])
+    pairs = iter([folder[i:i + 2] for i in range(1, len(folder) - 1, 2)])        # the example's spreads, without the cover and the back
+    spreads = []
+    for title, text, *named in page["inside"]:      # the next spread of the example, or the pictures named for it
+        shown = [pictures[n] for n in named[0] if n in pictures] if named else next(pairs, [])
+        if shown:
+            spreads.append(([(p.name, registry.drawn(p)) for p in shown], title, text))
     kin = someone(page.get("kin"))                 # Mother's Day and For Mum: two pages for the same gift lead to each other
     return render(request, "collection.html", {"group": group, "page": page, "design": design, "spreads": spreads, "covers": _covers(), "people": _people(),
                                                "kin": kin and kin["name"].replace("For ", "for ", 1)})
@@ -1097,7 +1112,13 @@ def _rewrite(request, issue, unit, slot, value, shorter):
             return JsonResponse({"text": services.shortened(issue, unit, slot, value)})
         blind = None if shorter else services.blind_place(issue, unit, slot)
         with budget.charged_to("Owner"):
-            found = writer.rewrite(issue, kind, value, room, seen, shorter, spoken, blind, unit.content.get("role"))
+            found = None
+            if not shorter and enabled():
+                try:
+                    found = services.from_the_author(issue, unit, slot, value, room)
+                except (budget.BudgetExhausted, writer.ProviderError):
+                    pass                    # the Writer says why, if it cannot either
+            found = found or writer.rewrite(issue, kind, value, room, seen, shorter, spoken, blind, unit.content.get("role"))
         return JsonResponse({"text": found and services.shortened(issue, unit, slot, found)})
     except limits.Refused as exc:
         return refusal(exc)

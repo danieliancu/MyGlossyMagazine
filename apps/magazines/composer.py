@@ -25,6 +25,7 @@ from apps.rendering.preflight import contrast_findings
 from apps.rendering.text import split_to_fit
 
 from . import grouping, photo_editor, state
+from .brief import facts
 from .languages import dated, get_language
 from . import looks
 from .placeholder import QUOTES, Filler
@@ -113,8 +114,18 @@ def pics_from(photos, reports=None):
 
 # --- how many pages, and how many photographs on each ----------------------------
 
+WORDY, TOLD_BY_ONE = 1, 900     # a page with more characters of article for each photograph than one of them can tell without repeating
+#                      itself (Maria, pages 4-5: two photographs, 3,200 characters) stands so many photographs farther away, for each time more, and never
+#                      more than half a one: every page of a look still comes in some magazine
+LITTLE_TOLD = 300  # characters the owner gave about the photographs of a page: under it, a long article could only repeat itself
 THEMED = 1.5        # photographs a look's page may differ from the average by, to be dealt because the photographs show its subject
 FIXED = ("cover", "plate", "letter", "back")       # where a look's magazine keeps the design's places: its big photograph, its contents
+
+
+def wordiness(template):
+    """How much more article a page asks for than its photographs can tell: 0, or the part over TOLD_BY_ONE for each."""
+    room = sum(e.capacity or 0 for e in template.texts if e.style == "body")
+    return max(room / max(template.photo_slots, 1) / TOLD_BY_ONE - 1, 0)
 
 
 def for_look(design, look, seed="", strict=False, limit=None, target=None, standing=None):
@@ -190,7 +201,7 @@ def for_look(design, look, seed="", strict=False, limit=None, target=None, stand
             # with an average, a page that suits it may come again (REUSE for each time it came) rather than one of eight
             # photographs dealt to a magazine of few only because its turn had come; never the one just dealt
             pick = min((i for i in queue[0] if not queue[2] or i != queue[2][-1]) or queue[0], key=lambda i: (
-                abs(min(get(i).photo_slots, FULL) - want) + THEMED * (rank(i) - 1) + REUSE * queue[2].count(i)
+                abs(min(get(i).photo_slots, FULL) - want) + THEMED * (rank(i) - 1) + REUSE * queue[2].count(i) + WORDY * min(wordiness(get(i)), .5)
                 + TURNS * (last[0] is not None and kind_of(get(i).photo_slots) == kind_of(last[0])),
                 queue[0].index(i)))
         else:
@@ -270,6 +281,15 @@ def _single(layouts, n):
     return len({re.sub(r"_v$", "", i) for i in layouts if registry.get_template(i).photo_slots == n}) <= 1
 
 
+TELLS = 16         # the same, for a number whose pages all ask its photographs for an article longer than they can tell (wordiness)
+
+
+@lru_cache(maxsize=4096)
+def _stretched(layouts, n):
+    """The least wordiness among the pages with an article that take `n` photographs."""
+    return min((wordiness(t) for t in map(registry.get_template, layouts) if t.photo_slots == n and any(e.style == "body" for e in t.texts)), default=0)
+
+
 def share_out(positions, total):
     """Photographs per position adding up to `total`, as close as possible to what the designer prefers, and never two
     pages side by side that could only be the same layout while other numbers do as well, and the look's spreads busy and
@@ -284,6 +304,7 @@ def share_out(positions, total):
             for i, n in enumerate(options):
                 again = REPEAT if n == last and single(position, n) else 0
                 again += TURN if mine and look and last is not None and kind_of(n) == kind_of(last) else 0
+                again += TELLS * _stretched(tuple(position.layouts), n) if mine else 0
                 row = (cost + firm * (i - home) ** 2 + again, chosen + [n])
                 key = (used + n, n)
                 if used + n <= total and (key not in step or row[0] < step[key][0]):
@@ -303,7 +324,8 @@ def share_again(positions, shares, misses, held=frozenset()):
 
     def weighed(shares):
         missing, where = misses(shares)
-        return missing, sum(f * (c.index(n) - h) ** 2 for c, n, h, f in zip(choices, shares, home, firm)), shares, sorted(where)
+        return missing, sum(f * (c.index(n) - h) ** 2 + (TELLS * _stretched(tuple(p.layouts), n) if f > 1 else 0)
+                            for p, c, n, h, f in zip(positions, choices, shares, home, firm)), shares, sorted(where)
 
     open_ = [weighed(list(shares))]
     best, seen = open_[0], {tuple(shares)}
@@ -767,7 +789,7 @@ def wants_text(position):
 def variants(position, photos, available, skip=(), every=False):
     """Layouts for this number of photographs, whose required texts exist; those that use the most text. `skip`: pages
     already in the magazine, left for another layout if there is one. `every`: also those that use less text."""
-    usable = [t for t in map(registry.get_template, position.layouts) if t.photo_slots == photos and t.needs <= available]
+    usable = [t for t in map(registry.get_template, position.layouts) if t.photo_slots == photos and t.needs <= available and not stand_in(t)]
     usable = [t for t in usable if re.sub(r"_v$", "", t.id) not in skip] or usable      # its version without words is the same page
     if every or usable and usable[0].id == position.layouts[0] and usable[0].id in looks.kept_layouts():
         return usable          # the look's page dealt to this place, whatever words the others take
@@ -1074,6 +1096,10 @@ def compose(design, pics, order, progress=lambda fraction: None):
     saved = state.texts_for(edits, design.id, [
         (role, group[0].text_slots, [p.id for p in photos.values()]) for (role, _), group, photos in zip(rows, options, placed)])
 
+    def told_about(photos, role):
+        """Characters the owner gave about this page: under its photographs and in its chat."""
+        return sum(len(spoken.get(p.id, "")) for p in photos) + sum(map(len, facts(edits, role)))
+
     assets = load_assets(by_id)
     pages, page, repeats, before = [], 1, {}, None
     used = {group[0].id for group in options}
@@ -1121,6 +1147,9 @@ def compose(design, pics, order, progress=lambda fraction: None):
             chosen = clearest(other, content, setting, page, assets, by_id) if len(other) > 1 else other[0].id
         if chosen != template.id:                   # dressed again: a place only this layout has gets its words too
             template = registry.get_template(chosen)
+            content = dressed(template)
+        if role not in FIXED and chosen_layouts.get(role) != template.id and (other := stood_in(template, content, setting, page, told_about(placed[i].values(), role))) is not template:
+            template = other
             content = dressed(template)
         if role not in FIXED:                       # a page that came before looks otherwise (the Layout Designer's)
             base = re.sub(r"_v$", "", template.id)
@@ -1239,7 +1268,7 @@ def wordy(e, content, setting, filler):
 def bare_places(template, content, setting, filler):
     """The places of this page that take words and have none: neither the user's, nor ours, nor blind text. The story is
     written only where blind text stands, so a bare place would stay empty without anyone knowing. Always [] once made."""
-    return [e.slot for e in template.texts if wordy(e, content, setting, filler) and e.slot not in content.edited
+    return [e.slot for e in template.texts if wordy(e, content, setting, filler) and e.slot not in content.edited and e.slot not in content.bare
             and not content.texts.get(e.slot) and not content.placeholder.get(e.slot)]
 
 
@@ -1247,7 +1276,7 @@ def fill(template, content, setting, page, filler):
     """Blind text in every place that is still without words, cut to what fits there; the blind text already there stays.
     A place never stays bare: when not even one of its blind words fits, shorter ones stand there (SHORTEST_BLIND)."""
     for e in template.texts:
-        if not ours(e, setting) or e.slot in AUTOMATIC or e.slot == "masthead" or e.slot in content.edited or content.texts.get(e.slot) \
+        if not ours(e, setting) or e.slot in AUTOMATIC or e.slot == "masthead" or e.slot in content.edited or e.slot in content.bare or content.texts.get(e.slot) \
                 or content.placeholder.get(e.slot):
             continue                # a badge's title stands already: one of the design's, chosen in write()
         value = filler.words_for(e.slot, content.role, e.subheads, e.style)
@@ -1283,9 +1312,39 @@ def steady(template, pics, layouts, used=(), before=None):
     if not too_busy(template, pics):
         return template
     calm = [t for t in map(registry.get_template, dict.fromkeys(layouts)) if t.id != template.id and t.photo_slots == template.photo_slots
-            and t.span == template.span and t.needs <= template.needs and not too_busy(t, pics)]
-    return min(calm, key=lambda t: (re.sub(r"_v$", "", t.id) == before, t.id in used,
+            and t.span == template.span and t.needs <= template.needs and not too_busy(t, pics) and not stand_in(t)]
+    hides = lambda t: any((on := panels_on(t, e)) and faces_covered(p, e.frame_mm, on) for e, p in zip(t.images, pics))      # a card over a face is no better
+    return min(calm, key=lambda t: (hides(t), re.sub(r"_v$", "", t.id) == before, t.id in used,
                                     sum(slot_cost(p, e) for e, p in zip(t.images, pics))), default=template)
+
+
+def stood_in(template, content, setting, page, told):
+    """The version of this page that stands in for it where it does not serve, or the page as it was drawn: with the title on a
+    card of its own (birthday_toast_v), where the title would stand on a face and no step takes it off; with a larger
+    photograph and a shorter article (wedding_ceremony_v), where the article asks more than its photographs can tell and the
+    owner told us little about them (`told`: how many characters)."""
+    other = f"{template.id}_v"
+    if other not in looks.kept_layouts() or not stand_in(registry.get_template(other)):
+        return template
+    other = registry.get_template(other)
+    if _titled_on_card(other):
+        needed = {"headline", "standfirst"} & set(resolve(content, setting, page).over_face)
+    else:
+        needed = wordiness(template) > 0 and told < LITTLE_TOLD
+    return other if needed else template
+
+
+def _titled_on_card(template):
+    return any(e.slot == "headline" and on_panel(template, e) for e in template.texts)
+
+
+def stand_in(template):
+    """Whether this is a version of a page that only stands in for it (stood_in), never dealt or chosen otherwise: the same
+    words, with the title on a card or the article shorter."""
+    base = template.id.removesuffix("_v")
+    if base == template.id or (drawn := registry.get_template(base)).needs != template.needs:
+        return False
+    return _titled_on_card(template) and not _titled_on_card(drawn) or wordiness(template) < wordiness(drawn)
 
 
 def calmest_cover(group, content, pics):

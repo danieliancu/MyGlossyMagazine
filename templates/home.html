@@ -8,11 +8,12 @@
     <div>
       <p class="motto"><span>Exquisite editions.</span> <span>Extraordinarily yours.</span></p>
       <h1>Your life.<br>Your cover story.</h1>
-      <p>Turn your photos into a real printed magazine starring you or someone you love. Create a personalised photo magazine for your wedding, a family milestone or a trip worth reliving.</p>
+      {# The same said shorter, for a phone, where it stands under the title. #}
+      <p class="brief">Turn your photos into a real, personalised printed magazine, starring you or someone you love.</p>
+      <p class="full">Turn your photos into a real printed magazine starring you or someone you love. Create a personalised photo magazine for your wedding, a family milestone or a trip worth reliving.</p>
       <div class="starts"><a class="button primary begin" href="{% url 'all_magazines' %}">Start<span class="long"> your magazine</span> for free</a>
-      {# On a phone the covers of "every" stand here instead of the shelves, and the button makes the one that is shown: static/home.js. #}
-      {% with first=covers.0.1.0 %}<a class="button primary begin this" href="{% url 'new' %}?design={{ first.1.id }}&amp;look={{ first.0.slug }}">Start this magazine for free<span class="unseen">: {{ first.0.name }}</span></a>{% endwith %}
-      <a class="button begin how" href="#how">How it works</a></div>
+      {# On a phone the covers of "every" stand here instead of the stage, with the button under them; How it works is below the screen. #}
+      <a class="button begin how" href="#care">How it works</a></div>
       {{ deck|json_script:"deck" }}
     </div>
     {% include "stage.html" %}

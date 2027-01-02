@@ -236,11 +236,6 @@
       "style": "chapter_title",
       "max_lines": 3,
       "align": "left",
-      "font": "PlayfairDisplay-Regular",
-      "size_pt": [
-        29.0,
-        32.0
-      ],
       "frame_mm": {
         "x": 12.0,
         "y": 25.8,
@@ -254,7 +249,8 @@
           1,
           1
         ]
-      }
+      },
+      "size": "small"
     },
     {
       "id": "rule",
@@ -282,10 +278,6 @@
       "align": "left",
       "color": "muted",
       "lines_up": "bottom",
-      "size_pt": [
-        14.7,
-        16.7
-      ],
       "frame_mm": {
         "x": 12.0,
         "y": 74.5,
@@ -298,7 +290,8 @@
           1,
           1
         ]
-      }
+      },
+      "size": "small"
     }
   ],
   "photo_captions": true

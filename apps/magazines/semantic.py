@@ -122,7 +122,8 @@ def find(question, entries):
     for phrase, ours in meanings().items():        # "tie the knot" means more than its words
         if " " in phrase and f" {phrase} " in f" {said} ":
             said = f" {said} ".replace(f" {phrase} ", " ").strip()
-            asked.append({i: s for i, e in enumerate(entries) if (s := max(_best(e, word, alike) for word in ours))})
+            if suits := {i: s for i, e in enumerate(entries) if (s := max(_best(e, word, alike) for word in ours))}:     # no page may be about it
+                asked.append(suits)
     words = list(dict.fromkeys(said.split()))
     words = [w for w in words if w not in SMALL] or ([] if asked else words)
     for word in words:

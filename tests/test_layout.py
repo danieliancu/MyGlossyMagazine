@@ -11,7 +11,7 @@ from django.conf import settings
 from PIL import Image
 from pypdf import PdfReader
 
-from apps.layouts import registry
+from apps.layouts import registry, rules
 from apps.layouts.constraints import check, check_sequence
 from apps.layouts.resolver import Facts, Setting, resolve
 from apps.rendering.text import fit
@@ -53,7 +53,7 @@ def filled(template, page=4):
     design = next(d for d in registry.designs() if template.startswith(d + "_"))
     texts = {e.slot: PROSE[:e.capacity].strip() for e in t.texts if e.capacity}
     content = Content(template_id=t.id, photos={e.slot: PhotoPlacement(asset_id="a") for e in t.images}, texts=texts)
-    return t, resolve(content, Setting(design, title="Țărm", contents=[("First", 4), ("Second", 8)]), page)
+    return t, resolve(content, Setting(design, title="Țărm", contents=[("First", 4), ("Second", 8)], look=design), page)
 
 
 @pytest.mark.parametrize("template", TEMPLATES)
@@ -255,12 +255,12 @@ def test_a_longer_text_grows_into_free_room_and_is_only_reported_when_there_is_n
     for page in (4, 5):
         texts = {e.slot: PROSE[:round(e.capacity * (1.35 if e.max_lines > 1 else 1))].strip() for e in t.texts if e.capacity}
         content = Content(template_id=t.id, photos={e.slot: PhotoPlacement(asset_id="a") for e in t.images}, texts=texts)
-        instance = resolve(content, Setting(design, title="Țărm", contents=[("First", 4), ("Second", 8)]), page)
+        instance = resolve(content, Setting(design, title="Țărm", contents=[("First", 4), ("Second", 8)], look=design), page)
         found = [f for f in check(instance, ASSET, page) if f.code != "overflow"]
         assert [f.message for f in found] == []
         for e in instance.elements:
-            if e.type == "text" and e.overflow and e.max_lines > 1:     # reported: even all the free room was too little
-                spec = registry.get_style(design).text_styles[next(x for x in t.texts if x.id == e.id).style]
+            if e.type == "text" and e.overflow and e.max_lines > 1 and not e.drop:     # reported: even all the free room was too little (a drop cap takes more, unknown to this plain measure)
+                spec = rules.styled(registry.get_style(design), design).text_styles[next(x for x in t.texts if x.id == e.id).style]
                 smallest = (e.size_pt, e.size_pt)
                 assert not fit(e.text, e.font, smallest, spec.leading, e.tracking, e.frame_mm.w, e.room_mm,
                                ascent=e.ascent, descent=e.descent, columns=e.columns, gap_mm=e.column_gap_mm,
@@ -274,7 +274,7 @@ def test_some_texts_really_grow():
         design = next(d for d in registry.designs() if template.startswith(d + "_"))
         texts = {e.slot: PROSE[:round(e.capacity * 1.2)].strip() for e in t.texts if e.capacity and e.max_lines > 1}
         content = Content(template_id=t.id, photos={e.slot: PhotoPlacement(asset_id="a") for e in t.images}, texts=texts)
-        instance = resolve(content, Setting(design, title="Țărm"), 5)
+        instance = resolve(content, Setting(design, title="Țărm", look=design), 5)
         for e in instance.elements:
             original = next((x for x in t.texts if x.id == e.id), None)
             grew += bool(original and e.type == "text" and not e.overflow and e.frame_mm.h > original.frame_mm.h + 1)
@@ -689,10 +689,10 @@ def test_accents_rise_into_the_room_above_and_the_capitals_stay_where_they_were(
     def headline(words):
         content = Content(template_id="wedding_text", photos={"hero": PhotoPlacement(asset_id="a")},
                           texts={"headline": words, "standfirst": "Seara începe."})
-        drawn = {e.slot: e for e in resolve(content, Setting("wedding", title="x"), 8).elements if e.type == "text"}
+        drawn = {e.slot: e for e in resolve(content, Setting("wedding", title="x", look="wedding"), 8).elements if e.type == "text"}
         return drawn["headline"], drawn["standfirst"]
-    accented, under = headline("Când se pornește")
-    bare, under_bare = headline("Cand se porneste")
+    accented, under = headline("Încă se pornește")
+    bare, under_bare = headline("Inca se porneste")
     assert not accented.overflow and not bare.overflow
     assert accented.frame_mm.y < bare.frame_mm.y              # the accents above
     assert abs(under.frame_mm.y - under_bare.frame_mm.y) < 0.5   # the words beneath where they were

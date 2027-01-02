@@ -4,9 +4,15 @@
   "about": "Wedding's own type, in the eight roles of rules.json. The faces, sizes, tracking and capitals are the collection's; where a role covers several text styles of the design, it sets them alike.",
   "accent": "#C75990",
   "paragraph": "indent",
+  "strict": true,
   "text_serif": {
-    "styles": ["body"],
-    "size_pt": [9, 9],
+    "styles": [
+      "body"
+    ],
+    "size_pt": [
+      9,
+      9
+    ],
     "leading": 1.3333,
     "tracking": 0,
     "note": "the running text; its leading is the step of the baseline grid"
@@ -16,19 +22,76 @@
     "note": "the words of a Top tip in its circle, a box's words: placed freely, off the grid (the caption style)"
   },
   "title_serif": {
-    "styles": ["feature_headline", "chapter_title"],
-    "faces": ["DMSerifDisplay-Italic", "PlayfairDisplay-Regular", "PlayfairDisplay-Italic", "VidaRo-Regular"],
-    "note": "each layout's title keeps the face and size its example had, from these"
+    "styles": [
+      "feature_headline",
+      "chapter_title"
+    ],
+    "font": "PlayfairDisplay-Regular",
+    "size_pt": [
+      30,
+      46
+    ],
+    "leading": 1.05,
+    "tracking": -0.008,
+    "uppercase": false,
+    "sizes": {
+      "list": [
+        15,
+        17
+      ],
+      "small": [
+        22,
+        32
+      ],
+      "medium": [
+        30,
+        46
+      ],
+      "large": [
+        46,
+        62
+      ],
+      "display": [
+        64,
+        80
+      ]
+    },
+    "note": "every title, the contents page's too: one face, in the sizes a layout asks for by name; its second line in italic where the layout says so"
   },
   "title_light": {
-    "styles": ["label"],
-    "faces": ["IBMPlexSerif-Italic"],
+    "styles": [
+      "label"
+    ],
+    "faces": [
+      "IBMPlexSerif-Italic"
+    ],
     "leading": 1.1,
-    "note": "the title of a Top tip, of a box"
+    "note": "the title of a box; a Top tip's is a special piece (custom_styles.json, badge_title)"
   },
   "subtitle": {
-    "styles": ["standfirst"],
-    "note": "the standfirst under a title"
+    "styles": [
+      "standfirst"
+    ],
+    "size_pt": [
+      14.5,
+      16.5
+    ],
+    "uppercase": false,
+    "sizes": {
+      "small": [
+        11.5,
+        13.5
+      ],
+      "medium": [
+        14.5,
+        16.5
+      ],
+      "large": [
+        18,
+        21
+      ]
+    },
+    "note": "the standfirst under a title, in the sizes a layout asks for by name"
   },
   "crosshead": {
     "font": "Barlow-SemiBold",
@@ -41,8 +104,15 @@
     "note": "three lines of the running text, in the accent"
   },
   "caption": {
-    "styles": ["caption"],
+    "styles": [],
+    "size_pt": [
+      7.5,
+      10
+    ],
     "note": "on its photograph"
   },
-  "free": ["quote", "badge"]
+  "free": [
+    "quote",
+    "badge"
+  ]
 }

@@ -112,9 +112,10 @@
           "For a round birthday, go further back. Photos from every decade, side by side, say more than a speech, and the cover line can be the joke the whole family knows."
         ],
         "inside": [
-          ["Opening page", "The person it is all about, on a page of their own. Beside it, the contents lead to every chapter of the day in one black column, each number standing on a photo from the page it opens."],
+          ["Opening page", "The person it is all about, on a page of their own. Beside it, the contents lead to every chapter of the day, each number standing on a photo from the page it opens, with the cake, the gifts and confetti around them."],
           ["How it began", "The person it is all about fills a whole page, with the title laid over the photo. Opposite, three more pictures of the first guests, the cake and the surprise stand beside the story, each with its own caption."],
-          ["Among friends", "For a dinner or a garden party: one wide photo of the long table runs across the spread, with the title and the story in white rounded panels laid on it, like cards on the table."],
+          ["How it began, on a card", "The same spread in another way: the title and its lines stand on a white card at the foot of the large photo, for a picture that is busy at the top or has a face there.", ["toast_card_1", "toast_card_2"]],
+          ["Among friends", "For a dinner or a garden party: one wide photo of the long table runs across the spread, with the title and the story in white panels laid on it, like cards on the table."],
           ["A night to remember", "When the music went up and nobody went home. Up to eleven photos of the dance floor, the toasts and the sparklers in a dark collage, with the title, a few lines and the story of the night among them. It comes when you have plenty of photos from the evening."],
           ["What you keep", "One tall picture with the closing words at its foot and, opposite, the story in three columns between large photos and polaroids laid at a slant, each with a line written on its white edge."]
         ]

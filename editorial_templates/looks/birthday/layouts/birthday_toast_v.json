@@ -1,0 +1,386 @@
+{
+  "schema_version": 1,
+  "id": "birthday_toast_v",
+  "name": "Toast, title on a card",
+  "kind": "spread",
+  "background": "paper",
+  "elements": [
+    {
+      "id": "party",
+      "type": "art",
+      "src": "birthday_present.png",
+      "pool": true,
+      "frame_mm": {
+        "x": 204,
+        "y": 84,
+        "w": 100,
+        "h": 90
+      },
+      "overlaps": [
+        "hero",
+        "shade_hero",
+        "a",
+        "shade_a",
+        "b",
+        "shade_b",
+        "caption_a"
+      ]
+    },
+    {
+      "id": "hero",
+      "type": "image",
+      "slot": "hero",
+      "weight": 3,
+      "aspect_range": [
+        0.39,
+        1.27
+      ],
+      "bleed_edges": [
+        "left",
+        "top",
+        "bottom"
+      ],
+      "grid": {
+        "cols": [
+          1,
+          3
+        ],
+        "edges": [
+          "left",
+          "right"
+        ]
+      },
+      "frame_mm": {
+        "x": 0.0,
+        "y": 0,
+        "w": 210.0,
+        "h": 297
+      }
+    },
+    {
+      "id": "shade_hero",
+      "type": "gradient",
+      "color": "dark",
+      "shown_with": "caption_hero",
+      "top_opacity": 0,
+      "bottom_opacity": 0.7,
+      "bleed_edges": [
+        "left",
+        "bottom"
+      ],
+      "frame_mm": {
+        "x": 0.0,
+        "y": 255.0,
+        "w": 210.0,
+        "h": 42.0
+      },
+      "overlaps": [
+        "hero"
+      ]
+    },
+    {
+      "id": "panel_title",
+      "type": "rect",
+      "frame_mm": {
+        "x": 0,
+        "y": 188,
+        "w": 141.33,
+        "h": 83.6
+      },
+      "overlaps": [
+        "hero",
+        "shade_hero"
+      ],
+      "custom": "card",
+      "bleed_edges": [
+        "left"
+      ]
+    },
+    {
+      "id": "a",
+      "type": "image",
+      "slot": "a",
+      "weight": 2,
+      "aspect_range": [
+        1.13,
+        3.4
+      ],
+      "grid": {
+        "cols": [
+          4,
+          6
+        ]
+      },
+      "frame_mm": {
+        "x": 222,
+        "y": 12,
+        "w": 186,
+        "h": 90
+      }
+    },
+    {
+      "id": "shade_a",
+      "type": "gradient",
+      "color": "dark",
+      "shown_with": "caption_a",
+      "top_opacity": 0,
+      "bottom_opacity": 0.7,
+      "frame_mm": {
+        "x": 222.0,
+        "y": 74,
+        "w": 186.0,
+        "h": 28.0
+      },
+      "overlaps": [
+        "a"
+      ]
+    },
+    {
+      "id": "b",
+      "type": "image",
+      "slot": "b",
+      "weight": 1,
+      "aspect_range": [
+        0.86,
+        2.82
+      ],
+      "grid": {
+        "cols": [
+          5,
+          6
+        ]
+      },
+      "frame_mm": {
+        "x": 285.667,
+        "y": 107,
+        "w": 122.333,
+        "h": 86.5
+      }
+    },
+    {
+      "id": "shade_b",
+      "type": "gradient",
+      "color": "dark",
+      "shown_with": "caption_b",
+      "top_opacity": 0,
+      "bottom_opacity": 0.7,
+      "frame_mm": {
+        "x": 285.67,
+        "y": 165.5,
+        "w": 122.33,
+        "h": 28.0
+      },
+      "overlaps": [
+        "b"
+      ]
+    },
+    {
+      "id": "c",
+      "type": "image",
+      "slot": "c",
+      "weight": 1,
+      "aspect_range": [
+        0.82,
+        2.69
+      ],
+      "grid": {
+        "cols": [
+          5,
+          6
+        ]
+      },
+      "frame_mm": {
+        "x": 285.667,
+        "y": 198.5,
+        "w": 122.333,
+        "h": 86.5
+      }
+    },
+    {
+      "id": "shade_c",
+      "type": "gradient",
+      "color": "dark",
+      "shown_with": "caption_c",
+      "top_opacity": 0,
+      "bottom_opacity": 0.7,
+      "frame_mm": {
+        "x": 285.67,
+        "y": 257.0,
+        "w": 122.33,
+        "h": 28.0
+      },
+      "overlaps": [
+        "c"
+      ]
+    },
+    {
+      "id": "standfirst",
+      "type": "text",
+      "slot": "standfirst",
+      "style": "standfirst",
+      "max_lines": 3,
+      "align": "left",
+      "color": "ink",
+      "frame_mm": {
+        "x": 12.0,
+        "y": 244,
+        "w": 122.333,
+        "h": 20.6
+      },
+      "overlaps": [
+        "hero",
+        "shade_hero",
+        "panel_title"
+      ],
+      "capacity": 77,
+      "grid": {
+        "cols": [
+          1,
+          2
+        ]
+      },
+      "valign": "bottom"
+    },
+    {
+      "id": "headline",
+      "type": "text",
+      "slot": "headline",
+      "style": "feature_headline",
+      "max_lines": 2,
+      "align": "left",
+      "color": "ink",
+      "default_text": "A birthday to remember",
+      "grid": {
+        "cols": [
+          1,
+          2
+        ]
+      },
+      "frame_mm": {
+        "x": 12.0,
+        "y": 194,
+        "w": 122.333,
+        "h": 47
+      },
+      "overlaps": [
+        "hero",
+        "shade_hero",
+        "panel_title"
+      ],
+      "capacity": 23,
+      "size": "large",
+      "valign": "bottom",
+      "above": {
+        "id": "standfirst",
+        "gap_mm": 3
+      }
+    },
+    {
+      "id": "body",
+      "type": "text",
+      "slot": "body",
+      "style": "body",
+      "max_lines": 200,
+      "align": "left",
+      "color": "ink",
+      "grid": {
+        "cols": [
+          4,
+          4
+        ]
+      },
+      "frame_mm": {
+        "x": 222.0,
+        "y": 172,
+        "w": 58.667,
+        "h": 113
+      },
+      "capacity": 910
+    },
+    {
+      "id": "caption_hero",
+      "type": "text",
+      "slot": "caption_hero",
+      "style": "caption",
+      "max_lines": 2,
+      "align": "left",
+      "color": "on_dark",
+      "valign": "bottom",
+      "capacity": 60,
+      "frame_mm": {
+        "x": 12.0,
+        "y": 277.0,
+        "w": 58.0,
+        "h": 8.0
+      },
+      "overlaps": [
+        "hero",
+        "shade_hero"
+      ]
+    },
+    {
+      "id": "caption_a",
+      "type": "text",
+      "slot": "caption_a",
+      "style": "caption",
+      "max_lines": 2,
+      "align": "left",
+      "color": "on_dark",
+      "valign": "bottom",
+      "capacity": 60,
+      "frame_mm": {
+        "x": 224.5,
+        "y": 91.5,
+        "w": 58.0,
+        "h": 8.0
+      },
+      "overlaps": [
+        "a",
+        "shade_a"
+      ]
+    },
+    {
+      "id": "caption_b",
+      "type": "text",
+      "slot": "caption_b",
+      "style": "caption",
+      "max_lines": 2,
+      "align": "left",
+      "color": "on_dark",
+      "valign": "bottom",
+      "capacity": 60,
+      "frame_mm": {
+        "x": 288.2,
+        "y": 183,
+        "w": 58.0,
+        "h": 8.0
+      },
+      "overlaps": [
+        "b",
+        "shade_b"
+      ]
+    },
+    {
+      "id": "caption_c",
+      "type": "text",
+      "slot": "caption_c",
+      "style": "caption",
+      "max_lines": 2,
+      "align": "left",
+      "color": "on_dark",
+      "valign": "bottom",
+      "capacity": 60,
+      "frame_mm": {
+        "x": 288.2,
+        "y": 274.5,
+        "w": 58.0,
+        "h": 8.0
+      },
+      "overlaps": [
+        "c",
+        "shade_c"
+      ]
+    }
+  ],
+  "photo_captions": true
+}

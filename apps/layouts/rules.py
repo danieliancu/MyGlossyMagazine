@@ -41,7 +41,11 @@ class Running(Strict):
     head_from_trim_mm: float = 6
     folio_from_trim_mm: float = 6
     size_pt: Annotated[float, Field(ge=5, le=14)] = 8
-    font: Literal["masthead"] = "masthead"
+    leading: Annotated[float, Field(ge=0.8, le=2)] = 1.2
+    tracking: Annotated[float, Field(ge=-0.1, le=0.6)] = 0.02
+    uppercase: bool = False
+    color: Hex = "#12212B"          # white over a dark photograph
+    font: Literal["masthead"] = "masthead"          # the one thing each collection has of its own: the face of its logo
     words: Literal["title", "chapter"] = "title"     # the name on the cover, as its logo; or the chapter the page is in
 
 
@@ -58,7 +62,7 @@ class Fitting(Strict):
 
 
 class Titles(Strict):
-    leading: tuple[float, float] = (1.0, 1.15)
+    leading: tuple[float, float] = (0.88, 1.15)
 
 
 class Crosshead(Strict):
@@ -358,11 +362,15 @@ def snap_columns(rules_, span, x, right, text=False):
 
 def _exceptions(template, typography_):
     """What the layout says of a text's type by itself, where the collection says all of it (`strict`)."""
+    from .registry import custom_styles
+    pieces = custom_styles(typography_.look)
     for e in template.elements:
         role = role_of(e)
         if role in (None, "caption") or e.slot.startswith(("running_head", "folio")):      # a caption always has the collection's size
             continue
-        own = [name for name, value in (("face", e.font), ("size", e.size_pt), ("capitals", e.uppercase)) if value is not None]
+        piece = pieces.get(e.custom, {})        # what a special piece of the collection sets is the collection's, not the page's
+        own = [name for name, key in (("face", "font"), ("size", "size_pt"), ("capitals", "uppercase"))
+               if (value := getattr(e, key)) is not None and (list(value) if isinstance(value, tuple) else value) != piece.get(key)]
         if own:
             yield e.id, "exception", f"{role} with its own {', '.join(own)}: these are set in the collection's typography"
         if e.size and e.size not in getattr(typography_, role).sizes:
@@ -426,7 +434,8 @@ def audit(template, look=""):
                 found.append((e.id, "type_area", f"{role} leaves the type area"))
             if role in ("text_light", "title_light", "caption"):       # free: in a box, a circle, on its photograph
                 continue
-            if not (on(f.x, lefts) and on(f.right, rights)) and not _centred_on_card(e, template, W):
+            ragged = role == "subtitle" and getattr(e, "align", None) in (None, "left") and on(f.x, lefts)     # begins on a column, its lines may end sooner
+            if not (on(f.x, lefts) and on(f.right, rights)) and not ragged and not _centred_on_card(e, template, W):
                 snapped = snap_columns(r, span, f.x, f.right, text=True)
                 cols = f"columns {snapped[0][0]}-{snapped[0][1]}" if snapped else "no columns"
                 found.append((e.id, "columns", f"{role} {f.x:.1f}-{f.right:.1f} mm is not on the columns (nearest: {cols}, {snapped[2]:.1f} mm off)"))

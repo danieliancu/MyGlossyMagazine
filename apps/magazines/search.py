@@ -38,16 +38,17 @@ def _public():
 
 
 def _own(request):
-    """The visitor's own magazines."""
+    """The visitor's own magazines: never an answer, but their titles are not to be kept as words nobody found."""
     return [prepared({"group": "My Magazines", "name": issue.title, "href": reverse("magazine", args=[issue.pk]), "words": "", "text": ""})
             for issue, _ in own_magazines(request) if issue]
 
 
 def index(request):
-    """The answers to ?q=, the best first; without a question, everything there is."""
-    question, entries = request.GET.get("q"), _own(request) + _public()
+    """The answers to ?q=, the best first; without a question, everything there is. The visitor's own magazines are not in
+    it: they are under My Magazines."""
+    question, entries = request.GET.get("q"), _public()
     reply = JsonResponse({"entries": [{k: e[k] for k in ("group", "name", "href", "text")} for e in (entries if question is None else find(question, entries))]})
-    reply["Cache-Control"] = "private, no-store"           # it holds the titles of somebody's own magazines
+    reply["Cache-Control"] = "private, no-store"           # a question is nobody else's business
     return reply
 
 

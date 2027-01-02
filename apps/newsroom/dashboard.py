@@ -12,10 +12,10 @@ ROLES = ["Photo Editor", "Layout Designer", "Editor-in-Chief", "Writer", "Copy E
 # each name on two lines, under its silhouette: those of one word take the title a magazine gives them
 HEADS = {"Photo Editor": ("Photo", "Editor"), "Layout Designer": ("Layout", "Designer"), "Editor-in-Chief": ("Editor-in-", "Chief"),
          "Writer": ("Staff", "Writer"), "Copy Editor": ("Copy", "Editor"), "Art Director": ("Art", "Director"),
-         "Proofreader": ("Senior", "Proofreader"), "Budget Manager": ("Budget", "Manager")}
+         "Proofreader": ("Senior", "Proofreader"), "Author": ("The", "Author"), "Reader": ("The", "Reader"), "Budget Manager": ("Budget", "Manager")}
 # how each of them works: asking the AI, our own code, or both (the code checks, the AI writes again what it sends back)
 HOW = {"Photo Editor": "AI + Python", "Layout Designer": "Python", "Editor-in-Chief": "AI", "Writer": "AI",
-       "Copy Editor": "AI + Python", "Art Director": "AI + Python", "Proofreader": "Python", "Budget Manager": "Python"}
+       "Copy Editor": "AI + Python", "Art Director": "AI + Python", "Proofreader": "AI + Python", "Author": "AI", "Reader": "AI", "Budget Manager": "Python"}
 HOW_CLASS = {"AI": "ai", "Python": "py", "AI + Python": "both"}
 # what each of them does, shown when a role is pressed: every one of these is done by the code named, in this order
 DUTIES = {
@@ -50,9 +50,21 @@ DUTIES = {
         "Asks for a text a quarter shorter when it stands too close to another or over a face. No AI."],
     "Proofreader": [
         "Knows which photograph each paragraph was written from and which facts it uses.",
+        "Reads every text against the photographs of its page; what it doubts is looked at again with the photographs in sight.",
+        "What tells of something else there too is written again once, then taken out.",
         "Spells the owner's names their way.",
         "Marks the words a photograph change may no longer match, with Keep it and Let us rewrite it.",
-        "Owns the checks before print: originals, sharpness, resolution, texts never written. No AI."],
+        "Owns the checks before print: originals, sharpness, resolution, texts never written. AI only reads the texts against the photographs."],
+    "Author": [
+        "Writes the whole magazine alone, with the photographs in sight: cover, articles, titles, captions.",
+        "Chooses the thread of the story first, then writes page after page, knowing what it has said before.",
+        "Answers the notes of the reader, the Copy Editor and the Art Director once.",
+        "Writes again a spread from its chat, for a new photograph or layout, in sight of the rest of the magazine."],
+    "Reader": [
+        "Reads every text once against the photographs of its page and what the owner told us.",
+        "Sends back what is not in the photographs, a name nobody gave, an invented deed, news told twice.",
+        "Reads again what was written again; what is still wrong is taken out.",
+        "Never holds a magazine up when it does not answer."],
     "Budget Manager": [
         "Weighs every note to the Writer against the newsroom's target for a magazine.",
         "Past the target, lets through only the Art Director's three most needed notes.",
@@ -60,10 +72,14 @@ DUTIES = {
 }
 
 
-def team():
-    """[{"role", "head", "duties"}]: the newsroom in the order it works, for the heads of the dashboard."""
+INSTEAD = {"Writer": "Author", "Proofreader": "Reader"}      # in a magazine with one author (magazines/author.py), who has no Editor-in-Chief
+
+
+def team(one=False):
+    """[{"role", "head", "duties"}]: the newsroom in the order it works, for the heads of the dashboard. `one`: that of a
+    magazine with one author."""
     return [{"role": r, "head": HEADS[r], "name": _name(r), "how": HOW[r], "how_class": HOW_CLASS[HOW[r]], "duties": DUTIES[r]}
-            for r in ROLES]
+            for r in ([INSTEAD.get(r, r) for r in ROLES if r != "Editor-in-Chief"] if one else ROLES)]
 
 
 def _name(role):
@@ -124,7 +140,9 @@ def _pages(units):
 
 def roles(issue, cost=None, known=None):
     """[{"role", "state", "said"}] for one magazine, in the order the newsroom works. `known`: what `gather` read of it."""
+    from apps.magazines import author
     known = known or gather([issue])[issue.pk]
+    single = author.writes(issue)
     state, pages, renewed, photos = known["state"], known["pages"], known["renewed"], known["photos"]
     plan, failures = state.get("plan") or {}, issue.writing_failures or []
     target = settings.AI_BUDGET["newsroom_target"] * 1_000_000
@@ -159,12 +177,29 @@ def roles(issue, cost=None, known=None):
              f"{by('Art Director')} sent back shorter" if by("Art Director") else ""]),
         one("Proofreader", LOOK if to_review else GOOD if pages else IDLE,
             [f"{to_review} texts to check" if to_review else "Nothing to check",
+             f"{by('Proofreader')} sent back: not in the photos" if by("Proofreader") else "",
+             f"{len(state['wrong'])} taken out" if state.get("wrong") else "",
              "Every text knows its photos" if any(p["sources"] for p in pages) else ""]),
         # past the target nobody is stopped: every role still does its work, and here is who spent what
         one("Budget Manager", OVER if cost is not None and cost > target else GOOD if cost else IDLE,
             [f"{money(cost)} of {money(target)}", "Over the target: no work was stopped" if cost > target else "",
              *(f"{who} {money(n)}" for who, n in known["by_role"])] if cost else "No AI cost yet"),
     ]
+    if single:          # the same places in the table, so that the dots stand under their heads
+        kept = issue.newsroom or {}
+        counts, notes = kept.get("counts") or {}, kept.get("desk") or []
+        thread, subjects = (kept.get("plan") or {}).get("thread"), (kept.get("plan") or {}).get("angles") or {}
+        done = bool(counts)
+        found[2] = one("Editor-in-Chief", IDLE, "No plan apart: one author chose the thread and wrote everything")
+        found[3] = one("Author", (LOOK if failures else GOOD) if done else IDLE,
+                       ["A thread" if thread else "", f"{len(subjects)} subjects, one for each page or spread" if subjects else "", f"{counts.get('texts', 0)} texts written",
+                        f"{len(failures)} places to look at" if failures else "",
+                        f"{renewed} {'spread' if renewed == 1 else 'spreads'} written again for a new photo" if renewed else ""] if done else "Nothing written")
+        found[4] = one("Copy Editor", GOOD if done else IDLE,
+                       [f"{by('Copy Editor')} sent back for repeats and worn turns" if by("Copy Editor") else "Nothing sent back"] if done else "Nothing to read")
+        found[6] = one("Reader", LOOK if to_review else GOOD if done else IDLE,
+                       [f"{to_review} texts to check" if to_review else "Nothing to check", f"{by('Reader') - counts.get('out', 0)} doubts sent back" if by("Reader") else "",
+                        f"{counts['out']} still wrong, taken out" if counts.get("out") else ""] if done else "Nothing to read")
     if cost:            # the Budget Manager as a small table: what was spent against the target, then who spent it
         found[-1] |= {"verdict": ("Over the target", OVER) if cost > target else ("Within the target", GOOD),
                       "money": [("Spent", money(cost)), ("Target", money(target)), *((who, money(n)) for who, n in known["by_role"])]}

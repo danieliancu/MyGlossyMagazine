@@ -71,7 +71,9 @@
   },
   {
    "template": "birthday_toast",
-   "art": {"party": "birthday_present.png"},
+   "art": {
+    "party": "birthday_present.png"
+   },
    "role": "opener",
    "photos": {
     "hero": "gift_woman.jpg",
@@ -161,6 +163,31 @@
    "texts": {
     "headline": "Happy Birthday!",
     "line": "Here is to the cake, the songs and the next thirty years."
+   }
+  }
+ ],
+ "more": [
+  {
+   "name": "toast_card",
+   "template": "birthday_toast_v",
+   "role": "opener",
+   "art": {
+    "party": "birthday_cup.png"
+   },
+   "photos": {
+    "hero": "balloon_30.jpg",
+    "a": "happy_banner.jpg",
+    "b": "duo_a.jpg",
+    "c": "cake_grass.jpg"
+   },
+   "texts": {
+    "headline": "Thirty looks good on her",
+    "standfirst": "Two balloons, one red dress and a party that began before she got there.",
+    "body": "The balloons were taller than she was, and she carried them through the park herself. People smiled at the numbers. One man asked whether it was really thirty, and became her favourite person of the day.\nBy the time she reached us the music was already on. Somebody had hung the letters over the bar, somebody else had lost the matches, and everybody was talking at once.\nThen came the cake, held high above the heads. She closed her eyes for a long time. We asked what she had wished for, and she said she would tell us at forty.",
+    "caption_hero": "Three and zero, on their way.",
+    "caption_a": "The first song, and all hands up.",
+    "caption_b": "To the next ten.",
+    "caption_c": "Chocolate, as ordered."
    }
   }
  ]

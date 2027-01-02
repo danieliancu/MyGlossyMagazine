@@ -64,11 +64,6 @@
       "max_lines": 2,
       "align": "center",
       "color": "dark",
-      "font": "PlayfairDisplay-Italic",
-      "size_pt": [
-        40.0,
-        46.0
-      ],
       "frame_mm": {
         "x": 222.0,
         "y": 30,
@@ -81,7 +76,8 @@
           4,
           6
         ]
-      }
+      },
+      "size": "medium"
     },
     {
       "id": "standfirst",
@@ -91,10 +87,6 @@
       "max_lines": 3,
       "align": "center",
       "color": "muted",
-      "size_pt": [
-        13.5,
-        15.5
-      ],
       "below": {
         "id": "headline",
         "gap_mm": 5.0
@@ -111,7 +103,8 @@
           4,
           6
         ]
-      }
+      },
+      "size": "medium"
     },
     {
       "id": "body",

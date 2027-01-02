@@ -201,6 +201,7 @@ AI = {
     # cost little; the Line Editor doubles the cost of the writing for a small gain
     "native_examples": os.environ.get("AI_NATIVE_EXAMPLES", "1") == "1",   # flat-and-better examples in the magazine's language
     "lean": os.environ.get("AI_LEAN_PROMPT", "0") == "1",                  # the editor's rules, shorter
+    "one_author": os.environ.get("AI_ONE_AUTHOR", "0") == "1",             # every magazine by one author and one reader (magazines/author.py); off: only those marked
     "line_edit": os.environ.get("AI_LINE_EDIT", "0") == "1",               # one more small call: the flat sentences rewritten
 }
 # Only for the comparison in `manage.py compare_ai`; never the default.
@@ -315,10 +316,12 @@ UNFOLD = {
         "navigation": [
             {"items": [{"title": "Dashboard", "icon": "space_dashboard", "link": _url("admin:index")}]},
             {"title": "Magazines", "icon": "auto_stories", "separator": True, "collapsible": True, "items": [
-                {"title": "Magazines", "icon": "menu_book", "link": _url("admin:magazines_issue_changelist")},
+                {"title": "Magazines", "icon": "menu_book", "link": _url("admin:magazines_issue_changelist"),
+                 "active": lambda request: request.path.startswith("/magazines/issue/") and not request.path.startswith("/magazines/issue/styles/")},
                 {"title": "Pages", "icon": "description", "link": _url("admin:magazines_unit_changelist")},
                 {"title": "Photos", "icon": "photo_library", "link": _url("admin:library_photo_changelist")},
                 {"title": "Versions", "icon": "history", "link": _url("admin:magazines_revision_changelist")},
+                {"title": "Styles", "icon": "text_fields", "link": _url("admin:magazines_styles")},
                 {"title": "Searches without an answer", "icon": "search_off", "link": _url("admin:magazines_missedsearch_changelist")},
             ]},
             {"title": "Printing", "icon": "print", "separator": True, "collapsible": True, "items": [

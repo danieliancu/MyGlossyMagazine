@@ -219,12 +219,7 @@
       "style": "feature_headline",
       "max_lines": 3,
       "align": "center",
-      "font": "PlayfairDisplay-Regular",
       "lines_up": "top",
-      "size_pt": [
-        48.8,
-        55.4
-      ],
       "frame_mm": {
         "x": 12.0,
         "y": 209.0,
@@ -237,7 +232,8 @@
           1,
           3
         ]
-      }
+      },
+      "size": "large"
     },
     {
       "below": {
@@ -251,10 +247,6 @@
       "max_lines": 2,
       "align": "center",
       "color": "muted",
-      "size_pt": [
-        16.4,
-        18.7
-      ],
       "frame_mm": {
         "x": 12.0,
         "y": 262.8,
@@ -270,7 +262,8 @@
           1,
           3
         ]
-      }
+      },
+      "size": "medium"
     }
   ],
   "photo_captions": true

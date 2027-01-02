@@ -16,3 +16,6 @@ __pycache__/
 
 # Pages from real magazines, used only as models for our layouts: never in the repo
 /docs/exemple/
+
+# The mock-up of the new editor: it holds photographs of a real magazine, never in the repo
+/docs/macheta/

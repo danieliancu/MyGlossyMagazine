@@ -13,7 +13,7 @@ from apps.layouts import registry
 from apps.layouts.constraints import ERROR, WARNING, Finding
 from apps.layouts.schema import Content, Instance
 from apps.library import importer
-from apps.magazines import services
+from apps.magazines import author, services
 from apps.magazines import story
 from apps.newsroom import team
 from apps.magazines.languages import get_language
@@ -71,13 +71,18 @@ def build(ctx):
             bleed=issue.bleed_mm, language=issue.language, captions=captions, edits=issue.edits, cover=issue.cover, look=issue.look),
             progress=lambda f: ctx.stage(team.LAYING_OUT, along(team.LAYING_OUT, team.PLANNING, f)))
         at = parts(waiting, sum(p.span for p in pages))         # now that it is known how many pages there are to write and draw
-        more = list(notes_made)
+        more, cover_lines = list(notes_made), {}
         if issue.story and enabled():
             ctx.stage(team.PLANNING, at[team.PLANNING])
             setting = setting_from(issue.style_id, issue.bleed_mm, issue.title, pics, captions, issue.edits, copy=issue.copy, language=issue.language, look=issue.look)
+            progress = lambda stage, f=0, message="": ctx.stage(stage, along(team.PLANNING, team.DRAWING, 0.85 * f), message)
+            again = bool(ctx.job.params.get("again"))
             try:                                    # the pages stand without words: writing never stops the magazine
-                more.append(story.tell(issue, pages, issue.style_id, pics, setting, captions, again=bool(ctx.job.params.get("again")),
-                                       progress=lambda stage, f=0, message="": ctx.stage(stage, along(team.PLANNING, team.DRAWING, 0.85 * f), message)))
+                if author.writes(issue):
+                    problem, cover_lines = _by_one_author(issue, pages, pics, setting, captions, again, progress)
+                    more.append(problem)
+                else:
+                    more.append(story.tell(issue, pages, issue.style_id, pics, setting, captions, again=again, progress=progress))
             except Cancelled:
                 raise
             except Exception as exc:
@@ -91,7 +96,9 @@ def build(ctx):
                 notes.append(f"These files could not be read: {', '.join(broken[:5])}{'…' if len(broken) > 5 else ''}")
         left_out = next((list(n.photos) for n in more if isinstance(n, LeftOut)), [])
         services.save_pages(issue, pages, [str(n) for n in notes + more if n], left_out)
-        if issue.story and enabled() and issue.language != "en" and story.STOPPED not in more:
+        if cover_lines:
+            services.save_cover_lines(issue, services.cover_of(issue), cover_lines)
+        elif issue.story and enabled() and issue.language != "en" and story.STOPPED not in more:
             ctx.stage(team.WRITING, along(team.PLANNING, team.DRAWING, 0.85), "The cover")
             _cover_in_its_language(issue)
     except ComposeError as exc:
@@ -111,10 +118,29 @@ def build(ctx):
     return {"pages": sum(p.span for p in pages), "analysed": outcome}
 
 
+def _by_one_author(issue, pages, pics, setting, captions, again, progress):
+    """The magazine from one author and one reader, its cover with it when the look's lines are in another language than the
+    magazine. Returns (what stopped the writing, or "", the lines of the cover to keep)."""
+    cover = next((p.content for p in pages if p.content.role == "cover"), None)
+    lines = services.cover_lines_to_write(issue, cover) if cover and issue.language != "en" else {}
+    texts, edited = (dict(cover.texts), list(cover.edited)) if cover else ({}, [])
+    if lines:                                       # away while it is written: what stood there last time is no news to the author
+        cover.texts = {s: t for s, t in texts.items() if s not in lines}
+        cover.edited = [s for s in edited if s not in lines]
+    trace = {}
+    try:
+        found = author.tell(issue, pages, issue.style_id, pics, setting, captions, cover=lines, trace=trace, again=again, progress=progress)
+    finally:
+        if lines:
+            cover.texts |= {s: t for s, t in texts.items() if s in lines}
+            cover.edited = sorted({*cover.edited, *(s for s in edited if s in lines)})
+    return trace["problem"], {s: t for s, t in found.items() if t}
+
+
 def _cover_in_its_language(issue):
     """The look's cover lines are English: in a magazine in another language the Writer writes every line of the cover, as
     Write the cover does. A cover that cannot be written keeps its lines, and the magazine is never stopped for it."""
-    cover = next((u for u in issue.units.order_by("first_page") if u.content.get("role") == "cover"), None)
+    cover = services.cover_of(issue)
     if cover is None:
         return
     try:

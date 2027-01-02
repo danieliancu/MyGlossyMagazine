@@ -98,3 +98,15 @@ def test_the_old_families_are_named_nowhere():
             for path in (site.BASE_DIR / folder).rglob(kind):
                 if "migrations" not in path.parts:
                     assert not OLD.search(path.read_text("utf-8")), path
+
+
+def test_birthday_shows_every_page_inside_the_magazine(client, db):
+    """Inside the magazine shows every inside page Birthday is made of, each as a picture that is there. Only Night without
+    words is left out: it is the Night beside it without its story. The covers and the back are not shown there."""
+    plan = json.loads((site.BASE_DIR / "tools" / "examples" / "birthday.json").read_text("utf-8"))
+    look = json.loads((site.TEMPLATE_LIBRARY / "looks" / "birthday" / "look.json").read_text("utf-8"))
+    assert set(look["layouts"]) - {p["template"] for p in [*plan["pages"], *plan["more"]]} == {"birthday_night_v"}
+    page = client.get("/magazines/birthday/").content.decode()
+    shown = re.findall(r'src="/example/birthday/(\w+)\.jpg\?look=birthday', page.split('id="inside"')[1].split("</section>")[0])
+    assert shown == ["02", "03", "04", "05", "toast_card_1", "toast_card_2", "06", "07", "08", "09", "10", "11"]
+    assert all(client.get(f"/example/birthday/{name}.jpg?look=birthday").status_code == 200 for name in shown)

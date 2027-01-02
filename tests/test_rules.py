@@ -94,6 +94,12 @@ def test_the_running_head_is_the_logo():
     head = next(e for e in instance.elements if e.type == "text" and e.slot == "running_head")
     folio = next(e for e in instance.elements if e.type == "text" and e.slot == "folio_left")
     assert head.text == "Țărm" and head.font == looks.masthead("wedding")["font"] and head.size_pt == folio.size_pt == 8
+    _, second = _filled("birthday_garden", 9, look="birthday")          # and all but the face the same in every collection
+    one, two = ({e.slot: e for e in page.elements if e.type == "text"} for page in (instance, second))
+    for slot in set(one) & set(two) & {"running_head", "running_head_right", "folio_left", "folio_right"}:
+        assert two[slot].font == looks.masthead("birthday")["font"] and two[slot].text == one[slot].text
+        assert [getattr(two[slot], k) for k in ("size_pt", "leading_pt", "tracking")] == [getattr(one[slot], k) for k in ("size_pt", "leading_pt", "tracking")]
+    assert set(one) & set(two) >= {"running_head", "folio_left"}
     _, other = _filled("wedding_aisle", 9, look="")
     assert next(e for e in other.elements if e.type == "text" and e.slot == "running_head").text == "Țărm"       # a collection not on the rules
 
@@ -276,19 +282,20 @@ def test_a_photograph_whose_face_would_be_under_a_card_costs_more():
 BIRTHDAY = sorted(looks.own_layouts("birthday"))
 
 
-@pytest.mark.parametrize("template_id", BIRTHDAY)
-def test_a_birthday_page_says_nothing_of_its_type_the_collection_says_it_once(template_id):
+@pytest.mark.parametrize("look,template_id", [("birthday", i) for i in BIRTHDAY] + [("wedding", i) for i in WEDDING])
+def test_a_page_says_nothing_of_its_type_the_collection_says_it_once(look, template_id):
     t = registry.get_template(template_id)
-    assert not [f for f in rules.audit(t, "birthday") if f[1] == "exception"]
+    assert not [f for f in rules.audit(t, look) if f[1] == "exception"]
     if t.kind == "cover":
         return
-    drawn = _filled(template_id, 4, look="birthday")[1]
-    said = rules.typography("birthday")
+    drawn = _filled(template_id, 4, look=look)[1]
+    said = rules.typography(look)
     for d in drawn.elements:
         if d.type == "text" and d.slot in ("headline", "standfirst"):
             role = said.title_serif if d.slot == "headline" else said.subtitle
-            assert d.font == role.font and not d.text.isupper()
-            assert role.size_pt[0] <= d.size_pt <= max(high for _, high in [role.size_pt, *role.sizes.values()])
+            assert d.font == (role.font or registry.get_style(look).text_styles["standfirst"].font) and d.text.isupper() == bool(role.uppercase)
+            asked = rules.named_size(t.element(d.id), look) or role.size_pt
+            assert asked[0] <= d.size_pt <= asked[1]
 
 
 def test_a_type_of_its_own_in_a_strict_collection_is_told():
@@ -299,7 +306,8 @@ def test_a_type_of_its_own_in_a_strict_collection_is_told():
     assert told(changed()) == []
     assert told(changed(font="FiraSans-Light", uppercase=True)) == ["exception"]
     assert told(changed(size="enormous")) == ["exception"]
-    assert told(changed(size_pt=(20, 30)), "wedding") == []         # only where the collection asked for it
+    with rules.trying("birthday", rules.typography("birthday").model_copy(update={"strict": False})):
+        assert told(changed(size_pt=(20, 30))) == []                # only where the collection asked for it
     with pytest.raises(ValueError):
         rules.RoleStyle.model_validate({"sizes": {"large": "big"}})
 

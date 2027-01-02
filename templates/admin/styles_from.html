@@ -1,0 +1,1 @@
+{% for w in of %}{% include "admin/styles_from.html" with at=w of="" %}{% endfor %}{% if at %}<span class="ts-from"><b>{{ at.who }}</b> <code>{% if at.file %}{{ at.file }}{% if at.key %} → {% endif %}{% endif %}{{ at.key }}</code></span>{% endif %}

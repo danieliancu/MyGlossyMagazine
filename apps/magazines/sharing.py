@@ -29,7 +29,7 @@ POST = (1080, 1350)          # a picture to post: the tallest that Instagram sho
 KINDS = ("card", "post")
 DRAWN = "3"                  # changes when the pictures below are drawn differently
 PAPER, INK, QUIET = "#eceef0", "#12212b", "#5c6168"
-METAL = ((0, "#86652a"), (.2, "#ab843a"), (.4, "#8f6f35"), (.54, "#a3967c"), (.68, "#70777f"), (.84, "#9aa1a9"), (1, "#6a7179"))    # as .brand in site.css
+METAL = ((0, "#86652a"), (.25, "#ab843a"), (.5, "#8f6f35"), (.75, "#b08a42"), (1, "#86652a"))    # CHIQUE, as .brand in site.css
 
 
 # --- the link ------------------------------------------------------------------------------
@@ -208,12 +208,12 @@ def brand_width(draw):
 
 
 def brand(draw, x, y):
-    """Gold that turns to silver from the first letter to the last."""
-    left, wide = x, brand_width(draw)
-    for half, face in _brand():
+    """CHIQUE in gold, MAGAZINE in the colour of the words."""
+    for nth, (half, face) in enumerate(_brand()):
+        left, wide = x, draw.textlength(half, font=face)
         for i, letter in enumerate(half):
             at = x + draw.textlength(half[:i + 1], font=face) - draw.textlength(letter, font=face)       # as set in the word, closer pairs too
-            draw.text((at, y), letter, font=face, fill=_metal((at + draw.textlength(letter, font=face) / 2 - left) / wide))
+            draw.text((at, y), letter, font=face, fill=INK if nth else _metal((at + draw.textlength(letter, font=face) / 2 - left) / wide))
         x += draw.textlength(half, font=face) + GAP
 
 

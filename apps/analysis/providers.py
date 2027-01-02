@@ -35,14 +35,14 @@ class OpenAIProvider:
         # Attempts are counted and budgeted by the caller, so the client must not repeat anything on its own.
         self.client = OpenAI(api_key=settings.AI["api_key"], max_retries=0, timeout=150)
 
-    def complete(self, system, text, schema, max_output_tokens, image=None, model=None):
+    def complete(self, system, text, schema, max_output_tokens, image=None, model=None, effort=None):
         import openai
 
         content = [{"type": "input_text", "text": text}]
         if image:
             url = "data:image/jpeg;base64," + base64.b64encode(image).decode()
             content.append({"type": "input_image", "image_url": url, "detail": "high"})
-        effort = settings.AI["reasoning" if image else "reasoning_text"]
+        effort = effort or settings.AI["reasoning" if image else "reasoning_text"]
         extra = {"reasoning": {"effort": effort}} if effort else {}
         # the instructions come first and are the same for every magazine: the service keeps them, and bills them for less
         extra["prompt_cache_key"] = f"{schema.__name__}-{'photo' if image else 'text'}"
@@ -74,7 +74,7 @@ class QwenProvider:
 
         self.client = OpenAI(api_key=settings.QWEN["api_key"], base_url=settings.QWEN["base_url"], max_retries=0, timeout=150)
 
-    def complete(self, system, text, schema, max_output_tokens, image=None, model=None):
+    def complete(self, system, text, schema, max_output_tokens, image=None, model=None, effort=None):
         import openai
 
         content = [{"type": "text", "text": text}]
@@ -101,8 +101,8 @@ class SimulatedProvider:
     name = "simulated"
     calls = []
 
-    def complete(self, system, text, schema, max_output_tokens, image=None, model=None):
-        from .schema import Plan, PhotoReport, Rewrite, Story
+    def complete(self, system, text, schema, max_output_tokens, image=None, model=None, effort=None):
+        from .schema import Appeal, Check, Faults, Manuscript, Plan, PhotoReport, Rewrite, Story
 
         SimulatedProvider.calls.append(schema.__name__)
         n = sum(c == schema.__name__ for c in SimulatedProvider.calls)
@@ -111,7 +111,7 @@ class SimulatedProvider:
                 description=f"A simulated description of picture {'abcdefghij'[n % 10]}.", caption="A simulated caption", details=["a raised hand"],
                 subject="shapes", setting=("shore", "hills", "town")[n // 4 % 3], tags=["colour"], focus={"x": 500, "y": 450},
                 protect=[{"kind": "object", "x1": 400, "y1": 350, "x2": 600, "y2": 600}], relevance=5 + n % 4, cover_score=n % 10)
-        elif schema is Story:
+        elif schema in (Story, Manuscript):
             def paragraph(p):                       # no sentence twice, and whole sentences only
                 name = lambda i: "".join("abcdefghij"[int(d)] for d in f"{n}{p['number']:03d}{i:02d}")
                 text = ""
@@ -125,11 +125,19 @@ class SimulatedProvider:
                     text += " and light"[:max(p["longest"] - len(text), 2)].rstrip()
                 return text
 
-            reply = Story(texts=[{"number": p["number"], "text": paragraph(p) if "paragraph" in p["kind"] else line(p)}
-                                 for p in json.loads(text)["places"]])
+            data = json.loads(text)
+            texts = lambda places: [{"number": p["number"], "text": paragraph(p) if "paragraph" in p["kind"] else line(p)} for p in places]
+            reply = Story(texts=texts(data["places"])) if schema is Story else Manuscript(thread="A simulated thread", spreads=[
+                {"spread": s["spread"], "sees": "shapes", "subject": f"Subject {s['spread']}", "texts": texts(s["places"])} for s in data["spreads"]])
+        elif schema is Faults:
+            reply = Faults(faults=[])
         elif schema is Plan:
             reply = Plan(thread="A simulated thread that runs through the whole magazine",
                          angles=[{"page": p["page"], "angle": f"A simulated angle for page {'abcdefghij'[p['page'] % 10]}"} for p in json.loads(text)["pages"]])
+        elif schema is Check:
+            reply = Check(sentences=[])
+        elif schema is Appeal:
+            reply = Appeal(sentences=[{"number": s["number"], "names": "a keyboard", "verdict": "wrong"} for s in json.loads(text)["sentences"]])
         else:
             reply = Rewrite(text="A simulated rewrite")
         return Reply(reply.model_dump_json(), 1500, 300)

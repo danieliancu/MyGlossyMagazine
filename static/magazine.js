@@ -1188,10 +1188,28 @@ function editing() {
     const drafts = new Map();                    // what was typed and not sent, for each spread: turning the page does not lose it
     const title = told.querySelector("header b");
     const grow = box => {
+      const log = body.querySelector(".told-log"), last = log && log.scrollHeight - log.scrollTop - log.clientHeight < 24;
       box.style.height = "auto";
       box.style.height = `${box.scrollHeight + 2}px`;
-      box.style.overflowY = box.scrollHeight > 180 ? "auto" : "hidden";
+      box.style.overflowY = box.scrollHeight > box.clientHeight + 2 ? "auto" : "hidden";        // past its most (editor.css)
+      if (last) log.scrollTop = log.scrollHeight;            // the box takes its room from what was told: the last of it stays in sight
     };
+    // The keyboard of a phone covers the foot of the page without the page knowing: what is left in sight is the visual
+    // viewport. While it is up the panel stands on it, no higher than what is left (editor.css, .typing).
+    const view = window.visualViewport, KEYS = 120;         // px: less than this is the browser's own bar coming and going
+    const fit = () => {
+      const whole = document.documentElement.clientHeight, keys = view ? whole - view.height - view.offsetTop : 0;
+      const up = on() && matchMedia("(max-width: 1000px)").matches && view.scale < 1.05 && whole - view.height > KEYS && body.contains(document.activeElement);
+      const log = body.querySelector(".told-log"), box = body.querySelector(".told-form textarea");
+      const last = log && log.scrollHeight - log.scrollTop - log.clientHeight < 24;
+      told.classList.toggle("typing", up);
+      told.classList.toggle("tight", up && view.height < 270);           // a phone on its side
+      if (up) { told.style.setProperty("--keys", `${Math.max(keys, 0)}px`); told.style.setProperty("--seen", `${view.height}px`); }
+      if (box) grow(box);
+      if (last) log.scrollTop = log.scrollHeight;            // the last thing told stays in sight as the room shrinks
+    };
+    for (const name of ["resize", "scroll"]) view?.addEventListener(name, fit);
+    body.addEventListener("focusin", fit);
     const draw = html => {
       body.innerHTML = html;
       drawn = unitId;

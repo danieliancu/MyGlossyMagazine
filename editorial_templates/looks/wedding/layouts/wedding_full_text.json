@@ -87,10 +87,6 @@
       "style": "feature_headline",
       "max_lines": 2,
       "align": "left",
-      "size_pt": [
-        38.0,
-        46.0
-      ],
       "frame_mm": {
         "x": 222.0,
         "y": 30.0,
@@ -103,7 +99,8 @@
           4,
           6
         ]
-      }
+      },
+      "size": "medium"
     },
     {
       "id": "standfirst",
@@ -112,10 +109,6 @@
       "style": "standfirst",
       "max_lines": 3,
       "color": "muted",
-      "size_pt": [
-        14.7,
-        16.7
-      ],
       "below": {
         "id": "headline",
         "gap_mm": 2.0
@@ -132,7 +125,8 @@
           4,
           6
         ]
-      }
+      },
+      "size": "medium"
     },
     {
       "id": "body",
@@ -210,7 +204,6 @@
         "w": 35.74,
         "h": 8.94
       },
-      "font": "IBMPlexSerif-Italic",
       "overlaps": [
         "b",
         "a",

@@ -217,7 +217,7 @@
       "follows_photo": true,
       "frame_mm": {
         "x": 12.0,
-        "y": 194.0,
+        "y": 192.5,
         "w": 186.0,
         "h": 54.0
       },
@@ -225,7 +225,7 @@
         "hero",
         "veil"
       ],
-      "capacity": 34,
+      "capacity": 29,
       "size": "large"
     },
     {
@@ -245,15 +245,15 @@
       "follows_photo": true,
       "frame_mm": {
         "x": 75.667,
-        "y": 252.0,
+        "y": 250.5,
         "w": 58.667,
-        "h": 31.0
+        "h": 34.5
       },
       "overlaps": [
         "hero",
         "veil"
       ],
-      "capacity": 120
+      "capacity": 67
     },
     {
       "id": "body",

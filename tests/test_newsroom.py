@@ -69,7 +69,9 @@ def test_a_story_stopped_halfway_is_taken_up_again_without_paying_twice(client, 
     Job.objects.filter(pk=job.pk).update(status=Job.QUEUED, finished_at=None)      # the same job, run again
     (done,) = work()
     assert done.status == "done", done.error
-    assert again and not set(first) & set(again)                # what was written before the stop is not asked for again
+    # what was written before the stop is not asked for again; only a text that did not take its place is, after all the others
+    new = set(again) - set(first)
+    assert new and set(again[:len(new)]) == new
     issue.refresh_from_db()
     assert any(t for u in issue.units.all() for t in u.content["texts"].values()) and not any("stopped" in f["reason"] for f in issue.writing_failures)
     assert Checkpoint.objects.filter(thread=f"write:{job.pk}").count() == 1      # the finished run keeps its last step only

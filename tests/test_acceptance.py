@@ -762,7 +762,7 @@ def test_the_ceiling_stops_before_anything_is_sent(client, settings):
 def test_photo_and_text_costs_are_counted_apart(client, issue, settings):
     tell_story(client, issue)
     report = budget.report(issue)
-    assert report["photo"]["requests"] == 16 and report["text"]["requests"] == paid("Story") + paid("Plan")    # the Editor-in-Chief's plan too
+    assert report["photo"]["requests"] == 16 and report["text"]["requests"] == sum(map(paid, ("Story", "Plan", "Check", "Appeal")))    # the Editor-in-Chief's plan and the Proofreader's readings too
     price = settings.AI["price_input"], settings.AI["price_output"]
     assert price == (0.10, 0.50)
     assert report["photo"]["usd"] == pytest.approx(16 * (1500 * price[0] + 300 * price[1]) / 1e6)
@@ -1067,8 +1067,8 @@ def test_the_story_fills_every_place_as_it_is_in_the_magazine(client, issue, des
     looked = paid()
     tell_story(client, issue)
     shown = shown_texts(issue)
-    # again only for what has another size, and once more for the desk's notes (the Copy Editor's, the Art Director's)
-    assert 1 <= paid("Story") <= 6 and paid() == looked and errors(issue) == []
+    # again only for what has another size, and once more for the desk's notes; the contents and the back always in a request of their own
+    assert 1 <= paid("Story") <= 8 and paid() == looked and errors(issue) == []
     for (role, slot), filler in lorem.items():
         if (role, slot) in shown:
             assert shown[role, slot].lower() != filler.lower()
@@ -1329,7 +1329,7 @@ def test_the_story_asks_first_and_again_later(client, issue, monkeypatch):
     assert work()[0].status == "done"
     issue.refresh_from_db()
     assert issue.story and issue.brief == {"details": "Anna and her friends, Brașov"} and issue.voice == "warm"
-    assert any("Anna and her friends" in t for t in asked) and all("Tone: warm" in s for s in systems if "magazine" in s)
+    assert any("Anna and her friends" in t for t in asked) and all("Tone: warm" in s for s in systems if "magazine" in s and "proofreader" not in s)
     page = client.get(url).content.decode()
     # one field is still asked: names, place and date; the rest is told in each spread's chat
     assert 'name="details" value="Anna and her friends, Brașov"' in page and 'name="about"' not in page and 'name="voice" value="warm" checked' in page
@@ -1673,8 +1673,9 @@ def test_my_magazines_shows_how_many_there_are(client, settings):
         assert page.count('<span class="count" aria-label="1 magazine">1</span>') == 3
 
 
-def test_the_search_finds_every_page_and_only_ones_own_magazines(client, settings):
+def test_the_search_finds_every_page_and_no_magazine_somebody_made(client, settings):
     from apps.magazines.collections import collections, everyone
+    from apps.magazines.models import MissedSearch
     from apps.magazines.search import _words
 
     settings.LOCAL_FOLDERS = False
@@ -1690,10 +1691,13 @@ def test_the_search_finds_every_page_and_only_ones_own_magazines(client, setting
         path, _, place = address.partition("#")
         page = stranger.get(path)
         assert page.status_code == 200 and (not place or f'id="{place}"' in page.content.decode()), address
-    make(client, 8)
-    mine = [e for e in asked(client) if e["group"] == "My Magazines"]
-    assert len(mine) == 1 and client.get(mine[0]["href"]).status_code == 200
-    assert not [e for e in asked(Client()) if e["group"] == "My Magazines"]
+    made = make(client, 8)
+    made.title = "Qwxzv Blorf"
+    made.save()
+    assert not {"Pages", "My Magazines"} & {e["group"] for e in entries}
+    assert asked(client) == entries and client.get("/search.json", {"q": "qwxzv blorf"}).json()["entries"] == []
+    client.post("/search/missed/", {"q": "qwxzv blorf"})             # nor is the title of one's own kept as a missed search
+    assert not MissedSearch.objects.exists()
     assert "no-store" in client.get("/search.json")["Cache-Control"]
     page = client.get("/").content.decode()
     assert page.count('role="search"') == 1 and page.count('class="seek"') == 1
@@ -1703,13 +1707,14 @@ def test_the_search_finds_every_page_and_only_ones_own_magazines(client, setting
     ("weding", "Wedding"), ("tie the knot", "Wedding"), ("hubby", "For your partner"), ("gift for my wife", "For your partner"), ("chrismas", "Christmas"),
     ("50th birthday", "Birthday"), ("soccer team", "Sports"), ("holiday photos", "Travel"), ("photos from our trip to italy", "Travel"), ("puppy", "Pets"),
     ("cookbook", "Food and Friends"), ("bestie", "For friends"), ("nan", "For grandparents"), ("how much does it cost", "Prices"), ("money back", "Returns and refunds"),
-    ("forgot password", "Sign in"), ("old photos", "Vintage"), ("Mother’s Day", "Mother's Day"), ("we", "Wedding")])
+    ("old photos", "Vintage"), ("Mother’s Day", "Mother's Day"), ("we", "Wedding")])
 def test_the_search_understands_other_words_and_misspellings(client, asked, first):
     assert client.get("/search.json", {"q": asked}).json()["entries"][0]["name"] == first
 
 
 def test_the_search_says_when_nothing_suits(client):
     assert client.get("/search.json", {"q": "qwxzv"}).json()["entries"] == [] and client.get("/search.json", {"q": "?!"}).json()["entries"] == []
+    assert client.get("/search.json", {"q": "forgot password"}).status_code == 200      # words we know the meaning of, with no page in the search about them
 
 
 def test_searches_without_an_answer_are_listed_in_the_admin_without_who_asked(client, issue, settings):
@@ -2084,8 +2089,8 @@ def test_each_magazine_says_something_of_its_own_beside_its_pages(client):
     from apps.magazines.collections import collections
 
     pages = [p for g in collections() for p in g["pages"]]
-    texts = [text for p in pages for _, text in p["inside"]]
-    assert len(texts) == len(set(texts)) and all(5 <= len(p["inside"]) <= {"wedding": 21, "birthday": 5}.get(p["slug"], 7) for p in pages)    # Wedding: every spread of its own, its light pages too; Birthday: every spread of its example
+    texts = [text for p in pages for _, text, *_ in p["inside"]]
+    assert len(texts) == len(set(texts)) and all(5 <= len(p["inside"]) <= {"wedding": 21, "birthday": 6}.get(p["slug"], 7) for p in pages)    # Wedding: every spread of its own, its light pages too; Birthday: every spread of its example and one more way of the first
     for page in pages:
         shown = client.get(f"/magazines/{page['slug']}/").content.decode()
         assert "Look inside" not in shown and '<dialog class="look"' not in shown and "pages, up to" not in shown
@@ -2324,8 +2329,11 @@ def test_the_title_of_a_cover_is_spaced_by_eye_in_every_look(client):
 def test_the_first_page_shows_what_one_can_do_with_a_magazine(client, settings):
     page = client.get("/").content.decode()
     part = page[page.index('aria-labelledby="care"'):page.index('class="landscape"')]
-    assert page.index('id="prices"') < page.index('id="care"') and "27 magazines" in part and "each with a cover of its own" in part
-    assert "if you want us to" in part and part.index("What we do") < part.index("Write your story") < part.index("What you can do") < part.index("Reword a text") and "Let us" not in part and " AI" not in part
+    assert page.index('id="prices"') < page.index('id="care"')
+    can = part[part.index('class="can"'):part.index('id="how"')]
+    assert can.count("<svg") == can.count("<h3>") == 10 and "any of 10 languages" in can and f"up to {catalogue().most_photos}" in can
+    part = part[part.index('id="how"'):]
+    assert part.index("What we do") < part.index("Write your story") < part.index("What you can do") < part.index("Reword a text") and "Let us" not in part and " AI" not in part
     for src in re.findall(r'(?:src|data-film)="([^"]+)"', part):
         assert client.get(src).status_code == 200, src
     films = re.findall(r'data-film="[^"]*/(\w+)\.mp4', part)
@@ -2339,10 +2347,11 @@ def test_the_first_page_shows_what_one_can_do_with_a_magazine(client, settings):
     for name in re.findall(r'"((?:fly|loose)-\w+|spread)"', script):
         assert (settings.BASE_DIR / "static" / "care" / f"{name}.webp").exists(), name
     steps = page[page.index('id="steps"'):]
-    assert page.count('href="#how">How it works</a>') == 1 and page.index("Choose where it starts") < page.index('id="how"') < page.index("See how it comes together")    # beside the red button, to the steps it shows
+    assert page.count('href="#care">How it works</a>') == 1 and page.index('class="can"') < page.index('id="how"') and "See how it comes together" not in page    # beside the red button, to what one can do
     assert steps.index('class="steps"') < steps.index("the print shop you choose") < steps.index("Start your magazine for free")
     settings.AI = settings.AI | {"provider": "off"}
     page = client.get("/").content.decode()
+    assert page.count("<svg viewBox=\"0 0 256 256\"") == 8 and "Tell us <br>what happened" not in page and "Choose <br>the voice" not in page
     assert "if you want us to" not in page and "another version" not in page and "written again" not in page and "Write your story" not in page and "write, if" not in page        # nothing is promised that is switched off
     assert "Tell us about these pages" not in page and "can’t show" not in page and "shorten it" not in page and "Names are spelled" not in page and "Check every page" in page
 

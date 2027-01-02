@@ -8,7 +8,10 @@ if (asking) {
 function ask() {
   if (document.getElementById("consent")) return;
   const toast = Object.assign(document.createElement("div"), { className: "toast stay consent", id: "consent" });
-  const words = Object.assign(document.createElement("p"), { textContent: "We use cookies to analyse site traffic and to measure our advertising. Non-essential cookies are only set if you accept them. Whatever you choose, we count visits ourselves and share that with nobody. " });
+  const said = (className, textContent) => Object.assign(document.createElement("span"), { className, textContent });
+  const words = document.createElement("p");
+  words.append(said("full", "We use cookies to analyse site traffic and to measure our advertising. Non-essential cookies are only set if you accept them. Whatever you choose, we count visits ourselves and share that with nobody. "),
+    said("brief", "We use cookies for site statistics and advertising only if you accept. We also count visits ourselves, shared with nobody. "));      // a phone has little room
   words.append(Object.assign(document.createElement("a"), { href: body.dataset.cookies, textContent: "Cookie policy" }));
   const row = Object.assign(document.createElement("div"), { className: "row" });
   const button = (text, analytics, marketing) => {
